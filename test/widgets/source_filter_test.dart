@@ -1,20 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/model/filter.dart';
-import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
-import 'package:mangayomi/modules/manga/home/widget/filter_widget.dart';
+import 'package:mangayomi/modules/source/widget/filter_widget.dart';
 import 'package:shiori/shiori.dart';
+
+import '../support/test_app.dart';
 
 void main() {
   late List<dynamic> filters;
 
   Future<void> pump(WidgetTester tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
+      testApp(
+        Scaffold(
           body: StatefulBuilder(
             builder: (context, setState) => FilterWidget(
               filterList: filters,
@@ -55,7 +53,6 @@ void main() {
     await tester.tap(find.text('Action'));
     await tester.pumpAndSettle();
     expect((filters[1] as TriStateFilter).state, 2);
-    // Excluded is the cross, not Material's dash.
     expect(find.byIcon(Symbols.disabled_by_default_rounded), findsOneWidget);
 
     await tester.tap(find.text('Action'));
@@ -74,7 +71,6 @@ void main() {
       await tester.pumpAndSettle();
       expect((filters[2] as CheckBoxFilter).state, isTrue);
 
-      // The value is in the row, without opening it.
       expect(find.text('Manhwa'), findsOneWidget);
     },
   );

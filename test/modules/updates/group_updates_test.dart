@@ -6,7 +6,6 @@ Update _u(int id, int at) =>
     Update(id: id, mangaId: null, chapterName: '', date: '$at');
 
 void main() {
-  // Update id -> series id, and update id -> day.
   const series = {1: 10, 2: 10, 3: 20, 4: 10};
   const days = {1: 'mon', 2: 'mon', 3: 'mon', 4: 'tue'};
 
@@ -29,6 +28,11 @@ void main() {
     final out = group([_u(1, 100), _u(2, 300)]);
     expect(out.single.updates.map((u) => u.id), [2, 1]);
     expect(out.single.latest, '300');
+  });
+
+  test('what one refresh found, stored oldest first, is newest first too', () {
+    final out = group([_u(1, 100), _u(2, 100)]);
+    expect(out.single.updates.map((u) => u.id), [2, 1]);
   });
 
   test('an update whose series is unknown is dropped', () {

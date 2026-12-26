@@ -6,9 +6,6 @@ import 'package:mangayomi/utils/share.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
-/// share_plus throws `UnimplementedError` on Linux the moment ShareParams
-/// carries a file, and its text path opens a mail composer, so on Linux the
-/// app offers the clipboard instead. These cover what ends up on it.
 void main() {
   late Directory directory;
 
@@ -45,8 +42,7 @@ void main() {
   });
 
   group('a file carried as bytes', () {
-    // cross_file drops the name given to XFile.fromData on every non-web
-    // platform, so these have neither a path nor a name of their own.
+    // cross_file drops the XFile.fromData name on every non-web platform
     test('is written out so the path points at something real', () async {
       final text = await shareFallbackText(
         ShareParams(

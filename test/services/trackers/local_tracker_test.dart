@@ -1,17 +1,12 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart';
-import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/services/trackers/local_tracker.dart';
+
+import '../../support/test_db.dart';
 
 Manga _manga(String name, {Status status = Status.ongoing}) => Manga(
   source: 'test',
@@ -108,7 +103,6 @@ void main() {
     expect(track.title, 'Finished');
     expect(track.totalChapter, 30);
     expect(track.itemType, ItemType.novel);
-    // A novel is read, not watched.
     expect(track.status, TrackStatus.planToRead);
 
     final anime = _manga('Show')
@@ -134,43 +128,12 @@ void main() {
     expect(search.mediaId, 7);
     expect(search.coverUrl, 'cover.jpg');
     expect(search.status, 'onHold');
-    // No score given is not a score of 0.
     expect(search.score, isNull);
   });
 
   group('database', () {
-    late Directory directory;
-
-    setUpAll(() async {
-      TestWidgetsFlutterBinding.ensureInitialized();
-      final overrides = HttpOverrides.current;
-      HttpOverrides.global = null;
-      try {
-        await Isar.initializeIsarCore(download: true);
-      } finally {
-        HttpOverrides.global = overrides;
-      }
-    });
-
     setUp(() async {
-      directory = Directory.systemTemp.createTempSync('local_tracker');
-      isar = await Isar.open(
-        [
-          MangaSchema,
-          ChapterSchema,
-          SettingsSchema,
-          SourceSchema,
-          DownloadSchema,
-          TrackSchema,
-        ],
-        directory: directory.path,
-        name: 'local_tracker_${directory.path.hashCode}',
-      );
-    });
-
-    tearDown(() async {
-      await isar.close(deleteFromDisk: true);
-      if (directory.existsSync()) directory.deleteSync(recursive: true);
+      await openTestDb();
     });
 
     test('cleaning the database keeps what the local tracker holds', () {
@@ -195,15 +158,19 @@ void main() {
       expect(names, unorderedEquals(['Dropped', 'Online']));
     });
 
-    test('entries are read by tracker and kind', () {
+    test('entries are read by tracker and kind, novels with manga', () async {
       final manga = _manga('M')..favorite = true;
+      final novel = _manga('N')
+        ..favorite = true
+        ..itemType = ItemType.novel;
       final anime = _manga('A')
         ..favorite = true
         ..itemType = ItemType.anime;
       isar.writeTxnSync(() {
-        isar.mangas.putAllSync([manga, anime]);
+        isar.mangas.putAllSync([manga, novel, anime]);
         isar.tracks.putAllSync([
           newLocalTrack(manga, 0),
+          newLocalTrack(novel, 0),
           newLocalTrack(anime, 0),
         ]);
       });
@@ -214,7 +181,21 @@ void main() {
             .map((t) => t.title),
         ['A'],
       );
-      expect(trackRepository.mangaIdsBySyncId(local), {manga.id, anime.id});
+      expect(
+        trackRepository
+            .getBySyncIdAndItemType(local, ItemType.manga)
+            .map((t) => t.title),
+        unorderedEquals(['M', 'N']),
+      );
+      final marked = await trackRepository
+          .watchByItemTypeWithMangaId(ItemType.manga)
+          .first;
+      expect(marked.map((t) => t.title), unorderedEquals(['M', 'N']));
+      expect(trackRepository.mangaIdsBySyncId(local), {
+        manga.id,
+        novel.id,
+        anime.id,
+      });
     });
   });
 }

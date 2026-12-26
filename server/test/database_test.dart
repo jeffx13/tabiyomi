@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:mangayomi_sync/testing.dart';
+import 'package:mangayomi_sync_server/src/cli.dart';
 import 'package:mangayomi_sync_server/src/database.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
@@ -60,14 +61,14 @@ void main() {
     expect(copy.counts(), (rows: 1, tombstones: 0));
   });
 
-  test('a database from a newer server is not opened', () {
+  test('a database from a newer server is not opened', () async {
     final dir = Directory.systemTemp.createTempSync('mangayomi-server-');
     addTearDown(() => dir.deleteSync(recursive: true));
     final path = '${dir.path}/sync.db';
     ServerDatabase.open(path).close();
-    // Bump the version as a newer server would.
     final raw = sqlite3.open(path)..execute('PRAGMA user_version = 99');
     raw.close();
     expect(() => ServerDatabase.open(path), throwsStateError);
+    expect(await runCli(['--data-dir', dir.path, 'devices']), 1);
   });
 }

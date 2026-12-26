@@ -2,13 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Static accessibility checks on the interface's source.
-///
-/// An icon has no words of its own: an IconButton without a tooltip is read
-/// out as "button" and shows nothing on hover or long press. Phase 4 of the
-/// Shiori migration gave every one a label; this keeps it that way.
 void main() {
-  final files = Directory('lib/modules')
+  final files = Directory('lib')
       .listSync(recursive: true)
       .whereType<File>()
       .where(
@@ -19,9 +14,7 @@ void main() {
       )
       .toList();
 
-  test('every IconButton in lib/modules has a tooltip', () {
-    // IconButton(…), IconButton.filled(…) and the like; not the styleFrom
-    // helper, which builds a style rather than a button.
+  test('every IconButton in lib has a tooltip', () {
     final call = RegExp(r'\bIconButton(?:\.(?!styleFrom\b)\w+)?\(');
     final offenders = <String>[];
     for (final file in files) {
@@ -43,8 +36,6 @@ void main() {
   });
 }
 
-/// The text of a call's arguments, from just after its opening parenthesis
-/// to its matching close.
 String _arguments(String source, int start) {
   var depth = 1;
   var i = start;

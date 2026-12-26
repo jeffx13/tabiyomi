@@ -5,8 +5,6 @@ import 'package:permission_handler/permission_handler.dart';
 
 const _channel = MethodChannel('flutter.baseflow.com/permissions/methods');
 
-/// Answers the permission plugin: [status] for a check, [onRequest] for a
-/// request.
 void _answer({required int status, required Object? Function() onRequest}) {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(_channel, (call) async {
@@ -41,7 +39,7 @@ void main() {
   });
 
   test('a device without the screen that grants it answers no rather than '
-      'crashing (#1069)', () async {
+      'crashing', () async {
     _answer(
       status: denied,
       onRequest: () => throw PlatformException(

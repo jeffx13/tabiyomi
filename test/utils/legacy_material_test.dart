@@ -1,4 +1,4 @@
-// The point of this test: widgets of the old built-in Material library.
+// Old built-in Material on purpose, this test is about its widgets
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart' as legacy;
 import 'package:flutter_test/flutter_test.dart';
@@ -6,9 +6,6 @@ import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/utils/legacy_material.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Packages such as bot_toast, table_calendar and media_kit_video still build
-/// on the old Material library, whose theme, strings and Material are not the
-/// ones material_ui provides.
 void main() {
   testWidgets('a widget of the old Material library works under the app', (
     tester,
@@ -32,7 +29,6 @@ void main() {
             builder: (context) {
               theme = legacy.Theme.of(context);
               strings = legacy.MaterialLocalizations.of(context);
-              // Needs a Material of its own library above it.
               return legacy.IconButton(
                 onPressed: () {},
                 icon: const Icon(Icons.chevron_left),

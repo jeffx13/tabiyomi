@@ -1,4 +1,3 @@
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +7,8 @@ import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/router/missing_extra_page.dart';
 import 'package:mangayomi/router/router.dart';
-import 'package:shiori/shiori.dart';
+
+import '../support/test_app.dart';
 
 class _Developer extends DeveloperModeState {
   _Developer(this.on);
@@ -17,7 +17,6 @@ class _Developer extends DeveloperModeState {
   bool build() => on;
 }
 
-/// A home page and a source page taking a record, as '/mangaHome' does.
 Future<GoRouter> _pump(WidgetTester tester, {bool developer = false}) async {
   final router = GoRouter(
     routes: [
@@ -47,13 +46,7 @@ Future<GoRouter> _pump(WidgetTester tester, {bool developer = false}) async {
         developerModeStateProvider.overrideWith(() => _Developer(developer)),
       ],
       child: MaterialApp.router(
-        theme: buildShioriTheme(
-          brightness: Brightness.dark,
-          colors: FlexColor.schemesList[2].dark,
-          tintSurfaces: false,
-          blendLevel: 10,
-          density: ShioriDensity.phone,
-        ),
+        theme: testTheme(brightness: Brightness.dark),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
@@ -78,7 +71,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(MissingExtraPage), findsOneWidget);
-    // Not the route's details, outside developer mode.
     expect(find.textContaining('expected'), findsNothing);
 
     await tester.tap(find.text('Go back'));

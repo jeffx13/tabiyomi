@@ -9,11 +9,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'sync_host.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `checked`, `unavailable`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `PendingGuard`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `drop`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `checked`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`
 
-/// A new identity for this device.
 Future<SyncIdentity> syncGenerateIdentity() =>
     RustLib.instance.api.crateApiSyncHostSyncGenerateIdentity();
 
@@ -28,26 +26,21 @@ abstract class SyncHost implements RustOpaqueInterface {
 
   void closePairing();
 
-  /// Lets a new device pair with [code] for [lasting_seconds].
   void openPairing({required String code, required int lastingSeconds});
 
   List<String> pairedPeers();
 
   int port();
 
-  /// The requests to answer with [respond], replacing any earlier stream.
   Stream<SyncHostRequest> requests();
 
-  /// Answers request [id]. Returns false when the device stopped waiting.
   bool respond({required BigInt id, required SyncHostResponse response});
 
   void revokePeer({required String fingerprint});
 
-  /// Starts listening. Devices get 503 until [requests] is listened to.
   static Future<SyncHost> start({required SyncHostConfig config}) =>
       RustLib.instance.api.crateApiSyncHostSyncHostStart(config: config);
 
-  /// Stops the host and ends the [requests] stream.
   Future<void> stop();
 }
 
@@ -75,14 +68,8 @@ abstract class SyncPeerClient implements RustOpaqueInterface {
 
 class SyncHostConfig {
   final SyncIdentity identity;
-
-  /// The address to listen on, such as `0.0.0.0`.
   final String address;
-
-  /// 0 for any free port.
   final int port;
-
-  /// Fingerprints of the devices already paired.
   final List<String> paired;
   final bool allowPublicNetworks;
   final int maxBodyBytes;
@@ -122,8 +109,6 @@ class SyncHostConfig {
           responseTimeoutSeconds == other.responseTimeoutSeconds;
 }
 
-/// A request from a device the host let through, to answer with
-/// [SyncHost::respond] under its [id].
 class SyncHostRequest {
   final BigInt id;
   final SyncHostRequestKind kind;
@@ -170,11 +155,7 @@ sealed class SyncHostRequestKind with _$SyncHostRequestKind {
 
 class SyncHostResponse {
   final int status;
-
-  /// JSON.
   final Uint8List body;
-
-  /// For a pairing request: whether the device is now paired.
   final bool approvePeer;
 
   const SyncHostResponse({
@@ -196,8 +177,6 @@ class SyncHostResponse {
           approvePeer == other.approvePeer;
 }
 
-/// A device's key and certificate, to keep in secure storage, and the
-/// fingerprint other devices know it by.
 class SyncIdentity {
   final String privateKeyPem;
   final String certificatePem;

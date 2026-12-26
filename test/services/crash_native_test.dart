@@ -5,8 +5,6 @@ import 'package:mangayomi/services/crash_native.dart';
 import 'package:mangayomi/services/crash_report.dart';
 import 'package:path/path.dart' as p;
 
-/// A native crash is written by a signal handler in the run that died, and
-/// read back by the run after it. These cover the reading half.
 void main() {
   late Directory directory;
 
@@ -33,8 +31,6 @@ void main() {
     expect(report.source, 'native');
     expect(report.error, contains('SIGSEGV'));
     expect(report.screen, '/animePlayer');
-    // There is no Dart stack for a native crash, and claiming otherwise would
-    // send whoever reads it looking for one.
     expect(report.stack, isNull);
     expect(report.error, contains('no Dart stack'));
   });
@@ -46,8 +42,6 @@ void main() {
     await NativeCrashHandler.init(directory);
     expect(crashFile().existsSync(), false);
 
-    // The report itself is kept, that is the point of it. What must not
-    // happen is the same crash being recorded again on every launch.
     expect(CrashReports.reports, hasLength(1));
 
     CrashReports.resetForTest();
@@ -86,8 +80,6 @@ void main() {
   });
 
   test('a crash during startup still says so', () async {
-    // The route observer has not fired yet at that point, so without a default
-    // the report would carry no screen at all.
     crashFile().writeAsStringSync('signal 11 SIGSEGV\nstartup\n');
 
     await CrashReports.init(directory);

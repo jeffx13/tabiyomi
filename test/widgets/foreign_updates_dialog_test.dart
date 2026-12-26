@@ -1,19 +1,16 @@
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/browse/extension/widgets/foreign_updates_dialog.dart';
-import 'package:shiori/shiori.dart';
+
+import '../support/test_app.dart';
 
 final _source = Source(id: 1, name: 'Asura Scans')
   ..repo = Repo(name: 'Origin', jsonUrl: 'https://origin.test/index.json')
   ..updateRepo = Repo(name: 'Fork', jsonUrl: 'https://fork.test/index.json');
 
 void main() {
-  /// Opens the dialog and gives back how it was answered, once it is.
   Future<ForeignUpdatesChoice? Function()> open(
     WidgetTester tester, {
     required bool hasOthers,
@@ -21,18 +18,8 @@ void main() {
   }) async {
     ForeignUpdatesChoice? answer;
     await tester.pumpWidget(
-      MaterialApp(
-        theme: buildShioriTheme(
-          brightness: Brightness.light,
-          colors: FlexColor.schemesList[2].light,
-          tintSurfaces: false,
-          blendLevel: 10,
-          density: ShioriDensity.phone,
-        ),
-        locale: const Locale('en'),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
+      testApp(
+        Builder(
           builder: (context) => TextButton(
             onPressed: () async {
               answer = await showForeignUpdatesDialog(
