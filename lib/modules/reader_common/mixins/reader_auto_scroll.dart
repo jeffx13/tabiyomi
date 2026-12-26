@@ -1,21 +1,25 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
-/// Frame-driven auto-scroll shared by the manga and novel readers.
-///
-/// Scrolls [autoScrollController] at [autoScrollSpeed] × 10 px/s while
-/// [autoScrollEnabled] is on and [canAutoScroll] holds, pauses while the user
-/// drags, and turns itself off at the end of the content.
 mixin ReaderAutoScroll<T extends StatefulWidget> on State<T>, TickerProvider {
   ValueNotifier<bool> get autoScrollEnabled;
   ValueNotifier<double> get autoScrollSpeed;
   ScrollController get autoScrollController;
 
-  /// Auto-scroll only runs in continuous reading modes.
   bool get canAutoScroll;
 
-  /// Set while a finger or pointer drags the content, so the ticker yields.
   bool isUserDragging = false;
+
+  final _fingers = <int>{};
+
+  bool get autoScrollWaits => false;
+
+  Widget stillUnderFingers({required Widget child}) => Listener(
+    onPointerDown: (event) => _fingers.add(event.pointer),
+    onPointerUp: (event) => _fingers.remove(event.pointer),
+    onPointerCancel: (event) => _fingers.remove(event.pointer),
+    child: child,
+  );
 
   Ticker? _autoScrollTicker;
   Duration _lastAutoScrollTick = Duration.zero;
@@ -50,7 +54,7 @@ mixin ReaderAutoScroll<T extends StatefulWidget> on State<T>, TickerProvider {
       stopAutoScroll();
       return;
     }
-    if (isUserDragging) {
+    if (isUserDragging || _fingers.isNotEmpty || autoScrollWaits) {
       _lastAutoScrollTick = elapsed;
       return;
     }
