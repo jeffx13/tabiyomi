@@ -1,0 +1,129 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
+import 'package:flutter/services.dart';
+import 'package:media_kit/media_kit.dart';
+
+bool isTvPlayerSelectKey(LogicalKeyboardKey k) =>
+    k == LogicalKeyboardKey.select ||
+    k == LogicalKeyboardKey.enter ||
+    k == LogicalKeyboardKey.numpadEnter ||
+    k == LogicalKeyboardKey.gameButtonA ||
+    k == LogicalKeyboardKey.space;
+
+class TvFocusable extends StatefulWidget {
+  const TvFocusable({
+    super.key,
+    required this.accent,
+    required this.child,
+    required this.onPressed,
+    this.focusNode,
+    this.autofocus = false,
+    this.emphasized = false,
+    this.wide = false,
+  });
+
+  final bool wide;
+
+  final Color accent;
+  final Widget child;
+  final VoidCallback? onPressed;
+  final FocusNode? focusNode;
+  final bool autofocus;
+
+  final bool emphasized;
+
+  @override
+  State<TvFocusable> createState() => _TvFocusableState();
+}
+
+class _TvFocusableState extends State<TvFocusable> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onPressed != null;
+    return Focus(
+      focusNode: widget.focusNode,
+      autofocus: widget.autofocus,
+      canRequestFocus: enabled,
+      onFocusChange: (f) => setState(() => _focused = f),
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent &&
+            isTvPlayerSelectKey(event.logicalKey) &&
+            enabled) {
+          widget.onPressed!();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: GestureDetector(
+        onTap: widget.onPressed,
+        child: AnimatedContainer(
+          duration: ShioriMotion.fast,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            shape: widget.wide ? BoxShape.rectangle : BoxShape.circle,
+            borderRadius: widget.wide
+                ? BorderRadius.circular(ShioriShape.card)
+                : null,
+            color: _focused || widget.emphasized
+                ? widget.accent
+                : widget.wide
+                ? Colors.transparent
+                : ShioriScrim.underText,
+            border: Border.all(
+              color: widget.emphasized && _focused
+                  ? Colors.white
+                  : Colors.transparent,
+              width: 3,
+            ),
+          ),
+          child: IconTheme.merge(
+            data: IconThemeData(
+              color: _focused || widget.emphasized
+                  ? ShioriColors.onFill(widget.accent)
+                  : Colors.white,
+            ),
+            child: Opacity(opacity: enabled ? 1.0 : 0.4, child: widget.child),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class TvPlayPauseButton extends StatelessWidget {
+  const TvPlayPauseButton({
+    super.key,
+    required this.player,
+    required this.accent,
+    required this.focusNode,
+  });
+
+  final Player player;
+  final Color accent;
+  final FocusNode focusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<bool>(
+      stream: player.stream.playing,
+      initialData: player.state.playing,
+      builder: (context, snapshot) {
+        final playing = snapshot.data ?? false;
+        return TvFocusable(
+          accent: accent,
+          focusNode: focusNode,
+          autofocus: true,
+          emphasized: true,
+          onPressed: player.playOrPause,
+          child: Icon(
+            fill: 1,
+            playing ? Symbols.pause_rounded : Symbols.play_arrow_rounded,
+            size: 34,
+          ),
+        );
+      },
+    );
+  }
+}

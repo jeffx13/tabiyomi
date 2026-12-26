@@ -1,0 +1,82 @@
+import 'package:mangayomi/services/episode_query.dart';
+
+class SubtitleHit {
+  SubtitleHit({
+    required this.source,
+    required this.language,
+    required this.name,
+    required this.url,
+    this.headers = const {},
+    this.lengthMs,
+    this.downloads,
+    this.hearingImpaired = false,
+  });
+
+  final SubtitleSourceId source;
+
+  String language;
+  final String name;
+  final Uri url;
+  final Map<String, String> headers;
+
+  final int? lengthMs;
+  final int? downloads;
+  final bool hearingImpaired;
+
+  double score = 0;
+  bool saysEpisode = false, sameRelease = false, lengthFits = false;
+
+  SubtitleProblem? problem;
+
+  String get format =>
+      RegExp(
+        r'\.([a-z]{3})$',
+        caseSensitive: false,
+      ).firstMatch(name)?[1]?.toLowerCase() ??
+      '';
+}
+
+enum SubtitleProblem { broken, fragment, otherLanguage }
+
+enum SubtitleSourceId {
+  openSubtitles('OpenSubtitles'),
+  xunlei('Xunlei'),
+  gestdown('Addic7ed'),
+  kitsunekko('Kitsunekko'),
+  subdl('SubDL', key: 'https://subdl.com/panel/api'),
+  assrt('assrt.net', key: 'https://assrt.net/user/register.xml'),
+  jimaku('Jimaku', key: 'https://jimaku.cc/account');
+
+  const SubtitleSourceId(this.label, {this.key});
+  final String label;
+
+  final String? key;
+}
+
+typedef ShowIds = ({String? imdb, List<String> names, String? chinese});
+
+class SubtitleAsk {
+  SubtitleAsk({
+    required this.episode,
+    required this.languages,
+    required this.ids,
+    this.length,
+  });
+
+  final EpisodeQuery episode;
+
+  final List<String> languages;
+
+  final Future<ShowIds> ids;
+  final Duration? length;
+
+  bool wants(String language) => languages.contains(language);
+}
+
+abstract class SubtitleSource {
+  SubtitleSourceId get id;
+
+  Duration get limit => const Duration(seconds: 8);
+
+  Future<List<SubtitleHit>> find(SubtitleAsk ask);
+}
