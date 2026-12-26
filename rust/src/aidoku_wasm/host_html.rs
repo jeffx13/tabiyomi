@@ -1,10 +1,3 @@
-//! `html` WASM host imports: HTML parsing/querying via `scraper`, plus a
-//! hand-written jsoup-style selector engine (`super::selector`) for the
-//! pseudo-classes `scraper`'s standard-CSS-only `Selector` doesn't support.
-//! Mutation operations (`set_text`, `set_html`, `append`, `prepend`,
-//! `set_attr`, ...) aren't exposed by `scraper`'s high-level API at all, so
-//! they're implemented by hand here via direct `ego_tree` surgery.
-
 use std::sync::Arc;
 
 use ego_tree::{NodeId, Tree};
@@ -59,7 +52,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
             } else {
                 None
             };
-            store_document(&mut caller, &html, base_url)
+            store_fragment(&mut caller, &html, base_url)
         },
     )?;
 
@@ -94,13 +87,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                 Ok(s) => s,
                 Err(_) => return -2,
             };
-            let unescaped = text
-                .replace("&amp;", "&")
-                .replace("&lt;", "<")
-                .replace("&gt;", ">")
-                .replace("&quot;", "\"")
-                .replace("&#39;", "'")
-                .replace("&apos;", "'");
+            let unescaped = unescape(&text);
             caller
                 .data_mut()
                 .store
@@ -996,6 +983,39 @@ pub(crate) fn store_document(
     caller.data_mut().store.store(StoredValue::HtmlDocRoot(doc))
 }
 
+pub(crate) fn store_fragment(
+    caller: &mut Caller<'_, HostState>,
+    html: &str,
+    base_url: Option<String>,
+) -> i32 {
+    let doc = Arc::new(HtmlDoc {
+        html: parking_lot::Mutex::new(parse_fragment_in_template(html)),
+        base_url,
+    });
+    caller.data_mut().store.store(StoredValue::HtmlDocRoot(doc))
+}
+
+fn parse_fragment_in_template(html: &str) -> Html {
+    use html5ever::tendril::TendrilSink;
+    use html5ever::{local_name, ns, QualName};
+    html5ever::driver::parse_fragment(
+        scraper::HtmlTreeSink::new(Html::new_fragment()),
+        Default::default(),
+        QualName::new(None, ns!(html), local_name!("template")),
+        Vec::new(),
+        false,
+    )
+    .one(html)
+}
+
+fn unescape(text: &str) -> String {
+    if !text.contains('&') {
+        return text.to_string();
+    }
+    let frag = Html::parse_fragment(&text.replace('<', "&lt;"));
+    frag.root_element().text().collect()
+}
+
 fn html_node(caller: &Caller<'_, HostState>, desc: i32) -> Option<HtmlNode> {
     match caller.data().store.get(desc)? {
         StoredValue::HtmlNode(n) => Some(n.clone()),
@@ -1011,7 +1031,6 @@ fn html_node(caller: &Caller<'_, HostState>, desc: i32) -> Option<HtmlNode> {
     }
 }
 
-/// Resolves the element/document/list roots to search from for `select`/`select_first`.
 fn context_roots(caller: &Caller<'_, HostState>, desc: i32) -> Vec<HtmlNode> {
     match caller.data().store.get(desc) {
         Some(StoredValue::HtmlDocRoot(doc)) => {
@@ -1176,4 +1195,23 @@ fn html5ever_qualname(name: &str) -> html5ever::QualName {
         html5ever::Namespace::from("http://www.w3.org/1999/xhtml"),
         html5ever::LocalName::from(name),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unescape_decodes_named_and_numeric_references() {
+        assert_eq!(unescape("a&nbsp;b &#8217; &hellip; &amp;lt;"), "a\u{a0}b \u{2019} \u{2026} &lt;");
+        assert_eq!(unescape("1 < 2 &gt; 0"), "1 < 2 > 0");
+        assert_eq!(unescape("plain"), "plain");
+    }
+
+    #[test]
+    fn fragment_keeps_table_cells() {
+        let doc = parse_fragment_in_template("<td>x</td>");
+        let sel = scraper::Selector::parse("td").unwrap();
+        assert_eq!(doc.select(&sel).count(), 1);
+    }
 }

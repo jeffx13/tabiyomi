@@ -1,4 +1,3 @@
-/// A device allowed to sync with a host or server.
 class PairedDevice {
   const PairedDevice({
     required this.fingerprint,
@@ -14,14 +13,11 @@ class PairedDevice {
     lastSyncAt: json['lastSyncAt'] as int?,
   );
 
-  /// SHA-256 of the device's certificate: what the host checks.
   final String fingerprint;
 
-  /// What the device called itself when it paired; for the user only.
   final String name;
   final int pairedAt;
 
-  /// When it last synced, where the host keeps track.
   final int? lastSyncAt;
 
   Map<String, dynamic> toJson() => {
@@ -30,4 +26,24 @@ class PairedDevice {
     'pairedAt': pairedAt,
     if (lastSyncAt != null) 'lastSyncAt': lastSyncAt,
   };
+}
+
+const syncHostNameKey = 'hostName';
+
+const maxDeviceNameBytes = 200;
+
+String? fitDeviceName(String name) {
+  final runes = name.trim().runes.toList();
+  final fitted = StringBuffer();
+  var bytes = 0;
+  for (final rune in runes) {
+    final size = rune < 0x80
+        ? 1
+        : (rune < 0x800 ? 2 : (rune < 0x10000 ? 3 : 4));
+    if (bytes + size > maxDeviceNameBytes) break;
+    bytes += size;
+    fitted.writeCharCode(rune);
+  }
+  final result = fitted.toString().trim();
+  return result.isEmpty ? null : result;
 }

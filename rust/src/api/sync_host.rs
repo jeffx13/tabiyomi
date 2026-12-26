@@ -1,15 +1,9 @@
-//! The sync host as the app sees it: identities to keep, a host whose
-//! requests arrive as a stream to answer, and the client a device uses to
-//! reach its host. See the mangayomi_sync_host crate for the transport and its checks.
-
 use crate::frb_generated::StreamSink;
 use mangayomi_sync_host as core;
 use flutter_rust_bridge::frb;
 use std::net::IpAddr;
 use std::time::Duration;
 
-/// A device's key and certificate, to keep in secure storage, and the
-/// fingerprint other devices know it by.
 pub struct SyncIdentity {
     pub private_key_pem: String,
     pub certificate_pem: String,
@@ -32,7 +26,6 @@ impl From<core::Identity> for SyncIdentity {
     }
 }
 
-/// A new identity for this device.
 pub fn sync_generate_identity() -> anyhow::Result<SyncIdentity> {
     Ok(core::Identity::generate()?.into())
 }
@@ -44,11 +37,8 @@ pub fn sync_fingerprint_of_certificate(certificate_pem: String) -> anyhow::Resul
 
 pub struct SyncHostConfig {
     pub identity: SyncIdentity,
-    /// The address to listen on, such as `0.0.0.0`.
     pub address: String,
-    /// 0 for any free port.
     pub port: u16,
-    /// Fingerprints of the devices already paired.
     pub paired: Vec<String>,
     pub allow_public_networks: bool,
     pub max_body_bytes: u32,
@@ -60,8 +50,6 @@ pub enum SyncHostRequestKind {
     Pair { device_name: String },
 }
 
-/// A request from a device the host let through, to answer with
-/// [SyncHost::respond] under its [id].
 pub struct SyncHostRequest {
     pub id: u64,
     pub kind: SyncHostRequestKind,
@@ -72,9 +60,7 @@ pub struct SyncHostRequest {
 
 pub struct SyncHostResponse {
     pub status: u16,
-    /// JSON.
     pub body: Vec<u8>,
-    /// For a pairing request: whether the device is now paired.
     pub approve_peer: bool,
 }
 
@@ -84,7 +70,6 @@ pub struct SyncHost {
 }
 
 impl SyncHost {
-    /// Starts listening. Devices get 503 until [requests] is listened to.
     pub async fn start(config: SyncHostConfig) -> anyhow::Result<SyncHost> {
         let inner = core::QueuedHost::start(core::HostConfig {
             identity: config.identity.checked()?,
@@ -99,7 +84,6 @@ impl SyncHost {
         Ok(SyncHost { inner })
     }
 
-    /// The requests to answer with [respond], replacing any earlier stream.
     pub fn requests(&self, sink: StreamSink<SyncHostRequest>) {
         self.inner.listen(Box::new(move |queued: core::QueuedRequest| {
             let request = queued.request;
@@ -124,7 +108,6 @@ impl SyncHost {
         self.inner.host().local_addr().port()
     }
 
-    /// Lets a new device pair with [code] for [lasting_seconds].
     #[frb(sync)]
     pub fn open_pairing(&self, code: String, lasting_seconds: u32) -> anyhow::Result<()> {
         self.inner
@@ -152,7 +135,6 @@ impl SyncHost {
         self.inner.host().paired_peers()
     }
 
-    /// Answers request [id]. Returns false when the device stopped waiting.
     #[frb(sync)]
     pub fn respond(&self, id: u64, response: SyncHostResponse) -> bool {
         self.inner.respond(
@@ -165,7 +147,6 @@ impl SyncHost {
         )
     }
 
-    /// Stops the host and ends the [requests] stream.
     pub async fn stop(&self) {
         self.inner.stop().await;
     }
@@ -185,7 +166,6 @@ impl From<core::PeerResponse> for SyncPeerResponse {
     }
 }
 
-/// This device's connection to the host it paired with.
 #[frb(opaque)]
 pub struct SyncPeerClient {
     inner: core::PeerClient,

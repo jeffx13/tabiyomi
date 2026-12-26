@@ -1,6 +1,4 @@
-// An invite as a QR code: in the terminal for `pair`, as SVG for the admin
-// page. Dark on light whatever the terminal's colours, or many phones would
-// not read it.
+// Many phones can't read a QR code unless it is dark on light
 import 'package:qr/qr.dart';
 
 QrImage _image(String data) => QrImage(
@@ -10,7 +8,6 @@ QrImage _image(String data) => QrImage(
   ),
 );
 
-/// Two modules per character cell, each cell's halves coloured with ANSI.
 String qrForTerminal(String data, {int quietZone = 2}) {
   final image = _image(data);
   final size = image.moduleCount;
@@ -27,7 +24,6 @@ String qrForTerminal(String data, {int quietZone = 2}) {
     for (var col = -quietZone; col < size + quietZone; col++) {
       final top = dark(row, col) ? black : white;
       final bottom = dark(row + 1, col) ? black : white;
-      // ▀ draws the top half in the foreground, the bottom in the background.
       out.write('\x1b[$top;${bottom + 10}m▀');
     }
     out.writeln('\x1b[0m');
@@ -35,7 +31,6 @@ String qrForTerminal(String data, {int quietZone = 2}) {
   return out.toString();
 }
 
-/// One path of unit squares, scaled by the viewBox.
 String qrForSvg(String data, {int quietZone = 4}) {
   final image = _image(data);
   final size = image.moduleCount;

@@ -1,49 +1,30 @@
-// How a sync request reaches what this device syncs with: the sync server
-// over HTTP, a host on another device over mutual TLS, or the host running
-// on this very device. Each speaks the same `/api/sync/v1` protocol, so the
-// sync itself does not care which.
 import 'dart:convert';
 
-import 'package:mangayomi/services/sync/sync_api_client.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:mangayomi/src/rust/api/sync_host.dart';
 
 abstract interface class SyncTransport {
-  /// Whether the other end speaks this build's protocol.
-  Future<bool> checkVersion();
-
-  /// The decoded response. Throws [SyncRefused] when the other end refused
-  /// the request, and what reaching it threw when it could not be reached.
   Future<Map<String, dynamic>> postSync(Map<String, dynamic> body);
 }
 
-/// The other end answered a sync request with a refusal.
 class SyncRefused implements Exception {
   SyncRefused(this.status, [this.reason]);
 
-  /// [status], with the reason the other end gave in [body], if any.
   factory SyncRefused.fromBody(int status, List<int> body) {
     String? reason;
     try {
       final json = jsonDecode(utf8.decode(body));
       if (json is Map && json['error'] is String) reason = json['error'];
-    } on FormatException {
-      // No JSON: a refusal without a reason, such as an unpaired device's.
-    }
+    } on FormatException catch (_) {}
     return SyncRefused(status, reason);
   }
 
   final int status;
 
-  /// What the other end found wrong, such as `manga[39].link`: the row of
-  /// the request, by its place, and its field.
   final String? reason;
 
-  /// Whether the other end refused the request itself, not this device.
   bool get invalidRequest => status == 400;
 
-  /// [reason] told with the row it names: `"Title" (link)` for
-  /// `manga[39].link`, when [body] holds that manga.
   String describe(Map<String, dynamic> body) {
     final reason = this.reason;
     if (reason == null) return 'HTTP $status';
@@ -64,31 +45,18 @@ class SyncRefused implements Exception {
       'SyncRefused: HTTP $status${reason == null ? '' : ', $reason'}';
 }
 
-class HttpSyncTransport implements SyncTransport {
-  HttpSyncTransport(this._client, this.server, this.accessToken);
+class SyncHostUnreachable implements Exception {
+  SyncHostUnreachable(this.cause);
 
-  final SyncApiClient _client;
-  final String server;
-  final String accessToken;
+  final Object cause;
 
   @override
-  Future<bool> checkVersion() => _client.checkVersion(server);
-
-  @override
-  Future<Map<String, dynamic>> postSync(Map<String, dynamic> body) =>
-      _client.postSync(server, accessToken, body);
+  String toString() => 'SyncHostUnreachable: $cause';
 }
 
-/// A host on another device or a sync server it was paired with, which
-/// only answers devices paired with it, reached at the first of its
-/// addresses that answers.
 class PeerSyncTransport implements SyncTransport {
-  /// The host at one address.
   PeerSyncTransport(SyncPeerClient client) : this.trying([''], (_) => client);
 
-  /// The host at [addresses], tried in order, starting each request with
-  /// the one that answered last. [onReached] hears of an address that
-  /// answered when the one before it did not.
   PeerSyncTransport.trying(this._addresses, this._connect, {this.onReached})
     : assert(_addresses.isNotEmpty);
 
@@ -97,11 +65,6 @@ class PeerSyncTransport implements SyncTransport {
   final void Function(String address)? onReached;
   final _clients = <String, SyncPeerClient>{};
   var _current = 0;
-
-  /// Host and device are both this app, and the host has no version route:
-  /// a mismatch shows as a refused request.
-  @override
-  Future<bool> checkVersion() async => true;
 
   @override
   Future<Map<String, dynamic>> postSync(Map<String, dynamic> body) async {
@@ -117,9 +80,10 @@ class PeerSyncTransport implements SyncTransport {
           address,
         )).sendSync(body: bytes);
       } catch (error, stack) {
-        // Not reachable there, from here: the next address may be. Only
-        // the last failure is thrown when none answers. Sending again is
-        // safe: the host keeps a row only when newer than its own.
+        // An unpaired device is refused on connect
+        if ('$error'.contains('AccessDenied')) {
+          Error.throwWithStackTrace(SyncRefused(403, '$error'), stack);
+        }
         failure = error;
         failureStack = stack;
         continue;
@@ -133,29 +97,28 @@ class PeerSyncTransport implements SyncTransport {
       }
       return jsonDecode(utf8.decode(response.body)) as Map<String, dynamic>;
     }
-    Error.throwWithStackTrace(failure!, failureStack!);
+    // The certificate changed since pairing, the host was set up again
+    final changed = '$failure'.contains('ApplicationVerificationFailure');
+    Error.throwWithStackTrace(
+      changed ? SyncRefused(403, '$failure') : SyncHostUnreachable(failure!),
+      failureStack!,
+    );
   }
 }
 
-/// The host running on this device, called directly.
 class LocalSyncTransport implements SyncTransport {
   LocalSyncTransport(this._engine);
 
   final SyncEngine _engine;
 
   @override
-  Future<bool> checkVersion() async => true;
-
-  @override
   Future<Map<String, dynamic>> postSync(Map<String, dynamic> body) async {
-    // Through JSON, as over the network: the request is then exactly what
-    // a device would send, and the response nothing the host still holds.
+    // JSON round trip, so no objects are shared with the host
     final request = jsonDecode(jsonEncode(body));
     try {
       return jsonDecode(jsonEncode(_engine.handle(request)))
           as Map<String, dynamic>;
     } on SyncRequestInvalid catch (invalid, stack) {
-      // As the host answers another device.
       Error.throwWithStackTrace(SyncRefused(400, invalid.message), stack);
     }
   }

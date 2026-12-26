@@ -1,26 +1,16 @@
-//! The window during which a new device may pair with the host.
-//!
-//! The host opens it with a one-time code, shown in its QR code. A device
-//! that sends the code back closes it again: the code works once. Too many
-//! wrong codes close it too, whoever sent them, so guessing gets nowhere
-//! even from many addresses.
-
 use aws_lc_rs::constant_time::verify_slices_are_equal;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-/// Wrong codes before the window closes by itself.
 pub(crate) const MAX_WRONG_CODES: u32 = 5;
 
-/// The shortest code accepted.
 pub(crate) const MIN_CODE_LENGTH: usize = 6;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum CodeCheck {
-    /// The code was right; the window is now closed.
     Accepted,
     Wrong,
-    /// No window is open, or it ran out.
+    WrongAndClosed,
     Closed,
 }
 
@@ -36,7 +26,6 @@ pub(crate) struct Pairing {
 }
 
 impl Pairing {
-    /// Opens the window for [code] for [lasting], replacing any open one.
     pub(crate) fn open(&self, code: &str, lasting: Duration) -> anyhow::Result<()> {
         if code.len() < MIN_CODE_LENGTH {
             anyhow::bail!("a pairing code needs at least {MIN_CODE_LENGTH} characters");
@@ -59,20 +48,22 @@ impl Pairing {
         window.is_some()
     }
 
-    pub(crate) fn check(&self, code: &[u8]) -> CodeCheck {
+    pub(crate) fn check(&self, code: &[u8], spend: bool) -> CodeCheck {
         let mut guard = self.window.lock().unwrap();
         Self::expire(&mut guard);
         let Some(window) = guard.as_mut() else {
             return CodeCheck::Closed;
         };
-        // Compared in constant time, so timing tells nothing of the code.
         if verify_slices_are_equal(&window.code, code).is_ok() {
-            *guard = None;
+            if spend {
+                *guard = None;
+            }
             return CodeCheck::Accepted;
         }
         window.wrong_codes += 1;
         if window.wrong_codes >= MAX_WRONG_CODES {
             *guard = None;
+            return CodeCheck::WrongAndClosed;
         }
         CodeCheck::Wrong
     }
@@ -102,19 +93,31 @@ mod tests {
     #[test]
     fn the_code_works_once() {
         let pairing = opened();
-        assert_eq!(pairing.check(CODE.as_bytes()), CodeCheck::Accepted);
+        assert_eq!(pairing.check(CODE.as_bytes(), true), CodeCheck::Accepted);
         assert!(!pairing.is_open());
-        assert_eq!(pairing.check(CODE.as_bytes()), CodeCheck::Closed);
+        assert_eq!(pairing.check(CODE.as_bytes(), true), CodeCheck::Closed);
+    }
+
+    #[test]
+    fn checking_without_spending_leaves_the_code_for_later() {
+        let pairing = opened();
+        assert_eq!(pairing.check(CODE.as_bytes(), false), CodeCheck::Accepted);
+        assert!(pairing.is_open());
+        assert_eq!(pairing.check(CODE.as_bytes(), true), CodeCheck::Accepted);
     }
 
     #[test]
     fn too_many_wrong_codes_close_the_window() {
         let pairing = opened();
-        for _ in 0..MAX_WRONG_CODES {
-            assert_eq!(pairing.check(b"wrong-code"), CodeCheck::Wrong);
+        for _ in 1..MAX_WRONG_CODES {
+            assert_eq!(pairing.check(b"wrong-code", true), CodeCheck::Wrong);
         }
+        assert_eq!(
+            pairing.check(b"wrong-code", true),
+            CodeCheck::WrongAndClosed
+        );
         assert!(!pairing.is_open());
-        assert_eq!(pairing.check(CODE.as_bytes()), CodeCheck::Closed);
+        assert_eq!(pairing.check(CODE.as_bytes(), true), CodeCheck::Closed);
     }
 
     #[test]
@@ -122,7 +125,7 @@ mod tests {
         let pairing = Pairing::default();
         pairing.open(CODE, Duration::ZERO).unwrap();
         assert!(!pairing.is_open());
-        assert_eq!(pairing.check(CODE.as_bytes()), CodeCheck::Closed);
+        assert_eq!(pairing.check(CODE.as_bytes(), true), CodeCheck::Closed);
     }
 
     #[test]
@@ -136,6 +139,6 @@ mod tests {
     fn nothing_pairs_while_closed() {
         let pairing = opened();
         pairing.close();
-        assert_eq!(pairing.check(CODE.as_bytes()), CodeCheck::Closed);
+        assert_eq!(pairing.check(CODE.as_bytes(), true), CodeCheck::Closed);
     }
 }

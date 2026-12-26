@@ -1,27 +1,18 @@
-//! A host whose requests are answered later, by id: what a bridge to another
-//! language needs, where the request leaves as a message and its answer
-//! comes back as a call.
-
 use crate::server::{Handler, Host, HostConfig, HostRequest, HostResponse};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tokio::sync::oneshot;
 
-/// A request waiting for [QueuedHost::respond] under its [id].
 pub struct QueuedRequest {
     pub id: u64,
     pub request: HostRequest,
 }
 
-/// Takes each request; false when it could not take it, and the device gets
-/// 503 at once.
 pub type Listener = Box<dyn Fn(QueuedRequest) -> bool + Send + Sync>;
 
 type Pending = Arc<Mutex<HashMap<u64, oneshot::Sender<HostResponse>>>>;
 
-/// Forgets a request once its device stops waiting for the answer, whether
-/// answered, timed out or disconnected.
 struct PendingGuard {
     pending: Pending,
     id: u64,
@@ -48,7 +39,6 @@ pub struct QueuedHost {
 }
 
 impl QueuedHost {
-    /// Starts listening. Devices get 503 until [listen] is called.
     pub async fn start(config: HostConfig) -> anyhow::Result<Self> {
         let pending: Pending = Arc::default();
         let listener: Arc<Mutex<Option<Listener>>> = Arc::default();
@@ -91,12 +81,14 @@ impl QueuedHost {
         &self.host
     }
 
-    /// Hands every request to [listener] from now on, replacing any other.
+    /// Drop a listener added after stop, or its stream never ends
     pub fn listen(&self, listener: Listener) {
-        *self.listener.lock().unwrap() = Some(listener);
+        let mut held = self.listener.lock().unwrap();
+        if !self.host.stopping() {
+            *held = Some(listener);
+        }
     }
 
-    /// Answers request [id]. False when its device stopped waiting.
     pub fn respond(&self, id: u64, response: HostResponse) -> bool {
         let Some(answer) = self.pending.lock().unwrap().remove(&id) else {
             return false;
@@ -104,8 +96,7 @@ impl QueuedHost {
         answer.send(response).is_ok()
     }
 
-    /// Stops the host, then drops the listener: for a bridge, what ends the
-    /// stream on the other side.
+    /// Dropping the listener ends the stream on the other side of the bridge
     pub async fn stop(&self) {
         self.host.stop().await;
         self.listener.lock().unwrap().take();

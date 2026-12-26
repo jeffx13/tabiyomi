@@ -1,14 +1,4 @@
-//! Certificate checks for both ends of a sync connection, run during the TLS
-//! handshake: a peer that fails them is cut off before a single byte of a
-//! request is read or written.
-//!
-//! Devices use self-signed certificates, so there is no chain to follow: a
-//! certificate is accepted for its fingerprint alone. rustls still checks
-//! that the peer holds the certificate's private key, through the handshake
-//! signature verified below.
-//!
-//! Adapted from the certificate verifiers of LocalSend
-//! (https://github.com/localsend/localsend, Apache-2.0).
+//! Adapted from github.com/localsend/localsend, Apache-2.0
 
 use super::identity::fingerprint;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
@@ -23,8 +13,6 @@ fn rejected() -> Error {
     Error::InvalidCertificate(CertificateError::ApplicationVerificationFailure)
 }
 
-/// The client's check of the host: its certificate must have the fingerprint
-/// learnt when the two devices were paired.
 pub(crate) struct PinnedHost {
     expected: String,
     algorithms: WebPkiSupportedAlgorithms,
@@ -50,8 +38,7 @@ impl ServerCertVerifier for PinnedHost {
         &self,
         end_entity: &CertificateDer<'_>,
         _intermediates: &[CertificateDer<'_>],
-        // Hosts are reached by address and their certificates name nothing:
-        // the fingerprint is what identifies them.
+        // Certificates have no host name, only the fingerprint matters
         _server_name: &ServerName<'_>,
         _ocsp_response: &[u8],
         _now: UnixTime,
@@ -86,8 +73,6 @@ impl ServerCertVerifier for PinnedHost {
     }
 }
 
-/// The host's check of a connecting device: it must present a certificate,
-/// and [admits] must accept its fingerprint.
 pub(crate) struct AdmittedPeers {
     admits: Arc<dyn Fn(&str) -> bool + Send + Sync>,
     algorithms: WebPkiSupportedAlgorithms,

@@ -2,12 +2,12 @@
 name = "mangayomi_sync_host"
 version = "0.1.0"
 edition = "2021"
-description = "Mutual-TLS sync host and client for Mangayomi devices and its sync server."
+description = "Mutual-TLS sync host and client for Tabiyomi devices and its sync server."
 publish = false
 
 [dependencies]
 anyhow = "1.0.104"
-# Pinned to what reqwest 0.13 already resolves, so a build has one rustls.
+# Match what reqwest 0.13 resolves, so a build has one rustls
 rustls = { version = "0.23", default-features = false, features = ["std", "tls12", "aws-lc-rs"] }
 rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "aws_lc_rs"] }
 aws-lc-rs = "1"

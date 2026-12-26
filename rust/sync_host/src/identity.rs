@@ -1,40 +1,33 @@
-//! A device's identity on the sync network: a key pair and the self-signed
-//! certificate that carries its public half.
-//!
-//! There is no certificate authority between devices. A device is known by
-//! its fingerprint, the SHA-256 of its certificate, which the other side
-//! learns when the two are paired and checks on every connection after.
-
 use anyhow::{anyhow, Context};
 use aws_lc_rs::digest::{digest, SHA256};
 use rcgen::{CertificateParams, DistinguishedName, DnType, KeyPair, PKCS_ECDSA_P256_SHA256};
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 
-/// A device's key pair and certificate, PEM-encoded so the app can keep them
-/// in the platform's secure storage between runs.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Identity {
-    /// The private key, PKCS#8.
     pub private_key_pem: String,
     pub certificate_pem: String,
-    /// The SHA-256 of the certificate in DER form, uppercase hex.
     pub fingerprint: String,
 }
 
+impl std::fmt::Debug for Identity {
+    // Keep the private key out of logs and panic messages
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Identity")
+            .field("fingerprint", &self.fingerprint)
+            .finish_non_exhaustive()
+    }
+}
+
 impl Identity {
-    /// A new identity on an ECDSA P-256 key, quick to make even on a phone.
-    ///
-    /// The name in the certificate is the same for every device and its
-    /// validity is rcgen's default, which never runs out in practice:
-    /// devices are told apart by fingerprint, never by name or dates.
     pub fn generate() -> anyhow::Result<Self> {
         let key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256)?;
         let mut params = CertificateParams::default();
         params.distinguished_name = DistinguishedName::new();
         params
             .distinguished_name
-            .push(DnType::CommonName, "Mangayomi device");
+            .push(DnType::CommonName, "Tabiyomi device");
         let certificate = params.self_signed(&key)?;
 
         Ok(Self {
@@ -44,8 +37,6 @@ impl Identity {
         })
     }
 
-    /// The identity stored as [private_key_pem] and [certificate_pem],
-    /// once checked that the key is the one the certificate carries.
     pub fn from_pem(private_key_pem: &str, certificate_pem: &str) -> anyhow::Result<Self> {
         let identity = Self {
             private_key_pem: private_key_pem.to_owned(),
@@ -73,7 +64,6 @@ impl Identity {
     }
 }
 
-/// The fingerprint of the certificate [der]: its SHA-256, uppercase hex.
 pub fn fingerprint(der: &[u8]) -> String {
     digest(&SHA256, der)
         .as_ref()
@@ -82,7 +72,6 @@ pub fn fingerprint(der: &[u8]) -> String {
         .collect()
 }
 
-/// The fingerprint of the PEM-encoded certificate [certificate_pem].
 pub fn fingerprint_of_pem(certificate_pem: &str) -> anyhow::Result<String> {
     let der = CertificateDer::from_pem_slice(certificate_pem.as_bytes())
         .map_err(|e| anyhow!("invalid certificate: {e}"))?;
@@ -110,6 +99,16 @@ mod tests {
             identity.fingerprint,
             Identity::generate().unwrap().fingerprint
         );
+    }
+
+    #[test]
+    fn debug_output_leaves_out_the_private_key() {
+        let identity = Identity::generate().unwrap();
+        let shown = format!("{identity:?}");
+
+        assert!(shown.contains(&identity.fingerprint));
+        assert!(!shown.contains("PRIVATE KEY"));
+        assert!(!shown.contains(&identity.private_key_pem));
     }
 
     #[test]

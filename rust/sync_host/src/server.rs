@@ -1,16 +1,4 @@
-//! The host: an HTTPS server that only paired devices can reach.
-//!
-//! Every connection is mutual TLS. The handshake already turns away any
-//! device that is neither paired nor allowed to pair at that moment, and
-//! each request checks again, so a device revoked while connected is cut
-//! off on its next request. What a request means is left to the app's
-//! [Handler]; this only decides who gets that far, and how much they send.
-//!
-//! Two routes, both POST:
-//! - `/api/sync/v1`, for paired devices, with the sync request as body.
-//! - `/pair`, while the host has a pairing window open, with the window's
-//!   code in the `x-pairing-code` header and the device's name as body.
-
+use super::events::Refusals;
 use super::identity::{fingerprint, Identity};
 use super::limits::{is_local_network, ConnectionLimiter, MAX_CONNECTIONS, MAX_CONNECTIONS_PER_IP};
 use super::pairing::{CodeCheck, Pairing};
@@ -32,6 +20,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
@@ -42,30 +31,27 @@ pub const SYNC_PATH: &str = "/api/sync/v1";
 pub const PAIR_PATH: &str = "/pair";
 pub const PAIRING_CODE_HEADER: &str = "x-pairing-code";
 
-/// The most a device name may take, in bytes.
 const MAX_DEVICE_NAME_BYTES: usize = 200;
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 const HEADER_TIMEOUT: Duration = Duration::from_secs(10);
+const BODY_IDLE_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 60 });
+const REFUSED_LINGER: Duration = Duration::from_secs(1);
+const REFUSED_UNREAD_BYTES: u64 = 64 * 1024;
 
 pub struct HostConfig {
     pub identity: Identity,
     pub address: IpAddr,
-    /// 0 for any free port.
     pub port: u16,
-    /// Fingerprints of the devices already paired.
     pub paired: Vec<String>,
-    /// Whether devices outside the local network may connect at all.
     pub allow_public_networks: bool,
-    /// The largest sync request body taken, counted as it arrives rather
-    /// than trusted from Content-Length.
     pub max_body_bytes: usize,
-    /// How long the app has to answer a request before the device gets 503.
     pub response_timeout: Duration,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RequestKind {
     Sync,
+    /// An empty name means pairing closed after too many wrong codes
     Pair { device_name: String },
 }
 
@@ -80,10 +66,7 @@ pub struct HostRequest {
 #[derive(Clone, Debug)]
 pub struct HostResponse {
     pub status: u16,
-    /// JSON.
     pub body: Vec<u8>,
-    /// For a pairing request: whether the device is now paired. Only taken
-    /// with a 200.
     pub approve_peer: bool,
 }
 
@@ -93,6 +76,7 @@ pub type Handler =
 struct State {
     paired: RwLock<HashSet<String>>,
     pairing: Pairing,
+    refusals: Refusals,
     handler: Handler,
     max_body_bytes: usize,
     response_timeout: Duration,
@@ -122,6 +106,7 @@ impl Host {
                     .collect(),
             ),
             pairing: Pairing::default(),
+            refusals: Refusals::default(),
             handler,
             max_body_bytes: config.max_body_bytes,
             response_timeout: config.response_timeout,
@@ -130,8 +115,6 @@ impl Host {
         let provider = Arc::new(aws_lc_rs::default_provider());
         let admits = {
             let state = state.clone();
-            // Paired devices, and while a window is open, any device that
-            // may want to pair: it still needs the code for that.
             Arc::new(move |fingerprint: &str| {
                 state.is_paired(fingerprint) || state.pairing.is_open()
             })
@@ -147,8 +130,7 @@ impl Host {
                 config.identity.private_key_der()?,
             )?;
         tls.alpn_protocols = vec![b"http/1.1".to_vec()];
-        // A resumed session skips the certificate check. Each request checks
-        // the device again anyway, but no session is kept to resume.
+        // A resumed TLS session skips the certificate check, so keep none
         tls.session_storage = Arc::new(rustls::server::NoServerSessionStorage {});
         tls.send_tls13_tickets = 0;
         let acceptor = TlsAcceptor::from(Arc::new(tls));
@@ -195,8 +177,6 @@ impl Host {
             .insert(fingerprint.to_ascii_uppercase());
     }
 
-    /// Takes effect on the device's next request, even over a connection it
-    /// already holds.
     pub fn revoke_peer(&self, fingerprint: &str) {
         self.state
             .paired
@@ -209,7 +189,10 @@ impl Host {
         self.state.paired.read().unwrap().iter().cloned().collect()
     }
 
-    /// Stops accepting, then closes the open connections.
+    pub(crate) fn stopping(&self) -> bool {
+        self.cancel.is_cancelled()
+    }
+
     pub async fn stop(&self) {
         self.cancel.cancel();
         let task = self.task.lock().unwrap().take();
@@ -242,15 +225,19 @@ async fn accept_loop(
         let (tcp, peer) = match accepted {
             Ok(accepted) => accepted,
             Err(_) => {
-                // Out of descriptors, most likely: wait rather than spin.
+                // Likely out of file descriptors, don't spin
                 tokio::time::sleep(Duration::from_millis(100)).await;
                 continue;
             }
         };
         if !allow_public_networks && !is_local_network(peer.ip()) {
+            state
+                .refusals
+                .note(peer.ip(), "outside the local network (see --allow-public)");
             continue;
         }
         let Some(permit) = limiter.try_acquire(peer.ip()) else {
+            state.refusals.note(peer.ip(), "too many connections");
             continue;
         };
         let acceptor = acceptor.clone();
@@ -260,10 +247,8 @@ async fn accept_loop(
             serve_connection(tcp, peer, acceptor, state, cancel).await;
             drop(permit);
         });
-        // Forget the connections that ended.
         while connections.try_join_next().is_some() {}
     }
-    // The connections see the cancellation and shut down on their own.
     while connections.join_next().await.is_some() {}
 }
 
@@ -274,9 +259,28 @@ async fn serve_connection(
     state: Arc<State>,
     cancel: CancellationToken,
 ) {
-    let tls = match timeout(HANDSHAKE_TIMEOUT, acceptor.accept(tcp)).await {
+    let accept = acceptor.accept(tcp).into_fallible();
+    let tls = match timeout(HANDSHAKE_TIMEOUT, accept).await {
         Ok(Ok(tls)) => tls,
-        _ => return,
+        Ok(Err((_, mut tcp))) => {
+            state.refusals.note(
+                peer.ip(),
+                "TLS handshake failed: not a paired device, or not a sync client",
+            );
+            // Closing with unread data loses the TLS alert
+            let _ = tcp.shutdown().await;
+            let mut unread = tcp.take(REFUSED_UNREAD_BYTES);
+            let _ = timeout(
+                REFUSED_LINGER,
+                tokio::io::copy(&mut unread, &mut tokio::io::sink()),
+            )
+            .await;
+            return;
+        }
+        Err(_) => {
+            state.refusals.note(peer.ip(), "TLS handshake timed out");
+            return;
+        }
     };
     let Some(peer_fingerprint) = tls
         .get_ref()
@@ -304,6 +308,38 @@ async fn serve_connection(
     }
 }
 
+async fn read_body(body: Incoming, limit: usize) -> Result<Vec<u8>, StatusCode> {
+    let mut body = Limited::new(body, limit);
+    let mut bytes = Vec::new();
+    loop {
+        let frame = timeout(BODY_IDLE_TIMEOUT, body.frame())
+            .await
+            .map_err(|_| StatusCode::REQUEST_TIMEOUT)?;
+        let Some(frame) = frame else {
+            return Ok(bytes);
+        };
+        let frame = frame.map_err(|_| StatusCode::PAYLOAD_TOO_LARGE)?;
+        if let Ok(data) = frame.into_data() {
+            bytes.extend_from_slice(&data);
+        }
+    }
+}
+
+/// Control and direction characters could spoof a prompt or log
+fn clean_device_name(body: &[u8]) -> Option<String> {
+    let name: String = std::str::from_utf8(body)
+        .ok()?
+        .chars()
+        .filter(|c| {
+            !c.is_control()
+                && !matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}'
+                    | '\u{2060}'..='\u{2069}' | '\u{FEFF}' | '\u{061C}')
+        })
+        .collect();
+    let name = name.trim();
+    (!name.is_empty()).then(|| name.to_owned())
+}
+
 fn plain(status: StatusCode) -> Response<Full<Bytes>> {
     let mut response = Response::new(Full::new(Bytes::from(
         status.canonical_reason().unwrap_or("").to_owned(),
@@ -318,7 +354,7 @@ async fn handle(
     peer_fingerprint: String,
     peer: SocketAddr,
 ) -> Result<Response<Full<Bytes>>, Infallible> {
-    // A browser page would send one: nothing here is meant for browsers.
+    // Only browsers send Origin, reject them
     if request.headers().contains_key(ORIGIN) {
         return Ok(plain(StatusCode::FORBIDDEN));
     }
@@ -326,6 +362,7 @@ async fn handle(
         return Ok(plain(StatusCode::METHOD_NOT_ALLOWED));
     }
 
+    let mut pairing_code = Vec::new();
     let pairing = match request.uri().path() {
         SYNC_PATH => {
             if !state.is_paired(&peer_fingerprint) {
@@ -334,14 +371,29 @@ async fn handle(
             false
         }
         PAIR_PATH => {
-            let code = request
+            pairing_code = request
                 .headers()
                 .get(PAIRING_CODE_HEADER)
-                .map(|value| value.as_bytes())
+                .map(|value| value.as_bytes().to_vec())
                 .unwrap_or_default();
-            match state.pairing.check(code) {
+            match state.pairing.check(&pairing_code, false) {
                 CodeCheck::Accepted => true,
                 CodeCheck::Wrong => return Ok(plain(StatusCode::UNAUTHORIZED)),
+                CodeCheck::WrongAndClosed => {
+                    state.refusals.note(
+                        peer.ip(),
+                        "pairing closed after too many wrong codes, the last from here",
+                    );
+                    drop((state.handler)(HostRequest {
+                        kind: RequestKind::Pair {
+                            device_name: String::new(),
+                        },
+                        peer_fingerprint,
+                        peer_address: peer.ip().to_canonical().to_string(),
+                        body: Vec::new(),
+                    }));
+                    return Ok(plain(StatusCode::UNAUTHORIZED));
+                }
                 CodeCheck::Closed => return Ok(plain(StatusCode::FORBIDDEN)),
             }
         }
@@ -353,16 +405,20 @@ async fn handle(
     } else {
         state.max_body_bytes
     };
-    let body = match Limited::new(request.into_body(), limit).collect().await {
-        Ok(body) => body.to_bytes().to_vec(),
-        Err(_) => return Ok(plain(StatusCode::PAYLOAD_TOO_LARGE)),
+    let body = match read_body(request.into_body(), limit).await {
+        Ok(body) => body,
+        Err(status) => return Ok(plain(status)),
     };
 
     let kind = if pairing {
-        match String::from_utf8(body.clone()) {
-            Ok(device_name) if !device_name.trim().is_empty() => RequestKind::Pair { device_name },
-            _ => return Ok(plain(StatusCode::BAD_REQUEST)),
+        let Some(device_name) = clean_device_name(&body) else {
+            return Ok(plain(StatusCode::BAD_REQUEST));
+        };
+        // Spend the code last, so a failed request keeps the pairing window
+        if state.pairing.check(&pairing_code, true) != CodeCheck::Accepted {
+            return Ok(plain(StatusCode::FORBIDDEN));
         }
+        RequestKind::Pair { device_name }
     } else {
         RequestKind::Sync
     };

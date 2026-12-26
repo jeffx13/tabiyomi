@@ -1,19 +1,18 @@
-// The host as the app sees it: whether it runs, the invite on screen, the
-// device waiting to be let in, and the devices paired with it.
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/services/keep_awake.dart';
 import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/providers/sync_progress_provider.dart';
 import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:mangayomi/services/sync_server.dart';
+import 'package:mangayomi/services/sync_host/peer_pairing.dart';
 import 'package:mangayomi/services/sync_host/sync_host_providers.dart';
 import 'package:mangayomi/services/sync_host/sync_host_service.dart';
 import 'package:mangayomi/services/sync_host/sync_secrets.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
-/// A device that sent the right code, until the user answers.
 class PendingPairing {
   PendingPairing(this.request);
 
@@ -30,33 +29,42 @@ class SyncHostState {
     this.running = false,
     this.busy = false,
     this.port,
+    this.takenPort,
     this.error,
     this.invite,
     this.pending,
+    this.pairingClosed = false,
+    this.inviteExpired = false,
     this.devices = const [],
   });
 
   final bool running;
 
-  /// Starting or stopping.
   final bool busy;
   final int? port;
 
-  /// Why the host could not start.
+  final int? takenPort;
+
   final Object? error;
 
-  /// The invite on screen, while a device may pair.
   final PairingInvite? invite;
   final PendingPairing? pending;
+
+  final bool pairingClosed;
+
+  final bool inviteExpired;
   final List<PairedDevice> devices;
 
   SyncHostState copyWith({
     bool? running,
     bool? busy,
     int? port,
+    int? takenPort,
     Object? error,
     PairingInvite? invite,
     PendingPairing? pending,
+    bool? pairingClosed,
+    bool? inviteExpired,
     List<PairedDevice>? devices,
     bool clearError = false,
     bool clearInvite = false,
@@ -65,9 +73,12 @@ class SyncHostState {
     running: running ?? this.running,
     busy: busy ?? this.busy,
     port: port ?? this.port,
+    takenPort: takenPort ?? this.takenPort,
     error: clearError ? null : error ?? this.error,
     invite: clearInvite ? null : invite ?? this.invite,
     pending: clearPending ? null : pending ?? this.pending,
+    pairingClosed: !clearInvite && (pairingClosed ?? this.pairingClosed),
+    inviteExpired: !clearInvite && (inviteExpired ?? this.inviteExpired),
     devices: devices ?? this.devices,
   );
 }
@@ -78,14 +89,15 @@ class SyncHostController extends Notifier<SyncHostState> {
 
   Timer? _localSync;
 
-  /// How long the host waits after a device synced before it syncs its own
-  /// library, so a device sending pages back to back triggers it once.
+  Timer? _expiry;
+
   static const localSyncDelay = Duration(seconds: 5);
 
   @override
   SyncHostState build() {
     ref.onDispose(() {
       _localSync?.cancel();
+      _expiry?.cancel();
       _service?.stop();
     });
     return const SyncHostState();
@@ -95,19 +107,13 @@ class SyncHostController extends Notifier<SyncHostState> {
     if (_service != null || state.busy) return;
     state = state.copyWith(busy: true, clearError: true);
     try {
-      final engine = await ref.read(syncHostEngineProvider.future);
-      final service = await SyncHostService.start(
-        engine: engine,
-        secrets: _secrets,
-        approve: _approve,
-        onPaired: (_) => _refreshDevices(),
-        onSynced: _scheduleLocalSync,
-      );
+      final service = await _listen();
       _service = service;
       state = state.copyWith(
         running: true,
         busy: false,
         port: service.port,
+        takenPort: service.takenPort,
         devices: await _secrets.pairedDevices(),
       );
     } catch (error, stack) {
@@ -116,10 +122,65 @@ class SyncHostController extends Notifier<SyncHostState> {
     }
   }
 
+  /// iOS may kill a suspended app's socket while the host still looks alive
+  Future<void> listenAgain() async {
+    final old = _service;
+    if (old == null || state.busy || state.pending != null) return;
+    state = state.copyWith(busy: true);
+    try {
+      await old.stop();
+      final service = await _listen();
+      if (!ref.mounted || _service != old) {
+        await service.stop();
+        return;
+      }
+      _service = service;
+      var invite = state.invite;
+      if (invite != null && !state.pairingClosed && !state.inviteExpired) {
+        invite = await service.openPairing(code: invite.code);
+      }
+      state = SyncHostState(
+        running: true,
+        port: service.port,
+        takenPort: service.takenPort,
+        invite: state.invite == null ? null : invite,
+        pairingClosed: state.pairingClosed,
+        inviteExpired: state.inviteExpired,
+        devices: state.devices,
+      );
+    } catch (error, stack) {
+      recordError(error, stack: stack, source: 'sync_host');
+      _service = null;
+      state = SyncHostState(error: error, devices: state.devices);
+    }
+  }
+
+  Future<SyncHostService> _listen() async => SyncHostService.start(
+    engine: await ref.read(syncHostEngineProvider.future),
+    secrets: _secrets,
+    approve: _approve,
+    name: await thisDeviceName(),
+    onPaired: (_) => _refreshDevices(),
+    onPairingClosed: () {
+      if (ref.mounted && state.invite != null) {
+        state = state.copyWith(pairingClosed: true);
+      }
+    },
+    onSynced: _scheduleLocalSync,
+    onServed: () =>
+        KeepAwake.holdFor(KeepAwake.serving, const Duration(minutes: 1)),
+    backups: await ref.read(syncBackupShelfProvider.future),
+    onBackupsChanged: () {
+      if (ref.mounted) ref.invalidate(keptBackupsProvider);
+    },
+  );
+
   Future<void> stop() async {
     final service = _service;
     if (service == null) return;
     _service = null;
+    _expiry?.cancel();
+    KeepAwake.release(KeepAwake.serving);
     state.pending?.answer(false);
     state = state.copyWith(busy: true, clearInvite: true, clearPending: true);
     try {
@@ -130,13 +191,22 @@ class SyncHostController extends Notifier<SyncHostState> {
     state = SyncHostState(devices: state.devices);
   }
 
-  /// Lets one device pair, with the invite to show it.
   Future<PairingInvite?> openPairing() async {
     final service = _service;
     if (service == null) return null;
     try {
       final invite = await service.openPairing();
-      state = state.copyWith(invite: invite);
+      state = state.copyWith(
+        invite: invite,
+        pairingClosed: false,
+        inviteExpired: false,
+      );
+      _expiry?.cancel();
+      _expiry = Timer(SyncHostService.pairingWindow, () {
+        if (ref.mounted && state.invite != null) {
+          state = state.copyWith(inviteExpired: true);
+        }
+      });
       return invite;
     } catch (error, stack) {
       recordError(error, stack: stack, source: 'sync_host');
@@ -144,8 +214,8 @@ class SyncHostController extends Notifier<SyncHostState> {
     }
   }
 
-  /// No more pairing, and no to a device still waiting.
   void closePairing() {
+    _expiry?.cancel();
     try {
       _service?.closePairing();
     } catch (error, stack) {
@@ -165,8 +235,6 @@ class SyncHostController extends Notifier<SyncHostState> {
     await _refreshDevices();
   }
 
-  /// Brings what a device just sent into this device's library, when this
-  /// device syncs with its own host.
   void _scheduleLocalSync() {
     _localSync?.cancel();
     _localSync = Timer(localSyncDelay, () {
@@ -191,7 +259,6 @@ class SyncHostController extends Notifier<SyncHostState> {
   }
 
   Future<bool> _approve(PairingRequest request) async {
-    // Only while the invite is on screen: the user is there to answer.
     if (state.invite == null || state.pending != null) return false;
     final pending = PendingPairing(request);
     state = state.copyWith(pending: pending);
@@ -200,7 +267,6 @@ class SyncHostController extends Notifier<SyncHostState> {
       onTimeout: () => false,
     );
     if (ref.mounted && state.pending == pending) {
-      // The code works once: this invite is spent.
       state = state.copyWith(clearPending: true, clearInvite: true);
     }
     return allowed;

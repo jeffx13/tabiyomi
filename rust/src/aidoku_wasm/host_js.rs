@@ -1,5 +1,3 @@
-//! `js` WASM host imports: JavaScript execution & Webview backed by Dart engine callback (`JsHandler`).
-
 use std::sync::Arc;
 
 use flutter_rust_bridge::DartFnFuture;
@@ -48,6 +46,14 @@ pub(crate) type JsHandler = Arc<
     dyn Fn(AidokuJsRequest) -> DartFnFuture<AidokuJsResponse> + Send + Sync + 'static,
 >;
 
+fn record_error(caller: &mut Caller<'_, HostState>, res: &AidokuJsResponse) {
+    if !res.success {
+        if let Some(e) = res.error.as_ref().filter(|e| !e.is_empty()) {
+            caller.data_mut().last_error = Some(e.clone());
+        }
+    }
+}
+
 pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
     linker.func_wrap(
         "js",
@@ -62,7 +68,12 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                     script: String::new(),
                     extra: None,
                 });
-                let _ = tokio_handle.block_on(fut);
+                let res = tokio_handle.block_on(fut);
+                if !res.success {
+                    record_error(&mut caller, &res);
+                    caller.data_mut().store.remove(desc);
+                    return -1;
+                }
             }
             desc
         },
@@ -93,6 +104,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                     extra: None,
                 });
                 let res = tokio_handle.block_on(fut);
+                record_error(&mut caller, &res);
                 if res.success {
                     let result_str = res.result.unwrap_or_default();
                     return caller
@@ -130,6 +142,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                     extra: None,
                 });
                 let res = tokio_handle.block_on(fut);
+                record_error(&mut caller, &res);
                 if res.success {
                     let result_str = res.result.unwrap_or_default();
                     return caller
@@ -167,6 +180,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                     extra: None,
                 });
                 let res = tokio_handle.block_on(fut);
+                record_error(&mut caller, &res);
                 if res.success {
                     let result_str = res.result.unwrap_or_default();
                     return caller
@@ -192,7 +206,12 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                     script: String::new(),
                     extra: None,
                 });
-                let _ = tokio_handle.block_on(fut);
+                let res = tokio_handle.block_on(fut);
+                if !res.success {
+                    record_error(&mut caller, &res);
+                    caller.data_mut().store.remove(desc);
+                    return -1;
+                }
             }
             desc
         },
@@ -201,7 +220,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
     linker.func_wrap(
         "js",
         "webview_set_rule_list",
-        |caller: Caller<'_, HostState>, desc: i32, rule_ptr: i32, rule_len: i32| -> i32 {
+        |mut caller: Caller<'_, HostState>, desc: i32, rule_ptr: i32, rule_len: i32| -> i32 {
             let mem = match caller.data().memory {
                 Some(m) => m,
                 None => return -3,
@@ -219,6 +238,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                     extra: None,
                 });
                 let res = tokio_handle.block_on(fut);
+                record_error(&mut caller, &res);
                 if res.success {
                     return 0;
                 }
@@ -230,7 +250,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
     linker.func_wrap(
         "js",
         "webview_load",
-        |caller: Caller<'_, HostState>, desc: i32, url_ptr: i32, url_len: i32| -> i32 {
+        |mut caller: Caller<'_, HostState>, desc: i32, url_ptr: i32, url_len: i32| -> i32 {
             let mem = match caller.data().memory {
                 Some(m) => m,
                 None => return -3,
@@ -248,6 +268,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                     extra: None,
                 });
                 let res = tokio_handle.block_on(fut);
+                record_error(&mut caller, &res);
                 if res.success {
                     return 0;
                 }
@@ -259,7 +280,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
     linker.func_wrap(
         "js",
         "webview_load_html",
-        |caller: Caller<'_, HostState>,
+        |mut caller: Caller<'_, HostState>,
          desc: i32,
          html_ptr: i32,
          html_len: i32,
@@ -288,6 +309,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                     extra: base_url,
                 });
                 let res = tokio_handle.block_on(fut);
+                record_error(&mut caller, &res);
                 if res.success {
                     return 0;
                 }
@@ -299,7 +321,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
     linker.func_wrap(
         "js",
         "webview_wait_for_load",
-        |caller: Caller<'_, HostState>, desc: i32| -> i32 {
+        |mut caller: Caller<'_, HostState>, desc: i32| -> i32 {
             if let Some(js_h) = caller.data().js_handler.clone() {
                 let tokio_handle = caller.data().tokio_handle.clone();
                 let fut = js_h(AidokuJsRequest {
@@ -309,6 +331,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                     extra: None,
                 });
                 let res = tokio_handle.block_on(fut);
+                record_error(&mut caller, &res);
                 if res.success {
                     return 0;
                 }
@@ -342,6 +365,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                     extra: None,
                 });
                 let res = tokio_handle.block_on(fut);
+                record_error(&mut caller, &res);
                 if res.success {
                     let result_str = res.result.unwrap_or_default();
                     return caller
@@ -379,6 +403,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                     extra: None,
                 });
                 let res = tokio_handle.block_on(fut);
+                record_error(&mut caller, &res);
                 if res.success {
                     let result_str = res.result.unwrap_or_default();
                     return caller
@@ -435,6 +460,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                     extra: None,
                 });
                 let res = tokio_handle.block_on(fut);
+                record_error(&mut caller, &res);
                 if res.success {
                     if let Some(cookie_str) = res.result {
                         return caller

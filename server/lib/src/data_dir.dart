@@ -1,6 +1,3 @@
-// Where the server keeps what it must not lose: its identity, which every
-// paired device pinned, and the database. Only the user running the server
-// may read either.
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,7 +8,6 @@ import 'native/api/host.dart';
 class DataDir {
   DataDir(this.path);
 
-  /// MANGAYOMI_SYNC_DATA, or the platform's place for an app's data.
   factory DataDir.platformDefault() {
     final env = Platform.environment;
     final explicit = env['MANGAYOMI_SYNC_DATA'];
@@ -38,6 +34,23 @@ class DataDir {
   String get databasePath => p.join(path, 'sync.db');
   String get identityPath => p.join(path, 'identity.json');
   String get adminPath => p.join(path, 'admin.json');
+  String get lockPath => p.join(path, 'server.lock');
+  String get backupsPath => p.join(path, 'backups');
+
+  bool serverRunning() {
+    final file = File(lockPath);
+    if (!file.existsSync()) return false;
+    final handle = file.openSync(mode: FileMode.append);
+    try {
+      handle.lockSync(FileLock.exclusive);
+      handle.unlockSync();
+      return false;
+    } on FileSystemException {
+      return true;
+    } finally {
+      handle.closeSync();
+    }
+  }
 
   void create() {
     final dir = Directory(path);
@@ -47,8 +60,15 @@ class DataDir {
     }
   }
 
-  /// The server's identity, made on first start. Losing or replacing it
-  /// means every device pairs again.
+  Directory backups() {
+    final dir = Directory(backupsPath);
+    if (!dir.existsSync()) {
+      dir.createSync(recursive: true);
+      restrict(dir.path, directory: true);
+    }
+    return dir;
+  }
+
   Future<ServerIdentity> identity() async {
     final file = File(identityPath);
     if (file.existsSync()) {
@@ -70,8 +90,7 @@ class DataDir {
   }
 }
 
-/// Writes [contents] to [path] so that only this user can read it, even
-/// for the moment between creating and restricting the file.
+/// Restrict while still empty so others can never read the contents
 void writePrivate(String path, String contents) {
   final temp = File('$path.tmp');
   temp.writeAsStringSync('');
@@ -80,9 +99,18 @@ void writePrivate(String path, String contents) {
   temp.renameSync(path);
 }
 
-/// Owner-only permissions. On Windows, a user's app data is already theirs.
 void restrict(String path, {bool directory = false}) {
-  if (Platform.isWindows) return;
+  if (Platform.isWindows) {
+    final user = Platform.environment['USERNAME'];
+    if (user == null || user.isEmpty) return;
+    Process.runSync('icacls', [
+      path,
+      '/inheritance:r',
+      '/grant:r',
+      '$user:${directory ? '(OI)(CI)F' : 'F'}',
+    ]);
+    return;
+  }
   final result = Process.runSync('chmod', [directory ? '700' : '600', path]);
   if (result.exitCode != 0) {
     throw FileSystemException('Could not restrict ${result.stderr}', path);

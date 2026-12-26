@@ -1,11 +1,5 @@
-//! Syncing devices with each other, without a sync server: one device hosts,
-//! the others pair with it, and every connection between them is mutual TLS
-//! on the devices' own self-signed identities.
-//!
-//! This is the transport and its security; what a sync request does with the
-//! library is up to the app, through the host's handler.
-
 pub mod client;
+mod events;
 pub mod identity;
 mod limits;
 mod pairing;
@@ -32,7 +26,6 @@ mod tests {
         host_identity: Identity,
         paired: Identity,
         stranger: Identity,
-        /// Requests that reached the app.
         handled: Arc<Mutex<Vec<HostRequest>>>,
     }
 
@@ -54,9 +47,19 @@ mod tests {
         }
     }
 
-    /// A host that echoes sync bodies, approves pairing for any name but
-    /// "Refused", and takes [config] changes.
-    async fn setup_with(config: impl FnOnce(&mut HostConfig)) -> Setup {
+    fn config(identity: &Identity, paired: &[&Identity]) -> HostConfig {
+        HostConfig {
+            identity: identity.clone(),
+            address: IpAddr::V4(Ipv4Addr::LOCALHOST),
+            port: 0,
+            paired: paired.iter().map(|p| p.fingerprint.clone()).collect(),
+            allow_public_networks: false,
+            max_body_bytes: 1024,
+            response_timeout: Duration::from_secs(30),
+        }
+    }
+
+    async fn setup_with(change: impl FnOnce(&mut HostConfig)) -> Setup {
         let host_identity = Identity::generate().unwrap();
         let paired = Identity::generate().unwrap();
         let stranger = Identity::generate().unwrap();
@@ -91,16 +94,8 @@ mod tests {
             })
         };
 
-        let mut host_config = HostConfig {
-            identity: host_identity.clone(),
-            address: IpAddr::V4(Ipv4Addr::LOCALHOST),
-            port: 0,
-            paired: vec![paired.fingerprint.clone()],
-            allow_public_networks: false,
-            max_body_bytes: 1024,
-            response_timeout: Duration::from_secs(30),
-        };
-        config(&mut host_config);
+        let mut host_config = config(&host_identity, &[&paired]);
+        change(&mut host_config);
         let host = Host::start(host_config, handler).await.unwrap();
 
         Setup {
@@ -151,7 +146,9 @@ mod tests {
     async fn an_unpaired_device_is_turned_away_at_the_handshake() {
         let s = setup().await;
         assert!(s.client(&s.stranger).sync(b"{}".to_vec()).await.is_err());
-        assert!(s.client(&s.stranger).pair(CODE, "Phone").await.is_err());
+        let refused = s.client(&s.stranger).pair(CODE, "Phone").await;
+        let why = format!("{:?}", refused.unwrap_err());
+        assert!(why.contains("AccessDenied"), "{why}");
         assert_eq!(s.handled(), 0);
     }
 
@@ -161,7 +158,6 @@ mod tests {
         s.host.open_pairing(CODE, Duration::from_secs(60)).unwrap();
         let client = s.client(&s.stranger);
 
-        // Connected, since a window is open, but not paired yet.
         assert_eq!(client.sync(b"{}".to_vec()).await.unwrap().status, 403);
 
         let response = client.pair(CODE, "Phone").await.unwrap();
@@ -176,8 +172,6 @@ mod tests {
 
         assert_eq!(client.sync(b"{}".to_vec()).await.unwrap().status, 200);
 
-        // The code is spent and the window closed: a third device cannot
-        // even connect.
         let third = Identity::generate().unwrap();
         assert!(s.client(&third).pair(CODE, "Laptop").await.is_err());
     }
@@ -202,11 +196,46 @@ mod tests {
         for _ in 0..5 {
             assert_eq!(client.pair("000000", "Phone").await.unwrap().status, 401);
         }
-        // Even the right code is too late now.
         let late = client.pair(CODE, "Phone").await;
         assert!(late.is_err() || late.unwrap().status == 403);
         assert!(!s.host.paired_peers().contains(&s.stranger.fingerprint));
-        assert_eq!(s.handled(), 0);
+        assert_eq!(s.handled(), 1);
+        assert_eq!(
+            s.handled.lock().unwrap()[0].kind,
+            RequestKind::Pair {
+                device_name: String::new()
+            }
+        );
+    }
+
+    #[tokio::test]
+    async fn a_name_the_host_cannot_take_does_not_spend_the_code() {
+        let s = setup().await;
+        s.host.open_pairing(CODE, Duration::from_secs(60)).unwrap();
+        let client = s.client(&s.stranger);
+
+        assert_eq!(client.pair(CODE, " \u{1b}\n ").await.unwrap().status, 400);
+        assert_eq!(client.pair(CODE, &"x".repeat(201)).await.unwrap().status, 413);
+        assert_eq!(client.pair(CODE, "Phone").await.unwrap().status, 200);
+        assert!(s.host.paired_peers().contains(&s.stranger.fingerprint));
+    }
+
+    #[tokio::test]
+    async fn the_name_the_app_sees_has_no_control_characters() {
+        let s = setup().await;
+        s.host.open_pairing(CODE, Duration::from_secs(60)).unwrap();
+
+        s.client(&s.stranger)
+            .pair(CODE, "Pixel\u{1b}[2K\r\u{202E}Phone")
+            .await
+            .unwrap();
+
+        assert_eq!(
+            s.handled.lock().unwrap()[0].kind,
+            RequestKind::Pair {
+                device_name: "Pixel[2KPhone".into()
+            }
+        );
     }
 
     #[tokio::test]
@@ -217,9 +246,7 @@ mod tests {
 
         s.host.revoke_peer(&s.paired.fingerprint);
 
-        // Over the connection it already holds: refused by the request check.
         assert_eq!(client.sync(b"{}".to_vec()).await.unwrap().status, 403);
-        // Over a new one: refused at the handshake.
         assert!(s.client(&s.paired).sync(b"{}".to_vec()).await.is_err());
     }
 
@@ -256,7 +283,6 @@ mod tests {
 
         assert_eq!(client.sync(vec![b'x'; 1025]).await.unwrap().status, 413);
 
-        // Sent in chunks, without a Content-Length to check up front.
         let chunks =
             futures_util::stream::iter((0..8).map(|_| Ok::<_, std::io::Error>(vec![b'x'; 200])));
         let chunked = client
@@ -267,6 +293,25 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(chunked.status().as_u16(), 413);
+        assert_eq!(s.handled(), 0);
+    }
+
+    #[tokio::test]
+    async fn an_upload_that_stalls_is_given_up() {
+        use futures_util::StreamExt;
+        let s = setup().await;
+        let client = s.client(&s.paired);
+        let sent = futures_util::stream::iter([Ok::<_, std::io::Error>(b"{".to_vec())]);
+        let stalled = client
+            .client
+            .post(format!("{}/api/sync/v1", client.base_url))
+            .body(reqwest::Body::wrap_stream(
+                sent.chain(futures_util::stream::pending()),
+            ))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(stalled.status().as_u16(), 408);
         assert_eq!(s.handled(), 0);
     }
 
@@ -282,6 +327,18 @@ mod tests {
         let s = setup().await;
         s.host.stop().await;
         assert!(s.client(&s.paired).sync(b"{}".to_vec()).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn a_listener_that_comes_after_the_stop_is_let_go() {
+        let host = QueuedHost::start(config(&Identity::generate().unwrap(), &[]))
+            .await
+            .unwrap();
+        host.stop().await;
+        let kept = Arc::new(());
+        let held = kept.clone();
+        host.listen(Box::new(move |_| Arc::strong_count(&held) > 0));
+        assert_eq!(Arc::strong_count(&kept), 1);
     }
 
     #[tokio::test]

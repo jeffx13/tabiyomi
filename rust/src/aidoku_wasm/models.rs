@@ -3,10 +3,6 @@ use flutter_rust_bridge::frb;
 use super::postcard::{PResult, PostcardReader, PostcardWriter};
 use super::store::{GlobalStore, StoredValue};
 
-// ---------------------------------------------------------------------------
-// Manga
-// ---------------------------------------------------------------------------
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[frb(opaque)]
 pub(crate) enum PublishingStatus {
@@ -86,7 +82,6 @@ impl UpdateStrategy {
 #[derive(Debug, Clone, Default)]
 #[frb(opaque)]
 pub(crate) struct Manga {
-    /// Excluded from postcard coding; filled in by the caller after decoding.
     pub source_key: String,
     pub key: String,
     pub title: String,
@@ -104,8 +99,6 @@ pub(crate) struct Manga {
     pub chapters: Option<Vec<Chapter>>,
 }
 
-// Newtype wrappers so `#[derive(Default)]` works without hand-rolling Default
-// for every enum above (their "unknown"/"always" variant is 0, matching Dart).
 pub(crate) type PublishingStatusOpt = PublishingStatus;
 pub(crate) type ContentRatingOpt = ContentRating;
 pub(crate) type ViewerOpt = Viewer;
@@ -215,10 +208,6 @@ impl MangaPageResult {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Chapter
-// ---------------------------------------------------------------------------
-
 #[derive(Debug, Clone, Default)]
 #[frb(opaque)]
 pub(crate) struct Chapter {
@@ -226,7 +215,6 @@ pub(crate) struct Chapter {
     pub title: Option<String>,
     pub chapter_number: Option<f32>,
     pub volume_number: Option<f32>,
-    /// Epoch seconds (UTC), matching `DateTime.fromMillisecondsSinceEpoch(dateSec*1000)`.
     pub date_uploaded: Option<i64>,
     pub scanlators: Option<Vec<String>>,
     pub url: Option<String>,
@@ -276,10 +264,6 @@ impl Chapter {
         w.write_bool(self.locked);
     }
 }
-
-// ---------------------------------------------------------------------------
-// Page / PageContent
-// ---------------------------------------------------------------------------
 
 pub(crate) type PageContext = Vec<(String, String)>;
 
@@ -395,10 +379,6 @@ impl Page {
         })
     }
 }
-
-// ---------------------------------------------------------------------------
-// Filter / FilterValue
-// ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone)]
 #[frb(opaque)]
@@ -720,10 +700,6 @@ impl FilterValue {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Listing
-// ---------------------------------------------------------------------------
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[frb(opaque)]
 pub(crate) enum ListingKind {
@@ -760,10 +736,6 @@ impl Listing {
     }
 }
 
-// ---------------------------------------------------------------------------
-// DeepLink
-// ---------------------------------------------------------------------------
-
 #[derive(Debug, Clone, Default)]
 #[frb(opaque)]
 pub(crate) struct DeepLinkResult {
@@ -783,10 +755,6 @@ impl DeepLinkResult {
         })
     }
 }
-
-// ---------------------------------------------------------------------------
-// Response / Request
-// ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Default)]
 #[frb(opaque)]
@@ -826,16 +794,11 @@ impl AidokuResponse {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Cookie
-// ---------------------------------------------------------------------------
-
 #[derive(Debug, Clone)]
 #[frb(opaque)]
 pub(crate) struct Cookie {
     pub name: String,
     pub value: String,
-    /// Epoch seconds (float, matches Dart's `f64`).
     pub expires_date: Option<f64>,
     pub domain: String,
     pub path: String,
@@ -853,10 +816,6 @@ impl Cookie {
         w.write_bool(self.is_http_only);
     }
 }
-
-// ---------------------------------------------------------------------------
-// SourceFeatures / SourceError
-// ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Copy, Default)]
 #[frb(opaque)]
@@ -883,10 +842,10 @@ pub(crate) struct SourceFeatures {
 pub(crate) enum SourceError {
     MissingResult,
     Unimplemented,
-    Network,
+    Network(Option<String>),
     Message(String),
     Html,
-    Js,
+    Js(Option<String>),
     Canvas,
     Utf8,
     JsonParse,
@@ -897,9 +856,9 @@ impl SourceError {
     pub fn from_code(code: i32, message: Option<String>) -> Self {
         match code {
             -2 => Self::Unimplemented,
-            -3 => Self::Network,
+            -3 => Self::Network(message.filter(|m| !m.is_empty())),
             -4 => Self::Html,
-            -5 => Self::Js,
+            -5 => Self::Js(message.filter(|m| !m.is_empty())),
             -6 => Self::Canvas,
             -7 => Self::Utf8,
             -8 => Self::JsonParse,
@@ -917,10 +876,12 @@ impl std::fmt::Display for SourceError {
         match self {
             Self::MissingResult => write!(f, "SourceError: missing result"),
             Self::Unimplemented => write!(f, "SourceError: unimplemented"),
-            Self::Network => write!(f, "SourceError: network error"),
+            Self::Network(None) => write!(f, "SourceError: network error"),
+            Self::Network(Some(m)) => write!(f, "SourceError: network error: {m}"),
             Self::Message(m) => write!(f, "SourceError: {m}"),
             Self::Html => write!(f, "SourceError: HTML parse/query error"),
-            Self::Js => write!(f, "SourceError: JavaScript evaluation error"),
+            Self::Js(None) => write!(f, "SourceError: JavaScript evaluation error"),
+            Self::Js(Some(m)) => write!(f, "SourceError: JavaScript evaluation error: {m}"),
             Self::Canvas => write!(f, "SourceError: canvas error"),
             Self::Utf8 => write!(f, "SourceError: UTF-8 encoding error"),
             Self::JsonParse => write!(f, "SourceError: JSON parse error"),
@@ -929,3 +890,18 @@ impl std::fmt::Display for SourceError {
     }
 }
 impl std::error::Error for SourceError {}
+
+#[cfg(test)]
+mod source_error_tests {
+    use super::SourceError;
+
+    #[test]
+    fn network_and_js_errors_carry_their_cause() {
+        let net = SourceError::from_code(-3, Some("example.org: timed out".into()));
+        assert_eq!(net.to_string(), "SourceError: network error: example.org: timed out");
+        assert_eq!(SourceError::from_code(-3, None).to_string(), "SourceError: network error");
+        let js = SourceError::from_code(-5, Some("boom".into()));
+        assert_eq!(js.to_string(), "SourceError: JavaScript evaluation error: boom");
+        assert_eq!(SourceError::from_code(-1, Some("boom".into())).to_string(), "SourceError: boom");
+    }
+}

@@ -1,18 +1,8 @@
-//! Public flutter_rust_bridge API surface for the Aidoku WASM engine.
-//! Mirrors the subset of `lib/eval/aidoku/src/interpreter/runner.dart`
-//! (`AidokuRunner`) that's fully implemented natively (see module docs in
-//! `mod.rs` for what's still Dart-only/stubbed).
-//!
-//! `wasmi`'s `Store`/`Instance`/`Memory` types are not `Send`/`Sync` (by
-//! design -- it's a single-threaded interpreter), so an `AidokuInterpreter`
-//! can never hop between threads. Instead of fighting that, each source runs
-//! on one dedicated OS thread for its entire lifetime; the async methods
-//! below just send a boxed closure ("job") to that thread over a channel and
-//! await the result via a oneshot channel -- the standard pattern for
-//! wrapping a `!Send` resource behind an async API.
+//! wasmi types aren't Send, so each source gets its own thread
 
 use std::sync::mpsc::Sender;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use flutter_rust_bridge::DartFnFuture;
 
@@ -23,21 +13,13 @@ use crate::aidoku_wasm::models::*;
 
 type Job = Box<dyn FnOnce(&mut AidokuInterpreter) + Send>;
 
-/// Opaque handle wrapping a running Aidoku WASM module instance, owned by a
-/// dedicated background thread. `flutter_rust_bridge_codegen generate` will
-/// expose this as an opaque Dart class with methods mirroring the `impl`
-/// block below.
+const RUN_TIMEOUT: Duration = Duration::from_secs(120);
+
 pub struct AidokuSource {
-    tx: Sender<Job>,
+    tx: Mutex<Option<Sender<Job>>>,
 }
 
 impl AidokuSource {
-    /// Instantiates a `.wasm` module on a new dedicated thread. `request_handler`
-    /// is called for every HTTP request an Aidoku source makes; wire it to
-    /// `lib/services/http/m_client.dart` (or an equivalent) on the Dart side
-    /// so interceptors/DoH/proxy handling keep applying. `print_handler`
-    /// receives every `std.print`/`env.print` call from the WASM module.
-    /// `js_handler` handles JS evaluation calls from the WASM module.
     pub async fn create(
         wasm_bytes: Vec<u8>,
         source_key: String,
@@ -88,6 +70,12 @@ impl AidokuSource {
                     drop(h(msg));
                 });
 
+                let defaults_h = print_handler.clone();
+                let defaults_rt = tokio_handle.clone();
+                let defaults_fn = Box::new(move |msg: String| {
+                    defaults_rt.block_on(defaults_h(msg));
+                });
+
                 let jh = js_handler.clone();
                 let js_fn: crate::aidoku_wasm::host_js::JsHandler =
                     Arc::new(move |req: AidokuJsRequest| {
@@ -102,6 +90,7 @@ impl AidokuSource {
                     Some(print_fn),
                     None,
                     Some(js_fn),
+                    Some(defaults_fn),
                     tokio_handle,
                 );
 
@@ -122,11 +111,14 @@ impl AidokuSource {
             })
             .map_err(|e| e.to_string())?;
 
-        init_rx
+        tokio::time::timeout(RUN_TIMEOUT, init_rx)
             .await
+            .map_err(|_| "extension timed out".to_string())?
             .map_err(|_| "aidoku engine thread panicked during init".to_string())??;
 
-        Ok(AidokuSource { tx })
+        Ok(AidokuSource {
+            tx: Mutex::new(Some(tx)),
+        })
     }
 
     async fn run<T: Send + 'static>(
@@ -134,13 +126,24 @@ impl AidokuSource {
         f: impl FnOnce(&mut AidokuInterpreter) -> T + Send + 'static,
     ) -> Result<T, String> {
         let (tx, rx) = tokio::sync::oneshot::channel();
-        self.tx
+        let sender = self
+            .tx
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+            .ok_or_else(|| "aidoku engine thread is no longer running".to_string())?;
+        sender
             .send(Box::new(move |interp| {
-                let _ = tx.send(f(interp));
+                // A panic in a host import must not kill the thread
+                let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(interp)))
+                    .map_err(|_| "the extension crashed".to_string());
+                let _ = tx.send(out);
             }))
             .map_err(|_| "aidoku engine thread is no longer running".to_string())?;
-        rx.await
-            .map_err(|_| "aidoku engine thread dropped the response".to_string())
+        tokio::time::timeout(RUN_TIMEOUT, rx)
+            .await
+            .map_err(|_| "extension timed out".to_string())?
+            .map_err(|_| "aidoku engine thread dropped the response".to_string())?
     }
 
     pub async fn features(&self) -> AidokuSourceFeatures {
@@ -285,13 +288,9 @@ impl AidokuSource {
 
     pub async fn dispose(&self) {
         let _ = self.run(|i| i.dispose()).await;
+        self.tx.lock().unwrap_or_else(|e| e.into_inner()).take();
     }
 }
-
-// ---------------------------------------------------------------------------
-// FRB-friendly plain-data mirrors of the internal models (avoids exposing
-// postcard/enum-discriminant details directly to Dart).
-// ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone)]
 pub struct AidokuImageRequest {
@@ -533,7 +532,6 @@ impl From<DeepLinkResult> for AidokuDeepLink {
     }
 }
 
-/// Simplified filter-value payload sent from Dart (search UI selections).
 #[derive(Debug, Clone)]
 pub enum AidokuFilterValue {
     Text {
@@ -593,9 +591,6 @@ impl From<AidokuFilterValue> for FilterValue {
     }
 }
 
-/// Simplified filter-definition payload sent to Dart (to render search UI).
-/// Only the common configurations are surfaced for now (matches the ones
-/// actually rendered by mangayomi's `FilterList` UI model).
 #[derive(Debug, Clone)]
 pub struct AidokuFilter {
     pub id: String,
@@ -625,7 +620,6 @@ impl From<Filter> for AidokuFilter {
     }
 }
 
-/// Sets a default setting value in the Aidoku engine from Dart.
 pub fn set_aidoku_default_setting(key: String, value_type: i32, value: String) {
     crate::aidoku_wasm::host_defaults::set_setting_from_string(&key, value_type, &value);
 }
