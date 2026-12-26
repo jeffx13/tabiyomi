@@ -8,15 +8,33 @@ class TrackerLibraryCacheRepository {
   Future<List<TrackSearch>?> get(String key) async =>
       (await isar.trackerLibraryCaches.get(fastHash(key)))?.tracks;
 
+  Future<TrackerLibraryCache?> find(String key) =>
+      isar.trackerLibraryCaches.get(fastHash(key));
+
   Future<void> put(String key, List<TrackSearch> tracks) => dbWriteQueue.run(
     () => isar.writeTxn(
       () => isar.trackerLibraryCaches.put(
         TrackerLibraryCache()
           ..key = key
-          ..tracks = tracks,
+          ..tracks = tracks
+          ..savedAt = DateTime.now(),
       ),
     ),
   );
+
+  Future<void> expire(String prefix) => dbWriteQueue.run(
+    () => isar.writeTxn(() async {
+      final entries = await isar.trackerLibraryCaches
+          .filter()
+          .keyStartsWith(prefix)
+          .findAll();
+      await isar.trackerLibraryCaches.putAll([
+        for (final entry in entries) entry..savedAt = null,
+      ]);
+    }),
+  );
+
+  Future<void> deleteByTracker(int syncId) => deleteByPrefix('$syncId-');
 
   Future<void> deleteByPrefix(String prefix) => dbWriteQueue.run(
     () => isar.writeTxn(

@@ -37,6 +37,19 @@ class TrackSearch {
 
   String? startDate;
 
+  List<String>? genres;
+
+  int? malId;
+
+  String? format;
+
+  String? originalTitle;
+
+  int? aired;
+
+  @ignore
+  List<String> names = const [];
+
   TrackSearch({
     this.id,
     this.libraryId,
@@ -55,39 +68,18 @@ class TrackSearch {
     this.publishingType = '',
     this.startDate = '',
     this.summary = '',
+    this.genres,
+    this.malId,
+    this.format,
+    this.originalTitle,
+    this.aired,
+    this.names = const [],
   });
+}
 
-  TrackSearch.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    libraryId = json['libraryId'];
-    mediaId = json['mediaId'];
-    syncId = json['syncId'];
-    title = json['title'];
-    lastChapterRead = json['lastChapterRead'];
-    totalChapter = json['totalChapter'];
-    score = json['score'];
-    status = json['status'];
-    startedReadingDate = json['startedReadingDate'];
-    finishedReadingDate = json['finishedReadingDate'];
-    trackingUrl = json['trackingUrl'];
-    coverUrl = json['coverUrl'];
-    publishingStatus = json['publishingStatus'];
+extension TrackSearchScore on TrackSearch {
+  String? get scoreLabel {
+    final s = score;
+    return s == null || s <= 0 ? null : s.toStringAsFixed(1);
   }
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'libraryId': libraryId,
-    'mediaId': mediaId,
-    'syncId': syncId,
-    'title': title,
-    'lastChapterRead': lastChapterRead,
-    'totalChapter': totalChapter,
-    'score': score,
-    'status': status,
-    'startedReadingDate': startedReadingDate,
-    'finishedReadingDate': finishedReadingDate,
-    'trackingUrl': trackingUrl,
-    'coverUrl': coverUrl,
-    'publishingStatus': publishingStatus,
-  };
 }

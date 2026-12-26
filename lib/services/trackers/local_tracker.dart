@@ -10,12 +10,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'base_tracker.dart';
 part 'local_tracker.g.dart';
 
-/// A tracker kept on this device only (#52): status, progress, score and
-/// dates for a series, with no account and nothing sent anywhere.
-///
-/// It is turned on in the tracking settings, where the other trackers are
-/// signed into, and then sits beside them in every series' tracking sheet.
-/// Its entries point at the series itself rather than at a site's page.
 @riverpod
 class LocalTracker extends _$LocalTracker implements BaseTracker {
   @override
@@ -27,25 +21,24 @@ class LocalTracker extends _$LocalTracker implements BaseTracker {
 
   Tracks get _tracks => widgetRef.read(tracksProvider(syncId: syncId).notifier);
 
-  /// Turns it on: there is nothing to sign into, only the row that says it
-  /// is in use.
   void enable() => _tracks.login(TrackPreference(syncId: syncId));
 
-  /// Turns it off. What it holds stays, and is back when it is turned on.
   void disable() => _tracks.logout();
 
   @override
-  Future<bool> checkRefresh() async {
-    _tracks.setRefreshing(false);
-    return true;
-  }
+  Future<bool> checkRefresh() async => true;
 
   @override
   Future<Track?> findLibItem(Track track, bool isManga) async =>
       _withSeriesLength(track);
 
   @override
-  Future<Track> update(Track track, bool isManga) async => _withSeriesLength(
+  Future<Track> update(
+    Track track,
+    bool isManga, {
+    Track? before,
+    bool rated = false,
+  }) async => _withSeriesLength(
     stampLocalTrackDates(track, DateTime.now().millisecondsSinceEpoch),
   );
 
@@ -62,7 +55,9 @@ class LocalTracker extends _$LocalTracker implements BaseTracker {
     return track;
   }
 
-  /// Read by kind rather than [isManga], which is false for a novel too.
+  @override
+  Future<void> remove(Track track, bool isManga) async {}
+
   @override
   List<TrackStatus> statusList(bool isManga) =>
       localTrackStatuses(itemType != ItemType.anime);
@@ -77,7 +72,6 @@ class LocalTracker extends _$LocalTracker implements BaseTracker {
     ];
   }
 
-  /// Nothing to discover: it only knows what was put in it.
   @override
   Future<List<TrackSearch>> fetchGeneralData({
     bool isManga = true,
@@ -89,7 +83,6 @@ class LocalTracker extends _$LocalTracker implements BaseTracker {
     for (final track in _held()) localTrackSearch(track, _cover(track)),
   ];
 
-  /// The entries under one [status], for the tracker library's shelves.
   List<TrackSearch> byStatus(TrackStatus status) => [
     for (final track in _held())
       if (track.status == status) localTrackSearch(track, _cover(track)),
@@ -113,8 +106,6 @@ class LocalTracker extends _$LocalTracker implements BaseTracker {
   String displayScore(int score) => '$score';
 }
 
-/// The statuses a local entry can take: those of the online trackers, plus
-/// reading again.
 List<TrackStatus> localTrackStatuses(bool isManga) => [
   isManga ? TrackStatus.reading : TrackStatus.watching,
   TrackStatus.completed,
@@ -124,17 +115,11 @@ List<TrackStatus> localTrackStatuses(bool isManga) => [
   isManga ? TrackStatus.reReading : TrackStatus.reWatching,
 ];
 
-/// How many chapters or episodes a series has, as far as the device knows:
-/// the count once it is finished, and 0 — unknown — while it still runs,
-/// so progress is not capped at what has come out so far.
 int localSeriesLength(Status status, int chapterCount) =>
     status == Status.completed || status == Status.publishingFinished
     ? chapterCount
     : 0;
 
-/// Fills in the start and finish dates an online tracker would set on its
-/// side: started when the first chapter is counted, finished when the entry
-/// is marked completed. A date already there is left alone.
 Track stampLocalTrackDates(Track track, int now) {
   if ((track.startedReadingDate ?? 0) <= 0 &&
       ((track.lastChapterRead ?? 0) > 0 ||
@@ -148,7 +133,6 @@ Track stampLocalTrackDates(Track track, int now) {
   return track;
 }
 
-/// A new local entry for [manga], planned until something is read.
 Track newLocalTrack(Manga manga, int chapterCount) {
   final isManga = manga.itemType != ItemType.anime;
   return Track(
@@ -166,8 +150,6 @@ Track newLocalTrack(Manga manga, int chapterCount) {
   );
 }
 
-/// A local entry as the tracker library shows it; [TrackSearch.mediaId] is
-/// the series' own id.
 TrackSearch localTrackSearch(Track track, String? coverUrl) => TrackSearch(
   mediaId: track.mangaId,
   syncId: track.syncId,

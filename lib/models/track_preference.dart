@@ -8,23 +8,14 @@ class TrackPreference {
 
   String? username;
 
-  /// What the service calls this account when it shows it to a person.
-  ///
-  /// Kept apart from [username] because the two are not the same thing on
-  /// every service. AniList's [username] is a numeric viewer id, which two
-  /// queries parse as an int, so the readable name needs somewhere else to
-  /// live. On MyAnimeList, Simkl and Kitsu they are the same string.
+  /// The name to show, AniList's username is a numeric id
   String? displayName;
 
-  /// The account's avatar, as a URL. Null when the service has none or the
-  /// login predates this being stored.
   String? avatarUrl;
 
   String? oAuth;
 
   String? prefs;
-
-  bool? refreshing;
 
   TrackPreference({
     this.syncId,
@@ -33,7 +24,6 @@ class TrackPreference {
     this.avatarUrl,
     this.oAuth,
     this.prefs,
-    this.refreshing,
   });
 
   TrackPreference.fromJson(Map<String, dynamic> json) {

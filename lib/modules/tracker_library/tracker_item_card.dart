@@ -4,12 +4,12 @@ import 'package:mangayomi/services/external_browser.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track_search.dart';
-import 'package:mangayomi/modules/manga/detail/widgets/readmore.dart';
+import 'package:mangayomi/modules/title/widgets/tracker_facts.dart';
+import 'package:mangayomi/modules/title/widgets/readmore.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/utils/constant.dart';
 
-/// Opens a tracker entry from the tracker library in a sheet.
 Future<void> showTrackerItemSheet(
   BuildContext context, {
   required TrackSearch track,
@@ -18,18 +18,12 @@ Future<void> showTrackerItemSheet(
 }) {
   return showShioriSheet<void>(
     context,
+    scrollable: false,
     builder: (_) =>
         TrackerItemCard(track: track, itemType: itemType, mangaId: mangaId),
   );
 }
 
-/// A tracker entry: its cover, title, score and length, its summary, and
-/// what can be done with it — add it to the library, open it there when it
-/// already is, or open it on the tracker's site.
-///
-/// It was a full-screen dialog over the blurred cover, laid out in fractions
-/// of the screen's width; it is the inside of a sheet now, as every other
-/// look at one entry.
 class TrackerItemCard extends StatelessWidget {
   final TrackSearch track;
   final ItemType itemType;
@@ -48,11 +42,8 @@ class TrackerItemCard extends StatelessWidget {
     final tokens = context.shiori;
     final c = tokens.color;
     final meta = [
-      if (track.score != null) '★ ${track.score}',
-      if (track.totalChapter != null && track.totalChapter! > 0)
-        '${track.totalChapter} ${itemType == ItemType.anime ? l10n.episodes : l10n.chapters}',
-      ?track.publishingType,
-      ?track.publishingStatus,
+      if (track.scoreLabel case final score?) '★ $score',
+      track.facts(l10n, itemType),
     ].where((s) => s.isNotEmpty).join(' · ');
     final cover = track.coverUrl ?? '';
     return SingleChildScrollView(
@@ -104,7 +95,7 @@ class TrackerItemCard extends StatelessWidget {
             children: [
               ShioriButton(
                 onPressed: () => _go(context, _migrationRoute),
-                label: l10n.track_library_add,
+                label: l10n.add_to_library,
                 icon: Symbols.add_rounded,
               ),
               if (mangaId != null)
@@ -130,8 +121,6 @@ class TrackerItemCard extends StatelessWidget {
     );
   }
 
-  /// Closes the sheet, then goes where [push] says: the new screen opens
-  /// on its own rather than over a sheet left behind it.
   void _go(BuildContext context, void Function(GoRouter router) push) {
     final router = GoRouter.of(context);
     Navigator.pop(context);
