@@ -3,20 +3,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/services/anilist_discovery.dart';
+import 'package:mangayomi/services/discovery/discovery_media.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/services/discovery/service_availability.dart';
 import 'package:mangayomi/utils/constant.dart';
 
-/// Kitsu, used when AniList will not answer.
-///
-/// It covers the two things a fallback can honestly cover: resolving a title to
-/// an id, and the relations hanging off that id. Kitsu has no "more like this"
-/// endpoint, so recommendations stay AniList-only and say so rather than
-/// quietly returning nothing.
-///
-/// Kitsu ids are not AniList ids, which is why [DiscoveryMedia.source] exists:
-/// whatever answered the search has to answer the follow-up calls too.
 const String _kitsuEndpoint = "https://kitsu.app/api/edge";
 const Duration _kitsuTimeout = Duration(seconds: 15);
 
@@ -42,6 +33,14 @@ Future<Map<String, dynamic>?> _get(
         )
         .timeout(_kitsuTimeout);
 
+    if (res.statusCode == 429) {
+      final wait = int.tryParse(res.headers['retry-after'] ?? '') ?? 30;
+      throw ServiceAvailability.markDown(
+        DiscoveryService.kitsu,
+        "is rate limiting requests (HTTP 429)",
+        cooldown: Duration(seconds: wait.clamp(5, 120)),
+      );
+    }
     if (res.statusCode == 403 || res.statusCode >= 500) {
       throw ServiceAvailability.markDown(
         DiscoveryService.kitsu,
@@ -58,11 +57,15 @@ Future<Map<String, dynamic>?> _get(
       "did not answer within ${_kitsuTimeout.inSeconds}s",
       cooldown: const Duration(minutes: 2),
     );
+  } on DiscoveryUnavailable {
+    rethrow;
   } on Exception catch (e) {
-    // Covers DNS failure, refused connection, TLS errors, etc.
+    if (isNetworkFailure(e)) {
+      throw DiscoveryUnavailable(DiscoveryService.kitsu, "network failure\n$e");
+    }
     throw ServiceAvailability.markDown(
       DiscoveryService.kitsu,
-      "network failure: $e",
+      "answered something unreadable\n$e",
       cooldown: const Duration(minutes: 2),
     );
   } finally {
@@ -70,8 +73,6 @@ Future<Map<String, dynamic>?> _get(
   }
 }
 
-/// Kitsu's own shape, mapped onto the AniList-shaped [DiscoveryMedia] the rest
-/// of the app already understands.
 DiscoveryMedia kitsuMediaFrom(Map<String, dynamic> entry) {
   final rawId = entry["id"];
   final id = int.tryParse('$rawId');
@@ -91,13 +92,10 @@ DiscoveryMedia kitsuMediaFrom(Map<String, dynamic> entry) {
     native: titles["ja_jp"] as String?,
     coverImage: poster?["large"] as String? ?? poster?["original"] as String?,
     description: attributes["synopsis"] as String?,
-    // Kitsu subtypes (TV, movie, manga, novel) line up with AniList formats
-    // once upper-cased, which is all the UI does with this field.
     format: (attributes["subtype"] as String?)?.toUpperCase(),
     status: (attributes["status"] as String?)?.toUpperCase(),
     episodes: attributes["episodeCount"] as int?,
     chapters: attributes["chapterCount"] as int?,
-    // Kitsu rates out of 100 as a decimal string; AniList uses a whole number.
     averageScore: rating?.round(),
     type: entry["type"] == "anime" ? "ANIME" : "MANGA",
     startYear: startDate.isNotEmpty ? int.tryParse(startDate.first) : null,
@@ -105,15 +103,6 @@ DiscoveryMedia kitsuMediaFrom(Map<String, dynamic> entry) {
   );
 }
 
-/// Resolves [title] to a Kitsu id, or null when nothing is close enough.
-///
-/// Asks for several and picks the one whose own titles match, rather than
-/// taking the first and trusting it. A library title comes from whichever
-/// source it was added from, and those disagree with Kitsu about punctuation,
-/// romanisation and how much of a subtitle to keep.
-///
-/// Returning null is a real answer here. Relations of the wrong series look
-/// exactly as confident as relations of the right one.
 Future<int?> kitsuSearchMediaId(ItemType itemType, String title) async {
   final body = await _get('/${_kitsuType(itemType)}', {
     'filter[text]': title,
@@ -129,11 +118,6 @@ Future<int?> kitsuSearchMediaId(ItemType itemType, String title) async {
   return int.tryParse('${data[best]["id"]}');
 }
 
-/// Every name Kitsu knows an entry by.
-///
-/// The abbreviations are worth including: they carry the alternate
-/// romanisations and the fan-translation names, which is often what a source
-/// called it.
 List<String> kitsuTitlesOf(Map<String, dynamic> entry) {
   final attributes = (entry["attributes"] as Map<String, dynamic>?) ?? const {};
   final titles = (attributes["titles"] as Map<String, dynamic>?) ?? const {};
@@ -144,8 +128,6 @@ List<String> kitsuTitlesOf(Map<String, dynamic> entry) {
   ].where((t) => t.isNotEmpty).toList();
 }
 
-/// A Kitsu media plus its relations, shaped like the AniList call it stands in
-/// for.
 Future<(DiscoveryMedia?, List<DiscoveryRelation>)> kitsuMediaWithRelations(
   ItemType itemType,
   int mediaId,
@@ -164,8 +146,8 @@ Future<(DiscoveryMedia?, List<DiscoveryRelation>)> kitsuMediaWithRelations(
   return (media, kitsuRelationsFrom(body));
 }
 
-/// Kitsu returns the relationships and the media they point at in separate
-/// arrays, joined by id, so this stitches them back together.
+const _relationNames = {'spinoff': 'SPIN_OFF', 'parent_story': 'PARENT'};
+
 List<DiscoveryRelation> kitsuRelationsFrom(Map<String, dynamic>? body) {
   final data = body?["data"] as List?;
   final included = body?["included"] as List?;
@@ -189,8 +171,7 @@ List<DiscoveryRelation> kitsuRelationsFrom(Map<String, dynamic>? body) {
         (entry["attributes"] as Map<String, dynamic>?)?["role"] as String?;
     relations.add(
       DiscoveryRelation(
-        // Kitsu says side_story where AniList says SIDE_STORY.
-        relationType: (role ?? '').toUpperCase(),
+        relationType: _relationNames[role] ?? (role ?? '').toUpperCase(),
         media: kitsuMediaFrom(media),
       ),
     );

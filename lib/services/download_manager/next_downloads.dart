@@ -1,8 +1,6 @@
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 
-/// Selects the next unread entries in reading order. Completed and already
-/// queued downloads do not consume a slot in the requested batch size.
 List<Chapter> selectNextDownloads(
   List<Chapter> chapters, {
   required int count,
@@ -25,10 +23,23 @@ List<Chapter> selectNextDownloads(
       .toList();
 }
 
-/// The chapters to download ahead while [current] is read: the next [count]
-/// unread chapters after it in [readingOrder], not already downloaded or
-/// queued. Nothing when [current] itself is not downloaded: reading a chapter
-/// online says nothing about wanting the next ones offline.
+List<Chapter> selectNextDownloadsFrom(
+  List<Chapter> readingOrder,
+  Chapter? opening, {
+  required int count,
+  required Iterable<Download> downloads,
+}) {
+  final at = readingOrder.indexWhere((c) => c.id == opening?.id);
+  final from = readingOrder.sublist(at < 0 ? 0 : at);
+  return selectNextDownloads(
+    from.any((c) => c.isRead != true) ? from : readingOrder,
+    count: count,
+    downloads: downloads.where(
+      (d) => d.isDownload == true || d.byItself != true,
+    ),
+  );
+}
+
 List<Chapter> selectDownloadAhead(
   List<Chapter> readingOrder,
   Chapter current, {

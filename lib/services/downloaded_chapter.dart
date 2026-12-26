@@ -1,33 +1,24 @@
 import 'dart:io';
 
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/services/local_folders.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/services/web_chapter_files.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/utils/reg_exp_matcher.dart';
 import 'package:path/path.dart' as p;
 
-/// Where a downloaded chapter's pages actually sit on disk.
-///
-/// Exactly one of [archive] and [pagesDirectory] is set: the downloader writes
-/// a single `.cbz` when "save as CBZ archive" is on and deletes the page folder
-/// afterwards, and leaves the folder of `001.jpg`, `002.jpg`, … when it is off.
 class DownloadedChapter {
-  /// The `.cbz` holding every page of the chapter.
   final File? archive;
 
-  /// The folder holding one `padIndex(i).jpg` per page.
   final Directory? pagesDirectory;
 
-  /// The pages of [pagesDirectory], in reading order: see
-  /// [listDownloadedPageFiles]. Empty for an [archive], whose pages are only
-  /// known once it is unpacked.
   final List<File> pageFiles;
 
-  /// How many pages [pagesDirectory] holds; zero for an [archive].
   int get pageCount => pageFiles.length;
 
   const DownloadedChapter.fromArchive(File this.archive)
@@ -40,68 +31,164 @@ class DownloadedChapter {
   }) : archive = null;
 }
 
-/// Every directory a download of [chapter] could live in, most likely first.
-///
-/// The default is `<downloads>/<ItemType>/<source> (LANG)/<manga>/`. Versions
-/// 0.8.6 and 0.8.7 sent downloads to a local folder instead, so anything the
-/// user downloaded on those builds is under `<local folder>/<manga>/` and stays
-/// there. The location was restored upstream but the files were not moved.
-Future<List<Directory>> downloadedMangaDirectories(
+String downloadName(Chapter chapter, {bool? namedById}) {
+  final plain = _plainName(chapter);
+  return namedById ?? downloadNamedById(chapter)
+      ? '$plain [${chapter.id}]'
+      : plain;
+}
+
+bool downloadNamedById(Chapter chapter, {Iterable<Chapter>? ofTitle}) {
+  if (chapter.id == null) return false;
+  final record = downloadRepository.getById(chapter.id!);
+  return record?.namedById ??
+      (record?.isDownload != true && namesakeHoldsPlainName(chapter, ofTitle));
+}
+
+String _plainName(Chapter chapter) =>
+    (chapter.name ?? '').replaceForbiddenCharacters(' ');
+
+String chapterFolderName(Chapter chapter, {bool? namedById}) {
+  final scanlator = chapter.scanlator?.isNotEmpty ?? false
+      ? "${chapter.scanlator!.replaceForbiddenCharacters('_')}_"
+      : "";
+  final folder =
+      (scanlator + (chapter.name ?? '').replaceForbiddenCharacters('_').trim())
+          .limitUtf8Bytes(maxFileNameStemBytes);
+  if (_noFolderOfItsOwn(folder)) return 'chapter_${chapter.id}';
+  return namedById ?? downloadNamedById(chapter)
+      ? '$folder [${chapter.id}]'
+      : folder;
+}
+
+// Only dots or spaces means this folder or its parent on Windows
+bool _noFolderOfItsOwn(String name) => RegExp(r'^[ .]*$').hasMatch(name);
+
+String titleFolderName(Manga manga) {
+  final folder = manga.name!.replaceForbiddenCharacters('_');
+  return _noFolderOfItsOwn(folder) ? 'title_${manga.id}' : folder;
+}
+
+String segmentFolderPrefix(int? chapterId) => '.tmp_hls_${chapterId}_';
+
+typedef DownloadNames = ({
+  List<String> files,
+  List<String> folders,
+  String segments,
+});
+
+DownloadNames downloadNames(
+  Chapter chapter, {
+  bool? namedById,
+  Iterable<Chapter>? ofTitle,
+}) {
+  final byId = namedById ?? downloadNamedById(chapter, ofTitle: ofTitle);
+  final name = downloadName(chapter, namedById: byId);
+  return (
+    files: [
+      '$name.cbz',
+      '$name.mp4',
+      '$name.mp4.part',
+      '$name.mp4.part.meta',
+      '$name.danmaku.json',
+    ],
+    folders: [
+      '${name}_subtitles',
+      downloadedSoundFolder(name),
+      chapterFolderName(chapter, namedById: byId),
+    ],
+    segments: segmentFolderPrefix(chapter.id),
+  );
+}
+
+bool namesakeHoldsPlainName(Chapter chapter, [Iterable<Chapter>? ofTitle]) {
+  final name = _plainName(chapter);
+  return (ofTitle ?? chapterRepository.getAllByMangaId(chapter.mangaId)).any((
+    c,
+  ) {
+    if (c.id == chapter.id || _plainName(c) != name) return false;
+    final record = downloadRepository.getById(c.id!);
+    return record != null && record.namedById != true;
+  });
+}
+
+String downloadedSoundFolder(String name) => '$name$soundFolderSuffix';
+
+const soundFolderSuffix = '_audiotrack';
+
+Future<Directory> downloadedSubtitlesDirectory(Chapter episode) async {
+  final directories = await downloadDirectories(episode);
+  final name = downloadName(episode);
+  final directory = directories.firstWhere(
+    (d) => File(p.join(d.path, '$name.mp4')).existsSync(),
+    orElse: () => directories.first,
+  );
+  return Directory(p.join(directory.path, '${name}_subtitles'));
+}
+
+List<String> earlierLocationsAfterMove(
+  List<String> earlier, {
+  required String from,
+  required String to,
+}) => [
+  for (final location in {...earlier, from})
+    if (location != to) location,
+];
+
+Future<List<Directory>> downloadDirectories(
   Chapter chapter, {
   Settings? settings,
 }) async {
-  final directories = <Directory>[];
-  final defaultDirectory = await StorageProvider().getMangaMainDirectory(
-    chapter,
+  final storage = StorageProvider();
+  final directories = <Directory>[
+    ?await storage.getMangaMainDirectory(chapter, settings: settings),
+  ];
+  for (final earlier in await storage.getEarlierDownloadSettings(
     settings: settings,
-  );
-  if (defaultDirectory != null) directories.add(defaultDirectory);
-
-  final mangaName = chapter.manga.value?.name;
-  if (mangaName == null) return directories;
-  for (final folder in await getAllLocalFolders(settings: settings)) {
-    final folderPath = folder.path;
-    if (folderPath == null || folderPath.isEmpty) continue;
-    directories.add(
-      Directory(p.join(folderPath, mangaName.replaceForbiddenCharacters('_'))),
+  )) {
+    final directory = await storage.getMangaMainDirectory(
+      chapter,
+      settings: earlier,
     );
+    if (directory != null && directory.existsSync()) directories.add(directory);
   }
   return directories;
 }
 
-/// Finds the local copy of [chapter], or null when there is nothing complete on
-/// disk to read.
-///
-/// Callers use this before reaching for the source so that a downloaded chapter
-/// opens with the extension uninstalled, the site down, or no connection at
-/// all.
+Future<Directory?> downloadedTextDirectory(Chapter chapter) async {
+  for (final mangaDirectory in await downloadDirectories(chapter)) {
+    final directory = await StorageProvider().getMangaChapterDirectory(
+      chapter,
+      mangaMainDirectory: mangaDirectory,
+    );
+    if (directory != null && downloadedChapterFile(directory) != null) {
+      return directory;
+    }
+  }
+  return null;
+}
+
 Future<DownloadedChapter?> findDownloadedChapter(Chapter chapter) async {
   final chapterId = chapter.id;
   if (chapterId == null || chapter.name == null) return null;
 
-  // The folder is written page by page, so a download still in flight has a
-  // partial one; only the Isar record knows it is finished. An archive needs no
-  // such check, since it is written once, at the end, from the complete folder.
+  // A page folder may be partial, only the record says it's done
   final isComplete = downloadRepository.getById(chapterId)?.isDownload ?? false;
+  final namedById = downloadNamedById(chapter);
   final chapterDirectory = await StorageProvider().getMangaChapterDirectory(
     chapter,
+    namedById: namedById,
   );
   if (chapterDirectory == null) return null;
 
   return findDownloadedChapterIn(
-    await downloadedMangaDirectories(chapter),
-    chapterName: chapter.name!,
+    await downloadDirectories(chapter),
+    chapterName: downloadName(chapter, namedById: namedById),
     chapterDirectoryName: p.basename(chapterDirectory.path),
     isComplete: isComplete,
   );
 }
 
-/// The local copy in the first of [mangaDirectories] that holds one.
-///
-/// The chapter's own folder carries the same name under every manga directory,
-/// so [chapterDirectoryName] is the basename the downloader gave it and only
-/// the parent changes. [isComplete] gates that folder and not the archive, for
-/// the reason given in [findDownloadedChapter].
 Future<DownloadedChapter?> findDownloadedChapterIn(
   Iterable<Directory> mangaDirectories, {
   required String chapterName,
@@ -109,8 +196,8 @@ Future<DownloadedChapter?> findDownloadedChapterIn(
   required bool isComplete,
 }) async {
   for (final mangaDirectory in mangaDirectories) {
-    final archive = await findChapterArchive(mangaDirectory, chapterName);
-    if (archive != null) return DownloadedChapter.fromArchive(archive);
+    final archive = File(p.join(mangaDirectory.path, '$chapterName.cbz'));
+    if (await archive.exists()) return DownloadedChapter.fromArchive(archive);
 
     if (!isComplete) continue;
     final pagesDirectory = Directory(
@@ -124,33 +211,7 @@ Future<DownloadedChapter?> findDownloadedChapterIn(
   return null;
 }
 
-/// The `.cbz` for [chapterName] in [mangaDirectory], under either name it may
-/// carry.
-///
-/// The downloader names it after the chapter with forbidden characters replaced
-/// by spaces, while the reader used to rebuild the raw name. That is why a
-/// chapter whose title holds a colon never resolved locally and fell through to
-/// the network.
-Future<File?> findChapterArchive(
-  Directory mangaDirectory,
-  String chapterName,
-) async {
-  for (final name in {
-    chapterName,
-    chapterName.replaceForbiddenCharacters(' '),
-  }) {
-    final file = File(p.join(mangaDirectory.path, '$name.cbz'));
-    if (await file.exists()) return file;
-  }
-  return null;
-}
-
-/// The pages of [directory] the reader can address, in reading order: page
-/// `i` under `padIndex(i)` with any of [knownPageImageExtensions], from the
-/// first up to the first one missing.
-///
-/// The folder is listed once. Looking each page up under each extension took
-/// a file-system call apiece, on the thread that draws the app.
+/// List once, checking each page froze the app
 Future<List<File>> listDownloadedPageFiles(Directory directory) async {
   if (!await directory.exists()) return const [];
   final names = <String>{
@@ -163,7 +224,16 @@ Future<List<File>> listDownloadedPageFiles(Directory directory) async {
     final extension = knownPageImageExtensions
         .where((extension) => names.contains('$base$extension'))
         .firstOrNull;
-    if (extension == null) return pages;
+    if (extension == null) {
+      final laterPage = RegExp(r'^(\d+)(\.\w+)$');
+      final hasLaterPage = names.any((name) {
+        final match = laterPage.firstMatch(name);
+        return match != null &&
+            knownPageImageExtensions.contains(match[2]) &&
+            (int.tryParse(match[1]!) ?? 0) > index + 1;
+      });
+      return hasLaterPage ? const [] : pages;
+    }
     pages.add(File(p.join(directory.path, '$base$extension')));
   }
 }

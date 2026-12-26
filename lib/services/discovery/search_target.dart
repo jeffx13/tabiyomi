@@ -1,13 +1,22 @@
 import 'package:mangayomi/models/manga.dart';
 
-/// A destination in Mangayomi's installed-source search.
-///
-/// Discovery providers may return seasons and episodes, but Mangayomi opens
-/// those through their parent title. Keeping that decision with the result
-/// prevents the UI from guessing which library or query to use.
 final class SearchTarget {
   const SearchTarget({required this.query, required this.itemType});
 
   final String query;
   final ItemType itemType;
 }
+
+final class TitleNames {
+  const TitleNames({this.english, this.native, this.anilistId, this.later});
+
+  final String? english;
+
+  final String? native;
+
+  final int? anilistId;
+
+  final Future<TitleNames>? later;
+}
+
+typedef CatalogId = (int syncId, int mediaId);

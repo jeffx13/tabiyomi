@@ -29,8 +29,15 @@ class Chapter {
 
   String? lastPageRead;
 
-  ///Only for local archive Comic
+  int? pageCount;
+
+  double? pageSpot;
+  int? pageSpotAt;
+  double? spotToResume() => pageSpotAt == updatedAt ? pageSpot : null;
+
   String? archivePath;
+
+  String? fileStamp;
 
   bool? isFiller;
 
@@ -38,13 +45,26 @@ class Chapter {
 
   String? description;
 
-  /// video size
   String? downloadSize;
 
-  /// video duration
   String? duration;
 
+  @Index()
   int? updatedAt;
+
+  double? number;
+
+  bool? isExtra;
+
+  bool? isTrailer;
+
+  int? place;
+
+  int? depth;
+
+  String? position;
+
+  String? annotations;
 
   final manga = IsarLink<Manga>();
 
@@ -59,33 +79,52 @@ class Chapter {
     this.scanlator = '',
     this.isRead = false,
     this.lastPageRead = '',
+    this.pageCount,
     this.archivePath = '',
+    this.fileStamp,
     this.isFiller = false,
     this.thumbnailUrl,
     this.description,
     this.downloadSize,
     this.duration,
     this.updatedAt = 0,
+    this.number,
+    this.isExtra = false,
+    this.isTrailer = false,
   });
 
+  /// "1" marks it as changed, or sync brings the bookmark back
+  void setBookmarked(bool value) {
+    isBookmarked = value;
+    if (!value && (lastPageRead ?? '').isEmpty) lastPageRead = '1';
+  }
+
   Chapter.fromJson(Map<String, dynamic> json) {
-    archivePath = json['archivePath'];
+    archivePath = json['archivePath'] ?? '';
     clientId = json['clientId'];
-    dateUpload = json['dateUpload'];
+    dateUpload = json['dateUpload'] ?? '';
     id = json['id'];
-    isBookmarked = json['isBookmarked'];
-    isRead = json['isRead'];
-    lastPageRead = json['lastPageRead'];
+    isBookmarked = json['isBookmarked'] ?? false;
+    isRead = json['isRead'] ?? false;
+    lastPageRead = json['lastPageRead'] ?? '';
+    pageCount = json['pageCount'];
     mangaId = json['mangaId'];
     name = json['name'];
-    scanlator = json['scanlator'];
-    url = json['url'];
+    scanlator = json['scanlator'] ?? '';
+    url = json['url'] ?? '';
     isFiller = json['isFiller'] ?? false;
     thumbnailUrl = json['thumbnailUrl'];
     description = json['description'];
     downloadSize = json['downloadSize'];
     duration = json['duration'];
-    updatedAt = json['updatedAt'];
+    updatedAt = json['updatedAt'] ?? 0;
+    number = (json['number'] as num?)?.toDouble();
+    isExtra = json['isExtra'] ?? false;
+    isTrailer = json['isTrailer'] ?? false;
+    place = json['place'];
+    depth = json['depth'];
+    position = json['position'];
+    annotations = json['annotations'];
   }
 
   Map<String, dynamic> toJson() => {
@@ -96,6 +135,7 @@ class Chapter {
     'isBookmarked': isBookmarked,
     'isRead': isRead,
     'lastPageRead': lastPageRead,
+    'pageCount': pageCount,
     'mangaId': mangaId,
     'name': name,
     'scanlator': scanlator,
@@ -106,5 +146,12 @@ class Chapter {
     'downloadSize': downloadSize,
     'duration': duration,
     'updatedAt': updatedAt ?? 0,
+    'number': number,
+    'isExtra': isExtra ?? false,
+    'isTrailer': isTrailer ?? false,
+    'place': place,
+    'depth': depth,
+    'position': position,
+    'annotations': annotations,
   };
 }

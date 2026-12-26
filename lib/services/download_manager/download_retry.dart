@@ -1,18 +1,15 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
-/// A server asked the download to slow down: 429 Too Many Requests, or 503
-/// Service Unavailable. [retryAfter] is how long it asked to wait, when it
-/// said.
+import 'package:mangayomi/services/download_manager/download_failure.dart';
+
 class RateLimitedException implements Exception {
   final int statusCode;
   final Duration? retryAfter;
 
   const RateLimitedException(this.statusCode, {this.retryAfter});
 
-  /// The exception for a response with [statusCode] and a `Retry-After`
-  /// header of [retryAfter], or null when the status is not one that asks
-  /// to slow down.
   static RateLimitedException? fromResponse(
     int statusCode,
     String? retryAfter,
@@ -30,8 +27,6 @@ class RateLimitedException implements Exception {
       '${retryAfter == null ? '' : ', retry after ${retryAfter!.inSeconds} s'}';
 }
 
-/// The wait a `Retry-After` header asks for, given in seconds or as an HTTP
-/// date; null when there is none or it cannot be read.
 Duration? parseRetryAfter(String? value, {DateTime? now}) {
   if (value == null) return null;
   final trimmed = value.trim();
@@ -47,15 +42,10 @@ Duration? parseRetryAfter(String? value, {DateTime? now}) {
   }
 }
 
-/// Attempts allowed when the server asks to slow down: more than for other
-/// failures, since waiting is what fixes it.
 const rateLimitedAttempts = 6;
 
-/// The longest wait between two attempts, whatever the server asks.
 const maxRetryDelay = Duration(seconds: 60);
 
-/// How long to wait before attempt [attempt] + 1: what the server asked
-/// for, else half a second doubling with each attempt, up to 16 s.
 Duration retryDelay(int attempt, {Duration? retryAfter}) {
   if (retryAfter != null) {
     return retryAfter > maxRetryDelay ? maxRetryDelay : retryAfter;
@@ -63,3 +53,36 @@ Duration retryDelay(int attempt, {Duration? retryAfter}) {
   final ms = 500 * pow(2, max(0, attempt - 1)).toInt();
   return Duration(milliseconds: min(ms, 16000));
 }
+
+Future<T> withRetry<T>(
+  Future<T> Function() operation,
+  int maxRetries,
+  Object Function(int attempts, Object error) exhausted, {
+  Duration? timeout,
+}) async {
+  var attempts = 0;
+  while (true) {
+    try {
+      attempts++;
+      final attempt = operation();
+      return await (timeout == null ? attempt : attempt.timeout(timeout));
+    } catch (e) {
+      final limited = e is RateLimitedException ? e : null;
+      final allowed = limited != null
+          ? max(maxRetries, rateLimitedAttempts)
+          : maxRetries;
+      if (attempts >= allowed) throw exhausted(attempts, e);
+      await Future.delayed(
+        retryDelay(attempts, retryAfter: limited?.retryAfter),
+      );
+    }
+  }
+}
+
+Future<T> retryDownload<T>(Future<T> Function() operation, int maxRetries) =>
+    withRetry(
+      operation,
+      maxRetries,
+      (attempts, e) =>
+          DownloadPoolException('Operation failed after $attempts attempts', e),
+    );

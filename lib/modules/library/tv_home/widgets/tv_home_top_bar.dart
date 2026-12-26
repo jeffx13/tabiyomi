@@ -8,8 +8,6 @@ import 'package:mangayomi/modules/library/widgets/library_settings_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/library/tv_home/tv_home_layout.dart';
 
-/// Search field + card-density control. Sits above the rows; Up from the hero
-/// reaches it.
 class TvHomeTopBar extends StatelessWidget {
   const TvHomeTopBar({
     super.key,
@@ -21,7 +19,6 @@ class TvHomeTopBar extends StatelessWidget {
   final TextEditingController controller;
   final Settings settings;
 
-  /// The whole library, before any filter: see [showLibrarySettingsSheet].
   final List<Manga> entries;
   final ValueChanged<String> onChanged;
 
@@ -33,8 +30,6 @@ class TvHomeTopBar extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            // The text field owns Left/Right for the cursor; let Right escape to
-            // the size button once the cursor is at the end of the text.
             child: Focus(
               canRequestFocus: false,
               skipTraversal: true,
@@ -96,9 +91,6 @@ class TvHomeTopBar extends StatelessWidget {
   }
 }
 
-/// Opens the library's own filter/sort/display sheet — the same one the phone
-/// app uses, already d-pad traversable. Its grid-size slider is where card
-/// density now lives.
 class _LibrarySettingsButton extends ConsumerStatefulWidget {
   const _LibrarySettingsButton({required this.settings, required this.entries});
 
@@ -110,13 +102,12 @@ class _LibrarySettingsButton extends ConsumerStatefulWidget {
       _LibrarySettingsButtonState();
 }
 
-class _LibrarySettingsButtonState extends ConsumerState<_LibrarySettingsButton>
-    with SingleTickerProviderStateMixin {
+class _LibrarySettingsButtonState
+    extends ConsumerState<_LibrarySettingsButton> {
   bool _focused = false;
 
   void _open() => showLibrarySettingsSheet(
     context: context,
-    vsync: this,
     settings: widget.settings,
     itemType: ItemType.anime,
     entries: widget.entries,
@@ -128,8 +119,7 @@ class _LibrarySettingsButtonState extends ConsumerState<_LibrarySettingsButton>
     return Focus(
       onFocusChange: (f) => setState(() => _focused = f),
       onKeyEvent: (node, event) {
-        // Opens on release: the sheet must not inherit the repeats of the press
-        // that opened it (SingleActivator activates on repeats).
+        // Open on key up, or the sheet gets this press's key repeats
         if (event is KeyUpEvent && isTvSelectKey(event.logicalKey)) {
           _open();
           return KeyEventResult.handled;

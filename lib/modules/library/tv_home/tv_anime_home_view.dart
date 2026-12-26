@@ -1,3 +1,4 @@
+import 'package:mangayomi/modules/library/providers/library_pages.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter/services.dart';
@@ -9,13 +10,11 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/modules/history/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/isar_providers.dart';
-import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
-import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
+import 'package:mangayomi/utils/item_type_filters.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
-import 'package:mangayomi/modules/more/categories/providers/isar_providers.dart';
-import 'package:mangayomi/modules/more/providers/downloaded_only_state_provider.dart';
+import 'package:mangayomi/providers/category_providers.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
-import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/library/tv_home/widgets/tv_home_top_bar.dart';
 import 'package:mangayomi/modules/library/tv_home/widgets/tv_home_hero.dart';
@@ -23,11 +22,6 @@ import 'package:mangayomi/modules/library/tv_home/widgets/tv_home_row.dart';
 import 'package:mangayomi/modules/library/tv_home/widgets/tv_category_pills.dart';
 import 'package:mangayomi/modules/library/tv_home/widgets/tv_empty_home.dart';
 
-/// TV-only, d-pad-first anime home. A hero (the thing you'll resume) plus
-/// horizontal rows — Continue Watching (from history), New Episodes (from the
-/// update feed), Recently Added, then one row per category. A top bar adds
-/// search and the library's own filter/sort/display sheet.
-/// Rendered only when `isTv` + `tvHomeStyle`.
 class TvAnimeHomeView extends ConsumerStatefulWidget {
   const TvAnimeHomeView({super.key, required this.settings});
 
@@ -40,14 +34,8 @@ class TvAnimeHomeView extends ConsumerStatefulWidget {
 class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
   final _searchController = TextEditingController();
   String _query = '';
-  // Selected category filter: null = "All" (the curated home). A non-empty
-  // search query overrides this while active.
   int? _selected;
 
-  // Each vertical section (top bar, pills, hero, each row) gets its own
-  // FocusScope. Up/Down move whole-section to whole-section — restoring each
-  // scope's remembered child — instead of Flutter's geometric directional
-  // focus, which skips items that aren't exactly aligned above/below.
   final _scopeTopbar = FocusScopeNode(debugLabel: 'tvHomeTopbar');
   final _scopePills = FocusScopeNode(debugLabel: 'tvHomePills');
   final _scopeHero = FocusScopeNode(debugLabel: 'tvHomeHero');
@@ -55,8 +43,6 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
     12,
     (i) => FocusScopeNode(debugLabel: 'tvHomeRow$i'),
   );
-  // The search / category grid is a 2D section: it navigates internally and
-  // only hands off to the pills at its top edge.
   final _scopeGrid = FocusScopeNode(debugLabel: 'tvHomeGrid');
   List<FocusScopeNode> _order = const [];
 
@@ -73,9 +59,6 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
     super.dispose();
   }
 
-  // Move focus between the ordered vertical sections on Up/Down. Defer to the
-  // default (geometric) focus at the edges and for the 2D grid views, which
-  // aren't registered in `_order`.
   KeyEventResult _handleVertical(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
@@ -88,8 +71,6 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
     if (cur == -1) return KeyEventResult.ignored;
     final down = k == LogicalKeyboardKey.arrowDown;
 
-    // The grid is 2D — let it move between its own rows first; only when it
-    // can't (top/bottom edge) do we hop to the adjacent section.
     if (identical(_order[cur], _scopeGrid)) {
       final moved =
           FocusManager.instance.primaryFocus?.focusInDirection(
@@ -101,30 +82,18 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
 
     final target = down ? cur + 1 : cur - 1;
     if (target < 0 || target >= _order.length) return KeyEventResult.ignored;
-    // Column-preserving: land on the *same* card index in the target row so
-    // Up/Down keeps your horizontal position instead of snapping to card 1.
     final curDesc = _order[cur].traversalDescendants.toList();
     final col = curDesc.indexWhere((n) => n.hasPrimaryFocus);
-    // If the target has nothing focusable (e.g. a category you just created and
-    // haven't filled yet), stay put rather than dropping focus into a void.
     _focusSection(_order[target], col < 0 ? 0 : col);
     return KeyEventResult.handled;
   }
 
-  /// Focus the card at [column] in a section (clamped) — always a visible child,
-  /// so a card/button shows the focus ring and the horizontal position carries
-  /// over. Returns false when the section has no focusable children.
   bool _focusSection(FocusScopeNode scope, int column) {
     final descendants = scope.traversalDescendants.toList();
     if (descendants.isEmpty) return false;
     descendants[column.clamp(0, descendants.length - 1)].requestFocus();
     return true;
   }
-
-  /// Synchronous read matching getAllMangaStreamProvider(categoryId: null) —
-  /// used to seed the first frame so the spinner never flashes for local data.
-  List<Manga> _favoriteAnimeSync() =>
-      mangaRepository.getFavoritesByItemTypeIdNotNull(ItemType.anime);
 
   @override
   Widget build(BuildContext context) {
@@ -135,126 +104,45 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
       getMangaCategorieStreamProvider(itemType: ItemType.anime),
     );
 
-    // Seed the first frame from a synchronous Isar read. A stream provider is
-    // AsyncLoading on its very first build — its fireImmediately value arrives a
-    // microtask later — so .when() flashed the spinner for one frame even though
-    // the (local) library data is available instantly. `asData` is null only on
-    // that first frame (a local Isar stream doesn't error), and the sync read
-    // covers it; the stream then drives live updates.
-    final allAnime = animeAsync.asData?.value ?? _favoriteAnimeSync();
+    final allAnime =
+        animeAsync.asData?.value ??
+        mangaRepository.getFavoritesByItemType(ItemType.anime);
     return Scaffold(
       body: Builder(
         builder: (context) {
-          // A hidden category hides its entries, matching the library (a hidden
-          // category has no tab, and its titles aren't "Default" either). A
-          // title stays visible if it's uncategorised, or sits in at least one
-          // non-hidden category.
           final allCats = catsAsync.asData?.value ?? const <Category>[];
           final hiddenCats = allCats.where((c) => c.hide ?? false).toList()
             ..sort((a, b) => (a.pos ?? 0).compareTo(b.pos ?? 0));
-          final hiddenCatIds = hiddenCats
-              .map((c) => c.id)
-              .whereType<int>()
-              .toSet();
           final cats = allCats.where((c) => !(c.hide ?? false)).toList()
             ..sort((a, b) => (a.pos ?? 0).compareTo(b.pos ?? 0));
-          final visible = hiddenCatIds.isEmpty
-              ? allAnime
-              : allAnime.where((m) {
-                  final mc = m.categories ?? const <int>[];
-                  return mc.isEmpty ||
-                      mc.any((id) => !hiddenCatIds.contains(id));
-                }).toList();
-
-          // Only a genuinely empty library short-circuits the whole screen. If
-          // everything is merely hidden, keep the pill bar on screen — holding
-          // OK on "All" is the way back, and TvEmptyHome has no "All".
-          if (allAnime.isEmpty) return const TvEmptyHome();
-
-          // The filter/sort/display sheet is the library's own, so its settings
-          // have to bite here too. Filters and the search box narrow every view;
-          // the sort order drives the grids, while the curated rows keep the
-          // ordering that gives them their meaning (last watched, newest
-          // episode, most recently added).
-          const it = ItemType.anime;
-          final settings = widget.settings;
-          final sortState = ref.watch(
-            sortLibraryMangaStateProvider(itemType: it, settings: settings),
-          );
-          final filtered = ref.watch(
-            filteredLibraryMangaProvider(
-              data: visible,
-              downloadFilterType: ref.watch(
-                mangaFilterDownloadedStateProvider(
-                  itemType: it,
-                  mangaList: visible,
-                  settings: settings,
-                ),
-              ),
-              unreadFilterType: ref.watch(
-                mangaFilterUnreadStateProvider(
-                  itemType: it,
-                  mangaList: visible,
-                  settings: settings,
-                ),
-              ),
-              startedFilterType: ref.watch(
-                mangaFilterStartedStateProvider(
-                  itemType: it,
-                  mangaList: visible,
-                  settings: settings,
-                ),
-              ),
-              bookmarkedFilterType: ref.watch(
-                mangaFilterBookmarkedStateProvider(
-                  itemType: it,
-                  mangaList: visible,
-                  settings: settings,
-                ),
-              ),
-              completedFilterType: ref.watch(
-                mangaFilterCompletedStateProvider(
-                  itemType: it,
-                  mangaList: visible,
-                  settings: settings,
-                ),
-              ),
-              trackingFilterType: ref.watch(
-                mangaFilterTrackingStateProvider(
-                  itemType: it,
-                  mangaList: visible,
-                  settings: settings,
-                ),
-              ),
-              sortType: sortState.index ?? 0,
-              downloadedOnly: ref.watch(downloadedOnlyStateProvider),
-              searchQuery: _query.trim(),
-              ignoreFiltersOnSearch: false,
-              sourceIds: ref
+          final visible =
+              ref
                   .watch(
-                    mangaFilterSourceStateProvider(
-                      itemType: it,
-                      mangaList: visible,
-                      settings: settings,
+                    libraryCategoryMangaProvider(
+                      itemType: ItemType.anime,
+                      categoryId: null,
+                      withoutCategories: false,
                     ),
                   )
-                  .$2,
-              settings: settings,
-            ),
-          );
-          final entries = (sortState.reverse ?? false)
-              ? sortState.index == 3
-                    ? sortByUnreadCount(
-                        filtered,
-                        unreadCountOf: (manga) =>
-                            manga.unreadChaptersCount(settings),
-                        descending: true,
-                      )
-                    : filtered.reversed.toList()
-              : filtered;
+                  .value ??
+              shownInLibrary(allAnime, allCats);
 
-          // Continue Watching = every anime you've actually played, from watch
-          // history, most-recently-watched first.
+          if (allAnime.isEmpty) return const TvEmptyHome();
+
+          final settings = widget.settings;
+          final entries =
+              ref
+                  .watch(
+                    libraryPageProvider((
+                      kind: ItemType.anime,
+                      tab: LibraryTab.all,
+                      query: _query.trim(),
+                      ignoreFilters: false,
+                    )),
+                  )
+                  .value ??
+              const <Manga>[];
+
           final historyIds =
               (ref
                           .watch(
@@ -265,11 +153,10 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
                           .asData
                           ?.value ??
                       const <History>[])
+                  .where((h) => !(h.offContinue ?? false))
                   .map((h) => h.mangaId)
                   .whereType<int>()
                   .toSet();
-          // New Episodes = the library-update feed (new episodes a refresh
-          // detected), limited to unwatched ones.
           final updatedIds =
               (ref
                           .watch(
@@ -287,12 +174,14 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
           final continueList =
               entries.where((m) => historyIds.contains(m.id)).toList()
                 ..sort((a, b) => (b.lastRead ?? 0).compareTo(a.lastRead ?? 0));
+          final unread = updatedIds.isEmpty
+              ? const <int, int>{}
+              : chapterRepository.unreadByTitle();
           final newEpisodes =
               entries
                   .where(
                     (m) =>
-                        updatedIds.contains(m.id) &&
-                        m.chapters.any((c) => !(c.isRead ?? true)),
+                        updatedIds.contains(m.id) && unread.containsKey(m.id),
                   )
                   .toList()
                 ..sort(
@@ -304,7 +193,6 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
               .take(6)
               .toList();
 
-          // If the selected category was removed, fall back to All.
           final selectedId =
               (_selected != null && cats.any((c) => c.id == _selected))
               ? _selected
@@ -313,9 +201,6 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
           final q = _query.trim().toLowerCase();
           final searching = q.isNotEmpty;
 
-          // Ordered vertical sections for whole-row Up/Down navigation. Top bar
-          // and pills are always first; the All view adds hero + one scope per
-          // row. Grid views leave the grid out (default 2D focus handles it).
           final order = <FocusScopeNode>[_scopeTopbar, _scopePills];
           Widget content;
           if (visible.isEmpty) {
@@ -323,19 +208,13 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Every title sits in a hidden category.\n'
-                  'Hold OK on “All” to unhide one.',
+                  context.l10n.tv_hidden_categories(context.l10n.all),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: context.shiori.color.fgMuted),
                 ),
               ),
             );
           } else if (searching) {
-            // `entries` already has the query applied, in the sheet's sort
-            // order. A selected pill scopes the search to that category, the
-            // way searching inside a category tab does everywhere else — the
-            // library searches `getAllMangaStreamProvider(categoryId:)`, not
-            // the whole library.
             final catName = selectedId == null
                 ? null
                 : cats
@@ -359,8 +238,8 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
               child: TvMangaGrid(
                 items: matches,
                 emptyLabel: catName == null
-                    ? 'No matching anime'
-                    : 'No matching anime in “$catName”',
+                    ? context.l10n.tv_no_match
+                    : context.l10n.tv_no_match_in(catName),
               ),
             );
           } else if (entries.isEmpty) {
@@ -368,8 +247,7 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'No anime matches the current filters.\n'
-                  'Change them from the button beside search.',
+                  context.l10n.tv_filters_match_none,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: context.shiori.color.fgMuted),
                 ),
@@ -385,7 +263,7 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
             ];
             var ri = 0;
             void addRow(String title, List<Manga> items) {
-              if (ri >= _scopeRows.length) return; // scope pool exhausted
+              if (ri >= _scopeRows.length) return;
               final scope = _scopeRows[ri++];
               order.add(scope);
               rows.add(
@@ -397,14 +275,13 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
             }
 
             if (continueList.isNotEmpty) {
-              addRow('Continue Watching', continueList);
+              addRow(context.l10n.continue_watching, continueList);
             }
-            if (newEpisodes.isNotEmpty) addRow('New Episodes', newEpisodes);
-            addRow('Recently Added', recent);
+            if (newEpisodes.isNotEmpty) {
+              addRow(context.l10n.new_episodes_title, newEpisodes);
+            }
+            addRow(context.l10n.recently_added, recent);
 
-            // Genre rows — browse the library by genre (top few, ≥3 titles).
-            // The one place a title can appear in more than one row, so they're
-            // switchable from the filter/sort/display sheet.
             if (ref.watch(tvHomeGenreRowsProvider)) {
               final byGenre = <String, List<Manga>>{};
               for (final m in entries) {
@@ -425,8 +302,6 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
               children: rows,
             );
           } else {
-            // Category view: a Continue Watching row scoped to *this* category,
-            // then the category's full grid.
             final catName = cats
                 .firstWhere((c) => c.id == selectedId, orElse: () => cats.first)
                 .name;
@@ -439,8 +314,6 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
                 inCat.where((m) => historyIds.contains(m.id)).toList()..sort(
                   (a, b) => (b.lastRead ?? 0).compareTo(a.lastRead ?? 0),
                 );
-            // Same hero rule as All: what you'd resume, else what you added
-            // last — never "whatever the sort tab happens to put first".
             final catRecent = [...inCat]
               ..sort((a, b) => (b.dateAdded ?? 0).compareTo(a.dateAdded ?? 0));
             final catHero = (catContinue.isNotEmpty ? catContinue : catRecent)
@@ -453,18 +326,11 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
                 node: _scopeGrid,
                 child: TvMangaGrid(
                   items: inCat,
-                  emptyLabel:
-                      'No anime in this category yet.\n'
-                      'Add titles to it from a title’s detail page.',
+                  emptyLabel: context.l10n.tv_category_empty,
                 ),
               );
             } else {
-              // NestedScrollView, not a CustomScrollView: the hero and rail
-              // still scroll away, but the grid stays a real (lazy) box widget,
-              // so each part can own a FocusScope — a scope can't wrap a sliver.
-              // That keeps every section on `_handleVertical`'s column-preserving
-              // navigation instead of Flutter's geometric focus, which snaps to
-              // the first card whenever the rows don't line up.
+              // FocusScope can't wrap a sliver
               order.add(_scopeHero);
               if (catContinue.isNotEmpty) order.add(_scopeRows[0]);
               order.add(_scopeGrid);
@@ -499,7 +365,6 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
                     ),
                   ),
                 ],
-                // The grid keeps the sheet's sort order.
                 body: FocusScope(
                   node: _scopeGrid,
                   child: TvMangaGrid(items: inCat),
@@ -509,8 +374,6 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
           }
           _order = order;
 
-          // Whatever is painted behind the pills — the colour the scrolling
-          // content has to dissolve into at the top of its viewport.
           final pageBg = context.shiori.color.ink0;
           return Focus(
             onKeyEvent: _handleVertical,
@@ -521,8 +384,6 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
                   child: TvHomeTopBar(
                     controller: _searchController,
                     settings: settings,
-                    // The whole library, as the filters below are keyed
-                    // to: not what they leave of it.
                     entries: visible,
                     onChanged: (v) => setState(() => _query = v),
                   ),
@@ -540,11 +401,6 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
                   child: Stack(
                     children: [
                       Positioned.fill(child: content),
-                      // The hero's backdrop is full-bleed, so scrolling it up
-                      // under the pills leaves the viewport's clip cutting
-                      // straight across it. The hero fades at its *own* top
-                      // edge, which by then is off-screen — so dissolve the
-                      // cut here, where it actually happens.
                       Positioned(
                         top: 0,
                         left: 0,

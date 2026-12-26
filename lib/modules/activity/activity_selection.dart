@@ -1,0 +1,35 @@
+import 'package:mangayomi/utils/haptics.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
+
+mixin ActivitySelection<T extends StatefulWidget> on State<T> {
+  final selected = <int>{};
+
+  ValueChanged<int>? get onSelectionChanged;
+
+  void selectAll();
+
+  List<ShioriBarAction> selectionActions(BuildContext context);
+
+  void setSelection(Iterable<int> ids) {
+    final next = ids.toSet();
+    if (next.isEmpty && selected.isEmpty) return;
+    setState(
+      () => selected
+        ..clear()
+        ..addAll(next),
+    );
+    onSelectionChanged?.call(selected.length);
+  }
+
+  void toggle(Iterable<int> ids) {
+    selectionHaptic();
+    setSelection(
+      selected.containsAll(ids)
+          ? selected.difference(ids.toSet())
+          : {...selected, ...ids},
+    );
+  }
+
+  void clearSelection() => setSelection(const []);
+}

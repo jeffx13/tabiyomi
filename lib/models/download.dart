@@ -19,6 +19,15 @@ class Download {
 
   bool? isStartDownload;
 
+  bool? byItself;
+
+  bool? namedById;
+
+  String? error;
+
+  bool? subtitlesMissing;
+  bool? commentsMissing;
+
   final chapter = IsarLink<Chapter>();
 
   Download({
@@ -34,6 +43,10 @@ class Download {
     id = json['id'];
     isDownload = json['isDownload'];
     isStartDownload = json['isStartDownload'];
+    namedById = json['namedById'];
+    subtitlesMissing = json['subtitlesMissing'];
+    commentsMissing = json['commentsMissing'];
+    byItself = json['byItself'];
     succeeded = json['succeeded'];
     total = json['total'];
   }
@@ -43,6 +56,10 @@ class Download {
     'id': id,
     'isDownload': isDownload,
     'isStartDownload': isStartDownload,
+    'namedById': namedById,
+    'subtitlesMissing': subtitlesMissing,
+    'commentsMissing': commentsMissing,
+    'byItself': byItself,
     'succeeded': succeeded,
     'total': total,
   };

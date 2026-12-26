@@ -3,9 +3,6 @@ import 'package:shiori/shiori.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
-/// Asks for a category name that none of [existing] already has. With
-/// [initial], renames: keeping the same name is allowed and changes
-/// nothing. Resolves to the trimmed name, or null when cancelled.
 Future<String?> promptCategoryName(
   BuildContext context, {
   required String title,
