@@ -40,6 +40,9 @@ class MClient {
   static Client Function(ClientSettings) createRhttpClient = (settings) =>
       RhttpClient(settings);
 
+  @visibleForTesting
+  static Client? standIn;
+
   // One per server, a new closure per call prevents client reuse
   static final Map<String, DnsSettings> _dohDns = {};
 
@@ -51,6 +54,7 @@ class MClient {
     ClientSettings? settings,
     DnsSettings? dnsSettings,
   }) {
+    if (standIn case final client?) return client;
     final noProxy = reqcopyWith?["noProxy"] ?? false;
     final timeout = _seconds(reqcopyWith?["timeout"]) ?? defaultRequestTimeout;
     final connectTimeout =

@@ -27,7 +27,7 @@ class ShioriChoice<T> {
   final Widget? leading;
 }
 
-Future<T?> showShioriChoice<T>(
+Future<T?> showShioriChoice<T extends Object>(
   BuildContext context, {
   required String title,
   required List<ShioriChoice<T>> options,

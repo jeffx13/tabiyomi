@@ -39,6 +39,10 @@ class MassMigrationSearchResult {
   final String? usedQuery;
 }
 
+typedef LeftBehind = ({int marks, int read, bool place});
+
+const nothingLeftBehind = (marks: 0, read: 0, place: false);
+
 class MassMigrationResolvedItem {
   const MassMigrationResolvedItem({
     required this.sourceItem,
@@ -48,6 +52,7 @@ class MassMigrationResolvedItem {
     this.errorMessage,
     this.shouldMigrate = false,
     this.destination,
+    this.lost = nothingLeftBehind,
   });
 
   final Source? destination;
@@ -58,6 +63,8 @@ class MassMigrationResolvedItem {
   final String? errorMessage;
   final bool shouldMigrate;
 
+  final LeftBehind lost;
+
   bool get hasMatch => selectedCandidate != null;
   bool get destinationHasChapters =>
       destinationPreview?.chapters?.isNotEmpty ?? false;
@@ -66,28 +73,16 @@ class MassMigrationResolvedItem {
       destinationHasChapters &&
       (errorMessage == null || errorMessage!.isEmpty);
 
-  MassMigrationResolvedItem copyWith({
-    MManga? selectedCandidate,
-    MManga? destinationPreview,
-    String? errorMessage,
-    bool? shouldMigrate,
-    bool keepDestinationPreview = true,
-    bool keepErrorMessage = true,
-  }) {
-    return MassMigrationResolvedItem(
-      sourceItem: sourceItem,
-      searchResult: searchResult,
-      destination: destination,
-      selectedCandidate: selectedCandidate ?? this.selectedCandidate,
-      destinationPreview: keepDestinationPreview
-          ? destinationPreview ?? this.destinationPreview
-          : destinationPreview,
-      errorMessage: keepErrorMessage
-          ? errorMessage ?? this.errorMessage
-          : errorMessage,
-      shouldMigrate: shouldMigrate ?? this.shouldMigrate,
-    );
-  }
+  MassMigrationResolvedItem ticked(bool on) => MassMigrationResolvedItem(
+    sourceItem: sourceItem,
+    searchResult: searchResult,
+    destination: destination,
+    selectedCandidate: selectedCandidate,
+    destinationPreview: destinationPreview,
+    errorMessage: errorMessage,
+    lost: lost,
+    shouldMigrate: on && canMigrate,
+  );
 }
 
 List<MassMigrationSourceGroup> buildMassMigrationSourceGroups({
@@ -98,11 +93,11 @@ List<MassMigrationSourceGroup> buildMassMigrationSourceGroups({
   final libraryItems =
       selectedMangas ?? mangaRepository.getFavoritesByItemType(itemType);
 
-  final grouped = <String, List<Manga>>{};
+  final grouped = <(String, String?), List<Manga>>{};
   for (final manga in libraryItems) {
     final sourceName = (manga.source ?? '').trim();
     if (sourceName.isEmpty) continue;
-    grouped.putIfAbsent(sourceName, () => []).add(manga);
+    grouped.putIfAbsent((sourceName, manga.lang), () => []).add(manga);
   }
 
   final groups = grouped.entries.map((entry) {
@@ -117,7 +112,7 @@ List<MassMigrationSourceGroup> buildMassMigrationSourceGroups({
         ? sourceRepository.getById(first.sourceId!)
         : sourceRepository.findByNameAndLang(first.source, first.lang);
     return MassMigrationSourceGroup(
-      sourceName: entry.key,
+      sourceName: entry.key.$1,
       source: source,
       lang: first.lang,
       sourceId: first.sourceId,

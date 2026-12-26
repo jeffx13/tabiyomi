@@ -21,7 +21,7 @@ void main() {
       'book.opf':
           '<package xmlns="http://www.idpf.org/2007/opf" version="3.0">'
           '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
-          '<dc:language>en</dc:language></metadata><manifest>'
+          '<dc:language>eng</dc:language></metadata><manifest>'
           '<item id="nav" href="nav.xhtml" properties="nav" '
           'media-type="application/xhtml+xml"/>'
           '<item id="one" href="one.xhtml" media-type="application/xhtml+xml"/>'

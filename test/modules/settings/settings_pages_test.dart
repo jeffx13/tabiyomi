@@ -23,8 +23,10 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/shots.dart';
 import '../../support/test_app.dart';
+import '../../support/test_paths.dart';
 
 class _Options extends BookReaderOptionsNotifier {
   @override
@@ -33,14 +35,10 @@ class _Options extends BookReaderOptionsNotifier {
 
 void main() {
   final en = AppLocalizationsEn();
-  final dir = Directory.systemTemp.createTempSync('settings_pages');
 
   setUpAll(() async {
-    final binding = TestWidgetsFlutterBinding.ensureInitialized();
-    binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (_) async => dir.path,
-    );
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final dir = useTestFolders();
     PackageInfo.setMockInitialValues(
       appName: 'app',
       packageName: 'app',
@@ -81,12 +79,6 @@ void main() {
       ),
     );
   });
-  tearDownAll(() {
-    try {
-      dir.deleteSync(recursive: true);
-    } on FileSystemException {
-    }
-  });
   // Don't close the db, it hangs on watchers opened on a fake clock
   tearDown(() => debugPlatformOverride = null);
 
@@ -95,9 +87,7 @@ void main() {
   final tabs = <SettingsEntry, SettingsTab?>{};
 
   Future<void> round(WidgetTester tester) async {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 5)),
-    );
+    await aMoment(tester);
     await tester.pump(const Duration(milliseconds: 10));
   }
 

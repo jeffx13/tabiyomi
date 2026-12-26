@@ -82,7 +82,6 @@ void main() {
   });
 
   journey('a turn under the curl let go of is not read', (tester) async {
-    // The clock must be past the deletion time first
     await tester.runAsync(() async {
       final recorder = ui.PictureRecorder();
       Canvas(recorder).drawColor(const Color(0xFFFFFFFF), BlendMode.src);
@@ -341,6 +340,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Novel'));
     await settle(tester);
+    expect(find.byType(BookReaderView), findsNothing);
     expect(find.text('The title'), findsOne);
     await close(tester);
 
@@ -382,23 +382,74 @@ void main() {
     expect(asked, 1);
   });
 
-  journey('a reader opened from the title page does not take the screen from '
-      'the one under it', (tester) async {
+  const highlight = <String, Object?>{
+    'id': 'h',
+    'kind': 'highlight',
+    'cfi': 'epubcfi(/6/4!/4/2,/1:0,/1:4)',
+    'text': 'Once',
+    'color': 'yellow',
+    'created': 1,
+    'updated': 1,
+    'index': 1,
+  };
+
+  journey('a highlight and its note are kept with their chapter, deleted by '
+      'a mark and brought back by Undo', (tester) async {
     final page = await openAndShow(tester, 1);
-    page.send('chrome');
+    List<BookAnnotation> kept(int id) =>
+        decodeAnnotations(stored(id).annotations);
+
+    page.send('annotation', {'op': 'add', 'annotation': highlight});
     await settle(tester);
-    await tester.tap(find.text('Novel'));
+    expect(kept(2).map((a) => (a.id, a.text, a.deleted)), [
+      ('h', 'Once', false),
+    ]);
+    expect(kept(1), isEmpty);
+
+    page.send('note', {'annotation': highlight});
     await settle(tester);
-    platform.page = null;
-    unawaited(router.push('/novelReaderView', extra: 2));
-    await pumpUntil(tester, () => platform.page != null);
+    await tester.enterText(find.byType(TextField), 'Why?');
+    await tester.tap(find.text('Save'));
     await settle(tester);
-    router.pop();
+    final noted = kept(2).single;
+    expect((noted.note, noted.text), ('Why?', 'Once'));
+    expect(noted.updated, greaterThan(1));
+
+    final deleted = noted.updated + 1;
+    page.send('annotation', {
+      'op': 'delete',
+      'annotation': {...noted.toJson(), 'deleted': true, 'updated': deleted},
+    });
     await settle(tester);
-    router.pop();
+    expect((kept(2).single.id, kept(2).single.deleted), ('h', true));
+    expect(kept(1), isEmpty);
+
+    // The clock must be past the deletion time first
+    await tester.runAsync(() async {
+      while (DateTime.now().millisecondsSinceEpoch <= deleted) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+    });
+    await tester.tap(find.text('Undo'));
     await settle(tester);
-    expect(find.byType(BookReaderView), findsOne);
-    expect(KeepAwake.isHeld, isTrue);
+    final back = kept(2).single;
+    expect((back.deleted, back.text, back.note), (false, 'Once', 'Why?'));
+    expect(back.updated, greaterThan(deleted));
+    expect(page.calls.last.$1, 'addAnnotation');
+
+    page.send('annotation', {'op': 'delete', 'annotation': back.toJson()});
+    await settle(tester);
+  });
+
+  journey('a highlight made in incognito is not stored', (tester) async {
+    final page = await openAndShow(tester, 1, incognito: true);
+    page.send('annotation', {'op': 'add', 'annotation': highlight});
+    await settle(tester);
+    expect(
+      [for (var i = 1; i <= 3; i++) stored(i).annotations],
+      [null, null, null],
+    );
+    await tester.pump(const Duration(seconds: 4));
   });
 
   journey('closed, it gives back what it took of the phone', (tester) async {

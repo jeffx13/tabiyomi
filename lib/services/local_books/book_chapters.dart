@@ -2,6 +2,7 @@ library;
 
 import 'package:collection/collection.dart';
 import 'package:mangayomi/services/local_books/epub_structure.dart';
+import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:path/path.dart' as p;
 
 typedef BookRow = ({int id, String url});
@@ -63,7 +64,7 @@ Map<int, double> renumberAcrossFiles(
   List<({int id, String file, double? number})> rows,
 ) {
   final files = rows.map((r) => r.file).toSet().toList()
-    ..sort(compareNatural.compareBy(p.basename).then(compareNatural));
+    ..sort(compareFileNames.compareBy(p.basename).then(compareFileNames));
   if (files.length < 2) return const {};
   final ordered = [
     for (final file in files)

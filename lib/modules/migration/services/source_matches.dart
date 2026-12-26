@@ -19,6 +19,19 @@ import 'package:mangayomi/utils/chapter_recognition.dart';
 
 typedef ChapterPlace = ({int season, double number});
 
+ChapterPlace? placeOf(Manga manga, Chapter chapter) {
+  final (season, number) = ChapterRecognition().seasonAndNumberOf(
+    manga.name ?? '',
+    chapter,
+  );
+  return number == null || number >= ChapterRecognition.largestChapterNumber
+      ? null
+      : (season: season, number: number);
+}
+
+String chapterNumberText(double number) =>
+    number == number.truncate() ? '${number.truncate()}' : '$number';
+
 class SourceChapters {
   const SourceChapters({
     required this.count,

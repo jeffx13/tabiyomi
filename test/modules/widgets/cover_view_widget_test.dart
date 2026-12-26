@@ -62,17 +62,19 @@ void main() {
       final check = find.byIcon(Symbols.check_circle_rounded);
       expect(check, selected ? findsOneWidget : findsNothing);
       if (!selected) continue;
-      final onCover = tester
-          .widget<Stack>(
-            find
-                .ancestor(
-                  of: find.text('Frieren'),
-                  matching: find.byType(Stack),
-                )
-                .first,
+      final painted = find
+          .descendant(
+            of: find.byType(CoverViewWidget),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is ColoredBox && w.color.a > 0 && w.color.a < 1 ||
+                  w is Text && w.data == 'Frieren' ||
+                  w is Icon && w.icon == Symbols.check_circle_rounded,
+            ),
           )
-          .children;
-      expect(onCover.map((w) => w.runtimeType), [Positioned, Text, Positioned]);
+          .evaluate()
+          .map((e) => e.widget.runtimeType);
+      expect(painted, [ColoredBox, Text, Icon]);
     }
   });
 

@@ -20,34 +20,24 @@ import 'package:mangayomi/services/get_source_baseurl.dart';
 import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
-class ExtensionListTileWidget extends ConsumerStatefulWidget {
+class ExtensionListTileWidget extends ConsumerWidget {
   final Source source;
   const ExtensionListTileWidget({super.key, required this.source});
 
-  @override
-  ConsumerState<ExtensionListTileWidget> createState() =>
-      _ExtensionListTileWidgetState();
-}
+  bool get _isLoading => extensionsInstalling.value.containsKey(source.id);
 
-class _ExtensionListTileWidgetState
-    extends ConsumerState<ExtensionListTileWidget> {
-  bool _isLoading = false;
-
-  bool get _updateAvailable => hasUpdate(widget.source);
+  bool get _updateAvailable => hasUpdate(source);
 
   bool get _sourceNotEmpty =>
-      widget.source.sourceCode != null && widget.source.sourceCode!.isNotEmpty;
+      source.sourceCode != null && source.sourceCode!.isNotEmpty;
 
-  Future<void> _handleSourceFetch() async {
-    if (!await confirmExtensionUpdate(context, widget.source)) return;
-    if (!mounted) return;
-    setState(() => _isLoading = true);
-    final source = widget.source;
+  Future<void> _handleSourceFetch(BuildContext context, WidgetRef ref) async {
+    if (!await confirmExtensionUpdate(context, source)) return;
+    if (!context.mounted) return;
     final l10n = context.l10n;
     final installing = !_sourceNotEmpty;
     await fetchExtension(ref, source);
     if (installing) _offerToOpen(source, l10n);
-    if (mounted) setState(() => _isLoading = false);
   }
 
   void _offerToOpen(Source listing, AppLocalizations l10n) {
@@ -65,21 +55,21 @@ class _ExtensionListTileWidgetState
     );
   }
 
-  void _onMainTap(BuildContext context) {
+  void _onMainTap(BuildContext context, WidgetRef ref) {
     if (_isLoading) return;
     if (_sourceNotEmpty) {
-      context.push('/extension_detail', extra: widget.source);
+      context.push('/extension_detail', extra: source);
     } else {
-      _handleSourceFetch();
+      _handleSourceFetch(context, ref);
     }
   }
 
-  void _onActionTap(BuildContext context) {
+  void _onActionTap(BuildContext context, WidgetRef ref) {
     if (_isLoading) return;
     if (!_updateAvailable && _sourceNotEmpty) {
-      context.push('/extension_detail', extra: widget.source);
+      context.push('/extension_detail', extra: source);
     } else {
-      _handleSourceFetch();
+      _handleSourceFetch(context, ref);
     }
   }
 
@@ -89,11 +79,11 @@ class _ExtensionListTileWidgetState
       ? Symbols.system_update_alt_rounded
       : Symbols.settings_rounded;
 
-  Widget _icon() => SourceIcon(iconUrl: widget.source.iconUrl);
+  Widget _icon() => SourceIcon(iconUrl: source.iconUrl);
 
   Widget _meta(BuildContext context) {
     final tokens = context.shiori;
-    final repo = widget.source.repo?.name;
+    final repo = source.repo?.name;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -101,22 +91,22 @@ class _ExtensionListTileWidgetState
         children: [
           Text(
             [
-              languageName(context, widget.source.lang!.toLowerCase()),
-              widget.source.version!,
+              languageName(context, source.lang!.toLowerCase()),
+              source.version!,
               ?repo,
             ].join(' · '),
             style: tokens.caption,
           ),
-          if (widget.source.isNsfw ?? false)
+          if (source.isNsfw ?? false)
             EntryBadgeChip(label: 'NSFW', tone: tokens.color.error),
-          if (_updateAvailable && isForeignUpdate(widget.source))
+          if (_updateAvailable && isForeignUpdate(source))
             EntryBadgeChip(
               label: context.l10n.update_from_repo(
-                repoLabel(widget.source.updateRepo, widget.source.repo),
+                repoLabel(source.updateRepo, source.repo),
               ),
               tone: tokens.color.newChapter,
             ),
-          if (widget.source.isObsolete ?? false)
+          if (source.isObsolete ?? false)
             EntryBadgeChip(
               label: shioriUpperCase(context, context.l10n.obsolete),
               tone: tokens.color.offline,
@@ -126,7 +116,11 @@ class _ExtensionListTileWidgetState
     );
   }
 
-  Widget _buildTrailingButton(BuildContext context, String label) {
+  Widget _buildTrailingButton(
+    BuildContext context,
+    WidgetRef ref,
+    String label,
+  ) {
     return _isLoading
         ? const Padding(
             padding: EdgeInsets.all(ShioriSpace.s12),
@@ -137,25 +131,25 @@ class _ExtensionListTileWidgetState
             children: [
               IconButton(
                 tooltip: label,
-                onPressed: () => _onActionTap(context),
+                onPressed: () => _onActionTap(context, ref),
                 icon: Icon(_actionIcon),
               ),
               if (_sourceNotEmpty)
                 IconButton(
                   tooltip: context.l10n.uninstall,
-                  onPressed: () => confirmUninstall(context, widget.source),
+                  onPressed: () => confirmUninstall(context, source),
                   icon: const Icon(Symbols.delete_rounded),
                 ),
             ],
           );
   }
 
-  Widget _buildTvRow(BuildContext context, String label) {
+  Widget _buildTvRow(BuildContext context, WidgetRef ref, String label) {
     return TvListRow(
       children: [
         Expanded(
           child: TvRowButton(
-            onTap: () => _onMainTap(context),
+            onTap: () => _onMainTap(context, ref),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: ShioriSpace.s12,
@@ -171,7 +165,7 @@ class _ExtensionListTileWidgetState
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          widget.source.name!,
+                          source.name!,
                           style: context.shiori.text.body,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -193,7 +187,7 @@ class _ExtensionListTileWidgetState
           )
         else ...[
           TvRowButton(
-            onTap: () => _onActionTap(context),
+            onTap: () => _onActionTap(context, ref),
             child: Padding(
               padding: const EdgeInsets.all(ShioriSpace.s12),
               child: Icon(_actionIcon, size: 24),
@@ -202,7 +196,7 @@ class _ExtensionListTileWidgetState
           if (_sourceNotEmpty) ...[
             const SizedBox(width: ShioriSpace.s8),
             TvRowButton(
-              onTap: () => confirmUninstall(context, widget.source),
+              onTap: () => confirmUninstall(context, source),
               child: const Padding(
                 padding: EdgeInsets.all(ShioriSpace.s12),
                 child: Icon(Symbols.delete_rounded, size: 24),
@@ -215,7 +209,12 @@ class _ExtensionListTileWidgetState
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) => ListenableBuilder(
+    listenable: extensionsInstalling,
+    builder: (context, _) => _build(context, ref),
+  );
+
+  Widget _build(BuildContext context, WidgetRef ref) {
     final l10n = l10nLocalizations(context)!;
     final buttonLabel = !_sourceNotEmpty
         ? l10n.install
@@ -223,18 +222,18 @@ class _ExtensionListTileWidgetState
         ? l10n.update
         : l10n.settings;
 
-    if (isTv) return _buildTvRow(context, buttonLabel);
+    if (isTv) return _buildTvRow(context, ref, buttonLabel);
 
     return ListTile(
-      onTap: _isLoading ? null : () => _onMainTap(context),
+      onTap: _isLoading ? null : () => _onMainTap(context, ref),
       contentPadding: const EdgeInsetsDirectional.only(
         start: ShioriSpace.s16,
         end: ShioriSpace.s4,
       ),
       leading: _icon(),
-      title: Text(widget.source.name!),
+      title: Text(source.name!),
       subtitle: _meta(context),
-      trailing: _buildTrailingButton(context, buttonLabel),
+      trailing: _buildTrailingButton(context, ref, buttonLabel),
     );
   }
 }

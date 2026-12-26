@@ -57,7 +57,8 @@ class LookupDictionaryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FutureBuilder<DictionaryAnswer?>(
-    key: ValueKey(shown),
+    // Keyed so a new lookup doesn't show the old entry
+    key: ValueKey((shown, lookup)),
     future: shown == null ? lookup.best : lookup.ask(shown!),
     initialData: shown == null ? lookup.found : lookup.answers[shown],
     builder: (context, r) {

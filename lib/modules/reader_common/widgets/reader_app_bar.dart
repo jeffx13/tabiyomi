@@ -172,7 +172,9 @@ Map<String, dynamic>? buildWebViewData(Chapter chapter) {
   );
   if (source == null) return null;
 
-  final url = "${source.baseUrl}${chapter.url!.getUrlWithoutDomain}";
-
-  return {'url': url, 'sourceId': source.id.toString(), 'title': chapter.name!};
+  return {
+    'url': chapter.url!.atSite(source.baseUrl),
+    'sourceId': source.id.toString(),
+    'title': chapter.name!,
+  };
 }

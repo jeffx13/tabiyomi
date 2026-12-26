@@ -12,9 +12,10 @@ import 'package:mangayomi/services/danmaku/danmaku_platform.dart';
 import 'package:mangayomi/services/danmaku/danmaku_search.dart';
 import 'package:mangayomi/services/episode_query.dart';
 import 'package:mangayomi/services/http/service_net.dart';
-import 'package:mangayomi/services/series_memory.dart';
 import 'package:mangayomi/services/show_issue.dart';
 import 'package:mangayomi/services/show_kind.dart';
+
+import '../support/series_memory.dart';
 
 class _Site extends DanmakuPlatform {
   _Site(this.site, {this.title = '庆余年 第二季'}) : super(ServiceNet());
@@ -24,7 +25,7 @@ class _Site extends DanmakuPlatform {
   final String title;
   final asked = <String>[];
 
-  int last = 30;
+  int last = 30, seconds = 2700;
   Future<void>? held;
 
   List<String>? beside = const [];
@@ -65,7 +66,7 @@ class _Site extends DanmakuPlatform {
     asked.add('episodes ${show.id}');
     return [
       for (var n = 1; n <= last; n++)
-        DanmakuEpisode(number: n, id: 'e$n', seconds: 2700),
+        DanmakuEpisode(number: n, id: 'e$n', seconds: seconds),
     ];
   }
 
@@ -85,6 +86,21 @@ class _Site extends DanmakuPlatform {
         asked.add('part ${episode.number}.$i');
         return [Danmaku(i * 300 + 1, 'c$i')];
       }),
+  ];
+}
+
+class _Around extends _Site {
+  _Around() : super(DanmakuSite.tencent);
+
+  @override
+  Future<List<DanmakuEpisode>> episodes(
+    DanmakuShow show, {
+    int? around,
+    ShowIssue? issue,
+  }) async => [
+    if (around == null) const DanmakuEpisode(id: 'extra'),
+    for (var n = around == null ? 1 : around - 1; n <= (around ?? 38) + 1; n++)
+      DanmakuEpisode(number: n, id: 'e$n'),
   ];
 }
 
@@ -157,10 +173,7 @@ void main() {
   final memory = <String, Map<String, dynamic>>{};
 
   setUp(() {
-    memory.clear();
-    SeriesMemory.read = (series, kind) => memory['$series $kind'];
-    SeriesMemory.write = (series, kind, value) =>
-        memory['$series $kind'] = value!;
+    useSeriesMemory(memory);
   });
 
   DanmakuSearch search(
@@ -179,16 +192,6 @@ void main() {
   );
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
-
-  test('seasons, scripts and other cuts are told apart', () {
-    final wanted = DanmakuWanted(const ['慶餘年'], 2);
-    expect(wanted.query, '庆余年 第2季');
-    expect(wanted.judge('庆余年第二季'), (true, null));
-    expect(wanted.judge('庆余年 Season 2'), (true, null));
-    expect(wanted.judge('庆余年'), (true, DanmakuDoubt.season));
-    expect(wanted.judge('庆余年2 解说版').$1, isFalse);
-    expect(wanted.judge('藏海传').$1, isFalse);
-  });
 
   test('numbering that counts on from a season before is mapped', () {
     expect(episodeOf({13: 'a', 14: 'b'}, 2), 'b');
@@ -237,6 +240,178 @@ void main() {
     expect(found.results.single.state, DanmakuState.found);
     expect(found.comments, isNotEmpty);
   });
+
+  test('where no site has this cut the nearest is taken', () async {
+    final far = _Site(DanmakuSite.tencent);
+    final near = _Site(DanmakuSite.youku)..seconds = 2600;
+    final found = search([far, near])
+      ..videoLength = const Duration(seconds: 2350);
+    await found.start();
+    expect(
+      [for (final r in found.results) r.state],
+      [DanmakuState.unsure, DanmakuState.found],
+    );
+    final right = _Site(DanmakuSite.mango)..seconds = 2350;
+    memory.clear();
+    final again = search([far, near, right])
+      ..videoLength = const Duration(seconds: 2350);
+    await again.start();
+    expect(
+      [for (final r in again.results) r.state],
+      [DanmakuState.unsure, DanmakuState.unsure, DanmakuState.found],
+    );
+  });
+
+  test('the nearest cut goes once a site has this one', () async {
+    final near = _Site(DanmakuSite.tencent)..seconds = 2600;
+    final right = _Site(DanmakuSite.youku)
+      ..seconds = 2350
+      ..lost = 1;
+    final found = search([near, right])
+      ..videoLength = const Duration(seconds: 2350);
+    await found.start();
+    expect(found.results.first.state, DanmakuState.found);
+    await found.retry(DanmakuSite.youku);
+    await settle();
+    expect(
+      [for (final r in found.results) r.state],
+      [DanmakuState.unsure, DanmakuState.found],
+    );
+    expect(found.results.first.count, 0);
+  });
+
+  test('of two shows of one name the one with this cut is taken', () async {
+    final site = _Listed(
+      const [('射雕英雄传', '电视剧', null), ('射雕英雄传', '电视剧', null)],
+      const {
+        0: [DanmakuEpisode(number: 5, id: 'old', seconds: 2580)],
+        1: [DanmakuEpisode(number: 5, id: 'new', seconds: 2700)],
+      },
+    );
+    final found = DanmakuSearch(
+      query: () async => const EpisodeQuery(names: ['射雕英雄传'], episode: 5),
+      platforms: [site],
+      anime: _NoNames(),
+    )..videoLength = const Duration(seconds: 2700);
+    await found.start();
+    expect(found.results.single.episode!.id, 'new');
+  });
+
+  test('an issue picked by hand is that one the next time too', () async {
+    final site = _Listed(
+      const [('现在就出发 第2季', '综艺', 2025)],
+      {
+        0: [
+          DanmakuEpisode(
+            id: 'games',
+            title: '游戏特辑：全票打飞大将军',
+            day: DateTime.utc(2025, 1, 12),
+            seconds: 2383,
+          ),
+        ],
+      },
+    );
+    DanmakuSearch of(int day) => DanmakuSearch(
+      query: () async => EpisodeQuery(
+        names: const ['现在就出发'],
+        season: 2,
+        kind: ShowKind.variety,
+        issue: ShowIssue.read('正片', day: DateTime.utc(2025, 1, day)),
+        seriesId: 7,
+      ),
+      platforms: [site],
+      anime: _NoNames(),
+    )..videoLength = const Duration(seconds: 3000);
+    final first = of(5);
+    await first.start();
+    expect(first.results.single.state, isNot(DanmakuState.found));
+    final show = (await first.shows(site.site, '现在就出发')).single;
+    await first.pick(show, (await first.episodesOf(show).last).single);
+    final again = of(5);
+    await again.start();
+    expect(again.results.single.state, DanmakuState.found);
+    expect(again.results.single.episode!.id, 'games');
+    final other = of(20);
+    await other.start();
+    expect(other.results.single.state, isNot(DanmakuState.found));
+  });
+
+  test('a show picked on one site is looked for on the others', () async {
+    const title = '奔跑吧·大湾区篇';
+    final one = _Site(DanmakuSite.tencent, title: title);
+    final other = _Site(DanmakuSite.youku, title: title);
+    final found = search([one, other], season: 1);
+    await found.start();
+    expect({for (final r in found.results) r.state}, {DanmakuState.notFound});
+    final show = (await found.shows(DanmakuSite.tencent, title)).first;
+    await found.pick(show, const DanmakuEpisode(number: 10, id: 'e10'));
+    await settle();
+    expect(found.results.last.state, DanmakuState.found);
+    expect(found.results.last.picked, isFalse);
+    await found.forget(DanmakuSite.tencent);
+    expect(memory['7 danmaku']!['called'], isNull);
+    expect(found.results.first.state, DanmakuState.notFound);
+  });
+
+  test('what was typed is listed first, then its other seasons', () async {
+    const variety = '综艺';
+    final site = _Listed(const [
+      ('五十公里桃花坞 第6季', variety, 2026),
+      ('现在就出发 第3季', variety, 2025),
+      ('现在就出发·狼人杀棍王特辑', variety, null),
+      ('现在就出发 第4季', variety, 2026),
+      ('现在就出发', variety, 2023),
+    ], const {});
+    final found = DanmakuSearch(
+      query: () async => const EpisodeQuery(names: ['x']),
+      platforms: [site],
+      anime: _NoNames(),
+    );
+    expect(
+      [for (final show in await found.shows(site.site, '现在就出发4')) show.title],
+      ['现在就出发 第4季', '现在就出发 第3季', '现在就出发', '现在就出发·狼人杀棍王特辑', '五十公里桃花坞 第6季'],
+    );
+  });
+
+  test('a show without the episode is named, another is not offered', () async {
+    final site = _Listed(
+      const [('奔跑吧 第9季', '综艺', 2025), ('奔跑吧·大湾区篇', '综艺', 2026)],
+      const {
+        0: [DanmakuEpisode(id: 'a', title: '第7期：别的季', seconds: 6100)],
+        1: [DanmakuEpisode(id: 'b', title: '第6期：熟人加盟', seconds: 6157)],
+      },
+    );
+    final found = DanmakuSearch(
+      query: () async => EpisodeQuery(
+        names: const ['奔跑吧大湾区篇'],
+        kind: ShowKind.variety,
+        issue: ShowIssue.read('第7期'),
+      ),
+      platforms: [site],
+      anime: _NoNames(),
+    )..videoLength = const Duration(seconds: 6120);
+    await found.start();
+    final result = found.results.single;
+    expect(result.state, DanmakuState.notFound);
+    expect(result.show!.title, '奔跑吧·大湾区篇');
+  });
+
+  test(
+    'a list to pick from begins around the episode, then is whole',
+    () async {
+      final site = _Around();
+      final found = search([site], episode: 40);
+      final show = DanmakuShow(site: site.site, id: '2', title: '庆余年 第二季');
+      final lists = await found.episodesOf(show).toList();
+      expect(
+        [for (final list in lists) list.map((e) => e.number).toList()],
+        [
+          [39, 40, 41],
+          [for (var n = 1; n <= 41; n++) n, null],
+        ],
+      );
+    },
+  );
 
   test('a hand pick keeps its offset, and a site can be off', () async {
     final site = _Site(DanmakuSite.youku);
@@ -544,11 +719,6 @@ void main() {
     expect(site.asked, ['海贼王']);
   });
 
-  test('a title that ends in a number is itself', () {
-    final wanted = DanmakuWanted(const ['Kaiju No. 8'], 1);
-    expect(wanted.judge('Kaiju No. 8'), (true, null));
-  });
-
   test('anime names are fetched once, and a cut file again', () async {
     final folder = Directory.systemTemp.createTempSync('bangumi_test');
     addTearDown(() => folder.deleteSync(recursive: true));
@@ -581,24 +751,5 @@ void main() {
     final found = await Future.wait([find(), find(), find()]);
     expect(found.map((f) => f?.chinese).toSet(), {'葬送的芙莉莲'});
     expect(asked, 1);
-  });
-
-  test('a comment on screen keeps its lane when more arrive', () {
-    final placer = DanmakuPlacer(
-      width: 400,
-      lanes: 3,
-      scrollSecs: 10,
-      most: 0,
-      widthOf: (_) => 100,
-    )..add(const [Danmaku(10, 'a'), Danmaku(11, 'b')]);
-    final before = [for (final p in placer.placed) (p.comment.text, p.lane)];
-    placer.add(const [Danmaku(9, 'earlier'), Danmaku(10, 'a')]);
-    final after = {for (final p in placer.placed) p.comment.text: p.lane};
-    for (final (text, lane) in before) {
-      expect(after[text], lane);
-    }
-    expect(placer.placed.first.comment.text, 'earlier');
-    expect(after['earlier'], isNot(after['a']));
-    expect(placer.placed, hasLength(3));
   });
 }

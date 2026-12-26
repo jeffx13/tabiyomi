@@ -40,6 +40,11 @@ class SettingsRepository {
         });
       });
 
+  void forgetSync(bool Function(Settings s) forget) {
+    final s = currentOrNull;
+    if (s != null && forget(s)) isar.settings.putSync(s);
+  }
+
   void putSync(Settings s) => isar.settings.putSync(s);
 
   void putAllSync(List<Settings> settingsList) =>

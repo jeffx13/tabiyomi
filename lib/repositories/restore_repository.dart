@@ -11,8 +11,13 @@ import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 
 class RestoreRepository {
-  Future<T> run<T>(T Function() body) =>
-      dbWriteQueue.run(() => isar.writeTxnSync<T>(body));
+  int done = 0;
+
+  Future<T> run<T>(T Function() body) => dbWriteQueue.run(() {
+    final result = isar.writeTxnSync<T>(body);
+    done++;
+    return result;
+  });
 
   void clearKindsSync(Set<ItemType> kinds) {
     for (final kind in kinds) {

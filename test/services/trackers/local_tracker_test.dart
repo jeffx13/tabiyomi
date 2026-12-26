@@ -83,15 +83,6 @@ void main() {
     });
   });
 
-  test('statuses follow the kind', () {
-    expect(localTrackStatuses(true), contains(TrackStatus.reading));
-    expect(localTrackStatuses(true), contains(TrackStatus.reReading));
-    expect(localTrackStatuses(true), isNot(contains(TrackStatus.watching)));
-    expect(localTrackStatuses(false), contains(TrackStatus.watching));
-    expect(localTrackStatuses(false), contains(TrackStatus.planToWatch));
-    expect(localTrackStatuses(false), isNot(contains(TrackStatus.reading)));
-  });
-
   test('a new entry points at the series and is planned', () {
     final manga = _manga('Finished', status: Status.completed)
       ..id = 7

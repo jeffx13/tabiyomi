@@ -107,6 +107,16 @@ void main() {
     );
   });
 
+  test('the whole order has the read and the filtered ones too', () async {
+    await seed((s) => s.skipReadChapters = true, unreadOnly: true);
+    expect(names(manga.wholeReadingOrder(current: chapter('Chapter 3', 'B'))), [
+      'Chapter 1/A',
+      'Chapter 2/B',
+      'Chapter 3/B',
+      'Chapter 4/B',
+    ]);
+  });
+
   test('filtered chapters stay when they are not skipped', () async {
     await seed((_) {}, unreadOnly: true);
     expect(names(manga.getChapterListForReading()), [

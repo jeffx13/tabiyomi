@@ -283,10 +283,7 @@ Future<void> _moveDownload(Chapter chapter, Manga title) async {
   );
   var names = old;
   if (record.namedById != true &&
-      (namesakeHoldsPlainName(
-            chapter,
-            chapterRepository.getAllByMangaId(title.id),
-          ) ||
+      (namesakeHoldsPlainName(chapter) ||
           files.any(
             (f) =>
                 FileSystemEntity.typeSync(destination(f, p.basename(f.path))) !=

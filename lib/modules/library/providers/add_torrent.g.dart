@@ -18,7 +18,7 @@ final class AddTorrentFromUrlOrFromFileProvider
     with $FutureModifier<dynamic>, $FutureProvider<dynamic> {
   AddTorrentFromUrlOrFromFileProvider._({
     required AddTorrentFromUrlOrFromFileFamily super.from,
-    required (Manga?, {bool init, String? url}) super.argument,
+    required (Manga?, {String? url}) super.argument,
   }) : super(
          retry: null,
          name: r'addTorrentFromUrlOrFromFileProvider',
@@ -44,13 +44,8 @@ final class AddTorrentFromUrlOrFromFileProvider
 
   @override
   FutureOr<dynamic> create(Ref ref) {
-    final argument = this.argument as (Manga?, {bool init, String? url});
-    return addTorrentFromUrlOrFromFile(
-      ref,
-      argument.$1,
-      init: argument.init,
-      url: argument.url,
-    );
+    final argument = this.argument as (Manga?, {String? url});
+    return addTorrentFromUrlOrFromFile(ref, argument.$1, url: argument.url);
   }
 
   @override
@@ -66,14 +61,10 @@ final class AddTorrentFromUrlOrFromFileProvider
 }
 
 String _$addTorrentFromUrlOrFromFileHash() =>
-    r'21449b18197fb6f5544017c2c20e87f385a6589d';
+    r'c58ed21a07d864403e8368660ac86fe6341eee0f';
 
 final class AddTorrentFromUrlOrFromFileFamily extends $Family
-    with
-        $FunctionalFamilyOverride<
-          FutureOr<dynamic>,
-          (Manga?, {bool init, String? url})
-        > {
+    with $FunctionalFamilyOverride<FutureOr<dynamic>, (Manga?, {String? url})> {
   AddTorrentFromUrlOrFromFileFamily._()
     : super(
         retry: null,
@@ -83,14 +74,11 @@ final class AddTorrentFromUrlOrFromFileFamily extends $Family
         isAutoDispose: true,
       );
 
-  AddTorrentFromUrlOrFromFileProvider call(
-    Manga? mManga, {
-    required bool init,
-    String? url,
-  }) => AddTorrentFromUrlOrFromFileProvider._(
-    argument: (mManga, init: init, url: url),
-    from: this,
-  );
+  AddTorrentFromUrlOrFromFileProvider call(Manga? mManga, {String? url}) =>
+      AddTorrentFromUrlOrFromFileProvider._(
+        argument: (mManga, url: url),
+        from: this,
+      );
 
   @override
   String toString() => r'addTorrentFromUrlOrFromFileProvider';

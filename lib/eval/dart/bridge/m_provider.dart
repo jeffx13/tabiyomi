@@ -9,6 +9,7 @@ import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/eval/chapter_date.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/eval/model/m_provider.dart';
+import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/services/extension_preferences_service.dart';
 import 'package:mangayomi/services/http/webview_server.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
@@ -375,7 +376,8 @@ class MProviderBridged {
               return data['result']?.toString() ?? '';
             }
             return '';
-          }),
+          })
+          .whenComplete(sourceAnswered),
     );
     interpreter.registertopLevelFunction('print', (
       visitor,

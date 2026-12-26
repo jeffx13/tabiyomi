@@ -244,9 +244,13 @@ class BookListening extends ChangeNotifier {
     BookVoice.instance.keepTotal(title, total);
     notifyListeners();
 
+    var missing = false;
     while (run == _run) {
       final part = _next(parts);
-      if (part == null) return BookVoice.instance.keepFinished(title);
+      if (part == null) {
+        if (missing) throw const ListenError(ListenFault.sound);
+        return BookVoice.instance.keepFinished(title);
+      }
       final (:file, :path, length: _) = part.sound;
       if (path == null) {
         final here = await _sound(file);
@@ -257,7 +261,11 @@ class BookListening extends ChangeNotifier {
         parts
           ..removeWhere(ofFile)
           ..insertAll(at, here == null ? const [] : _parts(here));
-        total += (here?.length ?? Duration.zero) - part.sound.length;
+        if (here == null) {
+          missing = true;
+        } else {
+          total += here.length - part.sound.length;
+        }
         BookVoice.instance.keepTotal(title, total);
         continue;
       }

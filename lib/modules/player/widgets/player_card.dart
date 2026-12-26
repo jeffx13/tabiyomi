@@ -1,36 +1,12 @@
+import 'package:mangayomi/modules/player/widgets/over_video.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
-import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-class PlayerCard extends StatefulWidget {
-  const PlayerCard({super.key, required this.child, this.takesFocus = false});
+class PlayerCard extends StatelessWidget {
+  const PlayerCard({super.key, required this.child});
 
   final Widget child;
-
-  final bool takesFocus;
-
-  @override
-  State<PlayerCard> createState() => _PlayerCardState();
-}
-
-class _PlayerCardState extends State<PlayerCard> {
-  final _scope = FocusScopeNode(debugLabel: 'playerCard');
-
-  @override
-  void initState() {
-    super.initState();
-    if (!widget.takesFocus || !isTv) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _scope.traversalDescendants.firstOrNull?.requestFocus();
-    });
-  }
-
-  @override
-  void dispose() {
-    _scope.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,12 +17,11 @@ class _PlayerCardState extends State<PlayerCard> {
         constraints: BoxConstraints(maxWidth: low ? 560 : 360),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(ShioriSpace.s24),
-          child: FocusScope(
-            node: _scope,
+          child: OverVideo(
             child: Material(
               color: context.shiori.color.ink1,
               borderRadius: BorderRadius.circular(ShioriShape.card),
-              child: widget.child,
+              child: child,
             ),
           ),
         ),

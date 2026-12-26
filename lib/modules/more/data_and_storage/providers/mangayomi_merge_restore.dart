@@ -13,6 +13,7 @@ import 'package:mangayomi/repositories/sync_preference_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/services/local_books/local_sync.dart';
+import 'package:mangayomi_sync/mangayomi_sync.dart';
 
 Map<int, int> mergeBackupRows(
   BackupRows rows, {
@@ -36,10 +37,18 @@ Map<int, int> mergeBackupRows(
   final oldToNewMangaId = <int, int>{};
   if (manga != null) {
     final existingManga = ExistingMangaIndex();
+    final installed = {
+      for (final kind in ItemType.values) kind: installedSourcesFor(kind),
+    };
     final added = <Manga>[];
     for (final tempManga in manga) {
       final oldId = tempManga.id;
-      final existing = existingManga.find(tempManga);
+      final source = sourceHereOf(
+        tempManga,
+        sourceDecisions,
+        installed[tempManga.itemType]!,
+      );
+      final existing = existingManga.find(tempManga, source);
       final remappedCategories = (tempManga.categories ?? [])
           .map((id) => oldToNewCategoryId[id])
           .whereType<int>()
@@ -58,9 +67,14 @@ Map<int, int> mergeBackupRows(
           ...?existing.categories,
           ...remappedCategories,
         }.toList();
-        if (becomesFavorite ||
+        final filled = _fillIn(existing, tempManga);
+        if (filled ||
+            becomesFavorite ||
             categories.length != (existing.categories?.length ?? 0)) {
           existing.updatedAt = now;
+        }
+        if ((tempManga.lastRead ?? 0) > (existing.lastRead ?? 0)) {
+          existing.lastRead = tempManga.lastRead;
         }
         if (becomesFavorite) {
           existing
@@ -72,21 +86,17 @@ Map<int, int> mergeBackupRows(
         if (oldId != null) oldToNewMangaId[oldId] = existing.id!;
         continue;
       }
-      final originalSourceName = tempManga.source ?? "Unknown";
-      final boundSource =
-          decidedSource(tempManga, sourceDecisions) ??
-          installedSourcesFor(tempManga.itemType).firstWhereOrNull(
-            (s) => s.name?.toLowerCase() == originalSourceName.toLowerCase(),
-          );
-      tempManga.id = null;
-      tempManga.updatedAt = dated ?? tempManga.updatedAt;
-      tempManga.categories = remappedCategories;
-      if (boundSource != null) {
-        tempManga.sourceId = boundSource.id;
-        tempManga.source = boundSource.name;
-      } else {
-        tempManga.sourceId = null;
-      }
+      tempManga
+        ..id = null
+        ..clientId = freeClientId(
+          tempManga.clientId,
+          mangaRepository.getByClientId,
+        )
+        ..updatedAt = dated ?? tempManga.updatedAt
+        ..categories = remappedCategories
+        ..sourceId = source?.id
+        ..source = source?.name ?? tempManga.source
+        ..lang = source?.lang ?? tempManga.lang;
       mangaRepository.putSync(tempManga);
       added.add(tempManga);
       if (oldId != null) oldToNewMangaId[oldId] = tempManga.id!;
@@ -131,9 +141,14 @@ Map<int, int> mergeBackupRows(
       final mangaRef = mangaRepository.findById(newMangaId);
       if (mangaRef == null) continue;
       final oldId = tempChapter.id;
-      tempChapter.id = null;
-      tempChapter.updatedAt = dated ?? tempChapter.updatedAt;
-      tempChapter.mangaId = newMangaId;
+      tempChapter
+        ..id = null
+        ..clientId = freeClientId(
+          tempChapter.clientId,
+          chapterRepository.getByClientId,
+        )
+        ..updatedAt = dated ?? tempChapter.updatedAt
+        ..mangaId = newMangaId;
       chapterRepository.putSync(tempChapter..manga.value = mangaRef);
       tempChapter.manga.saveSync();
       index.add(tempChapter);
@@ -189,10 +204,15 @@ Map<int, int> mergeBackupRows(
         continue;
       }
 
-      tempHistory.id = null;
-      tempHistory.updatedAt = dated ?? tempHistory.updatedAt;
-      tempHistory.mangaId = newMangaId;
-      tempHistory.chapterId = newChapterId;
+      tempHistory
+        ..id = null
+        ..clientId = freeClientId(
+          tempHistory.clientId,
+          historyRepository.getByClientId,
+        )
+        ..updatedAt = dated ?? tempHistory.updatedAt
+        ..mangaId = newMangaId
+        ..chapterId = newChapterId;
       historyRepository.putSync(tempHistory..chapter.value = chapterRef);
       tempHistory.chapter.saveSync();
       existingList.add(tempHistory);
@@ -238,9 +258,14 @@ Map<int, int> mergeBackupRows(
         continue;
       }
 
-      tempUpdate.id = null;
-      tempUpdate.updatedAt = dated ?? tempUpdate.updatedAt;
-      tempUpdate.mangaId = newMangaId;
+      tempUpdate
+        ..id = null
+        ..clientId = freeClientId(
+          tempUpdate.clientId,
+          updateRepository.getByClientId,
+        )
+        ..updatedAt = dated ?? tempUpdate.updatedAt
+        ..mangaId = newMangaId;
       updateRepository.putSync(tempUpdate..chapter.value = chapter);
       tempUpdate.chapter.saveSync();
       existingByName[chapterName] = tempUpdate;
@@ -261,12 +286,41 @@ Map<int, int> mergeBackupRows(
       if (existing != null) continue;
       tempTrack
         ..id = null
+        ..clientId = freeClientId(
+          tempTrack.clientId,
+          trackRepository.getByClientId,
+        )
         ..updatedAt = dated ?? tempTrack.updatedAt
         ..mangaId = newMangaId;
       trackRepository.putSync(tempTrack);
     }
   }
   return oldToNewMangaId;
+}
+
+bool _fillIn(Manga here, Manga other) {
+  final ids = joinTrackerIds(here.trackerIds, other.trackerIds);
+  var filled = ids != here.trackerIds;
+  here.trackerIds = ids;
+  if (here.releasePlan == null && other.releasePlan != null) {
+    here.releasePlan = other.releasePlan;
+    filled = true;
+  }
+  if (here.seasons == null && other.seasons != null) {
+    here.seasons = other.seasons;
+    filled = true;
+  }
+  if (here.customCoverImage == null &&
+      here.customCoverFromTracker == null &&
+      other.coverStamp == null &&
+      (other.customCoverImage != null ||
+          other.customCoverFromTracker != null)) {
+    here
+      ..customCoverImage = other.customCoverImage
+      ..customCoverFromTracker = other.customCoverFromTracker;
+    filled = true;
+  }
+  return filled;
 }
 
 History? _pickHistoryToMerge(List<History> entries, int chapterId) {

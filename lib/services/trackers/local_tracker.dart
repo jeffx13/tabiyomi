@@ -96,7 +96,7 @@ class LocalTracker extends _$LocalTracker implements BaseTracker {
     final manga = track.mangaId == null
         ? null
         : mangaRepository.findById(track.mangaId!);
-    return manga?.customCoverFromTracker ?? manga?.imageUrl;
+    return manga?.coverUrl;
   }
 
   @override

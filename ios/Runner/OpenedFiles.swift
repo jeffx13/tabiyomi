@@ -33,6 +33,12 @@ enum OpenedFiles {
   private static var picker: Picker?
   private static var held: [URL] = []
 
+  private static let taken = folder("Opened"), played = folder("Played")
+
+  private static func folder(_ name: String) -> URL {
+    FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true)
+  }
+
   private static func pick(extensions: [String], inPlace: [String], result: @escaping FlutterResult) {
     var presenter = UIApplication.shared.foremostWindow?.rootViewController
     while let shown = presenter?.presentedViewController, !shown.isBeingDismissed {
@@ -43,7 +49,9 @@ enum OpenedFiles {
       return
     }
     let types = extensions.compactMap { UTType(filenameExtension: $0) }
-    let controller = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: false)
+    // Under another App ID in-place Open does nothing, so take a copy
+    let copied = Signing.signedAsOtherApp != nil
+    let controller = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: copied)
     controller.allowsMultipleSelection = true
     picker?.done([])
     let delegate = Picker { urls in
@@ -55,16 +63,19 @@ enum OpenedFiles {
       held.forEach { $0.stopAccessingSecurityScopedResource() }
       held = []
       let described = urls.map { url -> (URL, Bool, Bool) in
-        let stays = inPlace.contains(url.pathExtension.lowercased())
+        let video = inPlace.contains(url.pathExtension.lowercased())
         let scoped = url.startAccessingSecurityScopedResource()
-        if stays && scoped { held.append(url) }
-        return (url, stays, scoped)
+        if video && scoped && !copied { held.append(url) }
+        return (url, video, scoped)
       }
       DispatchQueue.global(qos: .userInitiated).async {
+        try? FileManager.default.removeItem(at: played)
         var results: [[String: String]] = []
-        for (url, stays, scoped) in described {
-          results.append(stays ? reach(url) : copyIn(url))
+        for (url, video, scoped) in described {
+          let stays = video && !copied
+          results.append(stays ? reach(url) : copyIn(url, into: video ? played : taken))
           if scoped && !stays { url.stopAccessingSecurityScopedResource() }
+          if copied { try? FileManager.default.removeItem(at: url) }
         }
         DispatchQueue.main.async { result(results) }
       }
@@ -102,7 +113,7 @@ enum OpenedFiles {
     DispatchQueue.global(qos: .userInitiated).async {
       var results: [[String: String]] = []
       for (file, scoped) in zip(files, accessed) {
-        results.append(copyIn(file.url))
+        results.append(copyIn(file.url, into: taken))
         if scoped { file.url.stopAccessingSecurityScopedResource() }
         if !file.inPlace {
           try? FileManager.default.removeItem(at: file.url)
@@ -115,11 +126,10 @@ enum OpenedFiles {
     }
   }
 
-  private static func copyIn(_ url: URL) -> [String: String] {
+  /// Asking writers to save first fails for files opened from Files
+  private static func copyIn(_ url: URL, into folder: URL) -> [String: String] {
     let name = url.lastPathComponent
-    let dir = FileManager.default.temporaryDirectory
-      .appendingPathComponent("Opened", isDirectory: true)
-      .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let dir = folder.appendingPathComponent(UUID().uuidString, isDirectory: true)
     let target = dir.appendingPathComponent(name)
     var failure: Error?
     do {

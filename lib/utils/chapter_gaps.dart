@@ -68,9 +68,12 @@ List<ChapterNumberRange> missingNumbersBetween(
   final low = a.floor();
   final high = b.floor();
   if (high - low <= 1) return const [];
+  final season = chapters.where(
+    (c) => recognition.seasonAndNumberOf(mangaTitle, c).$1 == fromSeason,
+  );
   final present = recognizedChapterNumbers(
     mangaTitle,
-    chapters,
+    season,
   ).map((n) => n.floor()).where((n) => n > low && n < high).toSet();
   return missingNumberRanges([
     low.toDouble(),

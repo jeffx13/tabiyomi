@@ -168,6 +168,8 @@ class ExtensionsRepoState extends _$ExtensionsRepoState {
 
   Future<void> _refreshSources() async {
     if (!ref.mounted) return;
+    final reading = ref.read(readingReposProvider.notifier);
+    reading.set(itemType, reading: true);
     try {
       final refresh = ref.refresh(
         fetchItemSourcesListProvider(
@@ -179,6 +181,8 @@ class ExtensionsRepoState extends _$ExtensionsRepoState {
       await refresh;
     } catch (error, stackTrace) {
       recordError(error, stack: stackTrace, source: 'browse_state_provider');
+    } finally {
+      if (ref.mounted) reading.set(itemType, reading: false);
     }
   }
 }
@@ -240,7 +244,19 @@ class UnansweredRepos extends Notifier<Set<String>> {
   }
 }
 
-typedef RepoInfo = ({Repo repo, Set<ItemType> kinds});
+final readingReposProvider = NotifierProvider<ReadingRepos, Set<ItemType>>(
+  ReadingRepos.new,
+);
+
+class ReadingRepos extends Notifier<Set<ItemType>> {
+  @override
+  Set<ItemType> build() => const {};
+
+  void set(ItemType type, {required bool reading}) =>
+      state = reading ? {...state, type} : ({...state}..remove(type));
+}
+
+typedef RepoInfo = ({Repo repo, Set<ItemType> kinds, bool runsHere});
 
 Future<bool> addRepository(WidgetRef ref, RepoInfo info) async {
   final known = ref
@@ -297,6 +313,7 @@ Future<RepoInfo?> getRepoInfos(Ref ref, {required String jsonUrl}) async {
           jsonUrl: result.indexUrl,
         ),
         kinds: kinds,
+        runsHere: result.sources.any(sourceRunsHere),
       );
     } catch (error, stackTrace) {
       if (error is IOException ||

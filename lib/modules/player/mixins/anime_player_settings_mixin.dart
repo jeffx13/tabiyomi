@@ -373,7 +373,11 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
                       : seriesPicks.skipOpening
                       ? context.l10n.skip_time(time(opening))
                       : seriesPicks.skipEnding
-                      ? context.l10n.skip_time(time(seriesPicks.endingLength))
+                      ? context.l10n.skip_time(
+                          time(
+                            seriesPicks.endingLength - seriesPicks.endingTail,
+                          ),
+                        )
                       : context.l10n.off,
                 );
               },
@@ -744,8 +748,10 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
       return;
     }
     final covered = controlsHasPicture && !playerSettingsOpenBeside(context);
-    final wasPlaying = covered && trackPlayer.state.playing;
-    if (covered) trackPlayer.pause();
+    if (covered) {
+      pausedWhileCovered = trackPlayer.state.playing;
+      trackPlayer.pause();
+    }
     await showUnifiedPlayerSettings(
       context,
       title: context.l10n.settings,
@@ -754,15 +760,13 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
     );
     if (!mounted) return;
     setState(() {});
-    if (wasPlaying) trackPlayer.play();
+    if (covered && pausedWhileCovered) trackPlayer.play();
+    pausedWhileCovered = false;
   }
 
   bool _computeHasSubtitleTrack() {
     final realPlayerTracks = trackPlayer.state.tracks.subtitle.where(
-      (e) =>
-          e.id != 'auto' &&
-          e.id != 'no' &&
-          (e.title ?? e.language ?? e.channels ?? '').isNotEmpty,
+      (e) => e.id != 'auto' && e.id != 'no',
     );
     final hasSourceTracks = trackVideos.any(
       (v) => (v.subtitles?.isNotEmpty ?? false),

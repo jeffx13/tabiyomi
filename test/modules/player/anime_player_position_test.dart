@@ -148,7 +148,7 @@ void main() {
           Settings()..deleteDownloadAfterReading = true,
         ),
       );
-      addTearDown(() => PendingDownloadDeletions.flush((_) async {}));
+      addTearDown(() => PendingDownloadDeletions.flush(delete: (_) async {}));
 
       await container
           .read(animeStreamControllerProvider(episode: episode).notifier)

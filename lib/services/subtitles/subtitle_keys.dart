@@ -57,7 +57,7 @@ abstract final class SubtitleKeys {
         SubtitleAsk(
           episode: const EpisodeQuery(names: ['Frieren'], episode: 1),
           languages: const ['en', 'ja'],
-          ids: Future.value((imdb: null, names: ['Frieren'], chinese: null)),
+          ids: () async => (imdb: null, names: ['Frieren'], trouble: null),
         ),
       );
       return null;

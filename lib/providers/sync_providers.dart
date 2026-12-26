@@ -205,6 +205,14 @@ class RestoreSyncGuard extends _$RestoreSyncGuard {
     return false;
   }
 
-  void start() => state = true;
-  void finish() => state = false;
+  int _held = 0;
+
+  void start() {
+    _held++;
+    state = true;
+  }
+
+  void finish() {
+    if (--_held == 0) state = false;
+  }
 }

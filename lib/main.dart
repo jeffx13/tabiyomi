@@ -222,7 +222,10 @@ class _MyAppState extends ConsumerState<MyApp>
     final container = ProviderScope.containerOf(context, listen: false);
     final result = await ref
         .read(libraryUpdateProvider.notifier)
-        .autoUpdateIfDue(onCheck: updateAfterCheck(container));
+        .autoUpdateIfDue(
+          onCheck: updateAfterCheck(container),
+          onLateDownloads: _work.runDownloads,
+        );
     final queued =
         result?.queued ??
         await lookForDue(

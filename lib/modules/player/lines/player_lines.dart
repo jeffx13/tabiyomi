@@ -95,6 +95,7 @@ class PlayerLines extends ChangeNotifier {
 
   late final List<StreamSubscription<Object?>> _subscriptions;
 
+  int? get episode => _episode;
   int? _episode;
   List<vid.Track> get _sources => _video?.subtitles ?? const [];
 
@@ -106,6 +107,8 @@ class PlayerLines extends ChangeNotifier {
 
   bool get firstByMpv => _firstByMpv;
   bool _firstByMpv = false;
+
+  LineTrack? _first;
 
   LineTrack? get second => _second;
   LineTrack? _second;
@@ -126,7 +129,7 @@ class PlayerLines extends ChangeNotifier {
       cover();
       _seen.clear();
       _heard.clear();
-      _files.clear();
+      files.clear();
       heard.value++;
     }
     _episode = episode;
@@ -174,7 +177,7 @@ class PlayerLines extends ChangeNotifier {
       await mpv.set('sid', asked);
     }
     final firstId = await mpv.get('current-tracks/sub/id');
-    final first = tracks.where((t) => t.id == firstId).firstOrNull;
+    final first = _first = tracks.where((t) => t.id == firstId).firstOrNull;
     var second = !_soundOnly && player.state.duration > Duration.zero
         ? _wantedSecond(tracks, first, options)
         : null;
@@ -362,6 +365,9 @@ class PlayerLines extends ChangeNotifier {
       try {
         final bytes = await File(track.id).readAsBytes();
         await picks.keepSubtitle(episode, bytes, track, second: true);
+        final copy = picks.addedSubtitle(episode, second: true)?.id;
+        final lines = files[track.id];
+        if (copy != null && lines != null) files[copy] = lines;
       } catch (error, stack) {
         recordError(error, stack: stack, source: 'second subtitle');
       }
@@ -389,7 +395,8 @@ class PlayerLines extends ChangeNotifier {
 
   final _heard = <String, Map<Duration, SubtitleLine>>{};
   final heard = ValueNotifier(0);
-  final _files = <String, List<SubtitleLine>>{};
+
+  final files = <String, List<SubtitleLine>>{};
 
   Future<FirstLines> firstLines() async {
     const nothing = <SubtitleLine>[];
@@ -403,10 +410,10 @@ class PlayerLines extends ChangeNotifier {
       return (found: LinesFound.pictures, lines: nothing);
     }
     final file = first.file;
-    var all = known[first.title] ?? _files[file];
+    var all = files[file];
     if (all == null && first.external && file != null) {
       try {
-        all = _files[file] = parseSubtitleLines(
+        all = files[file] = parseSubtitleLines(
           decodeText(
             await fetchSubtitle(
               file,
@@ -449,8 +456,6 @@ class PlayerLines extends ChangeNotifier {
     heard.value++;
   }
 
-  final known = <String, List<SubtitleLine>>{};
-
   final _seen = <String>[];
 
   String _firstText = '';
@@ -467,8 +472,7 @@ class PlayerLines extends ChangeNotifier {
   }
 
   String around(String line, {bool second = false}) {
-    final title = second ? _second?.title : player.state.track.subtitle.title;
-    final file = known[title];
+    final file = files[(second ? _second : _first)?.file];
     if (file != null) {
       final at = player.state.position;
       var i = file.indexWhere((l) => timeInVideo(l.end) >= at);

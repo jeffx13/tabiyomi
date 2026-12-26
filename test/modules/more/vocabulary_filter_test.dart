@@ -5,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/more/vocabulary/vocabulary_screen.dart';
 import 'package:mangayomi/providers/tab_bar_style_provider.dart';
-import 'package:mangayomi/repositories/vocabulary_repository.dart';
 
 import '../../support/test_app.dart';
+import '../../support/vocabulary.dart';
 
 VocabularyWord _word(int id, String word, String book, String lang) =>
     VocabularyWord(id: id, word: word, bookTitle: book, lang: lang);
@@ -19,26 +19,6 @@ Widget _screen(List<VocabularyWord> words) => ProviderScope(
   ],
   child: testApp(const VocabularyScreen()),
 );
-
-class _Words extends VocabularyRepository {
-  _Words(this.word);
-  final VocabularyWord word;
-  final deleted = <VocabularyWord>[];
-
-  @override
-  VocabularyWord? find(String _, String _) => word;
-  @override
-  Future<void> save(VocabularyWord word) async {}
-  @override
-  Future<void> delete(List<VocabularyWord> words) async =>
-      deleted.addAll(words);
-}
-
-void _keepIn(_Words words) {
-  final before = vocabularyRepository;
-  vocabularyRepository = words;
-  addTearDown(() => vocabularyRepository = before);
-}
 
 void main() {
   testWidgets("All brings every book back, and a book's tag is its language", (
@@ -112,7 +92,7 @@ void main() {
     final word = _word(1, 'quay', 'Emma', 'en')
       ..meaning = 'n. wharf'
       ..note = 'A long answer.';
-    _keepIn(_Words(word));
+    useWords(FakeWords([word]));
     await tester.pumpWidget(_screen([word]));
     await tester.pumpAndSettle();
     await tester.tap(find.text('quay'));
@@ -143,8 +123,8 @@ void main() {
     tester,
   ) async {
     final quay = _word(1, 'quay', 'Emma', 'en');
-    final words = _Words(quay);
-    _keepIn(words);
+    final words = FakeWords([quay]);
+    useWords(words);
     await tester.pumpWidget(
       _screen([
         quay,

@@ -86,8 +86,10 @@ class _CategoryPillsState extends State<TvCategoryPills> {
                     child: TvPill(
                       label: context.l10n.category,
                       icon: Symbols.add_rounded,
-                      onTap: () =>
-                          _showAddCategoryDialog(context, widget.categories),
+                      onTap: () => _showAddCategoryDialog(context, [
+                        ...widget.categories,
+                        ...widget.hidden,
+                      ]),
                     ),
                   ),
                 ],

@@ -14,8 +14,10 @@ part 'library_state_provider.g.dart';
 @riverpod
 class LibraryDisplayTypeState extends _$LibraryDisplayTypeState {
   @override
-  DisplayType build({required ItemType itemType, required Settings settings}) =>
-      libraryDisplayTypeOf(settings, itemType);
+  DisplayType build({required ItemType itemType}) {
+    ref.watch(settingsRowProvider);
+    return libraryDisplayTypeOf(settingsRepository.current, itemType);
+  }
 
   String getLibraryDisplayTypeName(
     DisplayType displayType,
@@ -274,11 +276,9 @@ enum LibrarySwitch {
 @riverpod
 class LibrarySwitchState extends _$LibrarySwitchState {
   @override
-  bool build({
-    required ItemType itemType,
-    required Settings settings,
-    required LibrarySwitch which,
-  }) {
+  bool build({required ItemType itemType, required LibrarySwitch which}) {
+    ref.watch(settingsRowProvider);
+    final settings = settingsRepository.current;
     final (manga, anime, novel) = switch (which) {
       LibrarySwitch.categoryTabs => (
         settings.libraryShowCategoryTabs,
@@ -367,49 +367,38 @@ class LibrarySwitchState extends _$LibrarySwitchState {
 const _timeSorts = {1, 2, 5, 6};
 
 bool reverseWhenChoosing(int? current, bool currentReverse, int chosen) =>
-    current != chosen && _timeSorts.contains(chosen) || currentReverse;
+    current == chosen ? !currentReverse : _timeSorts.contains(chosen);
 
 @riverpod
 class SortLibraryMangaState extends _$SortLibraryMangaState {
   @override
-  SortLibraryManga build({
-    required ItemType itemType,
-    required Settings settings,
-  }) {
-    switch (itemType) {
-      case ItemType.manga:
-        return settings.sortLibraryManga ?? SortLibraryManga();
-      case ItemType.anime:
-        return settings.sortLibraryAnime ?? SortLibraryManga();
-      default:
-        return settings.sortLibraryNovel ?? SortLibraryManga();
-    }
+  SortLibraryManga build({required ItemType itemType}) {
+    ref.watch(settingsRowProvider);
+    final settings = settingsRepository.current;
+    return switch (itemType) {
+          ItemType.manga => settings.sortLibraryManga,
+          ItemType.anime => settings.sortLibraryAnime,
+          ItemType.novel => settings.sortLibraryNovel,
+        } ??
+        SortLibraryManga();
   }
 
-  void update(bool reverse, int index) {
-    var value = SortLibraryManga()
+  void set(int index) {
+    final value = SortLibraryManga()
       ..index = index
-      ..reverse = state.index == index ? !reverse : reverse;
-    settingsRepository.update((s) {
-      switch (itemType) {
-        case ItemType.manga:
-          s.sortLibraryManga = value;
-          break;
-        case ItemType.anime:
-          s.sortLibraryAnime = value;
-          break;
-        default:
-          s.sortLibraryNovel = value;
-      }
-    });
+      ..reverse = reverseWhenChoosing(
+        state.index,
+        state.reverse ?? false,
+        index,
+      );
     state = value;
-  }
-
-  void set(int index) =>
-      update(reverseWhenChoosing(state.index, isReverse(), index), index);
-
-  bool isReverse() {
-    return state.reverse ?? false;
+    settingsRepository.update(
+      (s) => switch (itemType) {
+        ItemType.manga => s.sortLibraryManga = value,
+        ItemType.anime => s.sortLibraryAnime = value,
+        ItemType.novel => s.sortLibraryNovel = value,
+      },
+    );
   }
 }
 

@@ -50,6 +50,45 @@ void main() {
       );
     });
 
+    test('parses the short and Eastern forms of a relative date', () {
+      final now = DateTime(2023, 3, 12, 12);
+      for (final (text, ago) in const [
+        ('an hour ago', Duration(hours: 1)),
+        ('a week ago', Duration(days: 7)),
+        ('3 hrs ago', Duration(hours: 3)),
+        ('2 wks ago', Duration(days: 14)),
+        ('5 mo ago', Duration(days: 150)),
+        ('1 yr ago', Duration(days: 365)),
+        ('5分钟前', Duration(minutes: 5)),
+        ('3小时前', Duration(hours: 3)),
+        ('2周前', Duration(days: 14)),
+        ('4个月前', Duration(days: 120)),
+        ('1年前', Duration(days: 365)),
+        ('30分前', Duration(minutes: 30)),
+        ('6時間前', Duration(hours: 6)),
+        ('8日前', Duration(days: 8)),
+        ('2ヶ月前', Duration(days: 60)),
+        ('10분 전', Duration(minutes: 10)),
+        ('7시간 전', Duration(hours: 7)),
+        ('9일 전', Duration(days: 9)),
+        ('3주 전', Duration(days: 21)),
+        ('2개월 전', Duration(days: 60)),
+        ('1년 전', Duration(days: 365)),
+      ]) {
+        expect(
+          parseChapterDate(text, '', '', (_) {}, now: now),
+          '${now.subtract(ago).millisecondsSinceEpoch}',
+          reason: text,
+        );
+      }
+      expect(
+        parseChapterDate('2023年3月8日', '', '', (_) {}, now: now),
+        isNot(
+          '${now.subtract(const Duration(days: 2023)).millisecondsSinceEpoch}',
+        ),
+      );
+    });
+
     test('parses numeric dates with and without provided format', () {
       final d1 = parseChapterDate('24/12/2023', 'dd/MM/yyyy', 'en', (_) {});
       expect(int.parse(d1), DateTime(2023, 12, 24).millisecondsSinceEpoch);

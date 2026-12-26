@@ -5,6 +5,7 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
@@ -95,8 +96,10 @@ class DeepLinks {
   void leadElsewhere() => _linked = true;
 
   Future<void> reopenReading() async {
-    if (!isMobile || !_ref.read(onboardingCompletedStateProvider)) return;
-    final chapter = await ReadingNote.take(DateTime.now());
+    final chapter = isMobile && _ref.read(onboardingCompletedStateProvider)
+        ? await ReadingNote.take(DateTime.now())
+        : null;
+    unawaited(PendingDownloadDeletions.flush(open: chapter));
     if (chapter == null || _linked) return;
     await _goWhenInFront((context) {
       if (_linked) return;
@@ -147,11 +150,11 @@ class DeepLinks {
   Future<void> _handle(Uri uri) async {
     _linked = true;
     if (uri.scheme == PairingInvite.scheme) return _pair(uri);
-    if (uri.isScheme('file')) {
-      if (isWindows) {
+    if (uri.isScheme('file') || uri.scheme.isEmpty && uri.hasAbsolutePath) {
+      if (isWindows || isLinux) {
         await openFiles(
           _ref,
-          filesAmong(['$uri']),
+          filesAmong([uri.toFilePath()]),
           beforeRestore: leaveReading,
         );
       }
@@ -400,15 +403,17 @@ class DeepLinks {
           website: website ?? info.repo.website,
         ),
         kinds: info.kinds,
+        runsHere: info.runsHere,
       ));
     }
     for (final info in infos) {
       await addRepository(_ref, info);
     }
     final context = navigatorKey.currentContext;
+    final runHere = infos.any((info) => info.runsHere);
     botToast(
-      l10n.repo_added,
-      actions: context == null || !context.mounted
+      repoAddedWords(l10n, runHere: runHere),
+      actions: context == null || !context.mounted || !runHere
           ? const []
           : showExtensionsActions(_ref, context, {
               for (final info in infos) ...info.kinds,

@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/local_books/local_sync.dart';
 import 'package:mangayomi/services/sync/sync_wire_types.dart';
@@ -140,7 +142,7 @@ class PulledTitles {
           ? existing.link
           : wire['link'] as String?
       ..itemType = itemType
-      ..name = wire['name'] as String?
+      ..name = _hasDownloads(existing) ? manga.name : wire['name'] as String?
       ..imageUrl = wire['imageUrl'] as String?
       ..description = wire['description'] as String?
       ..author = wire['author'] as String?
@@ -167,6 +169,16 @@ class PulledTitles {
     }
     mangaRepository.putSync(manga);
   }
+
+  late final Set<int?> _downloaded = {
+    for (final chapter in chapterRepository.getAllByIds([
+      for (final record in downloadRepository.getAll()) record.id!,
+    ]))
+      chapter?.mangaId,
+  };
+
+  bool _hasDownloads(Manga? title) =>
+      title != null && _downloaded.contains(title.id);
 
   Category? _categoryByClientId(int clientId) {
     var id = clientId;

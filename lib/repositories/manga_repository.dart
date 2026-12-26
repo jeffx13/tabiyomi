@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:isar_community/isar.dart';
+import 'package:mangayomi/models/device_local_settings.dart';
 import 'package:mangayomi/models/listed_season.dart';
 import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
@@ -16,8 +17,10 @@ import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/manga_identity.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/utils/pinyin.dart';
+import 'package:mangayomi/utils/stream_throttle.dart';
 
 extension TitleFilters on QueryBuilder<Manga, Manga, QFilterCondition> {
   QueryBuilder<Manga, Manga, QAfterFilterCondition> namedLike(String search) {
@@ -132,6 +135,17 @@ class MangaRepository {
       .and()
       .itemTypeEqualTo(itemType)
       .findFirst();
+
+  List<Manga> getNamesakes(Manga manga) => isar.mangas
+      .where()
+      .sourceEqualTo(manga.source)
+      .filter()
+      .nameEqualTo(manga.name, caseSensitive: false)
+      .langEqualTo(manga.lang)
+      .itemTypeEqualTo(manga.itemType)
+      .not()
+      .idEqualTo(manga.id)
+      .findAllSync();
 
   List<Manga> getLocalByItemType(ItemType itemType) => isar.mangas
       .filter()
@@ -283,6 +297,9 @@ class MangaRepository {
 
   bool hasFavoritesOf(Source source) => _favoritesOf(source).isNotEmptySync();
 
+  bool hasFavoritesOfType(ItemType type) =>
+      isar.mangas.where().favoriteItemTypeEqualTo(true, type).isNotEmptySync();
+
   List<Manga> getFavoritesOf(Source source) =>
       _favoritesOf(source).findAllSync();
 
@@ -297,11 +314,19 @@ class MangaRepository {
   List<Manga> getFavoritesByItemType(ItemType itemType) =>
       isar.mangas.where().favoriteItemTypeEqualTo(true, itemType).findAllSync();
 
-  Future<void> setReleasePlan(int id, String? plan) =>
-      _change(id, (manga) => manga.releasePlan = plan);
+  Future<void> setReleasePlan(int id, String? plan) => _change(id, (manga) {
+    if (manga.releasePlan == plan) return false;
+    manga.releasePlan = plan;
+    return true;
+  });
 
   Future<void> setSeasons(int id, List<ListedSeason> seasons) =>
-      _change(id, (manga) => manga.seasons = ListedSeason.encode(seasons));
+      _change(id, (manga) {
+        final said = ListedSeason.encode(seasons);
+        if (manga.seasons == said) return false;
+        manga.seasons = said;
+        return true;
+      });
 
   Future<void> setStandsFor(int id, int libraryId) => writeTransaction(() {
     final manga = isar.mangas.getSync(id);
@@ -321,27 +346,40 @@ class MangaRepository {
       .favoriteEqualTo(true)
       .findAll();
 
-  Future<void> _change(int id, void Function(Manga manga) change) =>
+  Future<void> setCover(
+    int id, {
+    List<int>? image,
+    String? url,
+    String? stamp,
+  }) => _change(id, (manga) {
+    manga
+      ..customCoverImage = image
+      ..customCoverFromTracker = url
+      ..coverStamp = stamp;
+    return true;
+  });
+
+  Future<void> _change(int id, bool Function(Manga manga) change) =>
       dbWriteQueue.run(
         () => isar.writeTxnSync(() {
           final manga = isar.mangas.getSync(id);
-          if (manga == null) return;
-          final before = (manga.releasePlan, manga.seasons);
-          change(manga);
-          if ((manga.releasePlan, manga.seasons) == before) return;
+          if (manga == null || !change(manga)) return;
           isar.mangas.putSync(
             manga..updatedAt = DateTime.now().millisecondsSinceEpoch,
           );
         }),
       );
 
-  Stream<List<Manga>> watchCalendarFavorites(ItemType itemType) => isar.mangas
+  Stream<List<Manga>> watchCalendarFavorites(
+    ItemType itemType, {
+    required Duration pace,
+  }) => isar.mangas
       .where()
       .favoriteItemTypeEqualTo(true, itemType)
       .filter()
       .not()
       .isLocalArchiveEqualTo(true)
-      .live();
+      .live(pace: pace);
 
   Stream<List<Manga>> watchByLangNameSource(
     String? lang,
@@ -363,14 +401,16 @@ class MangaRepository {
       .langEqualTo(lang)
       .live();
 
-  Stream<Manga?> watchById(int id) => dbWriteQueue
-      .heard(isar.mangas.watchObjectLazy(id, fireImmediately: true))
-      .asyncMap((_) => isar.mangas.get(id));
+  Stream<Manga?> watchById(int id) => rereading(
+    dbWriteQueue.heard(isar.mangas.watchObjectLazy(id, fireImmediately: true)),
+    () => isar.mangas.get(id),
+  );
 
   Stream<List<Manga>> watchFavorites(
     ItemType itemType, {
     int? categoryId,
     Set<String> removedFolders = const {},
+    Duration pace = Duration.zero,
   }) {
     final base = isar.mangas
         .where()
@@ -378,11 +418,11 @@ class MangaRepository {
         .filter()
         .outsideRemovedFolders(removedFolders);
     return categoryId == null
-        ? base.live()
+        ? base.live(pace: pace)
         : base
               .categoriesIsNotEmpty()
               .categoriesElementEqualTo(categoryId)
-              .live();
+              .live(pace: pace);
   }
 
   Future<void> removeFromLibrary(Manga manga) => dbWriteQueue.run(() {
@@ -522,6 +562,7 @@ class MangaRepository {
     if (!keepDownloads) isar.downloads.deleteAllSync(chapterIds);
     isar.chapters.deleteAllSync(chapterIds);
     isar.mangas.deleteSync(id);
+    settingsRepository.forgetSync((s) => s.forgetTitle(id));
   }
 
   Future<void> deleteLibrarySourceGroup(

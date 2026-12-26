@@ -11,7 +11,9 @@ Future<void> main() async {
 
   final os = Platform.operatingSystem;
   final arch = _arch();
-  final name = 'mangayomi-sync-server-$serverVersion-$os-$arch';
+  // No version in the name, so an update unpacks over the old one
+  const folder = 'mangayomi-sync-server';
+  final name = '$folder-$serverVersion-$os-$arch';
 
   await _run('cargo', ['build', '--release'], workingDirectory: 'native');
   final out = p.join('build', 'package');
@@ -19,7 +21,7 @@ Future<void> main() async {
   await _run('dart', ['build', 'cli', '-o', out]);
 
   final bundle = p.join(out, 'bundle');
-  final staged = Directory(p.join('dist', name));
+  final staged = Directory(p.join('dist', folder));
   if (staged.existsSync()) staged.deleteSync(recursive: true);
   staged.parent.createSync(recursive: true);
   Directory(bundle).renameSync(staged.path);
@@ -88,7 +90,7 @@ Future<void> main() async {
       'Compress-Archive -Path "${staged.path}" -DestinationPath "$archivePath"',
     ]);
   } else {
-    await _run('tar', ['-czf', archive, name], workingDirectory: 'dist');
+    await _run('tar', ['-czf', archive, folder], workingDirectory: 'dist');
   }
   stdout.writeln('Packed $archivePath');
 }

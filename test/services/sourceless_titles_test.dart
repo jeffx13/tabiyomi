@@ -5,6 +5,7 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/services/sourceless_titles.dart';
 
 import '../support/test_db.dart';
+import '../support/titles.dart';
 
 Manga _title(
   String name,
@@ -13,19 +14,13 @@ Manga _title(
   int? sourceId,
   bool favorite = true,
   bool local = false,
-}) => Manga(
-  source: source,
-  author: '',
-  artist: '',
-  genre: [],
-  imageUrl: '',
-  lang: lang,
-  link: '/$name',
+}) => testManga(
   name: name,
-  status: Status.unknown,
-  description: '',
+  source: source,
   sourceId: sourceId,
+  lang: lang,
   favorite: favorite,
+  status: Status.unknown,
   isLocalArchive: local,
 );
 

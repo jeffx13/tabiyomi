@@ -43,22 +43,37 @@ class EpisodeQuery {
 
   String get title => names.isEmpty ? '' : names.first;
 
+  bool? get isAnime => switch (kind) {
+    ShowKind.anime => true,
+    ShowKind.series || ShowKind.variety || ShowKind.documentary => false,
+    _ => malId != null || aniListId != null ? true : null,
+  };
+
   EpisodeQuery shifted(int by, {int? season}) =>
       episode == null || by == 0 && (season ?? this.season) == this.season
       ? this
-      : EpisodeQuery(
-          names: names,
+      : _with(
           season: season ?? this.season,
           episode: episode! + by,
-          issue: issue,
-          kind: kind,
           film: film,
-          alone: alone,
-          malId: malId,
-          aniListId: aniListId,
-          seriesId: seriesId,
-          fileName: fileName,
         );
+
+  EpisodeQuery get asFilm => film ? this : _with(season: 1, film: true);
+
+  EpisodeQuery _with({required int season, int? episode, required bool film}) =>
+      EpisodeQuery(
+        names: names,
+        season: season,
+        episode: episode,
+        issue: issue,
+        kind: kind,
+        film: film,
+        alone: alone,
+        malId: malId,
+        aniListId: aniListId,
+        seriesId: seriesId,
+        fileName: fileName,
+      );
 }
 
 Future<EpisodeQuery> episodeQueryOf(Chapter episode) async {

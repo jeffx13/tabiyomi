@@ -33,6 +33,7 @@ class LocalScanReport {
     this.folders = const [],
     this.unreadable = const [],
     this.missingIds = const {},
+    this.elsewhereIds = const {},
     this.unlistedIds = const {},
   });
 
@@ -40,6 +41,8 @@ class LocalScanReport {
   final List<UnreadableFile> unreadable;
 
   final Set<int> missingIds;
+
+  final Set<int> elsewhereIds;
 
   final Set<int> unlistedIds;
 }

@@ -591,31 +591,71 @@ impl From<AidokuFilterValue> for FilterValue {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct AidokuFilter {
     pub id: String,
     pub title: Option<String>,
     pub kind: String,
+    pub text: Option<String>,
     pub options: Vec<String>,
-    pub default_value: Option<String>,
+    pub ids: Option<Vec<String>>,
+    pub can_exclude: bool,
+    pub selected: Option<String>,
+    pub included: Option<Vec<String>>,
+    pub excluded: Option<Vec<String>>,
+    pub sort_index: Option<i32>,
+    pub sort_ascending: bool,
+    pub checked: Option<bool>,
 }
 impl From<Filter> for AidokuFilter {
     fn from(f: Filter) -> Self {
-        let (kind, options, default_value) = match f.config {
-            FilterTypeConfig::Text { placeholder } => ("text".to_string(), vec![], placeholder),
-            FilterTypeConfig::Sort { options, .. } => ("sort".to_string(), options, None),
-            FilterTypeConfig::Check { name, .. } => ("check".to_string(), vec![], name),
-            FilterTypeConfig::Select(cfg) => ("select".to_string(), cfg.options, cfg.default_value),
-            FilterTypeConfig::MultiSelect(cfg) => ("multi-select".to_string(), cfg.options, None),
-            FilterTypeConfig::Note(text) => ("note".to_string(), vec![], Some(text)),
-            FilterTypeConfig::Range { .. } => ("range".to_string(), vec![], None),
-        };
-        Self {
+        let of = |kind: &str| Self {
             id: f.id,
             title: f.title,
-            kind,
-            options,
-            default_value,
+            kind: kind.to_string(),
+            ..Default::default()
+        };
+        match f.config {
+            FilterTypeConfig::Text { .. } => of("text"),
+            FilterTypeConfig::Sort {
+                options,
+                default_value,
+                ..
+            } => Self {
+                options,
+                sort_index: default_value.as_ref().map(|d| d.index as i32),
+                sort_ascending: default_value.is_some_and(|d| d.ascending),
+                ..of("sort")
+            },
+            FilterTypeConfig::Check {
+                name,
+                can_exclude,
+                default_value,
+            } => Self {
+                text: name,
+                can_exclude,
+                checked: default_value,
+                ..of("check")
+            },
+            FilterTypeConfig::Select(cfg) => Self {
+                options: cfg.options,
+                ids: cfg.ids,
+                selected: cfg.default_value,
+                ..of("select")
+            },
+            FilterTypeConfig::MultiSelect(cfg) => Self {
+                options: cfg.options,
+                ids: cfg.ids,
+                can_exclude: cfg.can_exclude,
+                included: cfg.default_included,
+                excluded: cfg.default_excluded,
+                ..of("multi-select")
+            },
+            FilterTypeConfig::Note(text) => Self {
+                text: Some(text),
+                ..of("note")
+            },
+            FilterTypeConfig::Range { .. } => of("range"),
         }
     }
 }

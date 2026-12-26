@@ -153,7 +153,7 @@ class _TtsPlayerBarState extends ConsumerState<TtsPlayerBar> {
                             '${_currentIndex + 1}',
                             '$_totalParagraphs',
                           )
-                        : context.l10n.tts,
+                        : context.l10n.book_read_aloud,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: context.shiori.color.fg,
                     ),

@@ -1,10 +1,7 @@
 library;
 
-final _extension = RegExp(
-  r'\.(epub|mobi|azw3|azw|fb2|fbz|txt|cbz|cbt|zip|tar|mp4|mov|avi|flv|wmv|mpeg|mkv|'
-  r'm4b|m4a|mp3|aac|ogg|opus|flac)$',
-  caseSensitive: false,
-);
+import 'package:mangayomi/services/local_books/local_file_classifier.dart';
+
 final _groups = RegExp(r'\([^)]*\)|\[[^\]]*\]');
 final _volumeWords = RegExp(
   r'(?:\b(?:vol(?:ume)?|v|book|bk|part|pt|no|ch(?:apter)?|#)\.?\s*)\d+(?:\.\d+)?',
@@ -15,8 +12,7 @@ final _trailingNumber = RegExp(r'[\s_.\-]+\d+(?:\.\d+)?$');
 final _edges = RegExp(r'^[\s_.\-:,]+|[\s_.\-:,]+$');
 
 String _stem(String name) {
-  var stem = name.replaceFirst(_extension, '');
-  stem = stem
+  var stem = nameWithoutEnding(name)
       .replaceAll(_groups, ' ')
       .replaceAll(_cjkVolume, ' ')
       .replaceAll(_volumeWords, ' ');

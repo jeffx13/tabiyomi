@@ -4,13 +4,16 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/modules/migration/models/mass_migration_models.dart';
 import 'package:mangayomi/modules/title/providers/isar_providers.dart';
 import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/chapter_consolidation.dart';
@@ -21,7 +24,11 @@ import 'package:mangayomi/repositories/manga_merge.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
+import 'package:mangayomi/services/listed_chapters.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
+import 'package:mangayomi/services/same_chapter.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
+import 'package:mangayomi/services/update_manga_detail_providers.dart';
 import 'package:mangayomi/utils/chapter_order.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
@@ -50,6 +57,7 @@ Future<void> migrateLibraryItem({
           : l10n.mass_migration_no_destination_chapters,
     );
   }
+  final container = ProviderScope.containerOf(ref.context, listen: false);
   final id = oldManga.id!;
   // Find old files before the source changes, delete only after commit
   final oldFiles = <Chapter, List<FileSystemEntity>>{};
@@ -60,17 +68,7 @@ Future<void> migrateLibraryItem({
     // Re-read it, saving the stale copy would undo changes made since
     final title = mangaRepository.getById(id);
     final migrationSnapshot = _captureMigrationSnapshot(title);
-    _rewriteMigratedItemMetadata(
-      oldManga: title,
-      selectedManga: selectedManga,
-      preview: preview,
-      destinationSource: destinationSource,
-    );
-    _syncMigratedMangaFromPreview(
-      oldManga: title,
-      preview: preview,
-      destinationSource: destinationSource,
-    );
+    _takeOver(title, selectedManga, preview, destinationSource);
     _restoreMigrationProgress(oldManga: title, snapshot: migrationSnapshot);
     return title;
   });
@@ -83,8 +81,8 @@ Future<void> migrateLibraryItem({
     ?title.link,
   });
   if (twins.isNotEmpty) await mergeTitles(id, [for (final t in twins) t.id!]);
-  ref.read(updateErrorsProvider.notifier).remove(id);
-  ref.invalidate(getMangaDetailStreamProvider(mangaId: id));
+  container.read(updateErrorsProvider.notifier).remove(id);
+  container.invalidate(getMangaDetailStreamProvider(mangaId: id));
 }
 
 class _MigrationSnapshot {
@@ -159,79 +157,35 @@ _MigrationSnapshot _captureMigrationSnapshot(Manga oldManga) {
   );
 }
 
-void _rewriteMigratedItemMetadata({
-  required Manga oldManga,
-  required MManga selectedManga,
-  required MManga preview,
-  required Source destinationSource,
-}) {
-  oldManga.name = selectedManga.name;
-  oldManga.link = selectedManga.link;
-  oldManga.imageUrl = selectedManga.imageUrl;
-  oldManga.lang = destinationSource.lang;
-  oldManga.source = destinationSource.name;
-  oldManga.sourceId = destinationSource.id;
-  oldManga.artist = preview.artist;
-  oldManga.author = preview.author;
-  oldManga.status = preview.status ?? oldManga.status;
-  oldManga.description = preview.description;
-  oldManga.genre = preview.genre;
-}
-
-void _syncMigratedMangaFromPreview({
-  required Manga oldManga,
-  required MManga preview,
-  required Source destinationSource,
-}) {
-  final genre =
-      preview.genre
-          ?.map((entry) => entry.toString().trim())
-          .where((entry) => entry.isNotEmpty)
-          .toSet()
-          .toList() ??
-      [];
-
-  final previewImageUrl = preview.imageUrl.trimmedOrDefault(oldManga.imageUrl);
-  oldManga
-    ..imageUrl = (previewImageUrl ?? '').isEmpty
-        ? previewImageUrl
-        : previewImageUrl!.startsWith('http')
-        ? previewImageUrl
-        : '${destinationSource.baseUrl ?? ''}/${previewImageUrl.getUrlWithoutDomain}'
-    ..name = preview.name.trimmedOrDefault(oldManga.name)
-    ..genre = genre.isEmpty ? oldManga.genre ?? [] : genre
-    ..author = preview.author.trimmedOrDefault(oldManga.author) ?? ''
-    ..artist = preview.artist.trimmedOrDefault(oldManga.artist) ?? ''
-    ..status = preview.status == Status.unknown
-        ? oldManga.status
-        : preview.status ?? Status.unknown
-    ..description =
-        preview.description.trimmedOrDefault(oldManga.description) ?? ''
-    ..link = preview.link.trimmedOrDefault(oldManga.link)
-    ..source = destinationSource.name
-    ..lang = destinationSource.lang
-    ..itemType = destinationSource.itemType
+void _takeOver(Manga title, MManga picked, MManga preview, Source source) {
+  title
+    ..name = picked.name
+    ..link = picked.link
+    ..imageUrl = picked.imageUrl
+    ..lang = source.lang
+    ..source = source.name
+    ..sourceId = source.id;
+  describeTitle(title, preview, source, rename: true);
+  final now = DateTime.now().millisecondsSinceEpoch;
+  title
     ..isLocalArchive = false
     ..nextUpdate = statedNextUpdate(preview)
-    ..lastUpdate = DateTime.now().millisecondsSinceEpoch
-    ..updatedAt = DateTime.now().millisecondsSinceEpoch;
+    ..lastUpdate = now
+    ..updatedAt = now;
 
-  if (oldManga.coverStamp != null && (oldManga.imageUrl ?? '').isNotEmpty) {
-    oldManga
+  // Only scanned covers have a stamp, a hand-picked cover stays
+  if (title.coverStamp != null && (title.imageUrl ?? '').isNotEmpty) {
+    title
       ..customCoverImage = null
       ..coverStamp = null;
   }
 
-  final mangaId = mangaRepository.putSync(oldManga);
-  final chapters = _listedChapters(
-    oldManga.name ?? '',
-    destinationSource,
-    preview,
-  );
+  final mangaId = mangaRepository.putSync(title);
+  final chapters = _listedChapters(title.name ?? '', source, preview);
   for (final chapter in chapters) {
     chapter
       ..mangaId = mangaId
-      ..manga.value = oldManga;
+      ..manga.value = title;
   }
   chapterRepository.putAllSync(chapters);
   for (final chapter in chapters) {
@@ -239,19 +193,29 @@ void _syncMigratedMangaFromPreview({
   }
 }
 
+List<MChapter> episodesListed(
+  String title,
+  Source destinationSource,
+  MManga preview,
+) => [
+  for (final c in preview.chapters ?? const <MChapter>[])
+    if (destinationSource.itemType != ItemType.anime ||
+        !ChapterRecognition.namesTrailer(
+          title,
+          c.name ?? '',
+          c.scanlator ?? '',
+        ))
+      c,
+];
+
 List<Chapter> _listedChapters(
   String title,
   Source destinationSource,
   MManga preview,
 ) {
-  final previewChapters = (preview.chapters ?? const []).where(
-    (c) =>
-        destinationSource.itemType != ItemType.anime ||
-        !ChapterRecognition.namesTrailer(
-          title,
-          c.name ?? '',
-          c.scanlator ?? '',
-        ),
+  final previewChapters = withoutRepeats(
+    title,
+    episodesListed(title, destinationSource, preview),
   );
   final now = DateTime.now().millisecondsSinceEpoch;
   final chapters = [
@@ -275,14 +239,28 @@ List<Chapter> _listedChapters(
   return setPlaces(title, chapters) ? chapters : chapters.reversed.toList();
 }
 
-int marksLeftBehind(Manga manga, Source destinationSource, MManga preview) {
-  final marked = [
-    for (final c in chapterRepository.getAllByMangaId(manga.id))
-      if ((c.isBookmarked ?? false) ||
-          decodeAnnotations(c.annotations).any((a) => !a.deleted))
-        c.id,
-  ];
-  if (marked.isEmpty) return 0;
+List<String> lossesInWords(
+  AppLocalizations l10n,
+  ItemType kind,
+  LeftBehind lost,
+) => [
+  if (lost.read > 0)
+    l10n.migrate_loses_read(countOfChapters(l10n, kind, lost.read)),
+  if (lost.marks > 0)
+    l10n.migrate_loses_marks(countOfChapters(l10n, kind, lost.marks)),
+];
+
+LeftBehind leftBehind(Manga manga, Source destinationSource, MManga preview) {
+  bool marked(Chapter c) =>
+      (c.isBookmarked ?? false) ||
+      decodeAnnotations(c.annotations).any((a) => !a.deleted);
+  bool begun(Chapter c) =>
+      (c.isRead ?? false) || (double.tryParse(c.lastPageRead ?? '') ?? 0) > 1;
+  final olds = withoutTrailers(manga.chaptersInOrder());
+  final last = olds.lastWhereOrNull(begun);
+  if (last == null && !olds.any(marked)) {
+    return nothingLeftBehind;
+  }
   final title = preview.name.trimmedOrDefault(manga.name) ?? '';
   final news = _listedChapters(title, destinationSource, preview);
   for (final (i, chapter) in news.indexed) {
@@ -290,22 +268,32 @@ int marksLeftBehind(Manga manga, Source destinationSource, MManga preview) {
   }
   final found = chapterReplacements(
     manga.name ?? '',
-    chapterRepository.getAllByMangaId(manga.id),
+    olds,
     title,
     news,
+    video: manga.itemType == ItemType.anime,
   );
-  return marked.where((id) => found[id] == null).length;
+  final lost = olds.where((c) => found[c.id] == null).toList();
+  final places = _placesIn(manga.name ?? '', olds);
+  return (
+    marks: lost.where(marked).length,
+    read: lost.where(begun).map((c) => places[c.id] ?? c.name).toSet().length,
+    place: last != null && found[last.id] == null,
+  );
 }
 
 void _restoreMigrationProgress({
   required Manga oldManga,
   required _MigrationSnapshot snapshot,
 }) {
+  // Trailers are stored as watched, with the next episode's number
+  final olds = withoutTrailers(snapshot.chaptersProgress);
   final replacementFor = chapterReplacements(
     snapshot.sourceTitle,
-    snapshot.chaptersProgress,
+    olds,
     oldManga.name ?? '',
     chapterRepository.getAllByMangaId(oldManga.id),
+    video: oldManga.itemType == ItemType.anime,
   );
   vocabularyRepository.followTitleSync(
     (source: snapshot.source, link: snapshot.link),
@@ -315,9 +303,7 @@ void _restoreMigrationProgress({
   );
   final updatedChapters = <Chapter>[];
   for (final MapEntry(key: chapter, value: olds)
-      in snapshot.chaptersProgress
-          .groupListsBy((c) => replacementFor[c.id])
-          .entries) {
+      in olds.groupListsBy((c) => replacementFor[c.id]).entries) {
     if (chapter == null) continue;
     mergeChapterProgress(chapter, olds);
     updatedChapters.add(chapter);
@@ -362,9 +348,16 @@ Map<int?, Chapter> chapterReplacements(
   String oldTitle,
   List<Chapter> olds,
   String newTitle,
-  List<Chapter> news,
-) {
+  List<Chapter> news, {
+  bool video = false,
+}) {
   String name(Chapter c) => ChapterRecognition.plainName(c.name ?? '');
+  final from = Listing(
+    oldTitle,
+    olds,
+    kind: video ? ItemType.anime : ItemType.manga,
+  );
+  final to = Listing(newTitle, news, kind: from.kind);
   var oldPlaces = _placesIn(oldTitle, olds);
   var newPlaces = _placesIn(newTitle, news);
   bool restarts(_Places places) => places.values.any((p) => p.season > 1);
@@ -376,7 +369,9 @@ Map<int?, Chapter> chapterReplacements(
   final byName = news.groupListsBy(name);
   return {
     for (final old in olds)
-      if (switch (oldPlaces[old.id]) {
+      if (from.isIssue(old))
+        old.id: ?to.same(old, from).firstOrNull
+      else if (switch (oldPlaces[old.id]) {
             null => null,
             final place => byPlace[place],
           }

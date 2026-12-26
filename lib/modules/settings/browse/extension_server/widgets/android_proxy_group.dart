@@ -23,7 +23,7 @@ class AndroidProxyGroup extends ConsumerWidget {
       children: [
         ShioriSettingRow(
           icon: Symbols.edit_rounded,
-          title: l10n.set_proxy_address,
+          title: l10n.extension_server_address,
           value: address.isEmpty ? l10n.not_configured : address,
           trailing: Icon(
             address.isNotEmpty
@@ -44,7 +44,7 @@ class AndroidProxyGroup extends ConsumerWidget {
     final l10n = context.l10n;
     final server = await showShioriPrompt(
       context,
-      title: l10n.android_proxy_server,
+      title: l10n.extension_server_address,
       confirmLabel: l10n.save,
       initialValue: address,
       hint: l10n.proxy_server_ip_hint,

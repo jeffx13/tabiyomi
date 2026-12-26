@@ -15,6 +15,7 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
+import '../../support/lock_screen.dart';
 import '../../support/test_db.dart';
 
 const _channel = MethodChannel('com.kodjodevf.mangayomi.now_playing');
@@ -101,12 +102,10 @@ void main() {
     String command, [
     double? value,
   ]) async {
-    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-      _channel.name,
-      const StandardMethodCodec().encodeMethodCall(
-        MethodCall('command', {'name': command, 'value': value}),
-      ),
-      (_) {},
+    await pressLockScreen(
+      tester.binding.defaultBinaryMessenger,
+      command,
+      value,
     );
     await tester.pump();
   }
@@ -411,6 +410,8 @@ class _PageState extends ConsumerState<_Page>
   RemotePlayback? get backgroundRemote => null;
   @override
   bool get backgroundSoundOnly => widget.soundOnly;
+  @override
+  bool pausedWhileCovered = false;
   @override
   final backgroundWatchStopwatch = Stopwatch();
   @override

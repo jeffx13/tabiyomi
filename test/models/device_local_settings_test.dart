@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/device_local_settings.dart';
 
+import 'dart:convert';
+
 void main() {
   final other = Settings()
     ..updatedAt = 50
@@ -106,5 +108,64 @@ void main() {
       expect(json.containsKey(key), isTrue, reason: key);
     }
     expect(deviceLocalSettingsKeys, containsAll(newInstallKeys));
+  });
+
+  test('all that was chosen for a title or a category goes with it', () {
+    final byTitle = titleKeyedSettingsKeys.difference({
+      ...categoryKeyedSettingsKeys,
+      'downloadQueueOrder',
+    });
+    Settings chosen(Iterable<String> keys) {
+      final empty = Settings().toJson();
+      Object? kept(String key) =>
+          key.startsWith('default') || key.contains('Last')
+          ? 7
+          : const {
+              'downloadNewChaptersCategories',
+              'downloadNewChaptersExcludedCategories',
+              'chapterNumberDisplayMangaIds',
+              'longStripTitles',
+              'mutedNotificationTitles',
+            }.contains(key)
+          ? [7, 8]
+          : [
+              for (final id in [7, 8])
+                {
+                  'mangaId': id,
+                  'readerMode': 0,
+                  'pageMode': 0,
+                  'name': '',
+                  'error': '',
+                },
+            ];
+      return Settings.fromJson({
+        ...empty,
+        for (final key in keys) key: kept(key),
+      });
+    }
+
+    final titles = chosen(byTitle);
+    expect(titles.forgetTitle(9), isFalse);
+    expect(titles.forgetTitle(7), isTrue);
+    final categories = chosen(categoryKeyedSettingsKeys);
+    expect(categories.forgetCategory(9), isFalse);
+    expect(categories.forgetCategory(7), isTrue);
+    for (final (settings, keys) in [
+      (titles, byTitle),
+      (categories, categoryKeyedSettingsKeys),
+    ]) {
+      final json = jsonDecode(jsonEncode(settings.toJson())) as Map;
+      for (final key in keys) {
+        final left = json[key];
+        if (key.startsWith('default') || key.contains('Last')) {
+          expect(left, isNull, reason: key);
+        } else {
+          final ids = [
+            for (final e in left as List) e is Map ? e['mangaId'] : e,
+          ];
+          expect(ids, [8], reason: key);
+        }
+      }
+    }
   });
 }

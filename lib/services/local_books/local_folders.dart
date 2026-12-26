@@ -114,12 +114,13 @@ Future<String> bringLocalFile(Chapter chapter) async {
   if (stored.isEmpty) {
     final link = chapter.manga.value?.link ?? '';
     throw LocalFileUnavailable(
-      await localFolderProblem(link) ?? LocalFileProblem.missing,
+      await localFolderProblem(link) ?? LocalFileProblem.elsewhere,
       folderOf(link),
     );
   }
   final file = await openLocalFile(
     stored,
+    wasHere: chapter.fileStamp != null,
     onSlow: (_, _) =>
         botToast(localizedMessage((l10n) => l10n.downloading_file), second: 3),
   );
@@ -129,12 +130,25 @@ Future<String> bringLocalFile(Chapter chapter) async {
   return file.path;
 }
 
+/// iOS updates move the app's storage, so stored absolute paths go stale
+Future<String> _keptHere(String path) async {
+  final kept = RegExp(r'/(imports/\d+/.+)$').firstMatch(normalizePath(path));
+  if (kept == null ||
+      await FileSystemEntity.type(path) != FileSystemEntityType.notFound) {
+    return path;
+  }
+  final storage = await StorageProvider().getDefaultDirectory();
+  return storage == null
+      ? path
+      : p.joinAll([storage.path, ...kept[1]!.split('/')]);
+}
+
 Future<({String path, LocalFolder? folder, ResolvedLocalDirectory? dir})>
-_locate(String archivePath) async {
+_locate(String archivePath, {bool ask = false}) async {
   final normalized = normalizePath(archivePath);
   final parts = normalized.split('/');
   if (parts.length < 2 || isOutsideFolders(normalized)) {
-    return (path: archivePath, folder: null, dir: null);
+    return (path: await _keptHere(archivePath), folder: null, dir: null);
   }
   final folders = await getAllLocalFolders();
   final folder = folders.firstWhere(
@@ -148,6 +162,7 @@ _locate(String archivePath) async {
   final dir = await resolveLocalDirectoryPath(
     folderPath,
     logContext: 'resolveLocalArchivePath',
+    ask: ask,
   );
   return (
     path: p.joinAll([dir.path, ...parts.skip(1)]),
@@ -177,12 +192,16 @@ typedef LocalFileAccess = ({
 
 Future<LocalFileAccess> openLocalFile(
   String archivePath, {
+  bool wasHere = true,
   void Function(String path, int? size)? onSlow,
 }) async {
-  final at = await _locate(archivePath);
+  final at = await _locate(archivePath, ask: true);
   final path = at.path;
   final outside = isOutsideFolders(normalizePath(archivePath));
-  final name = normalizePath(archivePath).split('/').first;
+  final known = outside ? path == archivePath : wasHere;
+  final name = outside
+      ? p.basename(p.dirname(path))
+      : normalizePath(archivePath).split('/').first;
   final setUp = outside || at.folder != null;
   final reachable = outside || (at.dir?.probe.exists ?? false);
   if (!setUp || !reachable) {
@@ -224,6 +243,7 @@ Future<LocalFileAccess> openLocalFile(
       folderSetUp: true,
       folderReachable: true,
       fileThere: there,
+      wasHere: known,
       offloaded: offloaded,
       download: download,
     ),

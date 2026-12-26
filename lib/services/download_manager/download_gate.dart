@@ -17,6 +17,8 @@ final runningDownloads = ValueNotifier<Set<int>>(const {});
 
 final downloadsPaused = ValueNotifier<bool>(false);
 
+bool pausedByFullStorage = false;
+
 final _startedDespitePause = <int>{};
 final _cancelled = <int>{};
 

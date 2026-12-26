@@ -1,5 +1,4 @@
-import 'package:mangayomi/utils/extensions/string_extensions.dart';
-
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -11,18 +10,15 @@ import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/modules/title/widgets/tracker_search_widget.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
+import 'package:mangayomi/services/saved_photos.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/manga_cover_actions.dart';
-import 'package:mangayomi/utils/share.dart';
-import 'package:path/path.dart' as p;
 import 'package:mangayomi/utils/constant.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
-import 'package:share_plus/share_plus.dart';
 
 void showMangaCoverViewer(
   BuildContext context, {
@@ -106,11 +102,11 @@ void showMangaCoverViewer(
                                                 ),
                                               );
                                           if (trackSearch != null) {
-                                            mangaRepository.save(
-                                              manga
-                                                ..customCoverImage = null
-                                                ..customCoverFromTracker =
-                                                    trackSearch.coverUrl,
+                                            unawaited(
+                                              mangaRepository.setCover(
+                                                manga.id!,
+                                                url: trackSearch.coverUrl,
+                                              ),
                                             );
                                             if (context.mounted) {
                                               Navigator.pop(context);
@@ -180,17 +176,11 @@ void showMangaCoverViewer(
                                     );
                                     return;
                                   }
-                                  await shareOrCopy(
-                                    ShareParams(
-                                      files: [
-                                        XFile.fromData(
-                                          bytes,
-                                          name: manga.name,
-                                          mimeType: 'image/png',
-                                        ),
-                                      ],
-                                    ),
-                                    fallbackName: manga.name,
+                                  if (!context.mounted) return;
+                                  await sharePicture(
+                                    context,
+                                    bytes,
+                                    manga.name ?? 'cover',
                                   );
                                 },
                                 icon: const Icon(Symbols.share_rounded),
@@ -199,27 +189,21 @@ void showMangaCoverViewer(
                                 tooltip: context.l10n.save,
                                 onPressed: () async {
                                   final l10n = context.l10n;
-                                  final name = (manga.name ?? 'cover')
-                                      .replaceForbiddenCharacters('_');
-                                  try {
-                                    final bytes = await imageProvider.getBytes(
-                                      context,
-                                    );
-                                    final dir = await StorageProvider()
-                                        .getGalleryDirectory();
-                                    if (bytes == null || dir == null) {
-                                      throw StateError('nothing to save');
-                                    }
-                                    await File(p.join(dir.path, '$name.png'))
-                                        .writeAsBytes(bytes);
-                                    botToast(l10n.cover_saved, second: 3);
-                                  } catch (_) {
+                                  final bytes = await imageProvider.getBytes(
+                                    context,
+                                  );
+                                  if (bytes == null) {
                                     botToast(
-                                      l10n.cover_save_failed,
+                                      l10n.picture_not_saved,
                                       second: 3,
                                       tone: ShioriToastTone.error,
                                     );
+                                    return;
                                   }
+                                  await savePicture(
+                                    bytes,
+                                    manga.name ?? 'cover',
+                                  );
                                 },
                                 icon: const Icon(Symbols.save_rounded),
                               ),
@@ -254,8 +238,7 @@ void showMangaCoverViewer(
                                       }
                                     },
                                   ),
-                                  if (manga.customCoverImage != null ||
-                                      manga.customCoverFromTracker != null)
+                                  if (manga.hasOwnCover)
                                     ShioriMenuItem(
                                       label: context.l10n.delete,
                                       icon: Symbols.delete_rounded,
@@ -266,28 +249,22 @@ void showMangaCoverViewer(
                                         final stamp = manga.coverStamp;
                                         final fromTracker =
                                             manga.customCoverFromTracker;
-                                        mangaRepository.save(
-                                          manga
-                                            ..customCoverImage = null
-                                            ..coverStamp = null
-                                            ..customCoverFromTracker = null,
+                                        unawaited(
+                                          mangaRepository.setCover(manga.id!),
                                         );
                                         botToast(
                                           l10n.cover_removed,
                                           second: 6,
                                           actions: [
-                                            ShioriToastAction(l10n.undo, () {
-                                              final now = mangaRepository
-                                                  .findById(manga.id!);
-                                              if (now == null) return;
-                                              mangaRepository.save(
-                                                now
-                                                  ..customCoverImage = image
-                                                  ..coverStamp = stamp
-                                                  ..customCoverFromTracker =
-                                                      fromTracker,
-                                              );
-                                            }),
+                                            ShioriToastAction(
+                                              l10n.undo,
+                                              () => mangaRepository.setCover(
+                                                manga.id!,
+                                                image: image,
+                                                url: fromTracker,
+                                                stamp: stamp,
+                                              ),
+                                            ),
                                           ],
                                         );
                                         Navigator.pop(context);

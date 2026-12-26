@@ -17,7 +17,6 @@ import 'package:mangayomi/utils/platform_utils.dart';
 
 void showLibrarySettingsSheet({
   required BuildContext context,
-  required Settings settings,
   required ItemType itemType,
   required List<Manga> entries,
 }) {
@@ -32,8 +31,8 @@ void showLibrarySettingsSheet({
     ],
     children: [
       _FilterTab(itemType: itemType, entries: entries),
-      _SortTab(itemType: itemType, settings: settings),
-      _DisplayTab(itemType: itemType, settings: settings),
+      _SortTab(itemType: itemType),
+      _DisplayTab(itemType: itemType),
     ],
   );
 }
@@ -107,40 +106,22 @@ class _FilterTab extends ConsumerWidget {
 
 class _SortTab extends ConsumerWidget {
   final ItemType itemType;
-  final Settings settings;
 
-  const _SortTab({required this.itemType, required this.settings});
+  const _SortTab({required this.itemType});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final reverse = ref
-        .read(
-          sortLibraryMangaStateProvider(
-            itemType: itemType,
-            settings: settings,
-          ).notifier,
-        )
-        .isReverse();
-    final reverseChapter = ref.watch(
-      sortLibraryMangaStateProvider(itemType: itemType, settings: settings),
-    );
+    final provider = sortLibraryMangaStateProvider(itemType: itemType);
+    final sort = ref.watch(provider);
     return Column(
       children: [
         for (var i = 0; i < 7; i++)
           ListTileChapterSort(
             label: _getSortNameByIndex(i, context, itemType),
-            reverse: !reverse,
-            onTap: () {
-              ref
-                  .read(
-                    sortLibraryMangaStateProvider(
-                      itemType: itemType,
-                      settings: settings,
-                    ).notifier,
-                  )
-                  .set(i);
-            },
-            showLeading: reverseChapter.index == i,
+            // The row's reverse means ascending, the library's means descending
+            reverse: !(sort.reverse ?? false),
+            onTap: () => ref.read(provider.notifier).set(i),
+            showLeading: sort.index == i,
           ),
       ],
     );
@@ -162,26 +143,21 @@ String _getSortNameByIndex(int index, BuildContext context, ItemType itemType) {
 
 class _DisplayTab extends ConsumerWidget {
   final ItemType itemType;
-  final Settings settings;
 
-  const _DisplayTab({required this.itemType, required this.settings});
+  const _DisplayTab({required this.itemType});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = l10nLocalizations(context)!;
     final display = ref.watch(
-      libraryDisplayTypeStateProvider(itemType: itemType, settings: settings),
+      libraryDisplayTypeStateProvider(itemType: itemType),
     );
     final displayV = ref.read(
-      libraryDisplayTypeStateProvider(
-        itemType: itemType,
-        settings: settings,
-      ).notifier,
+      libraryDisplayTypeStateProvider(itemType: itemType).notifier,
     );
     Widget toggle(String label, LibrarySwitch which) {
       final provider = librarySwitchStateProvider(
         itemType: itemType,
-        settings: settings,
         which: which,
       );
       final on = ref.watch(provider);

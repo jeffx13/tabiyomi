@@ -1,24 +1,14 @@
-// ignore_for_file: depend_on_referenced_packages
-
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:mangayomi/modules/manga_reader/subsampling_scale_image_view/subsampling_scale_image_view.dart'
     as ssiv;
 import 'package:mangayomi/modules/manga_reader/widgets/reader_page_states.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 
 import '../../support/pump_until.dart';
-
-class _TempPaths extends PathProviderPlatform {
-  _TempPaths(this.path);
-  final String path;
-  @override
-  Future<String?> getTemporaryPath() async => path;
-}
+import '../../support/test_paths.dart';
 
 class _CountingProvider extends ImageProvider<Object> {
   int resolved = 0;
@@ -40,13 +30,7 @@ class _CountingProvider extends ImageProvider<Object> {
 void main() {
   testWidgets('retrying a failed page fetches it again rather than reusing the '
       'path of a file that is gone', (tester) async {
-    final dir = Directory.systemTemp.createTempSync('page-retry-');
-    final previous = PathProviderPlatform.instance;
-    PathProviderPlatform.instance = _TempPaths(dir.path);
-    addTearDown(() {
-      PathProviderPlatform.instance = previous;
-      dir.deleteSync(recursive: true);
-    });
+    useTestFolders();
     final provider = _CountingProvider();
     final data = UChapDataPreload(null, null, null, null, null, null, null)
       ..resolvedFilePath = '/gone/page.jpg';

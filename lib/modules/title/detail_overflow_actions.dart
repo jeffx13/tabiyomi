@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
+import 'package:mangayomi/modules/settings/downloads/pick_local_folder.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -60,16 +60,10 @@ Future<void> openTitleWebsite(BuildContext context, Manga manga) async {
     botToast(context.l10n.source_not_installed_named(manga.source ?? ''));
     return;
   }
-  final link = manga.link!.getUrlWithoutDomain;
-  final url = baseUrl.endsWith('/') && link.startsWith('/')
-      ? baseUrl + link.substring(1)
-      : !baseUrl.endsWith('/') && !link.startsWith('/')
-      ? '$baseUrl/$link'
-      : '$baseUrl$link';
   await context.push(
     '/mangawebview',
     extra: <String, dynamic>{
-      'url': url,
+      'url': manga.link!.atSite(baseUrl),
       'sourceId': source.id.toString(),
       'title': manga.name!,
     },
@@ -85,12 +79,19 @@ Future<void> handleDetailOverflowAction({
   required void Function(bool) checkForUpdate,
 }) async {
   final l10n = l10nLocalizations(context)!;
-  Source? installedSource() => getSource(
-    manga.lang!,
-    manga.source!,
-    manga.sourceId,
-    installedOnly: true,
-  );
+  Source? installedSource() {
+    final source = getSource(
+      manga.lang!,
+      manga.source!,
+      manga.sourceId,
+      installedOnly: true,
+    );
+    if (source == null) {
+      botToast(l10n.source_not_installed_named(manga.source ?? ''));
+    }
+    return source;
+  }
+
   switch (value) {
     case DetailAction.refresh:
       checkForUpdate(true);
@@ -106,11 +107,10 @@ Future<void> handleDetailOverflowAction({
     case DetailAction.share:
       final source = installedSource();
       if (source == null) return;
-      final url = "${source.baseUrl}${manga.link!.getUrlWithoutDomain}";
       final box = context.findRenderObject() as RenderBox?;
       shareOrCopy(
         ShareParams(
-          text: url,
+          text: manga.link!.atSite(source.baseUrl),
           sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
         ),
       );
@@ -125,9 +125,7 @@ Future<void> handleDetailOverflowAction({
       break;
     case DetailAction.exportMetadata:
       try {
-        final result = await FilePicker.getDirectoryPath(
-          linuxOptions: const LinuxOptions(lockParentWindow: true),
-        );
+        final result = await pickFolderPath(context);
         if (result != null) {
           final headers = isLocalArchive
               ? null

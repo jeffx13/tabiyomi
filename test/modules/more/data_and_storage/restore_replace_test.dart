@@ -2,16 +2,13 @@ import 'dart:io';
 import 'dart:convert';
 
 import 'package:archive/archive.dart';
-import 'package:bot_toast/bot_toast.dart';
 import 'package:fixnum/fixnum.dart';
+import 'package:mangayomi/modules/more/data_and_storage/providers/mangayomi_backup_rows.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/lnreader/preferences.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
-import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -36,10 +33,9 @@ import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/providers/downloads_state_provider.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
-import 'package:mangayomi/router/router.dart';
-import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
+import '../../../support/restore_shell.dart';
 import '../../../support/test_db.dart';
 import '../../../support/test_paths.dart';
 
@@ -57,14 +53,6 @@ Manga _manga(String name) => Manga(
   sourceId: 1,
   favorite: true,
 );
-
-class _NoRouterLocation extends RouterCurrentLocationState {
-  @override
-  String? build() => null;
-
-  @override
-  void refresh() {}
-}
 
 String _only(String path, List<String> sections) {
   final entry = ZipDecoder()
@@ -87,36 +75,6 @@ Iterable<String?> _library() => mangaRepository.getAll().map((m) => m.name);
 
 var _scans = 0;
 
-Future<(BuildContext, WidgetRef)> _pumpShell(WidgetTester tester) async {
-  late BuildContext ctx;
-  late WidgetRef widgetRef;
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        routerCurrentLocationStateProvider.overrideWith(_NoRouterLocation.new),
-        localScanProvider.overrideWithValue(({bool asked = false}) async {
-          _scans++;
-          return const [];
-        }),
-      ],
-      child: MaterialApp(
-        builder: BotToastInit(),
-        navigatorObservers: [BotToastNavigatorObserver()],
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Consumer(
-          builder: (context, ref, _) {
-            ctx = context;
-            widgetRef = ref;
-            return const SizedBox();
-          },
-        ),
-      ),
-    ),
-  );
-  return (ctx, widgetRef);
-}
-
 void main() {
   late Directory directory;
 
@@ -132,7 +90,7 @@ void main() {
   testWidgets(
     'local archive backup restores parents, links and reading state',
     (tester) async {
-      final (ctx, ref) = await _pumpShell(tester);
+      final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
       await tester.runAsync(() async {
         final localFile = File('${directory.path}/fixture.cbz');
         final originalBytes = ZipEncoder().encode(
@@ -236,7 +194,7 @@ void main() {
 
   testWidgets('replace with a mangayomi backup swaps the library and scans the '
       'local folders', (tester) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
     _scans = 0;
 
     await tester.runAsync(() async {
@@ -264,7 +222,7 @@ void main() {
 
   testWidgets("a title's player choices do not go to the one that takes its "
       'number', (tester) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
 
     await tester.runAsync(() async {
       await isar.writeTxn(() async {
@@ -300,7 +258,7 @@ void main() {
   testWidgets("a merge gives a title's choices to the same title here", (
     tester,
   ) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
 
     await tester.runAsync(() async {
       await SeriesPicks.load(File('${directory.path}/picks_there.json'));
@@ -330,7 +288,7 @@ void main() {
   });
 
   testWidgets("a backup's connection settings count at once", (tester) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
     final wifi = ref.listenManual(onlyOnWifiStateProvider, (_, _) {});
     final dns = ref.listenManual(doHProviderStateProvider, (_, _) {});
     expect((wifi.read(), dns.read().enabled), (false, false));
@@ -360,7 +318,7 @@ void main() {
   testWidgets('a restore brings the lookup setup, not the look of the page', (
     tester,
   ) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
     final options = ref.listenManual(bookReaderOptionsProvider, (_, _) {});
     Settings page(void Function(BookReaderOptions o) change) {
       final options = BookReaderOptions();
@@ -396,7 +354,7 @@ void main() {
 
   testWidgets('after a new install a restore brings what was set up on the '
       'device; what is set there already stays', (tester) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
     addTearDown(() => debugPlatformOverride = null);
     (double?, int?, String?) here() {
       final settings = settingsRepository.current;
@@ -446,7 +404,7 @@ void main() {
   testWidgets('saved words come back once, whichever way they are restored', (
     tester,
   ) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
 
     await tester.runAsync(() async {
       await isar.writeTxn(() async {
@@ -489,7 +447,7 @@ void main() {
   testWidgets('restored days are sent on by a device that syncs', (
     tester,
   ) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
 
     await tester.runAsync(() async {
       await isar.writeTxn(() async {
@@ -521,7 +479,7 @@ void main() {
   testWidgets('a backup made without the library leaves it in place', (
     tester,
   ) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
 
     await tester.runAsync(() async {
       await isar.writeTxn(() async {
@@ -546,7 +504,7 @@ void main() {
 
   testWidgets('a backup without a password holds no account typed into the '
       "settings, and leaves this device's alone", (tester) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
     SourcePreference typed(String name, String value) => SourcePreference(
       sourceId: 5,
       key: name,
@@ -616,7 +574,7 @@ void main() {
   testWidgets(
     'a backup of the library alone keeps its read marks and history',
     (tester) async {
-      final (ctx, ref) = await _pumpShell(tester);
+      final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
 
       await tester.runAsync(() async {
         await isar.writeTxn(() async {
@@ -659,7 +617,7 @@ void main() {
   testWidgets(
     'a backup of the library alone drops rows of titles it replaces',
     (tester) async {
-      final (ctx, ref) = await _pumpShell(tester);
+      final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
 
       await tester.runAsync(() async {
         await isar.writeTxn(() async {
@@ -719,7 +677,7 @@ void main() {
   );
 
   testWidgets('a backup keeps the marks and seasons of a link', (tester) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
 
     await tester.runAsync(() async {
       await isar.writeTxn(() async {
@@ -761,7 +719,7 @@ void main() {
   testWidgets('rows a backup holds without their titles hang on none here', (
     tester,
   ) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
 
     await tester.runAsync(() async {
       Future<void> put(String name, {required bool read}) => isar.writeTxn(
@@ -844,7 +802,7 @@ void main() {
   testWidgets('a backup without categories puts no title into another one', (
     tester,
   ) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
 
     await tester.runAsync(() async {
       await isar.writeTxn(() async {
@@ -888,7 +846,7 @@ void main() {
   testWidgets('a backup without categories keeps the category settings', (
     tester,
   ) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
 
     await tester.runAsync(() async {
       void categoryOf(int id) => isar.writeTxnSync(
@@ -916,7 +874,7 @@ void main() {
   testWidgets('replace binds a title to the source the user picked', (
     tester,
   ) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
 
     await tester.runAsync(() async {
       await isar.writeTxn(() async {
@@ -949,7 +907,7 @@ void main() {
 
   testWidgets('replace with a Mihon backup swaps the library and keeps the '
       'tracker logins, which it never holds', (tester) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
 
     await tester.runAsync(() async {
       await isar.writeTxn(
@@ -982,32 +940,53 @@ void main() {
     expect(isar.trackPreferences.countSync(), 1);
   });
 
-  testWidgets('a restore that fails says so, and keeps the library', (
-    tester,
-  ) async {
-    final (ctx, ref) = await _pumpShell(tester);
+  test('a replace keeps the downloads made since its backup, but none in a '
+      'folder named by the id of before', () async {
+    void put(
+      int titleId,
+      int chapterId, {
+      bool downloaded = false,
+      bool namedById = false,
+    }) {
+      final manga = _manga('Old')..id = titleId;
+      final chapter = Chapter(
+        id: chapterId,
+        mangaId: titleId,
+        name: 'Chapter 1',
+        url: namedById ? '/old/2' : '/old/1',
+      )..manga.value = manga;
+      isar.mangas.putSync(manga);
+      isar.chapters.putSync(chapter);
+      if (!downloaded) return;
+      isar.downloads.putSync(
+        Download(
+            id: chapterId,
+            succeeded: 9,
+            failed: 0,
+            total: 9,
+            isDownload: true,
+            isStartDownload: true,
+          )
+          ..namedById = namedById
+          ..chapter.value = chapter,
+      );
+    }
 
-    final error = await tester.runAsync(() async {
-      final path = '${directory.path}/mangayomi_broken.backup';
-      final archive = Archive()
-        ..addFile(
-          ArchiveFile.string(
-            'mangayomi_broken.backup.db',
-            '{"version": "99", "manga": []}',
-          ),
-        );
-      File(path).writeAsBytesSync(ZipEncoder().encode(archive));
-      try {
-        await ref.read(
-          doRestoreProvider(path: path, context: ctx, merge: false).future,
-        );
-        return null;
-      } catch (e) {
-        return e;
-      }
+    isar.writeTxnSync(() {
+      isar.mangas.clearSync();
+      put(1, 1, downloaded: true);
+      put(1, 2, downloaded: true, namedById: true);
+      final kept = DownloadsHere();
+      isar
+        ..mangas.clearSync()
+        ..chapters.clearSync()
+        ..downloads.clearSync();
+      put(40, 70);
+      put(40, 71, namedById: true);
+      kept.putBack();
     });
-
-    expect(error, isNotNull);
-    expect(_library(), ['Old']);
+    final download = isar.downloads.where().findAllSync().single;
+    expect((download.id, download.succeeded), (70, 9));
+    expect(download.chapter.value!.mangaId, 40);
   });
 }

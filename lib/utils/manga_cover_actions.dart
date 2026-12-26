@@ -12,9 +12,7 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 
 const _maxCoverBytes = 5000000;
 
-extension Uint8ListExtensions on Uint8List {
-  Uint8List? get coverIfSmall => lengthInBytes < _maxCoverBytes ? this : null;
-
+extension CoverBytes on Uint8List {
   /// Covers are stored in the database, so shrink large ones
   Future<Uint8List?> fitCover() async {
     if (lengthInBytes < _maxCoverBytes) return this;
@@ -32,23 +30,10 @@ extension Uint8ListExtensions on Uint8List {
       codec.dispose();
       image.dispose();
       buffer.dispose();
-      return png?.buffer.asUint8List().coverIfSmall;
+      return png?.buffer.asUint8List();
     } catch (_) {
       return null;
     }
-  }
-
-  Uint8List? get getCoverImage {
-    final cover = coverIfSmall;
-    if (cover == null) {
-      final size = lengthInBytes / 1000000;
-      botToast(
-        localizedMessage(
-          (l10n) => l10n.cover_too_large(size.toStringAsFixed(1)),
-        ),
-      );
-    }
-    return cover;
   }
 }
 
@@ -77,12 +62,13 @@ Future<void> applyMangaCover(
   Manga manga,
   Uint8List? bytes,
 ) async {
-  final coverImage = bytes?.getCoverImage;
-  if (coverImage == null) return;
-  await mangaRepository.save(
-    manga
-      ..customCoverImage = coverImage
-      ..coverStamp = null,
-  );
+  if (bytes == null) return;
+  final cover = await bytes.fitCover();
+  if (cover == null) {
+    final size = (bytes.lengthInBytes / 1000000).toStringAsFixed(1);
+    botToast(localizedMessage((l10n) => l10n.cover_too_large(size)));
+    return;
+  }
+  await mangaRepository.setCover(manga.id!, image: cover);
   if (context.mounted) botToast(context.l10n.cover_updated, second: 3);
 }

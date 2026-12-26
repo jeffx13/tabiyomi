@@ -52,8 +52,8 @@ class SourcesSettingsScreen extends ConsumerWidget {
               const ExtensionServerWarningBanner(),
               if (!isAndroid && mihonRuntimeAvailable)
                 ShioriSettingRow(
-                  title: l10n.android_proxy_server_mihon,
-                  subtitle: l10n.android_proxy_server_mihon_description,
+                  title: l10n.extension_server,
+                  subtitle: l10n.extension_server_subtitle,
                   arrow: true,
                   onTap: () => context.push('/extensionServer'),
                 ),

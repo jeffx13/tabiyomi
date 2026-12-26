@@ -26,5 +26,5 @@ int chapterAt(List<ChapterMark> marks, Duration at) {
 
 String chapterName(AppLocalizations l10n, List<ChapterMark> marks, int index) =>
     marks[index].$1.isEmpty
-    ? l10n.chapter_numbered(index + 1)
+    ? l10n.book_chapter_numbered(index + 1)
     : marks[index].$1;

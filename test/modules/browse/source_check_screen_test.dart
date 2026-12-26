@@ -1,0 +1,92 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:isar_community/isar.dart';
+import 'package:mangayomi/eval/model/m_manga.dart';
+import 'package:mangayomi/eval/model/m_pages.dart';
+import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/modules/browse/source_check/source_check_screen.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/source_check.dart';
+
+import '../../support/pump_until.dart';
+import '../../support/test_app.dart';
+import '../../support/test_db.dart';
+import '../../support/titles.dart';
+
+void main() {
+  late Isar db;
+
+  setUp(() async => db = await openTestDb());
+
+  testWidgets('what the library hangs on comes first, and each source can be '
+      'asked again and hidden', (tester) async {
+    db.writeTxnSync(() {
+      db.sources.putAllSync([
+        for (final (id, name) in const [(1, 'Works'), (2, 'Few'), (3, 'Many')])
+          Source(
+            id: id,
+            name: name,
+            lang: 'en',
+            itemType: ItemType.manga,
+            isAdded: true,
+          ),
+      ]);
+      db.mangas.putAllSync([
+        for (final name in ['One', 'Two'])
+          testManga(name: name, source: 'Many', sourceId: 3),
+      ]);
+      settingsRepository.putSync(
+        settingsRepository.current
+          ..sourceCheckReport = jsonEncode({
+            'at': DateTime(2026, 5, 4, 10).millisecondsSinceEpoch,
+            'results': {
+              '1': {'ms': 840},
+              '2': {'ms': 400, 'problem': 'siteNotFound'},
+              '3': {'ms': 400, 'problem': 'refused', 'status': 403},
+            },
+          }),
+      );
+    });
+    final before = sourceCheck;
+    addTearDown(() => sourceCheck = before);
+    sourceCheck = SourceCheck(
+      ask: (_, _) async => MPages(
+        list: [MManga(name: 'A', link: '/a')],
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(child: testApp(const SourceCheckScreen())),
+    );
+    await pumpUntil(
+      tester,
+      () => find.text('2 sources need attention').evaluate().isNotEmpty,
+    );
+    double at(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(at('Many'), lessThan(at('Few')));
+    expect(find.text('English · Manga · 2 titles'), findsOneWidget);
+    expect(find.text('The site refused the request (403)'), findsOneWidget);
+    expect(find.text('Works'), findsNothing);
+
+    await tester.tap(find.text('1 source works'));
+    await tester.pump();
+    expect(find.text('0.8 s'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Hide source').first);
+    await pumpUntil(tester, () => find.text('Many').evaluate().isEmpty);
+    final undo = find.text('Undo').hitTestable();
+    await pumpUntil(tester, () => undo.evaluate().isNotEmpty);
+    await tester.tap(undo);
+    await pumpUntil(tester, () => find.text('Many').evaluate().isNotEmpty);
+
+    await tester.tap(find.byTooltip('Check again').last);
+    await pumpUntil(
+      tester,
+      () => find.text('1 source needs attention').evaluate().isNotEmpty,
+    );
+    expect(find.text('2 sources work'), findsOneWidget);
+    await unmountAndClose(tester, db);
+  });
+}

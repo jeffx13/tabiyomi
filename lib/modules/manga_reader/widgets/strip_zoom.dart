@@ -1,11 +1,14 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/modules/manga_reader/subsampling_scale_image_view/src/quick_scale.dart';
 import 'package:mangayomi/modules/manga_reader/utils/reader_motion.dart';
 import 'package:mangayomi/modules/manga_reader/utils/webtoon_scroll_physics.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
+
+import 'dart:async';
 
 class WebtoonScaleGestureRecognizer extends ScaleGestureRecognizer {
   WebtoonScaleGestureRecognizer({
@@ -98,14 +101,12 @@ class _StripZoomState extends ConsumerState<StripZoom>
   double _baseScale = 1.0;
   Offset _offset = Offset.zero;
   Offset _baseOffset = Offset.zero;
-  Offset _pinchStartFocalPoint = Offset.zero;
   Offset _lastGlobalFocalPoint = Offset.zero;
   int _previousPointerCount = 0;
 
+  final _quickScale = QuickScale();
+  bool _doubleTapPending = false;
   bool _isQuickScaling = false;
-  double _quickScaleLastY = 0.0;
-  double _quickScaleLastDistance = -1.0;
-  Offset? _quickScaleCenter;
 
   late final ValueNotifier<Matrix4> _transformNotifier;
   late final AnimationController _zoomAnimationController;
@@ -223,13 +224,10 @@ class _StripZoomState extends ConsumerState<StripZoom>
     }
     _baseScale = _scale;
     _baseOffset = _offset;
-    _pinchStartFocalPoint = details.localFocalPoint;
     _lastGlobalFocalPoint = details.focalPoint;
     _previousPointerCount = details.pointerCount;
-    if (details.pointerCount > 1) {
-      _isQuickScaling = false;
-    }
-    _quickScaleLastDistance = -1.0;
+    _isQuickScaling = _doubleTapPending && details.pointerCount < 2;
+    _doubleTapPending = false;
   }
 
   void _handleScaleUpdate(ScaleUpdateDetails details) {
@@ -240,9 +238,9 @@ class _StripZoomState extends ConsumerState<StripZoom>
     }
 
     if (details.pointerCount != _previousPointerCount) {
+      _isQuickScaling = false;
       _baseScale = _scale;
       _baseOffset = _offset;
-      _pinchStartFocalPoint = details.localFocalPoint;
       _lastGlobalFocalPoint = details.focalPoint;
       _previousPointerCount = details.pointerCount;
     }
@@ -254,29 +252,18 @@ class _StripZoomState extends ConsumerState<StripZoom>
     double newDx = _offset.dx;
     double newDy = _offset.dy;
 
-    if (_isQuickScaling && _quickScaleCenter != null) {
-      final double dy = details.localFocalPoint.dy;
-      final double dist = (dy - _pinchStartFocalPoint.dy).abs() * 2 + 20;
-
-      if (_quickScaleLastDistance < 0) _quickScaleLastDistance = dist;
-      final bool isUpwards = dy < _quickScaleLastY;
-      _quickScaleLastY = dy;
-
-      final double spanDiff =
-          (1 - (dist / _quickScaleLastDistance)).abs() * 0.5;
-      if (spanDiff > 0.02) {
-        final double multiplier = isUpwards ? (1 + spanDiff) : (1 - spanDiff);
-        newScale = (_scale * multiplier).clamp(
-          widget.zoomOutDisabled ? 1.0 : 0.5,
-          5.0,
-        );
-
-        final focalX = _quickScaleCenter!.dx - screenWidth / 2;
-        final focalY = _quickScaleCenter!.dy - screenHeight / 2;
+    if (_isQuickScaling) {
+      final by = _quickScale.step(
+        details.localFocalPoint.dy,
+        from: _doubleTapPosition.dy,
+      );
+      if (by != null) {
+        newScale = (_scale * by).clamp(widget.zoomOutDisabled ? 1.0 : 0.5, 5.0);
+        final focalX = _doubleTapPosition.dx - screenWidth / 2;
+        final focalY = _doubleTapPosition.dy - screenHeight / 2;
         newDx = focalX - (focalX - _baseOffset.dx) * (newScale / _baseScale);
         newDy = focalY - (focalY - _baseOffset.dy) * (newScale / _baseScale);
       }
-      _quickScaleLastDistance = dist;
     } else if (details.pointerCount > 1 && details.scale != 1.0) {
       newScale = (_baseScale * details.scale).clamp(
         widget.zoomOutDisabled ? 1.0 : 0.5,
@@ -287,7 +274,7 @@ class _StripZoomState extends ConsumerState<StripZoom>
       final focalY = details.localFocalPoint.dy - screenHeight / 2;
       newDx = focalX - (focalX - _baseOffset.dx) * (newScale / _baseScale);
       newDy = focalY - (focalY - _baseOffset.dy) * (newScale / _baseScale);
-    } else if (details.pointerCount == 1 && !_isQuickScaling) {
+    } else if (details.pointerCount == 1) {
       final globalDelta = details.focalPoint - _lastGlobalFocalPoint;
       _lastGlobalFocalPoint = details.focalPoint;
       final proposedOffset = _offset + globalDelta;
@@ -335,7 +322,7 @@ class _StripZoomState extends ConsumerState<StripZoom>
       _animateTo(
         1.0,
         Offset.zero,
-        duration: ShioriMotion.standard,
+        duration: ShioriMotion.of(context, ShioriMotion.standard),
         curve: Curves.easeOutCubic,
       );
       return;
@@ -384,17 +371,13 @@ class _StripZoomState extends ConsumerState<StripZoom>
 
   void _handleDoubleTapDown(TapDownDetails details) {
     _doubleTapPosition = details.localPosition;
-    _isQuickScaling = true;
-    _quickScaleLastY = details.localPosition.dy;
-    _quickScaleLastDistance = -1.0;
-    _quickScaleCenter = details.localPosition;
+    _doubleTapPending = true;
+    _quickScale.start(details.localPosition.dy);
   }
 
   void _toggleScale(Offset localFocalPoint) {
     if (!widget.doubleTapZoomEnabled || !mounted) return;
     if (_zoomAnimationController.isAnimating) return;
-
-    _isQuickScaling = false;
 
     if (_scale <= 1.05) {
       _animateZoomToFocalPoint(2.5, localFocalPoint);
@@ -420,7 +403,8 @@ class _StripZoomState extends ConsumerState<StripZoom>
             GestureRecognizerFactoryWithHandlers<WebtoonScaleGestureRecognizer>(
               () => WebtoonScaleGestureRecognizer(),
               (instance) {
-                instance.canPanCallback = () => _scale > 1.01;
+                instance.canPanCallback = () =>
+                    _scale > 1.01 || _doubleTapPending || _isQuickScaling;
                 instance
                   ..onStart = _handleScaleStart
                   ..onUpdate = _handleScaleUpdate
@@ -435,11 +419,12 @@ class _StripZoomState extends ConsumerState<StripZoom>
                   instance
                     ..onDoubleTapDown = _handleDoubleTapDown
                     ..onDoubleTap = () {
+                      _doubleTapPending = false;
                       _toggleScale(_doubleTapPosition);
                     }
-                    ..onDoubleTapCancel = () {
-                      _isQuickScaling = false;
-                    };
+                    // The zoom starts right after the cancel, so clear later
+                    ..onDoubleTapCancel = () =>
+                        scheduleMicrotask(() => _doubleTapPending = false);
                 },
               ),
       },

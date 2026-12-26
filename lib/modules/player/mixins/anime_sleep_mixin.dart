@@ -28,6 +28,7 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
   SeriesPicks get seriesPicks;
   RemotePlayback? get backgroundRemote;
   bool get controlsHasPicture;
+  set pausedWhileCovered(bool covered);
 
   ValueNotifier<double> get settingsPlaybackSpeed;
 
@@ -81,6 +82,7 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
 
   void _fellAsleep() {
     final remote = backgroundRemote;
+    pausedWhileCovered = false;
     remote == null ? unawaited(trackPlayer.pause()) : remote.pause();
     botToast(localizedMessage((l10n) => l10n.sleep_timer_paused));
     final from = _setAt;

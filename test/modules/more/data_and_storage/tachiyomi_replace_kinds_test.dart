@@ -1,14 +1,11 @@
 import 'dart:io';
 
 import 'package:archive/archive.dart';
-import 'package:bot_toast/bot_toast.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -26,49 +23,11 @@ import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupMi
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupSource.pb.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/restore.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
-import 'package:mangayomi/router/router.dart';
-import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/services/local_books/local_folder_edits.dart';
 
+import '../../../support/restore_shell.dart';
 import '../../../support/test_db.dart';
 import '../../../support/test_paths.dart';
-
-class _NoRouterLocation extends RouterCurrentLocationState {
-  @override
-  String? build() => null;
-
-  @override
-  void refresh() {}
-}
-
-Future<(BuildContext, WidgetRef)> _pumpShell(WidgetTester tester) async {
-  late BuildContext ctx;
-  late WidgetRef widgetRef;
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        routerCurrentLocationStateProvider.overrideWith(_NoRouterLocation.new),
-        localScanProvider.overrideWithValue(
-          ({bool asked = false}) async => const [],
-        ),
-      ],
-      child: MaterialApp(
-        builder: BotToastInit(),
-        navigatorObservers: [BotToastNavigatorObserver()],
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Consumer(
-          builder: (context, ref, _) {
-            ctx = context;
-            widgetRef = ref;
-            return const SizedBox();
-          },
-        ),
-      ),
-    ),
-  );
-  return (ctx, widgetRef);
-}
 
 Manga _title(String name, ItemType type, {bool local = false, int? category}) =>
     Manga(
@@ -218,7 +177,7 @@ void main() {
     tester,
   ) async {
     seed();
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await restore(
       tester,
       ref,
@@ -253,7 +212,7 @@ void main() {
     tester,
   ) async {
     seed();
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await restore(
       tester,
       ref,
@@ -286,7 +245,7 @@ void main() {
 
   testWidgets('a backup without anime leaves the anime alone', (tester) async {
     seed();
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await restore(
       tester,
       ref,

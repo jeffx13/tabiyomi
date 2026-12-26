@@ -22,10 +22,11 @@ Uint8List bmp(int width, int height) {
 }
 
 void main() {
-  test('a cover of 5 MB or more is skipped without a message', () {
-    expect(Uint8List(5 * 1024 * 1024).coverIfSmall, isNull);
+  test('a small cover is taken as it is, a big one that is no picture is '
+      'not', () async {
     final small = Uint8List(1024);
-    expect(small.coverIfSmall, same(small));
+    expect(await small.fitCover(), same(small));
+    expect(await Uint8List(5 * 1024 * 1024).fitCover(), isNull);
   });
 
   testWidgets('a cover of 5 MB or more is scaled to fit, its shape kept', (

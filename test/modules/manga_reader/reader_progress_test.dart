@@ -72,7 +72,7 @@ void main() {
         isar.mangas.putSync(title);
         isar.settings.putSync(Settings()..deleteDownloadAfterReading = true);
       });
-      addTearDown(() => PendingDownloadDeletions.flush((_) async {}));
+      addTearDown(() => PendingDownloadDeletions.flush(delete: (_) async {}));
       final (reader, id) = open();
 
       reader.setPageIndex(19, true, pages);

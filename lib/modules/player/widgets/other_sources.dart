@@ -10,8 +10,8 @@ import 'package:mangayomi/modules/player/mixins/anime_player_session_mixin.dart'
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/modules/player/widgets/picture_panel.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/services/same_chapter.dart';
 import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/toast.dart';
@@ -32,32 +32,6 @@ Manga homeTitle(Manga manga) {
   return mangaRepository.stoodFor(opened) ??
       (picked == null ? null : mangaRepository.findById(picked)) ??
       opened;
-}
-
-Chapter? sameEpisode(
-  Chapter episode,
-  String episodeTitle,
-  String title,
-  List<Chapter> rows,
-) {
-  final recognition = ChapterRecognition();
-  final shown = [
-    for (final row in rows)
-      if (!ChapterRecognition.namesTrailer(
-        title,
-        row.name ?? '',
-        row.scanlator ?? '',
-      ))
-        row,
-  ];
-  if (recognition.seasonAndNumberOf(episodeTitle, episode).$2 == null) {
-    final alone =
-        chapterRepository.getAllByMangaId(episode.mangaId ?? -1).length == 1;
-    return alone && shown.length == 1 ? shown.single : null;
-  }
-  return recognition
-      .sameAs(episode, episodeTitle, title, shown, seasons: true)
-      .firstOrNull;
 }
 
 class OtherSources extends ConsumerStatefulWidget {
@@ -107,20 +81,30 @@ class _OtherSourcesState extends ConsumerState<OtherSources> {
       ..addListener(() => setState(() {}));
   }
 
-  Chapter? _episodeIn(String title, List<Chapter> rows) =>
-      sameEpisode(widget.episode, _playing.name ?? '', title, rows);
+  late final _listing = Listing.of(_playing);
+  Chapter? _episodeIn(Listing there) =>
+      there.same(widget.episode, _listing).firstOrNull;
 
-  bool _has(SourceMatch match) =>
+  final _having = <SourceMatch, bool>{};
+  bool _has(SourceMatch match) => _having[match] ??=
       match.sure &&
-      _episodeIn(match.title.name ?? '', [
-            for (final c in match.detail?.chapters ?? const [])
-              Chapter(
-                mangaId: null,
-                name: c.name ?? '',
-                scanlator: c.scanlator ?? '',
-                number: c.number,
-              ),
-          ]) !=
+      _episodeIn(
+            Listing(
+              match.title.name ?? '',
+              kind: _home.itemType,
+              genres: [...?match.detail?.genre, ...?match.title.genre],
+              [
+                for (final c in match.detail?.chapters ?? const [])
+                  Chapter(
+                    mangaId: null,
+                    name: c.name ?? '',
+                    scanlator: c.scanlator ?? '',
+                    number: c.number,
+                    isExtra: c.extra,
+                  ),
+              ],
+            ),
+          ) !=
           null;
 
   @override
@@ -138,8 +122,7 @@ class _OtherSourcesState extends ConsumerState<OtherSources> {
       final picks = SeriesPicks.of(_home.id);
       if (home) picks.elsewhere = null;
       final episode = _episodeIn(
-        from.name ?? '',
-        await chaptersNow(ref, from.id!),
+        Listing.of(from, await chaptersNow(ref, from.id!)),
       );
       if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
       if (episode == null) {

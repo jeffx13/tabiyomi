@@ -13,6 +13,9 @@ import 'package:mangayomi/services/http/webview_server.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
 class ResolveCloudFlareChallenge extends RetryPolicy {
+  @visibleForTesting
+  static Duration cfProxyConnectLimit = const Duration(seconds: 5);
+
   bool showCloudFlareError;
   ResolveCloudFlareChallenge(this.showCloudFlareError);
   @override
@@ -86,7 +89,8 @@ Future<bool> siteStillAsks(String url, {Map<String, String>? headers}) async {
 
 Future<bool> solveWithCfProxy(String proxyUrl, String targetUrl) async {
   final client = IOClient(
-    HttpClient()..connectionTimeout = const Duration(seconds: 5),
+    HttpClient()
+      ..connectionTimeout = ResolveCloudFlareChallenge.cfProxyConnectLimit,
   );
   try {
     final res = await client

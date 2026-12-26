@@ -15,7 +15,7 @@ void main() {
   testWidgets('keeps the mobile top bar below the safe inset', (tester) async {
     const size = Size(320, 568);
     const insets = EdgeInsets.only(top: 44, bottom: 34);
-    await _setSurfaceSize(tester, size);
+    useScreen(tester, size);
 
     await tester.pumpWidget(
       _testApp(
@@ -48,7 +48,7 @@ void main() {
       (Size(320, 568), true),
       (Size(568, 320), false),
     ]) {
-      await _setSurfaceSize(tester, size);
+      useScreen(tester, size);
       Widget box(String key, double width) =>
           SizedBox(key: ValueKey(key), width: width, height: 48);
       await tester.pumpWidget(
@@ -86,7 +86,7 @@ void main() {
   ) async {
     const size = Size(320, 568);
     const insets = EdgeInsets.only(left: 5, right: 7, bottom: 34);
-    await _setSurfaceSize(tester, size);
+    useScreen(tester, size);
 
     await tester.pumpWidget(
       _testApp(
@@ -142,7 +142,7 @@ void main() {
   ) async {
     const size = Size(568, 320);
     const insets = EdgeInsets.only(left: 47, right: 21, bottom: 9);
-    await _setSurfaceSize(tester, size);
+    useScreen(tester, size);
 
     await tester.pumpWidget(
       _testApp(
@@ -207,7 +207,7 @@ void main() {
   ) async {
     const size = Size(852, 393);
     const insets = EdgeInsets.only(left: 59, right: 59, bottom: 21);
-    await _setSurfaceSize(tester, size);
+    useScreen(tester, size);
     final volume = ValueNotifier(0.5);
     addTearDown(volume.dispose);
 
@@ -335,30 +335,6 @@ void main() {
     expect(tester.getSize(pill).height, lessThan(44));
     expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
   });
-
-  test('lays out for a phone held upright only below 600', () {
-    expect(
-      usesCompactPortraitPlayerControls(
-        orientation: Orientation.portrait,
-        width: 390,
-      ),
-      isTrue,
-    );
-    expect(
-      usesCompactPortraitPlayerControls(
-        orientation: Orientation.portrait,
-        width: 600,
-      ),
-      isFalse,
-    );
-    expect(
-      usesCompactPortraitPlayerControls(
-        orientation: Orientation.landscape,
-        width: 390,
-      ),
-      isFalse,
-    );
-  });
 }
 
 PlayerLockMotion _motion({bool locked = false}) {
@@ -384,13 +360,4 @@ Widget _testApp({
       child: Scaffold(body: child),
     ),
   );
-}
-
-Future<void> _setSurfaceSize(WidgetTester tester, Size size) async {
-  tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = size;
-  addTearDown(() {
-    tester.view.resetDevicePixelRatio();
-    tester.view.resetPhysicalSize();
-  });
 }

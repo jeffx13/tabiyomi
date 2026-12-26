@@ -90,6 +90,14 @@ void main() {
       expect(t.parts, isEmpty);
     });
 
+    test('lines cut into pieces come back as as many', () {
+      final lines = [for (var i = 0; i < 30; i++) '第$i段。${'他们坐上了车。' * 8}'];
+      final pieces = googlePieces(lines.join('\n'));
+      expect(pieces.length, greaterThan(1));
+      final said = [for (final piece in pieces) piece.trim()];
+      expect(joinPieces(pieces, said).split('\n'), lines);
+    });
+
     test('a long passage goes in pieces cut at sentence ends', () {
       final text = List.generate(
         120,
@@ -216,11 +224,11 @@ void main() {
   group('AI model', () {
     test('any OpenAI-compatible address', () {
       expect(
-        '${aiEndpoint('https: //api.openai.com/v1/')}',
+        '${aiEndpoint('https://api.openai.com/v1/')}',
         'https://api.openai.com/v1/chat/completions',
       );
       expect(
-        '${aiEndpoint('http: //localhost:11434/v1/chat/completions')}',
+        '${aiEndpoint('http://localhost:11434/v1/chat/completions')}',
         'http://localhost:11434/v1/chat/completions',
       );
       final messages = aiRequest(

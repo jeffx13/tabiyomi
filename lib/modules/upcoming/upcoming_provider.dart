@@ -46,11 +46,10 @@ final upcomingProvider = StreamProvider.autoDispose
       var last = 0;
       void changed([_]) => changes.add(++last);
       Future<void>? asking;
-      final library =
-          throttleLatest(
-            mangaRepository.watchCalendarFavorites(kind),
-            libraryListDelay,
-          ).listen((found) {
+      // A library update saves titles one by one
+      final library = mangaRepository
+          .watchCalendarFavorites(kind, pace: libraryListDelay)
+          .listen((found) {
             titles = found;
             changed();
             if (!web) return;

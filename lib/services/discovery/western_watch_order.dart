@@ -35,7 +35,7 @@ final class WesternWatchOrderPlanner {
         (candidate) => candidate.stableKey == selectedCandidateKey,
         orElse: () => candidates.first,
       );
-      final items = await _buildListItems(
+      final (items, cut) = await _buildListItems(
         selected.items,
         root: root,
         itemType: context.itemType,
@@ -49,6 +49,7 @@ final class WesternWatchOrderPlanner {
             isOfficial: selected.isOfficial,
           ),
           items: items,
+          cut: cut,
           options: List.unmodifiable(
             candidates.map(WesternWatchOrderOption.fromCandidate),
           ),
@@ -107,7 +108,7 @@ final class WesternWatchOrderPlanner {
     );
   }
 
-  Future<List<WesternWatchOrderItem>> _buildListItems(
+  Future<(List<WesternWatchOrderItem>, bool)> _buildListItems(
     List<TraktListItem> sourceItems, {
     required TraktRootMedia root,
     required ItemType itemType,
@@ -191,10 +192,11 @@ final class WesternWatchOrderPlanner {
       assignTopLevelRoles(rows, root),
       maxRenderedItems,
     );
-    if (capped.isEmpty) return const [];
-
+    var cut = capped.length < rows.length;
     var remaining = maxRenderedItems - capped.length;
-    if (remaining <= 0 || expansions.isEmpty) return capped;
+    if (capped.isEmpty || remaining <= 0 || expansions.isEmpty) {
+      return (capped, cut);
+    }
 
     final currentIndex = capped.indexWhere(
       (row) => row.role == WesternWatchOrderItemRole.current,
@@ -220,20 +222,20 @@ final class WesternWatchOrderPlanner {
       for (final key in expansionKeys) _loadSeasons(expansions[key]!),
     ]);
     for (final (i, key) in expansionKeys.indexed) {
-      if (remaining <= 0) break;
-      final children = seasonRows(
-        loaded[i],
-        itemType: itemType,
-        anchorKey: key,
-      ).take(remaining).toList(growable: false);
+      final all = seasonRows(loaded[i], itemType: itemType, anchorKey: key);
+      final children = all.take(remaining).toList(growable: false);
+      if (children.length < all.length) cut = true;
       if (children.isEmpty) continue;
       expanded[key] = children;
       remaining -= children.length;
     }
 
-    return List.unmodifiable([
-      for (final row in capped) ...[row, ...?expanded[row.key]],
-    ]);
+    return (
+      List<WesternWatchOrderItem>.unmodifiable([
+        for (final row in capped) ...[row, ...?expanded[row.key]],
+      ]),
+      cut,
+    );
   }
 
   Future<WesternWatchOrderPlan> _buildShowFallback(

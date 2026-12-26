@@ -179,6 +179,13 @@ extension ImportedManga on Manga {
   bool get isImported => (isLocalArchive ?? false) && source != 'local';
 }
 
+extension MangaCover on Manga {
+  String get coverUrl => customCoverFromTracker ?? imageUrl ?? '';
+
+  bool get hasOwnCover =>
+      customCoverImage != null || customCoverFromTracker != null;
+}
+
 extension StoredAsText on Manga {
   ReleasePlan? get ownReleases => ReleasePlan.decode(releasePlan);
 

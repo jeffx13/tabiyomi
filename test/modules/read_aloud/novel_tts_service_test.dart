@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/modules/read_aloud/sentences.dart';
 import 'package:mangayomi/modules/read_aloud/speech_engine.dart';
@@ -14,15 +15,13 @@ import 'package:mangayomi/modules/read_aloud/system_speech_engine.dart';
 import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
-
-import '../../support/fake_speech_engine.dart';
-import '../../support/pump_until.dart';
-import '../../support/test_paths.dart';
-
-import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/fake_speech_engine.dart';
+import '../../support/lock_screen.dart';
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
+import '../../support/test_paths.dart';
 
 Future<void> settle() => Future<void>.delayed(Duration.zero);
 
@@ -102,7 +101,7 @@ void main() {
       debugPlatformOverride = TargetPlatform.windows;
       plugin((_) async => null);
       engine = FakeEngine();
-      tts = NovelTtsService(engine: engine);
+      tts = NovelTtsService(engine: engine, cloud: () async => null);
       places = [];
       tts.paragraphIndexStream.listen((i) => places.add((i, 0, 0)));
       tts.wordProgressStream.listen(
@@ -276,7 +275,11 @@ void main() {
 
     test('skips by the seconds at the pace the voice is heard at', () async {
       var now = DateTime(2000);
-      tts = NovelTtsService(engine: engine, now: () => now);
+      tts = NovelTtsService(
+        engine: engine,
+        now: () => now,
+        cloud: () async => null,
+      );
       await start([long, long]);
       engine.hear('Abcd');
       now = now.add(const Duration(seconds: 22));
@@ -337,13 +340,7 @@ void main() {
       expect(shown['skip'], 10);
       tts.setSkipAmount(const Duration(seconds: 4));
       expect(shown['skip'], 4);
-      await messenger.handlePlatformMessage(
-        channel.name,
-        const StandardMethodCodec().encodeMethodCall(
-          const MethodCall('command', {'name': 'skipForward', 'value': 4.0}),
-        ),
-        (_) {},
-      );
+      await pressLockScreen(messenger, 'skipForward', 4);
       await settle();
       expect(engine.spoken.last.from, 60);
     });
@@ -356,13 +353,7 @@ void main() {
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       await start([long]);
       for (final name in ['interrupted', 'interrupted', 'resume']) {
-        await messenger.handlePlatformMessage(
-          channel.name,
-          const StandardMethodCodec().encodeMethodCall(
-            MethodCall('command', {'name': name, 'value': null}),
-          ),
-          (_) {},
-        );
+        await pressLockScreen(messenger, name);
         await settle();
       }
       expect(tts.state, TtsState.playing);
@@ -376,13 +367,7 @@ void main() {
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       await start([long]);
       Future<void> press(String name) async {
-        await messenger.handlePlatformMessage(
-          channel.name,
-          const StandardMethodCodec().encodeMethodCall(
-            MethodCall('command', {'name': name, 'value': null}),
-          ),
-          (_) {},
-        );
+        await pressLockScreen(messenger, name);
         await settle();
       }
 
@@ -533,7 +518,11 @@ void main() {
     test('paused, ⏮ goes to the start, then back one, however long it '
         'waits', () async {
       var now = DateTime(2026);
-      tts = NovelTtsService(engine: engine, now: () => now);
+      tts = NovelTtsService(
+        engine: engine,
+        now: () => now,
+        cloud: () async => null,
+      );
       await start(['One. Two is here.']);
       await tts.skipNext();
       await settle();
@@ -877,7 +866,8 @@ void main() {
         engine.speak(text, voice: '', rate: 1, pitch: 1, onWord: onWord);
 
     test('read in the best voice for the language', () async {
-      final tts = NovelTtsService(engine: engine)..setLanguage('zh');
+      final tts = NovelTtsService(engine: engine, cloud: () async => null)
+        ..setLanguage('zh');
       await tts.speak('<p>一</p>');
       await settle();
       final methods = [for (final (method, _) in calls) method];
@@ -891,7 +881,7 @@ void main() {
       "Apple's poor voices are not offered, nor used if once kept",
       () async {
         debugPlatformOverride = TargetPlatform.iOS;
-        final tts = NovelTtsService(engine: engine)
+        final tts = NovelTtsService(engine: engine, cloud: () async => null)
           ..setVoices({
             'zh': {'name': 'Lili', 'locale': 'zh-CN'},
           });
@@ -921,7 +911,7 @@ void main() {
         }
         return call.method == 'getVoices' ? const <Object>[] : 1;
       });
-      final tts = NovelTtsService();
+      final tts = NovelTtsService(cloud: () async => null);
       await tts.start(const SpeechPart(['One here.']));
       await waitUntil(() => said().length == 1);
       tts.wait();

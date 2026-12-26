@@ -8,6 +8,7 @@ import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
+import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:mangayomi/utils/app_identity.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/models/changed.dart';
@@ -161,7 +162,11 @@ class StorageProvider {
       final p = dPath.isEmpty ? dir.path : dPath;
       // iOS: install paths change, picked folders need access reopened
       if (Platform.isIOS) {
-        return Directory(Directory(p).existsSync() ? p : dir.path);
+        if (Directory(p).existsSync()) return Directory(p);
+        final opened = await LocalDirectoryAccess.resolvedPath(p);
+        return Directory(
+          opened != null && Directory(opened).existsSync() ? opened : dir.path,
+        );
       }
       directory = Directory(path.join(p, appName));
     }

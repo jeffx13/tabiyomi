@@ -168,6 +168,7 @@ mixin MainScreenLifecycleMixin<T extends ConsumerStatefulWidget>
           _,
           next,
         ) {
+          if (next.isLoading) return;
           next.whenData((updateInfo) {
             if (updateInfo != null && mounted) _offerUpdate(updateInfo);
           });

@@ -6,6 +6,13 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 final GlobalKey<NavigatorState> onboardingNavigatorKey =
     GlobalKey<NavigatorState>();
 
+BuildContext Function() pageOr(BuildContext context) =>
+    () => context.mounted
+    ? context
+    : navigatorKey.currentContext ??
+          onboardingNavigatorKey.currentContext ??
+          context;
+
 class AppNavigator {
   const AppNavigator._();
 

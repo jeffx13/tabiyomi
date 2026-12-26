@@ -161,7 +161,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 !downloadsPaused.value && scheduledDownloads.value.isNotEmpty;
             return ShioriSectionHeader(
               title: downloadsPaused.value
-                  ? l10n.paused
+                  ? pausedByFullStorage
+                        ? l10n.downloads_disk_full
+                        : l10n.paused
                   : runningDownloads.value.isEmpty
                   ? l10n.queued
                   : l10n.background_downloading,

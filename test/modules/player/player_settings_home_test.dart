@@ -7,42 +7,12 @@ import 'package:mangayomi/modules/player/widgets/unified_settings_sheet.dart';
 import '../../support/test_app.dart';
 
 void main() {
-  testWidgets('settings home can run a portrait-only action', (tester) async {
-    var actionCalled = false;
-
-    await tester.pumpWidget(
-      testApp(
-        Scaffold(
-          body: SettingsDrilldown(
-            title: 'Settings',
-            entries: [
-              DrilldownSection(
-                id: 'share',
-                label: 'Share',
-                icon: Icons.share_outlined,
-                onTap: (_) => actionCalled = true,
-              ),
-            ],
-            onClose: () {},
-            opened: 'share',
-          ),
-        ),
-      ),
-    );
-
-    await tester.tap(find.text('Share'));
-    await tester.pump();
-
-    expect(actionCalled, isTrue);
-    expect(find.byKey(const ValueKey('home')), findsOneWidget);
-    expect(find.byKey(const ValueKey('section-0')), findsNothing);
-  });
-
   testWidgets('boxes, then rows, and the rest behind More settings', (
     tester,
   ) async {
     final autoplay = ValueNotifier(false);
     addTearDown(autoplay.dispose);
+    var shared = false;
     DrilldownSection section(
       String label, {
       bool featured = false,
@@ -69,6 +39,11 @@ void main() {
                 toggle: autoplay,
                 onToggle: (on) => autoplay.value = on,
               ),
+              DrilldownSection(
+                label: 'Share',
+                icon: Icons.share_outlined,
+                onTap: (_) => shared = true,
+              ),
               section('Shaders', more: true),
               section('Statistics', more: true),
             ],
@@ -88,6 +63,11 @@ void main() {
     await tester.pump();
     expect(autoplay.value, isTrue);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+
+    await tester.tap(find.text('Share'));
+    await tester.pump();
+    expect(shared, isTrue);
+    expect(find.byKey(const ValueKey('home')), findsOneWidget);
 
     Future<void> tap(Finder what) async {
       await tester.tap(what);

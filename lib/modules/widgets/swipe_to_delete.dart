@@ -41,6 +41,8 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
     value: 1,
   );
 
+  var _deleting = false;
+
   bool get _open => _shown.value == this;
 
   @override
@@ -87,6 +89,8 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
   }
 
   Future<void> _delete() async {
+    if (_deleting) return;
+    _deleting = true;
     _shown.value = null;
     final delete = widget.onDelete;
     if (!ShioriMotion.reducedOf(context)) {
@@ -94,6 +98,7 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
       await _height.reverse().orCancel.onError((_, _) {});
     }
     delete();
+    _deleting = false;
   }
 
   @override

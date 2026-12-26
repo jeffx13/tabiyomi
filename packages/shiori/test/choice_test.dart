@@ -28,6 +28,37 @@ void main() {
       expect(find.text('Right to left'), findsOneWidget);
     });
 
+    testWidgets('null is a value of its own, unlike closing the sheet', (
+      tester,
+    ) async {
+      final picked = <String?>[];
+      await tester.pumpWidget(
+        host(
+          ShioriValueRow<String?>(
+            title: 'Second subtitle',
+            value: 'en',
+            options: const [
+              ShioriChoice(null, 'Off'),
+              ShioriChoice('en', 'English'),
+            ],
+            onChanged: picked.add,
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Second subtitle'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(picked, isEmpty);
+
+      await tester.tap(find.text('Second subtitle'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Off'));
+      await tester.pumpAndSettle();
+      expect(picked, [null]);
+    });
+
     for (final direction in TextDirection.values) {
       testWidgets('its value stands at the end, ${direction.name}', (
         tester,

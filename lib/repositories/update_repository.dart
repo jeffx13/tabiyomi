@@ -45,10 +45,11 @@ class UpdateRepository {
     return _paced(query);
   }
 
-  Stream<List<Update>> _paced(Query<Update> query) => throttleLatest(
+  Stream<List<Update>> _paced(Query<Update> query) => rereading(
     dbWriteQueue.heard(query.watchLazy(fireImmediately: true)),
-    const Duration(milliseconds: 500),
-  ).map((_) => query.findAllSync());
+    query.findAllSync,
+    pace: const Duration(milliseconds: 500),
+  );
 
   Future<List<Id>> getIdsByItemType(ItemType itemType) => isar.updates
       .filter()
@@ -127,15 +128,20 @@ class UpdateRepository {
       .nonNulls
       .toSet();
 
-  Stream<List<Update>> watchByMangaIds(List<int> mangaIds) => isar.updates
-      .filter()
-      .anyOf(mangaIds, (q, int id) => q.mangaIdEqualTo(id))
-      .live();
+  // An empty anyOf would match every row
+  Stream<List<Update>> watchByMangaIds(List<int> mangaIds) => mangaIds.isEmpty
+      ? Stream.value(const [])
+      : isar.updates
+            .filter()
+            .anyOf(mangaIds, (q, int id) => q.mangaIdEqualTo(id))
+            .live();
 
-  List<Update> getByMangaIds(List<int> mangaIds) => isar.updates
-      .filter()
-      .anyOf(mangaIds, (q, int id) => q.mangaIdEqualTo(id))
-      .findAllSync();
+  List<Update> getByMangaIds(List<int> mangaIds) => mangaIds.isEmpty
+      ? const []
+      : isar.updates
+            .filter()
+            .anyOf(mangaIds, (q, int id) => q.mangaIdEqualTo(id))
+            .findAllSync();
 
   int countByMangaIds(List<int> mangaIds) => isar.updates
       .filter()

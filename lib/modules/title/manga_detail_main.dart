@@ -145,6 +145,8 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
           () => _load(manga, isInit: false),
           who: widget.mangaId,
         );
+      } else {
+        asked.remove(widget.mangaId);
       }
       recordError(
         e,

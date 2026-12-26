@@ -39,6 +39,21 @@ void main() {
     });
   });
 
+  test(
+    "a title's link opens at its source's site, however either is written",
+    () {
+      for (final link in [
+        '/a/1?b=2',
+        'a/1?b=2',
+        'https://old.example/a/1?b=2',
+      ]) {
+        for (final site in ['https://new.example', 'https://new.example/']) {
+          expect(link.atSite(site), 'https://new.example/a/1?b=2');
+        }
+      }
+    },
+  );
+
   group('CustomExtendedNetworkImageProvider.tryDecodeDataUri', () {
     test('decodes valid base64 gif data URI', () {
       const uri =

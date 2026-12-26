@@ -10,7 +10,6 @@ import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/book_progress.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
@@ -142,9 +141,6 @@ List<ContinueEntry> continueEntriesInBatches(
   }
 }
 
-final _followingProvider = Provider.autoDispose
-    .family<Map<int, (Object, Chapter)>, ItemType>((ref, itemType) => {});
-
 final _continueEntriesProvider = Provider.autoDispose
     .family<List<ContinueEntry>, ItemType>((ref, itemType) {
       final changes = [
@@ -178,7 +174,7 @@ final _continueEntriesProvider = Provider.autoDispose
       final onDevice = ref.watch(downloadedOnlyStateProvider)
           ? ref.watch(downloadedChapterIdsProvider).value ?? const <int>{}
           : null;
-      final following = ref.watch(_followingProvider(itemType));
+      final pickUps = ref.watch(pickUpsProvider);
       final removed = ref.watch(removedLocalFoldersProvider);
       return continueEntriesInBatches(
         (count) => historyRepository.newestByItemType(itemType, count),
@@ -188,7 +184,9 @@ final _continueEntriesProvider = Provider.autoDispose
         mangaByIds: (ids) => {
           for (final m in mangaRepository.getAllByIds(ids).nonNulls) m.id!: m,
         },
-        pickUp: (manga, last) => _pickUp(following, manga, last),
+        pickUp: (manga, last) => chapterRepository.unreadOf(manga.id!) == 0
+            ? last
+            : pickUps.after(manga, last),
         progressOf: _progress,
         opens: (manga, chapter) =>
             onDevice == null ||
@@ -197,50 +195,6 @@ final _continueEntriesProvider = Provider.autoDispose
         removedFolders: removed,
       );
     });
-
-Chapter _pickUp(
-  Map<int, (Object, Chapter)> following,
-  Manga manga,
-  Chapter last,
-) {
-  if (!isFinished(manga.itemType, last)) return last;
-  final total = chapterRepository.countedByMangaId(manga.id);
-  final read = chapterRepository.countReadByMangaId(manga.id);
-  if (read == total) return last;
-  final settings = settingsRepository.current;
-  final asOf = (
-    last.id,
-    total,
-    read,
-    settings.updatedAt,
-    _ownFilters(settings, manga.id!),
-  );
-  if (following[manga.id] case (final known, final next) when known == asOf) {
-    return chapterRepository.findByIdSync(next.id!) ?? next;
-  }
-  final next = pickUpAfter(manga, last);
-  following[manga.id!] = (asOf, next);
-  return next;
-}
-
-String _ownFilters(Settings settings, int id) => [
-  settings.filterScanlatorList
-      ?.where((e) => e.mangaId == id)
-      .firstOrNull
-      ?.scanlators,
-  settings.chapterFilterUnreadList
-      ?.where((e) => e.mangaId == id)
-      .firstOrNull
-      ?.type,
-  settings.chapterFilterBookmarkedList
-      ?.where((e) => e.mangaId == id)
-      .firstOrNull
-      ?.type,
-  settings.chapterFilterDownloadedList
-      ?.where((e) => e.mangaId == id)
-      .firstOrNull
-      ?.type,
-].join();
 
 double _progress(Manga manga) {
   if (isBookTitle(manga)) return (bookPercentRead(manga.chapters) ?? 0) / 100;

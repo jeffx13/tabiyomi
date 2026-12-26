@@ -82,11 +82,15 @@ Future<void> recordRepoSources(
       repo.name = uri.pathSegments[1];
     }
   }
+  Set<String>? off;
   for (final source in listed) {
     final existing = await sourceRepository.findByIdAsync(source.id!);
     final row = listedRow(source, repo, itemType);
     if (existing == null) {
-      await sourceRepository.save(row);
+      off ??= await _languagesOff(itemType);
+      await sourceRepository.save(
+        row..isActive = !off.contains(row.lang?.toLowerCase()),
+      );
       continue;
     }
     if ((existing.isAdded ?? false) || (existing.isLocal ?? false)) continue;
@@ -104,6 +108,14 @@ Future<void> recordRepoSources(
     );
   }
   await checkIfSourceIsObsolete(offered ?? listed, repo, itemType);
+}
+
+Future<Set<String>> _languagesOff(ItemType itemType) async {
+  final off = <String>{}, on = <String>{};
+  for (final s in await sourceRepository.getNonLocalByItemType(itemType)) {
+    (s.isActive ?? true ? on : off).add((s.lang ?? '').toLowerCase());
+  }
+  return off.difference(on);
 }
 
 List<Object?> _listingOf(Source s) => [

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/player/providers/auto_play_next_provider.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:mangayomi/modules/player/utils/track_list_builder.dart';
+import 'package:mangayomi/modules/player/widgets/over_video.dart';
 import 'package:mangayomi/modules/player/widgets/tv_player_focusable.dart';
 import 'package:mangayomi/modules/player/widgets/tv_player_pills.dart';
 import 'package:mangayomi/modules/player/widgets/tv_player_seek_bar.dart';
@@ -83,14 +84,16 @@ class _TvPlayerControlsState extends State<TvPlayerControls> {
     // Controls consume keys, a keyboard handler sees every press
     HardwareKeyboard.instance.addHandler(_onAnyKey);
     _startHideTimer();
+    OverVideo.controlsShow = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _playFocus.requestFocus();
+      if (mounted && !OverVideo.keepsRemote) _playFocus.requestFocus();
     });
   }
 
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onAnyKey);
+    OverVideo.controlsShow = false;
     widget.revealControls.removeListener(_reveal);
     _hideTimer?.cancel();
     _scope.dispose();
@@ -109,9 +112,12 @@ class _TvPlayerControlsState extends State<TvPlayerControls> {
   void _reveal() {
     if (!mounted) return;
     final wasHidden = !_visible;
-    if (wasHidden) setState(() => _visible = true);
+    if (wasHidden) setState(() => OverVideo.controlsShow = _visible = true);
     _startHideTimer();
-    if (wasHidden && !_scope.hasFocus && _isTopRoute) {
+    if (wasHidden &&
+        !_scope.hasFocus &&
+        _isTopRoute &&
+        !OverVideo.keepsRemote) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         (_playFocus.canRequestFocus ? _playFocus : _scope).requestFocus();
@@ -137,8 +143,8 @@ class _TvPlayerControlsState extends State<TvPlayerControls> {
   void _hideNow() {
     _hideTimer?.cancel();
     if (!mounted || !_visible) return;
-    setState(() => _visible = false);
-    _rootFocus.requestFocus();
+    setState(() => OverVideo.controlsShow = _visible = false);
+    if (!OverVideo.takeRemote()) _rootFocus.requestFocus();
   }
 
   @override
@@ -223,13 +229,10 @@ class _TvPlayerControlsState extends State<TvPlayerControls> {
                       right: safeH,
                       child: Row(
                         children: [
-                          TvFocusable(
-                            accent: accent,
-                            onPressed: widget.onBack,
-                            child: const Icon(
-                              Symbols.arrow_back_rounded,
-                              fill: 1,
-                            ),
+                          transport(
+                            MaterialLocalizations.of(context).backButtonTooltip,
+                            const Icon(Symbols.arrow_back_rounded, fill: 1),
+                            widget.onBack,
                           ),
                           const SizedBox(width: ShioriSpace.s16),
                           Expanded(
@@ -286,10 +289,10 @@ class _TvPlayerControlsState extends State<TvPlayerControls> {
                               ),
                             ),
                           ),
-                          TvFocusable(
-                            accent: accent,
-                            onPressed: widget.onRestart,
-                            child: const Icon(Symbols.replay_rounded),
+                          transport(
+                            l10n.play_from_start,
+                            const Icon(Symbols.replay_rounded),
+                            widget.onRestart,
                           ),
                           const SizedBox(width: ShioriSpace.s8),
                           Consumer(

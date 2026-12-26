@@ -88,6 +88,7 @@ void main() {
       return again.results.length == answers.length;
     }, what: 'the results to be kept');
     expect(again.results[5]!.problem, SourceProblem.browserCheck);
+    expect(again.results[5]!.check, 'https://site.test/');
     expect(again.results[1]!.problem, isNull);
     expect(
       again.lastRun!.millisecondsSinceEpoch,
@@ -127,5 +128,53 @@ void main() {
     await done;
     expect(waiting.keys, [1, 2, 3, 4]);
     expect(check.results.keys.toSet(), {1, 2, 3, 4});
+  });
+
+  test('the ones that failed are asked first the next time', () async {
+    final asked = <int>[];
+    final check = SourceCheck(
+      ask: (source, _) async {
+        asked.add(source.id!);
+        return _page(source.id! > 4 ? 0 : 1);
+      },
+    );
+    final sources = [for (var id = 1; id <= 6; id++) _source(id)];
+    await check.start(sources);
+    expect(asked, [1, 2, 3, 4, 5, 6]);
+    asked.clear();
+    await check.start(sources);
+    expect(asked, [5, 6, 1, 2, 3, 4]);
+    expect(check.order, asked);
+  });
+
+  test('one that answered is asked again while the check goes on', () async {
+    final asked = <int, List<Completer<MPages?>>>{};
+    final check = SourceCheck(
+      ask: (source, _) {
+        final answer = Completer<MPages?>();
+        (asked[source.id!] ??= []).add(answer);
+        return answer.future;
+      },
+    );
+    final sources = [for (var id = 1; id <= 4; id++) _source(id)];
+    final done = check.start(sources);
+    await Future<void>.delayed(Duration.zero);
+    asked[1]!.single.complete(_page(0));
+    await Future<void>.delayed(Duration.zero);
+    expect(check.results[1]!.problem, SourceProblem.empty);
+
+    final again = check.again(sources.first);
+    unawaited(check.again(sources[1]));
+    expect(asked[2], hasLength(1));
+    asked[1]!.last.complete(_page());
+    await again;
+    expect(check.results[1]!.problem, isNull);
+    expect(check.running, isTrue);
+
+    for (final id in [2, 3, 4]) {
+      asked[id]!.single.complete(_page());
+    }
+    await done;
+    expect(check.running, isFalse);
   });
 }

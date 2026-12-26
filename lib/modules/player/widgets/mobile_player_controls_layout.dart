@@ -208,7 +208,7 @@ class MobilePlayerControlsOverlayLayout extends StatelessWidget {
         LayoutId(
           id: _Place.lock,
           child: IgnorePointer(
-            ignoring: locked && !motion.locked,
+            ignoring: covered || locked && !motion.locked,
             child: AnimatedOpacity(
               opacity: covered ? 0 : 1,
               duration: ShioriMotion.of(context, ShioriMotion.standard),

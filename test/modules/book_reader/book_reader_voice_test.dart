@@ -154,12 +154,12 @@ void main() {
     await tester.tap(find.text('Novel'));
     await settle(tester);
     await VolumeKeys.enable((_) {});
+    addTearDown(VolumeKeys.disable);
     calls.clear();
     unawaited(NovelTtsService.instance.speak('<p>One.</p>'));
     await settle(tester);
     unawaited(NovelTtsService.instance.stop());
     await settle(tester);
     expect(calls, isEmpty);
-    await VolumeKeys.disable();
   });
 }

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
+import '../../support/titles.dart';
 
 void main() {
   setUp(openTestDb);
@@ -16,19 +17,11 @@ void main() {
   testWidgets('the end of a title offers another at its first unread chapter', (
     tester,
   ) async {
-    Manga title(String name) => Manga(
-      source: 'src',
-      author: null,
-      artist: null,
-      genre: [],
-      imageUrl: null,
-      lang: 'en',
-      link: null,
+    Manga title(String name) => testManga(
       name: name,
-      status: Status.unknown,
-      description: null,
+      source: 'src',
       sourceId: 1,
-      favorite: true,
+      status: Status.unknown,
       isLocalArchive: true,
     );
     final ended = title('Ended'), other = title('Another');

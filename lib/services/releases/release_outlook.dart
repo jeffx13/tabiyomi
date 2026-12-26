@@ -217,13 +217,7 @@ ReleaseOutlook outlookOf(
     return ReleaseOutlook(history: history, over: !running);
   }
 
-  final rhythm = ReleaseRhythm(
-    days,
-    manga.itemType == ItemType.anime
-        ? ReleaseHabits.shows
-        : ReleaseHabits.books,
-  );
-  final guess = rhythm.ahead(today, outlookDays);
+  final (:rhythm, :guess) = _guessOf(history, manga.itemType, today);
   final minute = history.minute;
   final expected = [
     for (final (i, chance) in guess.chances.indexed)
@@ -255,6 +249,26 @@ ReleaseOutlook outlookOf(
     of: last.length,
     everyDays: gaps.isEmpty ? null : gaps[gaps.length ~/ 2],
   );
+}
+
+typedef _Guess = ({
+  ReleaseRhythm rhythm,
+  ({List<double> chances, double running}) guess,
+});
+
+final _guesses = Expando<(int, _Guess)>();
+
+_Guess _guessOf(ReleaseHistory history, ItemType kind, int today) {
+  if (_guesses[history] case (final day, final guess) when day == today) {
+    return guess;
+  }
+  final rhythm = ReleaseRhythm(
+    history.days,
+    kind == ItemType.anime ? ReleaseHabits.shows : ReleaseHabits.books,
+  );
+  final guess = (rhythm: rhythm, guess: rhythm.ahead(today, outlookDays));
+  _guesses[history] = (today, guess);
+  return guess;
 }
 
 int? statedNextUpdate(MManga detail, {DateTime? now}) {

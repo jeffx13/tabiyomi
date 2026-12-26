@@ -6,7 +6,7 @@ import 'package:mangayomi/modules/lookup/inflections.dart';
 import 'package:mangayomi/modules/lookup/web_dictionaries.dart';
 
 String page(String name) =>
-    File('test/modules/novel_reader/fixtures/$name.html').readAsStringSync();
+    File('test/modules/lookup/fixtures/$name.html').readAsStringSync();
 
 String first(WordEntry e) {
   final s = e.senses.first;

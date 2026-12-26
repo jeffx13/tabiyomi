@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/pump_until.dart';
 import '../../support/test_db.dart';
 import '../../support/test_paths.dart';
+import '../../support/titles.dart';
 
 void main() {
   late List<Chapter> chapters;
@@ -19,18 +20,11 @@ void main() {
   setUp(() async {
     await openTestDb();
     useTestFolders();
-    final manga = Manga(
+    final manga = testManga(
       source: 'src',
-      author: null,
-      artist: null,
-      genre: const [],
-      imageUrl: null,
-      lang: 'en',
-      link: null,
-      name: 'Series',
-      status: Status.unknown,
-      description: null,
       sourceId: 1,
+      status: Status.unknown,
+      favorite: false,
     );
     isar.writeTxnSync(() {
       isar.mangas.putSync(manga);

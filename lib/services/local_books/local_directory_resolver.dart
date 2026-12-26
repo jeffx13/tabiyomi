@@ -55,6 +55,7 @@ class DirectoryProbe {
 Future<ResolvedLocalDirectory> resolveLocalDirectoryPath(
   String dirPath, {
   required String logContext,
+  bool ask = false,
 }) async {
   final followed = await LocalDirectoryAccess.resolvedPath(dirPath);
   if (followed != null &&
@@ -82,7 +83,7 @@ Future<ResolvedLocalDirectory> resolveLocalDirectoryPath(
     return ResolvedLocalDirectory(path: dirPath, probe: probe);
   }
 
-  if (Platform.isAndroid) {
+  if (Platform.isAndroid && ask) {
     final permissionGranted = await StorageProvider().requestPermission();
     debugPrint(
       '[LocalLibraryScanner] $logContext Android storage permission retry: '

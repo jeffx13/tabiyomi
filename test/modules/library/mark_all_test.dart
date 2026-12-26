@@ -50,8 +50,7 @@ void main() {
       final undo = markChapters(
         db.mangas.getSync(1)!.chapters,
         read: read,
-        toTrackers: (_) => () {},
-      );
+      ).undo;
       await dbWriteQueue.run(() {});
       expect([for (final (isRead, _, _) in marks()) isRead], [read, read]);
       await undo();
@@ -98,22 +97,14 @@ void main() {
       for (final c in db.chapters.getAllSync([1, 2, 3])) c!.isRead,
     ];
 
-    final undo = markChapters(
-      [db.chapters.getSync(1)!],
-      read: true,
-      toTrackers: (_) => () {},
-    );
+    final undo = markChapters([db.chapters.getSync(1)!], read: true).undo;
     await dbWriteQueue.run(() {});
     expect(read(), [true, true, false]);
     await undo();
     expect(read(), [false, false, false]);
 
     for (final (id, isRead) in [(1, true), (2, false)]) {
-      markChapters(
-        [db.chapters.getSync(id)!],
-        read: isRead,
-        toTrackers: (_) => () {},
-      );
+      markChapters([db.chapters.getSync(id)!], read: isRead);
       await dbWriteQueue.run(() {});
       expect(read(), [isRead, isRead, false]);
     }

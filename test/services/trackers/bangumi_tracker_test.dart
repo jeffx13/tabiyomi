@@ -3,14 +3,14 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:mangayomi/models/listed_season.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/oauth.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/trackers/bangumi_tracker.dart';
+
+import '../../support/web_answers.dart';
 
 class _Account {
   TrackPreference read(dynamic provider) => TrackPreference(
@@ -21,15 +21,7 @@ class _Account {
 
 List<http.Request> _answer(Object Function(http.Request) body) {
   final asked = <http.Request>[];
-  MClient.rhttpPool.clear();
-  MClient.rhttpPool[(
-    'dart',
-    false,
-    MClient.defaultRequestTimeout,
-    MClient.defaultConnectTimeout,
-    true,
-    null,
-  )] = MockClient((request) async {
+  answerWeb((request) async {
     asked.add(request);
     final answer = body(request);
     return answer is http.Response
@@ -61,8 +53,6 @@ Track _row(int read, {int? library, TrackStatus? status}) => Track(
 );
 
 void main() {
-  tearDown(MClient.rhttpPool.clear);
-
   final episodes = {
     'total': 4,
     'data': [

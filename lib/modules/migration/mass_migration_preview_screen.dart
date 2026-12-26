@@ -11,21 +11,20 @@ import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/utils/language.dart';
 
 Future<void> moveTitles(BuildContext context, List<Manga> titles) {
-  final first = titles.first;
-  if (titles.length == 1) return context.push('/migrate', extra: first);
+  final kind = titles.first.itemType;
+  if (titles.length == 1) return context.push('/migrate', extra: titles.first);
+  final groups = buildMassMigrationSourceGroups(
+    itemType: kind,
+    selectedMangas: titles,
+  );
+  if (groups.length != 1) {
+    return context.push('/massMigration', extra: (kind, null, titles));
+  }
   return Navigator.push(
     context,
     createRoute(
       name: massMigrationRoute,
-      page: MassMigrationPreviewScreen(
-        sourceGroup: MassMigrationSourceGroup(
-          sourceName: first.source!,
-          lang: first.lang ?? '',
-          sourceId: first.sourceId,
-          itemType: first.itemType,
-          items: titles,
-        ),
-      ),
+      page: MassMigrationPreviewScreen(sourceGroup: groups.single),
     ),
   );
 }

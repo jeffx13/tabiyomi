@@ -59,7 +59,7 @@ class LNReaderExtensionService implements ExtensionService {
   }
 
   void _load() {
-    runtime = newJsRuntime(stackSize: 4 * 1024 * 1024);
+    runtime = newJsRuntime();
     runtime.evaluate('''
 module={},exports=Function("return this")(),Object.defineProperties(module,{namespace:{set:function(a){exports=a}},exports:{set:function(a){for(var b in a)a.hasOwnProperty(b)&&(exports[b]=a[b])},get:function(){return exports}}});
 ''');
@@ -309,8 +309,11 @@ const mangayomiParsePages = async (path, pages) =>
     return jsonDecode(res.stringResult) as T;
   }
 
-  Future<T> _extensionCallAsync<T>(String call) async =>
-      jsonDecode(await _stringCall(call)) as T;
+  Future<T> _extensionCallAsync<T>(String call) async {
+    final answer = jsonDecode(await _stringCall(call));
+    if (answer == null) throw _failure(call, 'it returned nothing');
+    return answer as T;
+  }
 
   Future<String> _stringCall(String call, {bool onPlugin = true}) async {
     _init();

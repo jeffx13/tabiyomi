@@ -126,6 +126,17 @@ class MassMigrationResolvedItemCard extends StatelessWidget {
                 ),
               ),
             ],
+            if (item.canMigrate && item.lost.read > 0) ...[
+              const SizedBox(height: ShioriSpace.s8),
+              Text(
+                l10n.migrate_loses_read(
+                  countOfChapters(l10n, kind, item.lost.read),
+                ),
+                style: context.shiori.text.meta.copyWith(
+                  color: context.shiori.color.error.foreground,
+                ),
+              ),
+            ],
             const SizedBox(height: ShioriSpace.s12),
             if (item.canMigrate)
               ShioriSegmentedControl<bool>(

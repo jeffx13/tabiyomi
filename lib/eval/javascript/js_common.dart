@@ -26,6 +26,10 @@ void registerJsCommon(JavascriptRuntime runtime) {
     sendMessage("log", JSON.stringify([args.map(show).join(" ")]));
   };
   console.log = console.info = console.debug = console.warn = console.error = out;
+  // The engine's own timer starts for whole milliseconds alone.
+  const later = setTimeout;
+  globalThis.setTimeout = (run, ms, ...args) =>
+    later(() => run(...args), Math.max(0, Math.round(Number(ms)) || 0));
 })();
 String.prototype.substringAfter = function(pattern) {
     const startIndex = this.indexOf(pattern);

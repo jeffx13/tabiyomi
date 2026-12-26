@@ -89,10 +89,13 @@ class BookVoice extends ChangeNotifier {
   Map<String, dynamic>? _entry(Map<String, dynamic> all, Chapter file) {
     final entry = all[_keyOf(file)];
     return entry is Map<String, dynamic> &&
-            entry['stamp'] == (file.fileStamp ?? '')
+            _isOf(entry['stamp'], file.fileStamp ?? '')
         ? entry
         : null;
   }
+
+  /// '' is an iCloud file not downloaded yet, not a changed file
+  static bool _isOf(Object? stamp, String now) => stamp == '' || stamp == now;
 
   List<ChapterMark>? marks(Chapter file) {
     final entry = _entry(_read(_marks, file.mangaId!, 'marks'), file);
@@ -359,7 +362,7 @@ Future<(List<Sentence>, List<HeardWord>)> _lineUpHeard({
     } on FormatException {
     }
     final entry = all[id];
-    if (entry is Map && entry['stamp'] == stamp) {
+    if (entry is Map && BookVoice._isOf(entry['stamp'], stamp)) {
       kept = [
         for (final w in entry['words'] as List)
           (text: w[0] as String, from: w[1] as int, to: w[2] as int),

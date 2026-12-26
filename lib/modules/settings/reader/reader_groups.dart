@@ -214,7 +214,7 @@ class TapZoneRows extends ConsumerWidget {
             l10n.nav_layout_kindle,
             l10n.nav_layout_edge,
             l10n.nav_layout_right_and_left,
-            l10n.nav_layout_disabled,
+            l10n.off,
           ]),
           description: needsTapZones,
           onChanged: tapZones

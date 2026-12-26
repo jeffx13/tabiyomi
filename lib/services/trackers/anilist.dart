@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:mangayomi/services/external_browser.dart';
-import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
@@ -482,7 +481,7 @@ averageScore
       final signedOut =
           response.statusCode == 401 ||
           (message?.toLowerCase().contains('invalid token') ?? false);
-      if (signedOut) await _signOutRejectedToken();
+      if (signedOut) await _signOut();
       throw TrackerHttpException(
         message == null
             ? 'AniList returned no data: HTTP ${response.statusCode}'
@@ -532,13 +531,9 @@ averageScore
     );
   }
 
-  Future<void> _signOutRejectedToken() async {
-    final out = widgetRef
-        .read(tracksProvider(syncId: syncId).notifier)
-        .logout();
-    botToast(localizedMessage((l10n) => l10n.tracker_token_expired("AniList")));
-    await out;
-  }
+  Future<void> _signOut() => widgetRef
+      .read(tracksProvider(syncId: syncId).notifier)
+      .expired('AniList');
 
   Future<String> _getAccessToken() async {
     final track = widgetRef.read(tracksProvider(syncId: syncId));
@@ -547,7 +542,7 @@ averageScore
     );
     final expiresIn = DateTime.fromMillisecondsSinceEpoch(mALOAuth.expiresIn!);
     if (DateTime.now().isAfter(expiresIn)) {
-      await _signOutRejectedToken();
+      await _signOut();
       throw Exception(
         localizedMessage((l10n) => l10n.tracker_token_expired("AniList")),
       );

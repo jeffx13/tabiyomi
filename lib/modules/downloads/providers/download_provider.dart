@@ -162,7 +162,7 @@ Future<void> downloadChapter(
         // The pause may have ended while this one was still stopping
         startAgain = true;
       } else if (isDiskFull(e)) {
-        pauseDownloads(remember: false);
+        pauseDownloads(remember: false, storageFull: true);
         toastError(
           e,
           source: 'download',

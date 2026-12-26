@@ -99,8 +99,10 @@ final class WesternWatchOrderPlan {
     required this.items,
     required this.options,
     this.selectedCandidateKey,
+    this.cut = false,
   });
 
+  final bool cut;
   final WesternWatchOrderSource source;
   final List<WesternWatchOrderItem> items;
 

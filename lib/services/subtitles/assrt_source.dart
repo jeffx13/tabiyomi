@@ -32,7 +32,7 @@ class AssrtSource extends SubtitleSource {
   @override
   Future<List<SubtitleHit>> find(SubtitleAsk ask) async {
     final q = ask.episode;
-    final name = (await ask.ids).chinese ?? q.title;
+    final name = await ask.chinese ?? q.title;
     final number = q.episode;
     final found = await _call('sub/search', {
       'q': q.film || number == null

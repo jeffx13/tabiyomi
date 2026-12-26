@@ -17,6 +17,7 @@ import 'package:mangayomi/modules/more/about/providers/release_notes.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_paths.dart';
 
@@ -235,9 +236,7 @@ void main() {
 
         granted.complete(1);
         for (var i = 0; i < 20; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 5)),
-          );
+          await aMoment(tester);
           await tester.pump();
         }
       },

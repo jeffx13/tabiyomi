@@ -155,8 +155,10 @@ class AidokuExtensionService implements ExtensionService {
   bool get processesPages => _aidokuSource?.features.processesPages ?? false;
 
   @override
-  bool get supportsLatest =>
-      _listings == null || _latestListing(_listings!) != null;
+  bool get supportsLatest => switch (_listings) {
+    final listings? => _latestListing(listings) != null,
+    null => source.supportLatest ?? true,
+  };
 
   @override
   void dispose() {
@@ -377,6 +379,7 @@ class AidokuExtensionService implements ExtensionService {
       final fromPackage = _package.settings;
       settings = fromPackage.settings;
       sourceKey = fromPackage.key ?? sourceKey;
+      if (s == null && sourceKey.isNotEmpty) _defaults.restore(sourceKey);
     }
 
     if (settings.isEmpty) return [];

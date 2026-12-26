@@ -92,11 +92,12 @@ m_filter.FilterList appFiltersOf(List<aidoku.Filter> filters) {
       );
     } else if (config is aidoku.FilterTypeCheck) {
       final canExclude = config.canExclude;
+      final name = config.name?.isNotEmpty == true ? config.name! : filterTitle;
       if (canExclude) {
         list.add(
           m_filter.TriStateFilter(
             filterId,
-            filterTitle,
+            name,
             filterId,
             'TriState',
             state: config.defaultValue == true ? 1 : 0,
@@ -106,7 +107,7 @@ m_filter.FilterList appFiltersOf(List<aidoku.Filter> filters) {
         list.add(
           m_filter.CheckBoxFilter(
             filterId,
-            filterTitle,
+            name,
             filterId,
             'CheckBoxFilter',
             state: config.defaultValue ?? false,

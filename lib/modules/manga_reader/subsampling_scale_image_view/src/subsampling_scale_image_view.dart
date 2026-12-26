@@ -179,7 +179,8 @@ class _SubsamplingScaleImageViewState extends State<SubsamplingScaleImageView>
     }
 
     final imageChanged =
-        widget.resolvedFilePath != oldWidget.resolvedFilePath ||
+        widget.resolvedFilePath != oldWidget.resolvedFilePath &&
+            widget.resolvedFilePath != _resolvedFilePath ||
         (widget.resolvedFilePath == null && widget.image != oldWidget.image);
     final cropChanged = widget.cropBorders != oldWidget.cropBorders;
     final scaleTypeChanged =

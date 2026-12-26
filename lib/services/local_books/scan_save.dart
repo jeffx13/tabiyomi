@@ -1,13 +1,16 @@
 import 'dart:io';
 import 'dart:math' show max;
 
-import 'package:collection/collection.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/services/book_voice/book_voice.dart';
+import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
+import 'package:mangayomi/services/local_books/local_folder_edits.dart';
+import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/local_books/local_identity.dart';
 import 'package:mangayomi/services/local_books/scan_audio.dart';
 import 'package:mangayomi/services/local_books/scan_books.dart';
@@ -63,6 +66,7 @@ Future<void> saveTitle(
       );
     }
   }
+  final dropped = await _goneUnused(diff.gone, byPath);
   void restamp(String path, String stamp) {
     for (final c in byPath[path] ?? const <Chapter>[]) {
       rows.add(c..fileStamp = stamp);
@@ -88,7 +92,7 @@ Future<void> saveTitle(
       restamp(f.path, f.stamp);
     }
   }
-  toRead.sort((a, b) => compareNatural(a.virtualPath, b.virtualPath));
+  toRead.sort((a, b) => compareFileNames(a.virtualPath, b.virtualPath));
 
   final unattached = UnattachedRows(stored);
   var wrote = false;
@@ -130,13 +134,18 @@ Future<void> saveTitle(
   await readAudioRows(
     run,
     plan,
-    {...stored, ...rows},
+    {
+      for (final c in stored)
+        if (!dropped.contains(c.id)) c,
+      ...rows,
+    },
     rows,
     localFolders,
     changed:
         diff.added.isNotEmpty ||
         diff.changed.isNotEmpty ||
-        diff.unstamped.isNotEmpty,
+        diff.unstamped.isNotEmpty ||
+        dropped.isNotEmpty,
   );
 
   final stale = staleChapterDates(modified, [
@@ -150,7 +159,11 @@ Future<void> saveTitle(
   ];
 
   if (!isStoredId(manga.id) && rows.isEmpty) return;
-  if (rows.isEmpty && refreshed.isEmpty && removed.isEmpty && !plan.changed) {
+  if (rows.isEmpty &&
+      refreshed.isEmpty &&
+      removed.isEmpty &&
+      dropped.isEmpty &&
+      !plan.changed) {
     return;
   }
   final written = await saveRows(
@@ -163,5 +176,35 @@ Future<void> saveTitle(
   if (written && removed.isNotEmpty) {
     await chapterRepository.deleteAll(removed.keys.toList());
   }
-  if (written && readBooks) await numberBookFilesAsOne(manga, localFolders);
+  if (written && dropped.isNotEmpty) {
+    await chapterRepository.writeTransactionAsync(
+      () => chapterRepository.removeAllAsync(dropped.toList()),
+    );
+  }
+  if (written &&
+      (readBooks || dropped.isNotEmpty && manga.itemType == ItemType.novel)) {
+    await numberBookFilesAsOne(manga, localFolders);
+  }
+}
+
+Future<Set<int>> _goneUnused(
+  List<String> gone,
+  Map<String, List<Chapter>> byPath,
+) async {
+  final unused = <int>{};
+  for (final path in gone) {
+    final own = byPath[path]!;
+    if (own.any(isChapterTouched)) continue;
+    final opened = [
+      for (final c in own) await historyRepository.findByChapterIdAsync(c.id!),
+    ];
+    if (opened.nonNulls.isNotEmpty) continue;
+    final at = await resolveLocalArchivePath(path);
+    if (LocalDirectoryAccess.notDownloaded.contains(at) ||
+        await FileSystemEntity.type(at) != FileSystemEntityType.notFound) {
+      continue;
+    }
+    unused.addAll([for (final c in own) c.id!]);
+  }
+  return unused;
 }

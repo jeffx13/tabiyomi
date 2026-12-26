@@ -9,6 +9,7 @@ import 'package:mangayomi/modules/cast/cast_platform.dart';
 import 'package:mangayomi/modules/cast/casting.dart';
 import 'package:mangayomi/modules/cast/chromecast.dart';
 
+import '../../support/pump_until.dart';
 import 'fake_receiver.dart';
 
 const _video = CastSource(
@@ -55,10 +56,13 @@ void main() {
   late CastController cast;
   final awake = <bool>[];
 
+  var shut = false;
+
   setUp(() async {
     tv = await FakeReceiver.start();
     player = _Player();
     awake.clear();
+    shut = false;
     CastPlatform.debugSupported = true;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(CastPlatform.channel, (call) async {
@@ -67,11 +71,13 @@ void main() {
         });
     cast = CastController(
       player,
-      connect: (device, {rejoin}) => ChromecastTarget.connect(
-        device,
-        rejoin: rejoin,
-        poll: const Duration(milliseconds: 100),
-      ),
+      connect: (device, {rejoin}) => shut
+          ? Future.error(const CastException('shut'))
+          : ChromecastTarget.connect(
+              device,
+              rejoin: rejoin,
+              poll: const Duration(milliseconds: 100),
+            ),
       reconnectWaits: const [
         Duration.zero,
         Duration(milliseconds: 100),
@@ -86,16 +92,6 @@ void main() {
     CastPlatform.debugSupported = null;
   });
 
-  Future<void> until(bool Function() done) async {
-    final started = DateTime.now();
-    while (!done()) {
-      if (DateTime.now().difference(started) > const Duration(seconds: 8)) {
-        fail('never happened: ${player.log}');
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
-  }
-
   String loaded() => tv.said('LOAD').last['media']['contentId'] as String;
 
   test('the video goes to the TV through the proxy, and its place comes '
@@ -109,15 +105,15 @@ void main() {
     expect(awake, [true]);
 
     tv.at(600);
-    await until(() => player.place >= const Duration(seconds: 600));
+    await waitUntil(() => player.place >= const Duration(seconds: 600));
 
     cast.pause();
     expect(cast.playing, isFalse);
     expect(awake, [true, false]);
-    await until(() => tv.media!['playerState'] == 'PAUSED');
+    await waitUntil(() => tv.media!['playerState'] == 'PAUSED');
 
     cast.skip(const Duration(seconds: -10));
-    await until(() => tv.said('SEEK').isNotEmpty);
+    await waitUntil(() => tv.said('SEEK').isNotEmpty);
     expect(tv.said('SEEK').single['currentTime'], closeTo(590, 3));
 
     await cast.stop();
@@ -130,7 +126,7 @@ void main() {
   test('the speed set here goes to the TV', () async {
     player.speed = 1.5;
     await cast.start(tv.device);
-    await until(() => tv.said('SET_PLAYBACK_RATE').isNotEmpty);
+    await waitUntil(() => tv.said('SET_PLAYBACK_RATE').isNotEmpty);
     expect(tv.said('SET_PLAYBACK_RATE').single['playbackRate'], 1.5);
     expect(cast.rate, 1.5);
     await cast.stop();
@@ -140,7 +136,7 @@ void main() {
       'TV', () async {
     await cast.start(tv.device);
     tv.finish();
-    await until(() => player.log.contains('finished'));
+    await waitUntil(() => player.log.contains('finished'));
     expect(cast.playing, isFalse);
 
     cast.changing();
@@ -174,7 +170,7 @@ void main() {
     cast.unchanged();
     expect((cast.loading, cast.playing), (false, true));
     cast.pause();
-    await until(() => tv.media!['playerState'] == 'PAUSED');
+    await waitUntil(() => tv.media!['playerState'] == 'PAUSED');
   });
 
   test('one that does not come before the TV is there leaves it the video '
@@ -183,8 +179,21 @@ void main() {
     cast.changing();
     cast.unchanged();
     await starting;
-    await until(() => cast.playing);
+    await waitUntil(() => cast.playing);
     expect(tv.said('LOAD'), hasLength(1));
+  });
+
+  test('given up before the TV answers, the video goes on here', () async {
+    final slow = CastController(
+      player,
+      connect: (_, {rejoin}) => Completer<ChromecastTarget>().future,
+    );
+    addTearDown(slow.dispose);
+    unawaited(slow.start(tv.device));
+    await waitUntil(() => player.log.contains('paused here'));
+    expect(slow.isOn(tv.device), isTrue);
+    await slow.stop();
+    expect(player.log.last, 'back at 30 playing');
   });
 
   group('an episode opened before the TV is there is the one it plays', () {
@@ -222,7 +231,7 @@ void main() {
         unawaited(cast.reload(const Duration(seconds: 5)));
       });
       tv.drop();
-      await until(() => tv.said('LOAD').length == 2 && cast.playing);
+      await waitUntil(() => tv.said('LOAD').length == 2 && cast.playing);
       expect(loaded(), next.url);
       expect(tv.said('LOAD').last['currentTime'], 5);
     });
@@ -258,7 +267,7 @@ void main() {
     final phases = <CastPhase>[];
     cast.addListener(() => phases.add(cast.phase));
     tv.drop();
-    await until(
+    await waitUntil(
       () =>
           phases.contains(CastPhase.reconnecting) &&
           cast.phase == CastPhase.casting,
@@ -270,9 +279,10 @@ void main() {
   test('a TV that does not come back ends the cast, paused here', () async {
     await cast.start(tv.device);
     tv.at(100);
-    await until(() => player.place >= const Duration(seconds: 100));
+    await waitUntil(() => player.place >= const Duration(seconds: 100));
+    shut = true;
     await tv.close();
-    await until(() => !cast.active);
+    await waitUntil(() => !cast.active);
     expect(player.log.sublist(1), [startsWith('back at 10'), 'lost']);
     expect(awake.last, isFalse);
   });
@@ -280,7 +290,7 @@ void main() {
   test('stopping it on the TV ends the cast here too', () async {
     await cast.start(tv.device);
     tv.stopFromTv();
-    await until(() => !cast.active);
+    await waitUntil(() => !cast.active);
     expect(player.log.last, 'stopped');
   });
 
@@ -322,15 +332,15 @@ void main() {
     await native('route', 'Kitchen speaker');
     expect(airPlay.active, isFalse);
     await native('route', 'Apple TV');
-    await until(() => airPlay.phase == CastPhase.casting);
+    await waitUntil(() => airPlay.phase == CastPhase.casting);
     expect(airPlay.device, 'Apple TV');
     expect(loads.single['url'], 'https://cdn.example/a.mp4');
     expect(loads.single['position'], 30);
 
     await native('playback', playback(100));
-    await until(() => player.place >= const Duration(seconds: 100));
+    await waitUntil(() => player.place >= const Duration(seconds: 100));
     await native('route', null);
-    await until(() => !airPlay.active);
+    await waitUntil(() => !airPlay.active);
     expect(player.log.sublist(1), [startsWith('back at 10'), 'stopped']);
   });
 
@@ -377,11 +387,13 @@ void main() {
       final RemotePlayback remote = cast;
       expect(remote.duration, const Duration(minutes: 24));
       remote.toggle();
-      await until(() => tv.media!['playerState'] == 'PAUSED' && !cast.playing);
+      await waitUntil(
+        () => tv.media!['playerState'] == 'PAUSED' && !cast.playing,
+      );
       remote.toggle();
-      await until(() => tv.media!['playerState'] == 'PLAYING');
+      await waitUntil(() => tv.media!['playerState'] == 'PLAYING');
       remote.seek(const Duration(hours: 9));
-      await until(() => tv.said('SEEK').isNotEmpty);
+      await waitUntil(() => tv.said('SEEK').isNotEmpty);
       expect(tv.said('SEEK').single['currentTime'], 24 * 60);
     },
   );

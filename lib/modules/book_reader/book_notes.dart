@@ -82,12 +82,18 @@ class BookNotes {
   void offerUndo(Map<String, dynamic> a) {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    _undoBar = messenger.showSnackBar(
+    final bar = messenger.showSnackBar(
       SnackBar(
         persist: MediaQuery.accessibleNavigationOf(context),
         content: Text(l10n.book_highlight_deleted),
         action: SnackBarAction(label: l10n.undo, onPressed: () => restore(a)),
       ),
+    );
+    _undoBar = bar;
+    unawaited(
+      bar.closed.whenComplete(() {
+        if (_undoBar == bar) _undoBar = null;
+      }),
     );
   }
 

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -131,9 +132,14 @@ void main() {
       expect(await cache.getPageListFromCache(chapter1), isNotNull);
       expect(await cache.getPageListFromCache(chapter2), isNotNull);
 
-      await cache.trimCache(maxBytes: 1);
+      final sizes = [
+        for (final file in tempDir.listSync().whereType<File>())
+          file.lengthSync(),
+      ];
+      await cache.trimCache(maxBytes: sizes.reduce(max));
 
       expect(await cache.getPageListFromCache(chapter1), isNull);
+      expect(await cache.getPageListFromCache(chapter2), isNotNull);
     });
 
     test("a title's web chapters keep their text, the least used go", () async {

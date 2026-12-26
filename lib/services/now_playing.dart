@@ -148,7 +148,7 @@ abstract final class NowPlaying {
   }) async {
     final custom = manga.customCoverImage;
     if (custom != null && custom.isNotEmpty) return Uint8List.fromList(custom);
-    final url = manga.customCoverFromTracker ?? manga.imageUrl ?? '';
+    final url = manga.coverUrl;
     if (url.isEmpty) return null;
     try {
       return await CustomExtendedNetworkImageProvider(

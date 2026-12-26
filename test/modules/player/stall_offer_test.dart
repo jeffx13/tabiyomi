@@ -11,7 +11,8 @@ import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/modules/player/utils/video_prefs.dart';
 import 'package:media_kit/media_kit.dart' hide Track;
 
-const _connectivity = MethodChannel('dev.fluttercommunity.plus/connectivity');
+import '../../support/connectivity.dart';
+
 const _changes = 'dev.fluttercommunity.plus/connectivity_status';
 
 void main() {
@@ -20,14 +21,7 @@ void main() {
   Future<_HostState> pump(WidgetTester tester, {bool torrent = false}) async {
     online = true;
     final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(
-      _connectivity,
-      (_) async => [online ? 'wifi' : 'none'],
-    );
-    addTearDown(() => messenger.setMockMethodCallHandler(_connectivity, null));
-    const changes = MethodChannel(_changes);
-    messenger.setMockMethodCallHandler(changes, (_) async => null);
-    addTearDown(() => messenger.setMockMethodCallHandler(changes, null));
+    mockConnectivity(messenger, () => [online ? 'wifi' : 'none']);
     final host = GlobalKey<_HostState>();
     await tester.pumpWidget(
       ProviderScope(

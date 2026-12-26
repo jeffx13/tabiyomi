@@ -181,13 +181,11 @@ Future<bool> _agreesToJoin(
 
 Future<bool> firstSync(
   BuildContext context,
-  WidgetRef ref,
+  SyncServer server,
   AppLocalizations l10n,
 ) async {
   final wasEmpty = mangaRepository.countFavorites() == 0;
-  final synced = await ref
-      .read(syncServerProvider(syncId: 1).notifier)
-      .startSync(l10n, false);
+  final synced = await server.startSync(l10n, false);
   if (!synced || !context.mounted) return synced;
   final now = context.l10n;
   final came = wasEmpty
@@ -246,16 +244,20 @@ Future<bool> joinHost(
             .setHostEnabled(false);
       }
       final synching = ref.read(synchingProvider(syncId: 1).notifier);
-      await synching.useHost(
-        result.server!,
-        invite.fingerprint,
-        addresses: invite.addresses,
-        name: result.name,
+      final server = ref.read(syncServerProvider(syncId: 1).notifier);
+      // Run alone, an older sync would save over the new start
+      await server.alone(
+        () => synching.useHost(
+          result!.server!,
+          invite.fingerprint,
+          addresses: invite.addresses,
+          name: result.name,
+        ),
       );
       await synching.setSyncOn(true);
       botToast(l10n.device_sync_paired, second: 3);
       // ignore: use_build_context_synchronously
-      return firstSync(context, ref, l10n);
+      return firstSync(context, server, l10n);
     case PeerPairingOutcome.wrongCode:
       botToast(l10n.device_sync_wrong_code, second: 5);
     case PeerPairingOutcome.refused:

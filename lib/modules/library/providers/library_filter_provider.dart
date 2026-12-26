@@ -64,6 +64,23 @@ Stream<Set<int>> trackedMangaIds(Ref ref) {
   );
 }
 
+class ChapterCounts {
+  late final unread = chapterRepository.unreadByTitle();
+  late final all = chapterRepository.countsByTitle();
+  late final newest = chapterRepository.newestUploadByTitle();
+  late final started = chapterRepository.startedTitles();
+  late final bookmarked = chapterRepository.bookmarkedTitles();
+}
+
+final chapterCountsProvider = Provider.autoDispose((ref) {
+  ref.watch(_chapterChangesProvider);
+  return ChapterCounts();
+});
+
+final _chapterChangesProvider = StreamProvider.autoDispose(
+  (ref) => chapterRepository.watchChanges(pace: libraryListDelay),
+);
+
 final _sortedByProvider = Provider(
   (ref) => <(int, int?), Comparable<dynamic>>{},
 );
@@ -115,10 +132,10 @@ List<Manga> filteredLibraryManga(
     for (final f in settings.filterScanlatorList ?? const <FilterScanlator>[])
       if (f.scanlators?.isNotEmpty ?? false) f.mangaId,
   };
-  late final unreadByTitle = chapterRepository.unreadByTitle();
+  late final counts = ref.watch(chapterCountsProvider);
   int unreadOf(Manga manga) => isBookTitle(manga) || hidden.contains(manga.id)
       ? unreadAmount(manga, settings)
-      : unreadByTitle[manga.id] ?? 0;
+      : counts.unread[manga.id] ?? 0;
 
   List<Manga> mangas;
 
@@ -128,8 +145,6 @@ List<Manga> filteredLibraryManga(
         .toList();
   } else {
     late final downloaded = chapterRepository.titlesOf(downloadedIds);
-    late final started = chapterRepository.startedTitles();
-    late final bookmarked = chapterRepository.bookmarkedTitles();
     bool isDownloaded(Manga element) =>
         (element.isLocalArchive ?? false) || downloaded.contains(element.id);
     mangas = data.where((element) {
@@ -142,8 +157,11 @@ List<Manga> filteredLibraryManga(
       bool drops(int type, bool Function() isSo) =>
           type != 0 && isSo() != (type == 1);
       if (drops(unreadFilterType, () => unreadOf(element) > 0) ||
-          drops(startedFilterType, () => started.contains(element.id)) ||
-          drops(bookmarkedFilterType, () => bookmarked.contains(element.id)) ||
+          drops(startedFilterType, () => counts.started.contains(element.id)) ||
+          drops(
+            bookmarkedFilterType,
+            () => counts.bookmarked.contains(element.id),
+          ) ||
           drops(
             completedFilterType,
             () => element.status == Status.completed,
@@ -170,8 +188,6 @@ List<Manga> filteredLibraryManga(
     }).toList();
   }
 
-  late final sizes = chapterRepository.countsByTitle();
-  late final newest = chapterRepository.newestUploadByTitle();
   final keepsOrder = ref.watch(_keepsOrderProvider);
   final sortedBy = ref.watch(_sortedByProvider);
   Comparable<dynamic> keyOf(Manga manga) {
@@ -183,8 +199,8 @@ List<Manga> filteredLibraryManga(
       3 => unreadOf(manga),
       4 when isBookTitle(manga) =>
         manga.chapters.map((c) => c.archivePath ?? '').toSet().length,
-      4 => sizes[manga.id] ?? 0,
-      5 => newest[manga.id] ?? 0,
+      4 => counts.all[manga.id] ?? 0,
+      5 => counts.newest[manga.id] ?? 0,
       6 => manga.dateAdded ?? 0,
       _ => nameToSortBy(manga.name ?? ''),
     };

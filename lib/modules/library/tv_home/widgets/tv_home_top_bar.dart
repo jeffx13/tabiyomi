@@ -3,7 +3,6 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/library/widgets/library_settings_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/library/tv_home/tv_home_layout.dart';
@@ -12,12 +11,10 @@ class TvHomeTopBar extends StatelessWidget {
   const TvHomeTopBar({
     super.key,
     required this.controller,
-    required this.settings,
     required this.entries,
     required this.onChanged,
   });
   final TextEditingController controller;
-  final Settings settings;
 
   final List<Manga> entries;
   final ValueChanged<String> onChanged;
@@ -84,7 +81,7 @@ class TvHomeTopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          _LibrarySettingsButton(settings: settings, entries: entries),
+          _LibrarySettingsButton(entries: entries),
         ],
       ),
     );
@@ -92,9 +89,8 @@ class TvHomeTopBar extends StatelessWidget {
 }
 
 class _LibrarySettingsButton extends ConsumerStatefulWidget {
-  const _LibrarySettingsButton({required this.settings, required this.entries});
+  const _LibrarySettingsButton({required this.entries});
 
-  final Settings settings;
   final List<Manga> entries;
 
   @override
@@ -108,7 +104,6 @@ class _LibrarySettingsButtonState
 
   void _open() => showLibrarySettingsSheet(
     context: context,
-    settings: widget.settings,
     itemType: ItemType.anime,
     entries: widget.entries,
   );

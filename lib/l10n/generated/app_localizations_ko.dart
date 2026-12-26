@@ -31,7 +31,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get show_less => '접기';
 
   @override
-  String get open_random_entry => '무작위 항목 열기';
+  String get open_random_entry => '무작위 작품 열기';
 
   @override
   String get import => '가져오기';
@@ -76,25 +76,29 @@ class AppLocalizationsKo extends AppLocalizations {
   String get last_update_check => '최근 업데이트 확인';
 
   @override
-  String delete_last_entries_warning(
-    num count,
-    Object entryType,
-    Object entryTypePlural,
-  ) {
+  String delete_all_chapters_warning(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '보관함에서 이 작품의 $entryTypePlural $count개를 모두 삭제합니다.',
-      one: '보관함에서 이 작품의 유일한 $entryType을(를) 삭제합니다.',
+      other: '화 $count개를 모두',
+      one: '하나뿐인 화를',
     );
-    return '$_temp0\n이 작품도 보관함에서 제거됩니다.\n\n참고: 실제 파일은 삭제되지 않습니다.';
+    return '$_temp0 삭제하고 작품도 보관함에서 제거합니다. 파일은 남습니다.';
+  }
+
+  @override
+  String delete_all_episodes_warning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '에피소드 $count개를 모두',
+      one: '하나뿐인 에피소드를',
+    );
+    return '$_temp0 삭제하고 작품도 보관함에서 제거합니다. 파일은 남습니다.';
   }
 
   @override
   String get chapter => '화';
-
-  @override
-  String get episode => '에피소드';
 
   @override
   String get unread_count => '안 읽은 개수';
@@ -264,7 +268,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mass_migration_destination_source => '새 소스';
 
   @override
-  String get mass_migration_no_library_items => '라이브러리에 작품이 없어요';
+  String get mass_migration_no_library_items => '보관함에 작품이 없습니다';
 
   @override
   String get mass_migration_no_destination_sources => '설치된 다른 소스가 없습니다.';
@@ -330,7 +334,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String mass_migration_migrate_selected(int count) {
-    return '$count개 소스 변경';
+    return '작품 $count개의 소스 변경';
   }
 
   @override
@@ -347,7 +351,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get mass_migration_complete => '소스를 변경했어요';
+  String get mass_migration_complete => '소스를 변경했습니다';
 
   @override
   String get mass_migration_complete_success_message =>
@@ -403,7 +407,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mass_migration_skip => '건너뛰기';
 
   @override
-  String get mass_migration_loading => '로딩 중...';
+  String get mass_migration_loading => '불러오는 중…';
 
   @override
   String get loading => '불러오는 중';
@@ -413,7 +417,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String mass_migration_and_more_chapters(int count) {
-    return '그리고 $count개 더...';
+    return '외 $count개…';
   }
 
   @override
@@ -444,7 +448,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String migrate_yours_read(int count, int place) {
+  String migrate_yours_read(int count, String place) {
     return '현재: $count, $place까지 읽음.';
   }
 
@@ -459,6 +463,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String migrate_loses_read(String chapters) {
+    return '새 소스에 없는 $chapters의 진행 상황은 사라집니다.';
+  }
+
+  @override
   String migrate_loses_marks(String chapters) {
     return '새 소스에 없는 $chapters의 북마크, 하이라이트, 메모는 사라집니다.';
   }
@@ -470,7 +479,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String upcoming_chapters(int first, int last) {
-    return '$first~$last장';
+    return '$first~$last화';
   }
 
   @override
@@ -478,7 +487,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String cleaned_database(num x) {
-    return '데이터베이스가 정리되었습니다! $x개의 항목이 삭제되었습니다.';
+    return '데이터베이스를 정리하고 작품 $x개를 삭제했습니다';
   }
 
   @override
@@ -546,10 +555,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stats_words_saved => '저장한 단어';
 
   @override
-  String get stats_minutes_a_day => '하루 분';
+  String get stats_minutes_a_day => '하루 이용 시간(분)';
 
   @override
-  String get stats_hours_a_month => '월별 시간';
+  String get stats_hours_a_month => '월별 이용 시간(시간)';
 
   @override
   String stats_counted_since(String date) {
@@ -614,7 +623,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get update_these_titles => '이 작품 업데이트';
 
   @override
-  String get show_in_the_library => '라이브러리에 표시';
+  String get show_in_the_library => '보관함에 표시';
 
   @override
   String get all_categories => '모든 카테고리';
@@ -639,14 +648,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get url => 'URL';
 
   @override
-  String get add_category_error_exist => '같은 이름의 카테고리가 이미 존재합니다!';
+  String get add_category_error_exist => '같은 이름의 카테고리가 이미 있습니다';
 
   @override
   String get delete_category => '카테고리 삭제';
 
   @override
   String delete_category_msg(Object name) {
-    return '$name 카테고리를 삭제하시겠습니까?';
+    return '“$name” 카테고리를 삭제하시겠습니까?';
   }
 
   @override
@@ -714,7 +723,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reader_subtitle => '표시, 페이지, 조작, 화';
 
   @override
-  String get reading_mode_vertical => '수직';
+  String get reading_mode_vertical => '세로';
 
   @override
   String get reading_mode_left_to_right => '왼쪽에서 오른쪽으로';
@@ -723,13 +732,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reading_mode_right_to_left => '오른쪽에서 왼쪽으로';
 
   @override
-  String get reading_mode_vertical_continuous => '수직 연속';
+  String get reading_mode_vertical_continuous => '세로 연속';
 
   @override
   String get reading_mode_webtoon => '웹툰';
 
   @override
-  String get double_tap_animation_speed => '더블 탭 애니메이션 속도';
+  String get double_tap_animation_speed => '두 번 탭 애니메이션 속도';
 
   @override
   String get double_tap => '두 번 탭';
@@ -878,10 +887,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get share_app_logs => '앱 로그 공유';
 
   @override
-  String get no_app_logs => '사용 가능한 logs.txt가 없습니다!';
+  String get no_app_logs => '아직 로그가 없습니다';
 
   @override
-  String get failed => '실패!';
+  String get failed => '실패했습니다';
 
   @override
   String n_days_ago(Object days) {
@@ -907,13 +916,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get completed => '완결';
 
   @override
+  String get tracker_status_completed => '완료';
+
+  @override
   String get ongoing => '연재 중';
 
   @override
   String get on_hiatus => '휴재';
 
   @override
-  String get canceled => '취소됨';
+  String get canceled => '연재 중단';
 
   @override
   String get publishing_finished => '출판 완료';
@@ -930,7 +942,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get no_pages_available => '오류: 사용 가능한 페이지가 없습니다';
+  String get no_pages_available => '소스가 페이지를 보내지 않았습니다';
 
   @override
   String get set_categories => '카테고리 설정';
@@ -1035,7 +1047,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get error_when_updating_source => '소스를 업데이트하는 중 오류가 발생했습니다';
 
   @override
-  String get cookies_deleted => '쿠키가 삭제되었습니다!';
+  String get cookies_deleted => '쿠키를 삭제했습니다';
 
   @override
   String get delete_all_cookies => '모든 쿠키 삭제';
@@ -1051,12 +1063,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String n_chapters(num n) {
-    return '$n화';
+    return '화 $n개';
   }
 
   @override
   String missing_chapters(num count) {
-    return '$count화 누락됨';
+    return '화 $count개 누락';
   }
 
   @override
@@ -1134,7 +1146,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get app_icon_failed => '아이콘을 바꿀 수 없습니다';
 
   @override
-  String get color_persimmon => '감색';
+  String get color_persimmon => '주홍';
 
   @override
   String get color_pine => '솔잎색';
@@ -1145,8 +1157,8 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String finished(Object char) {
-    return '완료된 $char';
+  String subtitle_saved(Object char) {
+    return '$char 저장함';
   }
 
   @override
@@ -1194,6 +1206,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get waiting_for_network => '네트워크 대기 중';
+
+  @override
+  String get waiting_for_sync => '동기화가 끝나기를 기다리는 중';
 
   @override
   String get downloads_wait_for_network =>
@@ -1273,7 +1288,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get split_epub_chapters => '장별로 나누기';
 
   @override
-  String get split_epub_chapters_description => '각 EPUB 장을 별도의 항목으로 가져옵니다.';
+  String get split_epub_chapters_description => 'EPUB의 각 장을 따로 가져옵니다';
 
   @override
   String get dont_split_epub_chapters => '나누지 않음';
@@ -1321,11 +1336,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get add_tracker => '트래킹 추가';
 
   @override
-  String get one_tracker => '1개의 트래커';
+  String get one_tracker => '트래커 1개';
 
   @override
   String n_tracker(Object n) {
-    return '$n개의 트래커';
+    return '트래커 $n개';
   }
 
   @override
@@ -1335,7 +1350,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get syncing => '동기화';
 
   @override
-  String get sync_starting => '동기화 시작 중...';
+  String get sync_starting => '동기화 시작 중…';
 
   @override
   String get sync_finished => '동기화 완료';
@@ -1353,11 +1368,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sync_away => '호스트에 연결할 수 없음';
 
   @override
-  String get sync_with_this_device => '이 기기의 호스트와';
+  String get sync_with_this_device => '이 기기의 호스트와 동기화';
 
   @override
   String sync_with_host(String server) {
-    return '$server의 호스트와';
+    return '$server의 호스트와 동기화';
   }
 
   @override
@@ -1401,7 +1416,7 @@ class AppLocalizationsKo extends AppLocalizations {
       'computer': '컴퓨터',
       'other': '기기',
     });
-    return '호스트가 이 $_temp0의 라이브러리를 가져갑니다';
+    return '호스트가 이 $_temp0의 보관함을 가져갑니다';
   }
 
   @override
@@ -1430,7 +1445,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sync_status_unauthorized => '호스트와 다시 페어링하세요.';
 
   @override
-  String get sync_on => '알아서 동기화';
+  String get sync_on => '자동 동기화';
 
   @override
   String get sync_auto => '앱이 열려 있는 동안에도 동기화';
@@ -1443,9 +1458,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sync_when_info => '앱을 열거나 벗어나거나 돌아올 때';
-
-  @override
-  String get sync_auto_off => '꺼짐';
 
   @override
   String get sync_auto_5_minutes => '5분마다';
@@ -1490,7 +1502,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get nav_order_help => '끌어서 순서를 바꿉니다. 라이브러리와 활동은 하나만 켜면 그 이름을 사용합니다.';
+  String get nav_order_help => '끌어서 순서를 바꿉니다. 보관함과 활동은 하나만 켜면 그 이름을 사용합니다.';
 
   @override
   String get tab_bar => '탭 바';
@@ -1581,13 +1593,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get upload => '업로드';
 
   @override
-  String get new_update_available => '새 업데이트 사용 가능';
+  String get new_update_available => '새 업데이트가 있습니다';
 
   @override
-  String get searching_for_updates => '업데이트 검색 중...';
+  String get searching_for_updates => '업데이트 확인 중…';
 
   @override
-  String get no_new_updates_available => '새로운 업데이트가 없습니다.';
+  String get no_new_updates_available => '최신 버전입니다';
 
   @override
   String get uninstall => '제거';
@@ -1603,11 +1615,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get show_nav_double_tap_tooltip => '더블 탭 검색 힌트 표시';
+  String get show_nav_double_tap_tooltip => '두 번 탭 검색 힌트 표시';
 
   @override
   String get show_nav_double_tap_tooltip_subtitle =>
-      '보관함 탭에 더블 탭하면 전체 검색이 열린다는 툴팁을 표시합니다';
+      '보관함 탭을 두 번 탭하면 모든 소스를 검색한다고 알려 줍니다';
 
   @override
   String already_in_library(Object source, Object title) {
@@ -1707,19 +1719,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get load_more => '더 불러오기';
 
   @override
-  String get cancel_all_for_this_series => '이 시리즈 모두 취소';
+  String get cancel_all_for_this_series => '이 작품 모두 취소';
 
   @override
   String get move_to_top => '맨 위로 이동';
 
   @override
-  String get move_series_to_top => '시리즈를 맨 위로 이동';
+  String get move_series_to_top => '작품을 맨 위로 이동';
 
   @override
   String get move_to_bottom => '맨 아래로 이동';
 
   @override
-  String get move_series_to_bottom => '시리즈를 맨 아래로 이동';
+  String get move_series_to_bottom => '작품을 맨 아래로 이동';
 
   @override
   String get login => '로그인';
@@ -1843,20 +1855,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get restore_sync_question_skip => '지금은 안 함';
 
   @override
-  String get restore_sync_question_confirm => '예, 동기화합니다';
+  String get restore_sync_question_confirm => '동기화';
 
   @override
-  String get restore_sync_disabled_question_title => '현재 동기화가 비활성화되어 있습니다';
+  String get restore_sync_disabled_question_title => '동기화가 꺼져 있습니다';
 
   @override
-  String get restore_sync_disabled_question_message =>
-      '동기화가 꺼져 있습니다. 다시 켜서 복원된 데이터를 업로드하시겠습니까?';
+  String get restore_sync_disabled_question_message => '켜서 복원한 데이터를 업로드할까요?';
 
   @override
-  String get restore_sync_question_reenable => '예, 다시 활성화 및 동기화';
+  String get restore_sync_question_reenable => '켜고 동기화';
 
   @override
-  String get restore_sync_question_keep_disabled => '비활성화 유지';
+  String get restore_sync_question_keep_disabled => '꺼 두기';
 
   @override
   String get restore_sync_uploading => '복원된 데이터를 동기화 중…';
@@ -1978,7 +1989,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get updateProgressAfterReading => '읽은 후 진행 상황 업데이트';
 
   @override
-  String get no_sources_installed => '설치된 소스가 없습니다!';
+  String get no_sources_installed => '설치된 소스가 없습니다';
 
   @override
   String get show_extensions => '확장 프로그램 표시';
@@ -2011,7 +2022,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get enable_auto_skip_info => '끄면 대신 건너뛰기 버튼을 표시합니다';
 
   @override
-  String get aniskip_about => '시청자가 표시한 여러 애니의 시간입니다';
+  String get aniskip_about =>
+      '애니는 AniSkip, 그 외 작품은 TheIntroDB와 IntroDB에서 가져옵니다';
 
   @override
   String get aniskip_searching => '이 에피소드를 찾는 중…';
@@ -2023,7 +2035,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aniskip_no_show => '작품을 찾을 수 없습니다';
 
   @override
-  String get aniskip_failed => 'AniSkip에 연결할 수 없습니다';
+  String get aniskip_failed => '시간을 불러오지 못했습니다';
 
   @override
   String get aniskip_show => '작품';
@@ -2032,7 +2044,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get own_skip_times => '이 작품의 시간';
 
   @override
-  String get own_skip_times_info => 'AniSkip에 시간이 없을 때 사용합니다.';
+  String get own_skip_times_info => '시청자가 표시한 시간이 없을 때 사용합니다.';
 
   @override
   String get skip_button_jumps => '건너뛰기 버튼 이동 시간';
@@ -2120,12 +2132,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get all_episodes => '모든 에피소드';
-
-  @override
-  String get cover_saved => '표지 저장됨';
-
-  @override
-  String get cover_save_failed => '표지를 저장하지 못했습니다';
 
   @override
   String get cover_share_failed => '표지를 공유할 수 없습니다';
@@ -2256,7 +2262,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get horizontal_continious => '수평 연속';
+  String get horizontal_continious => '가로 연속';
 
   @override
   String get edit_code => '코드 편집';
@@ -2407,10 +2413,10 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get backup_keep_device => '이 기기의 것 유지';
+  String get backup_keep_device => '이 기기 값 유지';
 
   @override
-  String get backup_use_file => '백업의 것 사용';
+  String get backup_use_file => '백업 값 사용';
 
   @override
   String get backup_came_along => '복원한 항목:';
@@ -2437,16 +2443,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get downloads_are_limited_to_wifi => '다운로드가 Wi-Fi 환경으로 제한되어 있습니다';
 
   @override
-  String get android_proxy_server => 'Android 프록시 서버 (M-Extension-Server)';
-
-  @override
   String get get_sync_server => '여기에서 동기화 서버 받기';
 
   @override
   String get undefined => '정의되지 않음';
 
   @override
-  String get remove_extensions_repo => '저장소 URL 삭제';
+  String get remove_extensions_repo => '저장소 삭제';
 
   @override
   String get url_cannot_be_empty => 'URL은 비워둘 수 없습니다.';
@@ -2474,13 +2477,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '설치된 확장 프로그램과 코드 편집기에서 직접 작성한 확장 프로그램을 포함해 모든 소스가 삭제됩니다. 되돌릴 수 없습니다. 계속하시겠습니까?';
 
   @override
-  String get sources_cleared => '소스가 모두 지워졌습니다!';
+  String get sources_cleared => '소스를 모두 삭제했습니다';
 
   @override
-  String get repo_added => '소스 저장소가 추가되었습니다!';
+  String get repo_added => '저장소를 추가했습니다';
 
   @override
-  String get repo_already_exists => '저장소가 이미 존재합니다!';
+  String get repo_already_exists => '이미 추가된 저장소입니다';
 
   @override
   String get add_repo => '저장소를 추가하시겠습니까?';
@@ -2499,16 +2502,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get genre_search_source => '소스에서 찾기';
 
   @override
-  String get source_not_added => '소스가 설치되어 있지 않습니다';
-
-  @override
   String get chapter_has_no_text => '이 화에는 텍스트가 없습니다.';
 
   @override
-  String get load_own_subtitles => '내 자막 불러오기...';
+  String get load_own_subtitles => '내 자막 불러오기…';
 
   @override
-  String get search_subtitles => '온라인에서 자막 검색...';
+  String get search_subtitles => '온라인에서 자막 검색…';
 
   @override
   String get find_subtitles => '자막 찾기';
@@ -2518,6 +2518,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get subtitle_hearing => '청각장애인용';
+
+  @override
+  String get subtitle_on_page => '사이트 페이지를 엽니다';
 
   @override
   String get subtitle_first_line => '첫째 줄';
@@ -2634,7 +2637,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get unsupported_repo => '이 저장소는 지원되는 확장 프로그램 색인이 아닙니다.';
 
   @override
-  String get adding_repo => '저장소를 추가하는 중...';
+  String get adding_repo => '저장소를 추가하는 중…';
 
   @override
   String get repo_unreachable => '저장소에 연결할 수 없습니다. 연결을 확인하세요.';
@@ -2643,7 +2646,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get end_of_chapter => '이번 화 끝';
 
   @override
-  String get chapter_completed => '화 완료됨';
+  String get chapter_completed => '다 읽은 화';
 
   @override
   String get continue_to_next_chapter => '계속 넘기면 다음 화를 읽을 수 있습니다';
@@ -2752,7 +2755,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get tracker_is_this_it => '이것이 맞나요?';
+  String get tracker_is_this_it => '이 작품이 맞나요?';
 
   @override
   String get tracker_link_it => '네, 연결';
@@ -2826,7 +2829,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String tracker_season_entry(int number, String tracker) {
-    return '$tracker에서 시즌 $number은(는) 별도의 항목입니다';
+    return '$tracker에서 시즌 $number은(는) 별도의 작품입니다';
   }
 
   @override
@@ -2870,7 +2873,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String tracker_your_number(String kind, int here, int number) {
-    return '$here화는 여기서 $number화입니다';
+    return '여기의 $here화는 그쪽에서 $number화입니다';
   }
 
   @override
@@ -2979,7 +2982,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get custom_buttons_add => '사용자 정의 버튼 추가';
 
   @override
-  String get custom_buttons_added => '사용자 정의 버튼이 추가되었습니다!';
+  String get custom_buttons_added => '사용자 정의 버튼을 추가했습니다';
 
   @override
   String get custom_buttons_delete => '사용자 정의 버튼 삭제';
@@ -3100,7 +3103,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get clear_shaders => '셰이더 해제';
 
   @override
-  String get video_fit => '맞춤';
+  String get video_fit => '화면 맞춤';
 
   @override
   String get calendar_info =>
@@ -3120,7 +3123,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get clear_library => '보관함 비우기';
 
   @override
-  String get clear_library_desc => '모든 만화, 애니 또는 소설 항목 삭제 선택';
+  String get clear_library_desc => '만화, 애니 또는 소설을 모두 제거합니다';
 
   @override
   String watch_order_source_community_list(String name, String author) {
@@ -3174,11 +3177,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get clear_local_library => '로컬 보관함 비우기';
 
   @override
-  String get clear_local_library_desc => '보관함에서 로컬 폴더 및 압축 파일 항목을 제거합니다';
+  String get clear_local_library_desc => '로컬 폴더와 압축 파일의 작품을 보관함에서 제거합니다';
 
   @override
   String get clear_local_library_msg =>
-      '보관함에서 로컬 폴더 및 압축 파일 항목이 제거됩니다. 폴더의 책은 읽기 진행 상황이 유지되며 다음 스캔에서 다시 추가되지 않습니다. 가져온 항목은 앱에 저장된 파일 사본과 함께 삭제됩니다. 폴더에 있는 파일은 그대로 남습니다.';
+      '로컬 폴더와 압축 파일의 작품이 보관함에서 제거됩니다. 폴더의 작품은 읽기 진행 상황이 유지되며 다음 스캔에서 다시 추가되지 않습니다. 가져온 작품은 앱에 저장된 파일 사본과 함께 삭제됩니다. 폴더에 있는 파일은 그대로 남습니다.';
 
   @override
   String get custom => '사용자 정의';
@@ -3226,7 +3229,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get cloudflare_resolution_webview_server_start_failed =>
-      'Cloudflare 확인 웹뷰 서버를 시작할 수 없습니다.';
+      'Cloudflare 확인을 시작할 수 없습니다';
 
   @override
   String get cloudflare_add_bypass_url =>
@@ -3234,11 +3237,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String tracker_token_expired(Object tracker) {
-    return '$tracker 토큰이 만료되었습니다';
+    return '$tracker 로그인이 만료되었습니다';
   }
 
   @override
-  String get video_list_empty => '동영상 목록이 비어 있습니다';
+  String get video_list_empty => '소스가 동영상을 보내지 않았습니다';
 
   @override
   String get video_ended_early => '동영상이 중간에 끝났습니다';
@@ -3331,7 +3334,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get app_locked => 'Tabiyomi가 잠겨있습니다';
 
   @override
-  String get authenticating => '인증 중...';
+  String get authenticating => '잠금 해제 중…';
 
   @override
   String get lock => '잠금';
@@ -3365,7 +3368,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String app_lock_delay_minutes(int n) {
-    return '$n분 동안 자리 비움';
+    return '나간 지 $n분 후';
   }
 
   @override
@@ -3479,7 +3482,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get saturation => '채도';
 
   @override
-  String get navigation_layout => '탐색 레이아웃';
+  String get navigation_layout => '탭 영역 배치';
 
   @override
   String get nav_layout_default => '기본';
@@ -3495,9 +3498,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get nav_layout_right_and_left => '오른쪽 및 왼쪽';
-
-  @override
-  String get nav_layout_disabled => '사용 안 함';
 
   @override
   String get color_enhancements => '색상 향상';
@@ -3544,21 +3544,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get watched_percentage => '시청한 비율';
 
   @override
-  String get entries => '항목';
+  String get entries => '작품';
 
   @override
-  String get android_proxy_server_mihon => 'Android 프록시 서버 (Mihon)';
+  String get extension_server => '확장 프로그램 서버';
 
   @override
-  String get android_proxy_server_mihon_description =>
-      'Mihon 확장 프로그램을 사용하는 데 필요한 프록시 서버를 다운로드하고 설정합니다';
-
-  @override
-  String get mihon_proxy_server => 'Mihon 프록시 서버';
+  String get extension_server_subtitle => 'Mihon 확장 프로그램을 쓰려면 필요합니다';
 
   @override
   String get extension_server_intro_with_jre =>
-      'Mihon 확장 프로그램을 사용하기 전에 프록시 서버 번들을 다운로드하세요. 번들에는 JRE 및 확장 프로그램 서버 JAR이 포함되어 있습니다.';
+      'Mihon 확장 프로그램을 쓰려면 확장 프로그램 서버를 다운로드하세요. 필요한 Java도 함께 들어 있습니다.';
 
   @override
   String get checking_files => '파일 확인 중';
@@ -3579,7 +3575,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get detect_files_in_selected_folder => '선택한 폴더에서 파일 감지';
 
   @override
-  String get preparing_download => '다운로드 준비 중...';
+  String get preparing_download => '다운로드 준비 중…';
 
   @override
   String get install_location => '설치 위치';
@@ -3597,14 +3593,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get latest_version => '최신 버전';
 
   @override
-  String get set_proxy_address => '프록시 주소 설정';
+  String get extension_server_address => '확장 프로그램 서버 주소';
 
   @override
-  String get no_newer_proxy_server_release_available =>
-      '사용 가능한 새로운 프록시 서버 릴리스가 없습니다.';
+  String get no_newer_proxy_server_release_available => '확장 프로그램 서버가 최신 버전입니다.';
 
   @override
-  String get could_not_check_proxy_server_updates => '프록시 서버 업데이트를 확인할 수 없습니다.';
+  String get could_not_check_proxy_server_updates =>
+      '확장 프로그램 서버의 업데이트를 확인할 수 없습니다.';
 
   @override
   String get downloaded_bundle_missing_expected_files =>
@@ -3679,9 +3675,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get read_less => '접기';
 
   @override
-  String get tts => '텍스트 음성 변환 (TTS)';
-
-  @override
   String get tts_speed => '속도';
 
   @override
@@ -3728,17 +3721,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get story_who => '누구인가요?';
 
   @override
-  String story_up_to_chapter(String chapter) {
-    return '$chapter장까지';
-  }
-
-  @override
-  String story_first_seen(String chapter) {
-    return '$chapter장에서 처음 등장';
-  }
-
-  @override
   String get story_up_to_page => '이 페이지까지';
+
+  @override
+  String story_up_to(String chapter) {
+    return '‘$chapter’까지';
+  }
+
+  @override
+  String story_first_seen_in(String chapter) {
+    return '‘$chapter’에서 처음 등장';
+  }
 
   @override
   String story_last_read(int weeks) {
@@ -3905,7 +3898,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get webtoon_disable_zoom_out => '세로 스크롤에서 축소 안 함';
 
   @override
-  String get webtoon_double_tap_zoom_enabled => '웹툰 더블 탭 확대';
+  String get webtoon_double_tap_zoom_enabled => '웹툰을 두 번 탭해 확대';
 
   @override
   String get navigate_to_pan => '넘기기 전에 확대한 페이지 이동';
@@ -3960,10 +3953,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tapping_inversion_none => '없음';
 
   @override
-  String get tapping_inversion_horizontal => '수평';
+  String get tapping_inversion_horizontal => '좌우';
 
   @override
-  String get tapping_inversion_vertical => '수직';
+  String get tapping_inversion_vertical => '상하';
 
   @override
   String get tapping_inversion_both => '모두';
@@ -3972,7 +3965,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get flash_on_page_change => '페이지 변경 시 플래시';
 
   @override
-  String get flash_on_page_change_subtitle => 'AMOLED 번인 방지 도우미';
+  String get flash_on_page_change_subtitle => 'OLED 화면의 번인 방지에 도움이 됩니다';
 
   @override
   String get flash_color => '플래시 색상';
@@ -4005,9 +3998,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reader_hide_threshold_lowest => '가장 길게 (47 px)';
 
   @override
-  String get error_no_pages_available => '오류: 사용 가능한 페이지가 없습니다';
-
-  @override
   String get app_ui_scale => '글자 크기';
 
   @override
@@ -4024,8 +4014,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get download_delay => '다운로드 지연';
 
   @override
-  String get download_delay_subtitle =>
-      '꺼짐. 소스에 부담을 덜 주기 위해 다운로드 사이에 무작위 대기 시간을 추가합니다.';
+  String get download_delay_subtitle => '꺼짐. 화 사이에 잠시 쉬면 소스의 부담이 줄어듭니다.';
 
   @override
   String get save_search => '검색 저장';
@@ -4091,7 +4080,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get no_titles_match => '일치하는 작품이 없어요';
+  String get no_titles_match => '일치하는 작품이 없습니다';
 
   @override
   String get search_by_hand => '직접 검색';
@@ -4156,12 +4145,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String change_at_episode(String number) {
-    return '지금 $number화를 보고 있어요';
+    return '지금 $number화를 보고 있습니다';
   }
 
   @override
   String change_at_chapter(String number) {
-    return '지금 $number화를 보고 있어요';
+    return '지금 $number화를 읽고 있습니다';
   }
 
   @override
@@ -4176,7 +4165,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get import_mode_keep_existing_subtitle =>
-      '새로운 시리즈를 추가하고 일치하는 시리즈를 업데이트합니다. 현재 보관함의 항목은 제거되지 않으며, 설정과 확장 프로그램은 그대로입니다.';
+      '새로운 작품을 추가하고 일치하는 작품을 업데이트합니다. 현재 보관함의 작품은 제거되지 않으며, 설정과 확장 프로그램은 그대로입니다.';
 
   @override
   String get import_mode_replace => '덮어쓰기';
@@ -4188,16 +4177,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get replace_summary_title => '보관함을 덮어쓸 준비가 되었습니다';
 
   @override
-  String replace_summary_message(Object currentCount, Object backupCount) {
-    return '이 작업은 현재 보관함(시리즈 $currentCount개)을 완전히 삭제하고 백업에 있는 $backupCount개의 시리즈로 덮어씁니다. 롤백을 통해서만 되돌릴 수 있습니다.';
+  String replace_summary_message(num currentCount, num backupCount) {
+    return '현재 보관함(작품 $currentCount개)을 모두 삭제하고 이 백업의 작품 $backupCount개로 바꿉니다. 롤백을 통해서만 되돌릴 수 있습니다.';
   }
 
   @override
   String get replace_summary_confirm => '덮어쓰기';
 
   @override
-  String replace_result_message(Object count) {
-    return '백업의 $count개 시리즈로 보관함을 덮어썼습니다.';
+  String replace_result_message(num count) {
+    return '보관함을 이 백업의 작품 $count개로 바꿨습니다.';
   }
 
   @override
@@ -4212,7 +4201,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get source_conflict_message =>
-      '이 백업의 소스가 설치된 확장 프로그램과 일치하지 않습니다. 원래 이름을 유지하거나(작동하는 소스 없이 가져옴), 이 시리즈가 업데이트될 수 있도록 설치된 확장 프로그램으로 마이그레이션하세요.';
+      '이 백업의 소스가 설치된 확장 프로그램과 일치하지 않습니다. 원래 이름을 유지하거나(작동하는 소스 없이 가져옴), 작품을 업데이트할 수 있도록 설치된 확장 프로그램으로 소스를 변경하세요.';
 
   @override
   String get source_conflict_keep => '원래 이름 유지 (활성 소스 없음)';
@@ -4222,11 +4211,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String import_summary_message(
-    Object newSeries,
-    Object updatedSeries,
+    num newSeries,
+    num updatedSeries,
     num newChapters,
   ) {
-    return '새로운 시리즈 $newSeries개, 업데이트할 기존 시리즈 $updatedSeries개, 새로 추가될 화 $newChapters개입니다. 보관함에 이미 있는 항목은 제거되지 않습니다.';
+    return '새 작품 $newSeries개와 새 화 $newChapters개를 추가하고 기존 작품 $updatedSeries개를 업데이트합니다. 보관함에 이미 있는 것은 제거되지 않습니다.';
   }
 
   @override
@@ -4249,11 +4238,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String import_result_message(
-    Object newSeries,
-    Object updatedSeries,
+    num newSeries,
+    num updatedSeries,
     num newChapters,
   ) {
-    return '새로운 시리즈 $newSeries개 가져옴, 기존 시리즈 $updatedSeries개 업데이트됨, 화 $newChapters개 추가됨.';
+    return '새 작품 $newSeries개와 새 화 $newChapters개를 추가하고 작품 $updatedSeries개를 업데이트했습니다.';
   }
 
   @override
@@ -4261,7 +4250,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get roll_back_confirm_message =>
-      '이 변경 직전에 생성된 스냅샷으로 보관함을 복원하여 방금 수행한 모든 작업을 취소합니다.';
+      '보관함을 이 변경 직전의 상태로 되돌립니다. 그 이후에 한 일도 모두 취소됩니다.';
 
   @override
   String get restore_without_safety_copy_title => '안전 사본 없음';
@@ -4275,7 +4264,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get restore_without_safety_copy_confirm => '그래도 복원';
 
   @override
-  String get roll_back_done => '변경 전 스냅샷으로 롤백되었습니다.';
+  String get roll_back_done => '보관함을 되돌렸습니다';
 
   @override
   String get roll_back_undo_description => '롤백 전';
@@ -4288,7 +4277,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String roll_back_last_change_subtitle(Object date, Object description) {
-    return '스냅샷: $date — $description';
+    return '$date에 저장 — $description';
   }
 
   @override
@@ -4316,22 +4305,22 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String delete_source_confirm_message(
-    Object mangaCount,
+    num mangaCount,
     num chapterCount,
     num historyCount,
     num updateCount,
   ) {
-    return '작품 $mangaCount개, $chapterCount화, 기록 $historyCount개, 업데이트 $updateCount개가 영구적으로 삭제됩니다. 트래킹 링크는 유지됩니다. 롤백하지 않는 한 되돌릴 수 없습니다.';
+    return '작품 $mangaCount개, $chapterCount화, 기록 $historyCount개, 업데이트 $updateCount개가 영구적으로 삭제됩니다. 앱의 트래킹 링크도 사라지지만 트래커 사이트의 목록은 그대로 남습니다. 롤백하지 않는 한 되돌릴 수 없습니다.';
   }
 
   @override
   String delete_source_confirm_message_episodes(
-    Object mangaCount,
+    num mangaCount,
     num chapterCount,
     num historyCount,
     num updateCount,
   ) {
-    return '작품 $mangaCount개, 에피소드 $chapterCount개, 기록 $historyCount개, 업데이트 $updateCount개가 영구적으로 삭제됩니다. 트래킹 링크는 유지됩니다. 롤백하지 않는 한 되돌릴 수 없습니다.';
+    return '작품 $mangaCount개, 에피소드 $chapterCount개, 기록 $historyCount개, 업데이트 $updateCount개가 영구적으로 삭제됩니다. 앱의 트래킹 링크도 사라지지만 트래커 사이트의 목록은 그대로 남습니다. 롤백하지 않는 한 되돌릴 수 없습니다.';
   }
 
   @override
@@ -4347,7 +4336,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get delete_source_button => '삭제';
 
   @override
-  String delete_source_result_message(Object mangaCount, Object sourceName) {
+  String delete_source_result_message(num mangaCount, Object sourceName) {
     return '$sourceName에서 작품 $mangaCount개를 삭제했습니다.';
   }
 
@@ -4370,7 +4359,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get merge_manga_pick_title => '중복일 수 있는 작품';
 
   @override
-  String get merge_manga_choose_primary_title => '어떤 항목으로 병합하시겠습니까?';
+  String get merge_manga_choose_primary_title => '어떤 작품으로 병합하시겠습니까?';
 
   @override
   String get merge_manga_choose_primary_message => '나머지는 선택한 작품으로 합쳐집니다.';
@@ -4393,30 +4382,29 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String merge_manga_preview_message(
-    Object totalChapters,
-    Object duplicateChapters,
-    Object keptChapters,
-    Object duplicateTracks,
+    num totalChapters,
+    num duplicateChapters,
+    num keptChapters,
+    num duplicateTracks,
   ) {
-    return '다른 항목에서 $totalChapters화를 찾았습니다. 중복된 $duplicateChapters화는 제외하고(읽기 진행 상황이 있는 사본 유지) $keptChapters화를 추가합니다. 중복된 트래킹 링크 $duplicateTracks개도 제외합니다.';
+    return '다른 작품에서 화 $totalChapters개를 찾았습니다. 중복된 $duplicateChapters개는 제외하고(읽기 진행 상황이 있는 사본 유지) $keptChapters개를 추가합니다. 중복된 트래킹 링크 $duplicateTracks개도 제외합니다.';
   }
 
   @override
   String merge_manga_preview_message_episodes(
-    Object totalChapters,
-    Object duplicateChapters,
-    Object keptChapters,
-    Object duplicateTracks,
+    num totalChapters,
+    num duplicateChapters,
+    num keptChapters,
+    num duplicateTracks,
   ) {
-    return '다른 항목에서 에피소드 $totalChapters개를 찾았습니다. 중복된 에피소드 $duplicateChapters개는 제외하고(시청 진행 상황이 있는 사본 유지) 에피소드 $keptChapters개를 추가합니다. 중복된 트래킹 링크 $duplicateTracks개도 제외합니다.';
+    return '다른 작품에서 에피소드 $totalChapters개를 찾았습니다. 중복된 에피소드 $duplicateChapters개는 제외하고(시청 진행 상황이 있는 사본 유지) 에피소드 $keptChapters개를 추가합니다. 중복된 트래킹 링크 $duplicateTracks개도 제외합니다.';
   }
 
   @override
   String get memory_overlay => '메모리 사용량 표시';
 
   @override
-  String get memory_overlay_subtitle =>
-      '앱이 점유 중인 메모리를 실시간으로 표시합니다. 추측이 아닌 기기에서 직접 측정하려면 보관함을 스크롤하거나 화를 읽을 때 확인하세요.';
+  String get memory_overlay_subtitle => '앱이 쓰는 메모리를 표시합니다';
 
   @override
   String get error_reports => '오류 보고서';
@@ -4435,7 +4423,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get error_cause_browser_check =>
-      '이 소스는 Cloudflare로 보호되어 있으며 확인을 통과하지 못했습니다. 내장 브라우저에서 소스를 한 번 열면 대개 해결됩니다.';
+      '이 소스는 Cloudflare로 보호되어 있으며 확인을 통과하지 못했습니다. 웹뷰에서 소스를 한 번 열면 대개 해결됩니다.';
 
   @override
   String get error_cause_network => '앱이 네트워크에 연결하지 못했거나 소스에 연결할 수 없었습니다.';
@@ -4445,10 +4433,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get error_cause_certificate => '소스와 보안 연결을 설정할 수 없었습니다.';
-
-  @override
-  String get error_cause_nested_write =>
-      '데이터베이스 쓰기가 다른 쓰기 안에서 실행되었습니다. 이는 앱의 버그이며 사용자가 한 일 때문이 아닙니다.';
 
   @override
   String get error_cause_database => '데이터베이스가 작업을 거부했습니다.';
@@ -4464,7 +4448,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get error_cause_unsupported => '앱이 요청한 기능이 이 플랫폼에는 구현되어 있지 않습니다.';
 
   @override
-  String get error_cause_assumption => '앱이 있을 것으로 가정한 것이 없었습니다. 이는 앱의 버그입니다.';
+  String get error_cause_app_bug => '앱의 버그이며, 사용자가 한 일 때문이 아닙니다.';
 
   @override
   String get error_reports_report => 'GitHub에 보고하기';
@@ -4571,7 +4555,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get onboarding_skip => '일단 건너뛰기';
 
   @override
-  String get onboarding_continue => '계속';
+  String get go_on => '계속';
 
   @override
   String get onboarding_later => '나중에 설정의 소스 메뉴에서 추가할 수 있습니다.';
@@ -4614,10 +4598,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get global_search_all_nsfw_hint => '검색하려면 설정 > 소스에서 NSFW 소스를 활성화하세요.';
 
   @override
-  String get related_titles => '관련 항목';
+  String get related_titles => '관련 작품';
 
   @override
-  String get related_none => '이 작품과 관련된 항목을 찾을 수 없습니다.';
+  String get related_none => '이 작품과 관련된 작품을 찾지 못했습니다.';
 
   @override
   String get related_in_order => '순서대로';
@@ -4632,7 +4616,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get related_you_are_here => '현재 위치';
 
   @override
-  String get related_in_your_library => '라이브러리에 있음';
+  String get related_in_your_library => '보관함에 있음';
 
   @override
   String get related_seen => '시청 완료';
@@ -4691,13 +4675,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get auto_library_update_wifi_only_subtitle =>
-      '자동 업데이트와 백그라운드 확인은 Wi-Fi에서만 실행됩니다';
+      '자동 업데이트와 앱을 열 때 및 백그라운드에서 하는 확인은 Wi-Fi에서만 실행됩니다';
 
   @override
   String get library_update_restrictions => '업데이트 시 건너뛰기';
 
   @override
-  String get library_update_skip_ended => '완결되었고 모든 에피소드나 챕터가 있음';
+  String get library_update_skip_ended => '완결되었고 모든 화가 있는 작품';
 
   @override
   String get library_update_skip_unread => '안 읽은 화가 있는 작품';
@@ -4783,8 +4767,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sound_from_files => '파일에서';
 
   @override
-  String get sound_listen_elsewhere =>
-      '버전 26 이상의 iPhone이나 Mac은 이 책의 EPUB 또는 TXT에 맞춰 들을 수 있습니다.';
+  String get sound_listen_elsewhere => '책을 받아쓰려면 iOS 26 또는 macOS 26 이상이 필요합니다.';
 
   @override
   String get sound_listen_download => '받아쓰려면 먼저 오디오를 다운로드하세요';
@@ -4832,7 +4815,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sound_listen_book_bad => '그 책을 읽지 못했습니다';
 
   @override
-  String get sound_listen_no_books => '서재와 로컬 폴더에 EPUB 또는 TXT 책이 없습니다';
+  String get sound_listen_no_books => '보관함과 로컬 폴더에 EPUB 또는 TXT 책이 없습니다';
 
   @override
   String get background_listening => '책을 듣는 중';
@@ -4894,9 +4877,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get chapter_swipe_download => '다운로드';
-
-  @override
-  String get chapter_swipe_disabled => '사용 안 함';
 
   @override
   String get update_errors => '업데이트 오류';
@@ -5132,10 +5112,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get activity => '활동';
 
   @override
-  String get continue_reading => '계속';
+  String get continue_reading => '이어보기';
 
   @override
-  String get show_continue_shelf => '읽고 있는 작품 표시';
+  String get show_continue_shelf => '이어보기 줄 표시';
 
   @override
   String get show_active_filters => '활성 필터 표시';
@@ -5301,7 +5281,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tap_to_continue => '아무 곳이나 탭해 계속';
 
   @override
-  String get empty_library_hint => '탐색에서 시리즈를 찾아 보관함에 추가하세요.';
+  String get empty_library_hint => '탐색에서 작품을 찾아 보관함에 추가하세요.';
 
   @override
   String get resume_all_downloads => '모든 다운로드 재개';
@@ -5323,13 +5303,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String n_chapters_queued(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count화 대기 중',
-      one: '1화 대기 중',
-    );
-    return '$_temp0';
+    return '화 $count개 대기 중';
   }
 
   @override
@@ -5350,7 +5324,7 @@ class AppLocalizationsKo extends AppLocalizations {
       locale: localeName,
       other: '작품 $titles개',
     );
-    return '$_temp0의 $chapters를 대기열에 추가함';
+    return '$_temp0에서 $chapters를 대기열에 추가했습니다';
   }
 
   @override
@@ -5445,7 +5419,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get learning_story => '인물 설명과 지금까지의 이야기';
 
   @override
-  String get learning_story_info => '읽은 쪽까지만 AI에게 물어봅니다';
+  String get learning_story_info => '읽은 페이지까지만 AI에게 물어봅니다';
 
   @override
   String get learning_words => '단어';
@@ -5488,7 +5462,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get group_screen => '화면';
 
   @override
-  String get aniskip => 'AniSkip';
+  String get aniskip => '시청자가 표시한 시간';
 
   @override
   String seconds_short(num n) {
@@ -5511,7 +5485,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String remove_entries_confirm(int n) {
-    return '항목 $n개와 그 기록을 삭제할까요? 되돌릴 수 없습니다.';
+    return '작품 $n개와 그 기록을 삭제할까요? 되돌릴 수 없습니다.';
   }
 
   @override
@@ -5589,8 +5563,8 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '항목 $count개를 업데이트하지 못했습니다',
-      one: '항목 1개를 업데이트하지 못했습니다',
+      other: '작품 $count개를 업데이트하지 못했습니다',
+      one: '작품 1개를 업데이트하지 못했습니다',
     );
     return '$_temp0';
   }
@@ -5602,16 +5576,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sort_descending => '내림차순';
 
   @override
-  String get not_downloaded => '다운로드 안 됨';
-
-  @override
   String n_tracked(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '항목 $count개 트래킹 중',
-      one: '항목 1개 트래킹 중',
-      zero: '아직 트래킹하는 항목 없음',
+      other: '작품 $count개 트래킹 중',
+      one: '작품 1개 트래킹 중',
+      zero: '아직 트래킹하는 작품 없음',
     );
     return '$_temp0';
   }
@@ -5679,7 +5650,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tap_zone_next => '다음';
 
   @override
-  String get back_to_series => '시리즈로 돌아가기';
+  String get back_to_series => '작품으로 돌아가기';
 
   @override
   String get keyboard_shortcuts => '키보드 단축키';
@@ -5798,6 +5769,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get autoplay_next_file_info => '오디오북에서';
+
+  @override
+  String get play_from_start => '처음부터 재생';
 
   @override
   String get next_file => '다음 파일';
@@ -5992,7 +5966,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get local_tracking_desc =>
-      '계정 없이 각 시리즈의 상태, 진행도, 점수, 날짜를 여기에 보관합니다. 아무것도 전송되지 않습니다. 꺼도 저장된 내용은 유지됩니다.';
+      '계정 없이 각 작품의 상태, 진행도, 점수, 날짜를 여기에 보관합니다. 아무것도 전송되지 않습니다. 꺼도 저장된 내용은 유지됩니다.';
 
   @override
   String get track_add_one => '하나 더';
@@ -6127,12 +6101,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String history_line_page(String chapter, int page) {
-    return '$chapter, $page쪽';
+    return '$chapter, $page페이지';
   }
 
   @override
   String history_line_page_of(String chapter, int page, int total) {
-    return '$chapter, $total쪽 중 $page쪽';
+    return '$chapter, $total페이지 중 $page페이지';
   }
 
   @override
@@ -6222,7 +6196,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String with_and(String first, String second) {
-    return '$first 및 $second';
+    return '$first과 $second';
   }
 
   @override
@@ -6262,14 +6236,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get when_new_episodes => '새 에피소드가 나오는 날';
 
   @override
-  String get when_new_chapters => '새 챕터가 나오는 날';
+  String get when_new_chapters => '새 화가 나오는 날';
 
   @override
   String get release_worked_out => '앱이 알아냄';
 
   @override
   String release_weekly(String day) {
-    return '매주 $day';
+    return '$day';
+  }
+
+  @override
+  String release_weekdays(String days) {
+    return '매주 $days';
   }
 
   @override
@@ -6309,7 +6288,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String release_guessed_chapters(String when, int kept, int count) {
-    return '$when, 최근 챕터 $count개로 추정. 그중 $kept개가 그날 나왔습니다';
+    return '$when, 최근 $count화로 추정. 그중 $kept화가 그날 나왔습니다';
   }
 
   @override
@@ -6460,7 +6439,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String sync_refused(String what) {
-    return '$what 때문에 동기화가 거부되었습니다. Tabiyomi와 동기화 서버를 업데이트한 후 다시 시도하세요.';
+    return '$what 때문에 동기화가 거부되었습니다. Tabiyomi와 호스트를 업데이트한 후 다시 시도하세요.';
   }
 
   @override
@@ -6476,11 +6455,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get missing_chapters_info =>
-      '이 시리즈에는 이 번호를 가진 화가 없습니다. 소스에 없거나 다르게 번호가 매겨졌을 수 있습니다.';
+      '이 작품에는 이 번호를 가진 화가 없습니다. 소스에 없거나 다르게 번호가 매겨졌을 수 있습니다.';
 
   @override
   String get missing_episodes_info =>
-      '이 시리즈에는 이 번호를 가진 에피소드가 없습니다. 소스에 없거나 다르게 번호가 매겨졌을 수 있습니다.';
+      '이 작품에는 이 번호를 가진 에피소드가 없습니다. 소스에 없거나 다르게 번호가 매겨졌을 수 있습니다.';
 
   @override
   String missing_chapters_skipped(int count, String numbers) {
@@ -6868,6 +6847,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pull_to_refresh_extensions => '아래로 당겨 저장소를 다시 읽습니다.';
 
   @override
+  String get mihon_not_on_ios => 'Mihon 확장 프로그램은 iPhone과 iPad에서 실행되지 않습니다.';
+
+  @override
   String get check_for_extension_updates_subtitle =>
       '앱을 열 때 저장소를 읽습니다. 확장 프로그램 탭에서 아래로 당기면 지금 읽습니다.';
 
@@ -7152,6 +7134,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String book_chapter_short(String number) {
+    return '$number장';
+  }
+
+  @override
+  String book_chapter_numbered(int number) {
     return '$number장';
   }
 
@@ -7810,7 +7797,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get review_hard => '어려움';
 
   @override
-  String get review_good => '알맞음';
+  String get review_good => '좋음';
 
   @override
   String get review_easy => '쉬움';
@@ -8082,10 +8069,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_marks => '표시';
 
   @override
-  String get book_no_marks => '아직 표시한 것이 없습니다. 위의 책갈피를 누르거나 글을 선택해 강조하세요.';
+  String get book_no_marks =>
+      '아직 표시한 것이 없습니다. 위쪽의 북마크를 탭하거나 텍스트를 선택해 하이라이트하세요.';
 
   @override
-  String get book_no_notes => '아직 메모가 없습니다. 글을 선택해 추가하세요.';
+  String get book_no_notes => '아직 메모가 없습니다. 텍스트를 선택해 추가하세요.';
 
   @override
   String book_note_line(String note) {
@@ -8094,7 +8082,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String book_page_in_chapter(int page, int total) {
-    return '$total쪽 중 $page쪽';
+    return '$total페이지 중 $page페이지';
   }
 
   @override
@@ -8104,7 +8092,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_jump_title => '이동';
 
   @override
-  String get book_jump_page => '쪽';
+  String get book_jump_page => '페이지';
 
   @override
   String get book_jump_chapter => '장';
@@ -8260,20 +8248,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get speech_rule_deleted => '규칙을 삭제했습니다';
 
   @override
-  String get removed_from_library => '보관함에서 삭제했습니다';
+  String get removed_from_library => '보관함에서 제거했습니다';
 
   @override
   String titles_removed(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '작품 $count개를 보관함에서 삭제했습니다',
-    );
-    return '$_temp0';
+    return '작품 $count개를 보관함에서 제거했습니다';
   }
 
   @override
-  String get removed_with_imported_files => '가져온 파일까지 보관함에서 삭제했습니다';
+  String get removed_with_imported_files => '보관함에서 제거하고 가져온 파일도 삭제했습니다';
 
   @override
   String titles_marked_read(int count) {
@@ -8306,7 +8289,7 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       chapters,
       locale: localeName,
-      other: '작품 $titles개에 새로운 $chapters화',
+      other: '작품 $titles개에 새 화 $chapters개',
       zero: '새 화가 없습니다',
     );
     return '$_temp0';
@@ -8382,13 +8365,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String n_chapters_queued_paused(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count화를 대기열에 추가했습니다. 다운로드가 일시 정지되어 있습니다.',
-      one: '1화를 대기열에 추가했습니다. 다운로드가 일시 정지되어 있습니다.',
-    );
-    return '$_temp0';
+    return '화 $count개를 대기열에 추가했습니다. 다운로드가 일시 정지되어 있습니다.';
   }
 
   @override
@@ -8438,7 +8415,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get sync_let_others_summary => '앱이 열려 있는 동안 라이브러리를 맡습니다';
+  String get sync_let_others_summary => '앱이 열려 있는 동안 보관함을 맡습니다';
 
   @override
   String get webdav_summary => 'Nextcloud, NAS, 내 서버';
@@ -8457,7 +8434,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String sync_with_name(String name) {
-    return '$name 연결';
+    return '$name와(과) 동기화';
   }
 
   @override
@@ -8526,7 +8503,7 @@ class AppLocalizationsKo extends AppLocalizations {
       'computer': '컴퓨터',
       'other': '기기',
     });
-    return '다른 기기가 이 $_temp0의 라이브러리를 이어받습니다';
+    return '다른 기기가 이 $_temp0의 보관함을 이어받습니다';
   }
 
   @override
@@ -8641,7 +8618,7 @@ class AppLocalizationsKo extends AppLocalizations {
       'anime': '애니',
       'other': '만화와 애니',
     });
-    return '이 작업은 현재 $_temp0 시리즈 $currentCount개를 삭제하고 백업에 있는 $backupCount개의 시리즈로 덮어씁니다. 로컬 도서를 포함해 나머지는 그대로입니다. 롤백을 통해서만 되돌릴 수 있습니다.';
+    return '현재 $_temp0 작품 $currentCount개를 삭제하고 이 백업의 작품 $backupCount개로 바꿉니다. 로컬 도서를 포함해 나머지는 그대로입니다. 롤백을 통해서만 되돌릴 수 있습니다.';
   }
 
   @override
@@ -8651,7 +8628,7 @@ class AppLocalizationsKo extends AppLocalizations {
       'anime': '애니를',
       'other': '만화와 애니를',
     });
-    return '$_temp0 백업에 있는 $count개의 시리즈로 덮어썼습니다.';
+    return '$_temp0 백업의 작품 $count개로 바꿨습니다.';
   }
 
   @override
@@ -8985,11 +8962,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ask_sort_fast => '빠른 순';
 
   @override
-  String get ask_sort_smart => '똑똑한순';
+  String get ask_sort_smart => '똑똑한 순';
 
   @override
   String get ask_scores_from =>
-      '똑똑한순: Arena의 블라인드 투표에서 100개 모델 중 몇 개를 이기는지. ≈는 출시 시기와 가격으로 계산한 값입니다.';
+      '똑똑한 순: Arena의 블라인드 투표에서 100개 모델 중 몇 개를 이기는지. ≈는 출시 시기와 가격으로 계산한 값입니다.';
 
   @override
   String ask_thinking_for(String model, int seconds) {
@@ -9252,7 +9229,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String chapter_numbered(int number) {
-    return '$number장';
+    return '$number화';
   }
 
   @override
@@ -9365,7 +9342,23 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String source_check_working(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '소스 $count개가 정상입니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get source_problem_empty => '응답했지만 작품이 없습니다';
+
+  @override
+  String get source_lists_no_chapters => '소스에 회차가 하나도 없습니다';
+
+  @override
+  String get source_lists_no_episodes => '소스에 에피소드가 하나도 없습니다';
 
   @override
   String get source_problem_browser => '브라우저에서 확인 절차가 필요합니다';
@@ -9674,7 +9667,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String extension_server_silent(int status) {
-    return '확장 프로그램 서버가 아무것도 보내지 않았습니다(HTTP $status). 설정 > 탐색 > 확장 프로그램 서버에서 실행 중인지 확인하세요.';
+    return '확장 프로그램 서버가 아무것도 보내지 않았습니다(HTTP $status). 설정 > 소스 > 확장 프로그램 서버에서 실행 중인지 확인하세요.';
   }
 
   @override
@@ -9927,7 +9920,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get cast_separate_audio =>
-      '이 음성은 별도 파일이라 TV에서 함께 재생할 수 없습니다. 동영상에 포함된 음성을 선택한 뒤 전송하세요.';
+      '이 오디오는 별도 파일이라 TV에서 함께 재생할 수 없습니다. 동영상에 포함된 오디오를 선택한 뒤 전송하세요.';
 
   @override
   String cast_format(String device, String format) {
@@ -9936,7 +9929,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String cast_format_sound(String device, String format) {
-    return '$device에서는 $format 음성을 재생할 수 없습니다.';
+    return '$device에서는 $format 오디오를 재생할 수 없습니다.';
   }
 
   @override
@@ -9968,7 +9961,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get cast_no_network => '전송하려면 Wi-Fi 네트워크에 연결하세요';
 
   @override
-  String get backup_copy_to_sync => '자동 백업을 동기화 컴퓨터에 복사';
+  String get backup_copy_to_sync => '자동 백업을 호스트에 복사';
 
   @override
   String get backup_copy_never => '아직 복사한 백업이 없습니다';
@@ -9980,23 +9973,23 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String backup_copy_too_large(String size) {
-    return '마지막 백업이 동기화 컴퓨터의 크기 제한($size)을 넘었습니다';
+    return '마지막 백업이 호스트의 크기 제한($size)을 넘었습니다';
   }
 
   @override
-  String get backup_copy_update_host => '백업을 보관하려면 동기화 컴퓨터를 업데이트하세요';
+  String get backup_copy_update_host => '호스트에 백업을 보관하려면 호스트를 업데이트하세요';
 
   @override
   String get backup_copy_needs_auto => '자동 백업이 꺼져 있습니다';
 
   @override
-  String get settings_needs_sync_computer => '동기화 컴퓨터와 페어링하면 표시됩니다';
+  String get settings_needs_sync_computer => '호스트와 페어링하면 표시됩니다';
 
   @override
   String get settings_needs_paired => '이 기기를 페어링하면 표시됩니다';
 
   @override
-  String get sync_backups_title => '동기화 컴퓨터의 백업';
+  String get sync_backups_title => '호스트의 백업';
 
   @override
   String get sync_backups_loading => '백업을 확인하는 중…';
@@ -10005,7 +9998,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sync_backups_none => '아직 백업이 없습니다';
 
   @override
-  String get sync_backups_unreachable => '동기화 컴퓨터에 연결할 수 없습니다';
+  String get sync_backups_unreachable => '호스트에 연결할 수 없습니다';
 
   @override
   String sync_backups_this_device(String name) {
@@ -10026,7 +10019,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get sync_backups_gone => '해당 백업이 동기화 컴퓨터에 더 이상 없습니다';
+  String get sync_backups_gone => '해당 백업이 호스트에 더 이상 없습니다';
 
   @override
   String get device_sync_backups_section => '여기에 보관된 백업';
@@ -10353,12 +10346,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String remove_n_titles(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '작품 $count개 삭제',
-    );
-    return '$_temp0';
+    return '작품 $count개 제거';
   }
 
   @override
@@ -10390,6 +10378,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String folder_not_set_up_advice(String folder) {
     return '“$folder” 폴더가 여기에 설정되어 있지 않습니다. 파일이 있는 폴더를 추가하면 열립니다.';
   }
+
+  @override
+  String get files_elsewhere_advice => '파일은 다른 기기에 있습니다. 여기에 추가하면 열립니다.';
+
+  @override
+  String get local_elsewhere_badge => '이 기기에 없음';
 
   @override
   String get cannot_open_title => '열 수 없음';
@@ -10517,7 +10511,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get books_keep => '남겨 두기';
 
   @override
-  String get books_not_in_library => '라이브러리에 없음';
+  String get books_not_in_library => '보관함에 없음';
 
   @override
   String get book_in_storage_badge => '저장소에 있음';
@@ -10733,7 +10727,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String tracker_dropped_at(int number) {
-    return '$number에서 중단';
+    return '$number화에서 중단';
   }
 
   @override
@@ -10743,7 +10737,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String tracker_counted_chapter(int number) {
-    return '$number장까지 기록했습니다';
+    return '$number화까지 기록했습니다';
   }
 
   @override
@@ -10785,7 +10779,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return '확실하지 않음: 길이 $theirs, 이 영상은 $ours';
+    return '길이 $theirs, 이 영상은 $ours';
   }
 
   @override
@@ -10794,6 +10788,16 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return '확실하지 않음: $name(으)로 찾음';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show은(는) 있지만 이 회차는 없음';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return '이 영상의 길이는 $length';
   }
 
   @override

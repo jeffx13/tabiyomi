@@ -114,7 +114,6 @@ class TvPlayPauseButton extends StatelessWidget {
         return TvFocusable(
           accent: accent,
           focusNode: focusNode,
-          autofocus: true,
           emphasized: true,
           onPressed: player.playOrPause,
           child: Icon(

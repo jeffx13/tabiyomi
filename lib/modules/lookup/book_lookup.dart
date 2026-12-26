@@ -47,8 +47,8 @@ class BookLookup {
          cfi: place,
        );
 
-  BookLookup.typed(this.text)
-    : lang = _langOf(text),
+  BookLookup.typed(this.text, {String lang = ''})
+    : lang = lang.isEmpty ? _langOf(text) : lang,
       sentence = '',
       sentenceAt = null,
       words = const [],

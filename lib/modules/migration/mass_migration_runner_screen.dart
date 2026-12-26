@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
@@ -18,7 +19,6 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/get_detail.dart';
 import 'package:mangayomi/services/keep_awake.dart';
-import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:shiori/shiori.dart';
@@ -46,13 +46,13 @@ class _MassMigrationRunnerScreenState
   int _currentIndex = 0;
   int _migratedCount = 0;
   int _skippedCount = 0;
-  final List<String> _failedItems = [];
+  final List<({String name, String why})> _failedItems = [];
   final Set<int> _loadingCandidateIndexes = {};
   final List<MassMigrationResolvedItem> _resolvedItems = [];
 
-  final Set<int?> _withDownloads = {};
+  List<int> _order = const [];
 
-  final _lost = Expando<int>();
+  final Set<int?> _withDownloads = {};
 
   bool _retrying = false;
 
@@ -144,9 +144,12 @@ class _MassMigrationRunnerScreenState
     final noMatchCount = _resolvedItems
         .where((item) => !item.hasMatch && item.errorMessage == null)
         .length;
-    final marksLost = _resolvedItems
-        .where((item) => item.shouldMigrate)
-        .fold(0, (sum, item) => sum + _marksLost(item));
+    final selected = _resolvedItems.where((item) => item.shouldMigrate);
+    final losses = lossesInWords(l10n, widget.sourceGroup.itemType, (
+      marks: selected.map((item) => item.lost.marks).sum,
+      read: selected.map((item) => item.lost.read).sum,
+      place: false,
+    ));
     final losingDownloads = _resolvedItems
         .where(
           (item) =>
@@ -198,15 +201,9 @@ class _MassMigrationRunnerScreenState
                     color: context.shiori.color.error.foreground,
                   ),
                 ),
-              if (marksLost > 0)
+              for (final line in losses)
                 Text(
-                  l10n.migrate_loses_marks(
-                    countOfChapters(
-                      l10n,
-                      widget.sourceGroup.itemType,
-                      marksLost,
-                    ),
-                  ),
+                  line,
                   style: context.shiori.caption.copyWith(
                     color: context.shiori.color.error.foreground,
                   ),
@@ -235,7 +232,7 @@ class _MassMigrationRunnerScreenState
             itemCount: _resolvedItems.length + 1,
             itemBuilder: (context, row) {
               if (row == 0) return head;
-              final index = row - 1;
+              final index = _order[row - 1];
               final item = _resolvedItems[index];
               return Padding(
                 padding: const EdgeInsets.symmetric(
@@ -287,6 +284,14 @@ class _MassMigrationRunnerScreenState
     setState(() {
       _phase = _MassMigrationPhase.review;
       _currentIndex = 0;
+      _order = [for (var i = 0; i < _resolvedItems.length; i++) i]
+          .sortedBy<num>(
+            (i) => switch (_resolvedItems[i]) {
+              MassMigrationResolvedItem(shouldMigrate: true) => 2,
+              MassMigrationResolvedItem(canMigrate: true) => 1,
+              _ => 0,
+            },
+          );
     });
   }
 
@@ -337,20 +342,9 @@ class _MassMigrationRunnerScreenState
     await Future.wait([work(), work()]);
   }
 
-  int _marksLost(MassMigrationResolvedItem item) =>
-      _lost[item] ??= marksLeftBehind(
-        item.sourceItem,
-        item.destination ?? widget.destinationSource,
-        item.destinationPreview!,
-      );
-
-  void _updateShouldMigrate(int index, bool shouldMigrate) {
-    setState(() {
-      _resolvedItems[index] = _resolvedItems[index].copyWith(
-        shouldMigrate: shouldMigrate && _resolvedItems[index].canMigrate,
-      );
-    });
-  }
+  void _updateShouldMigrate(int index, bool shouldMigrate) => setState(
+    () => _resolvedItems[index] = _resolvedItems[index].ticked(shouldMigrate),
+  );
 
   Future<void> _pickAnotherCandidate(int index) async {
     final item = _resolvedItems[index];
@@ -387,24 +381,23 @@ class _MassMigrationRunnerScreenState
       );
       if (!mounted) return;
       setState(() {
-        _resolvedItems[index] = item.copyWith(
-          selectedCandidate: selected,
-          destinationPreview: preview,
-          errorMessage: null,
-          shouldMigrate: true,
-          keepErrorMessage: false,
+        _resolvedItems[index] = resolvedTo(
+          item.sourceItem,
+          item.searchResult,
+          picked: selected,
+          preview: preview,
+          source: widget.destinationSource,
+          byHand: true,
         );
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _resolvedItems[index] = item.copyWith(
+        _resolvedItems[index] = MassMigrationResolvedItem(
+          sourceItem: item.sourceItem,
+          searchResult: item.searchResult,
           selectedCandidate: selected,
-          destinationPreview: null,
           errorMessage: failureInWords(error),
-          shouldMigrate: false,
-          keepDestinationPreview: false,
-          keepErrorMessage: false,
         );
       });
     } finally {
@@ -428,13 +421,14 @@ class _MassMigrationRunnerScreenState
       _withDownloads.add(item.sourceItem.id);
     }
     setState(() {
-      _resolvedItems[index] = MassMigrationResolvedItem(
-        sourceItem: item.sourceItem,
-        searchResult: item.searchResult,
-        destination: picked.source,
-        selectedCandidate: picked.title,
-        destinationPreview: picked.preview,
-        shouldMigrate: picked.preview.chapters?.isNotEmpty ?? false,
+      _resolvedItems[index] = resolvedTo(
+        item.sourceItem,
+        item.searchResult,
+        picked: picked.title,
+        preview: picked.preview,
+        source: picked.source,
+        elsewhere: true,
+        byHand: true,
       );
     });
   }
@@ -487,9 +481,12 @@ class _MassMigrationRunnerScreenState
         );
         if (!mounted) return;
         setState(() {
-          _failedItems.add(
-            item.sourceItem.name ?? context.l10n.mass_migration_unknown_title,
-          );
+          _failedItems.add((
+            name:
+                item.sourceItem.name ??
+                context.l10n.mass_migration_unknown_title,
+            why: failureInWords(error),
+          ));
         });
       }
     }

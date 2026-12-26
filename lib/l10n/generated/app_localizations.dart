@@ -262,27 +262,23 @@ abstract class AppLocalizations {
   /// **'Last update check'**
   String get last_update_check;
 
-  /// Warning when deleting all entries (chapters/episodes) of a manga/anime.
+  /// No description provided for @delete_all_chapters_warning.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{You are deleting the only {entryType} of this title from the library.} other{You are deleting all {count} {entryTypePlural} of this title from the library.}}\nThis will also remove the title from your library.\n\nNote: The files themselves will not be deleted.'**
-  String delete_last_entries_warning(
-    num count,
-    Object entryType,
-    Object entryTypePlural,
-  );
+  /// **'{count, plural, =1{This deletes the title\'s only chapter} other{This deletes all {count} chapters}} and removes the title from your library. The files stay.'**
+  String delete_all_chapters_warning(int count);
+
+  /// No description provided for @delete_all_episodes_warning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This deletes the title\'s only episode} other{This deletes all {count} episodes}} and removes the title from your library. The files stay.'**
+  String delete_all_episodes_warning(int count);
 
   /// No description provided for @chapter.
   ///
   /// In en, this message translates to:
   /// **'chapter'**
   String get chapter;
-
-  /// No description provided for @episode.
-  ///
-  /// In en, this message translates to:
-  /// **'episode'**
-  String get episode;
 
   /// No description provided for @unread_count.
   ///
@@ -809,7 +805,7 @@ abstract class AppLocalizations {
   /// No description provided for @mass_migration_loading.
   ///
   /// In en, this message translates to:
-  /// **'Loading...'**
+  /// **'Loading…'**
   String get mass_migration_loading;
 
   /// No description provided for @loading.
@@ -827,7 +823,7 @@ abstract class AppLocalizations {
   /// No description provided for @mass_migration_and_more_chapters.
   ///
   /// In en, this message translates to:
-  /// **'And {count} more...'**
+  /// **'And {count} more…'**
   String mass_migration_and_more_chapters(int count);
 
   /// No description provided for @mass_migration_unknown_title.
@@ -876,13 +872,19 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Yours: {count}, read to {place}.'**
-  String migrate_yours_read(int count, int place);
+  String migrate_yours_read(int count, String place);
 
   /// No description provided for @migrate_deletes_downloads.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{Changing the source deletes the old title\'s downloads.} other{Changing the source deletes the old titles\' downloads.}}'**
   String migrate_deletes_downloads(int count);
+
+  /// No description provided for @migrate_loses_read.
+  ///
+  /// In en, this message translates to:
+  /// **'Your progress in {chapters} not listed there will be lost.'**
+  String migrate_loses_read(String chapters);
 
   /// No description provided for @migrate_loses_marks.
   ///
@@ -911,7 +913,7 @@ abstract class AppLocalizations {
   /// No description provided for @cleaned_database.
   ///
   /// In en, this message translates to:
-  /// **'Database cleaned! {x, plural, =1{1 entry} other{{x} entries}} removed'**
+  /// **'Database cleaned: {x, plural, =1{1 title} other{{x} titles}} removed'**
   String cleaned_database(num x);
 
   /// No description provided for @clean_database_desc.
@@ -1187,7 +1189,7 @@ abstract class AppLocalizations {
   /// No description provided for @add_category_error_exist.
   ///
   /// In en, this message translates to:
-  /// **'A category with this name already exist!'**
+  /// **'A category with this name already exists'**
   String get add_category_error_exist;
 
   /// No description provided for @delete_category.
@@ -1199,7 +1201,7 @@ abstract class AppLocalizations {
   /// No description provided for @delete_category_msg.
   ///
   /// In en, this message translates to:
-  /// **'Do you wish to delete the category {name}?'**
+  /// **'Delete the category {name}?'**
   String delete_category_msg(Object name);
 
   /// No description provided for @rename_category.
@@ -1601,7 +1603,7 @@ abstract class AppLocalizations {
   /// No description provided for @check_for_update.
   ///
   /// In en, this message translates to:
-  /// **'Check for update'**
+  /// **'Check for updates'**
   String get check_for_update;
 
   /// No description provided for @release_notes.
@@ -1625,13 +1627,13 @@ abstract class AppLocalizations {
   /// No description provided for @no_app_logs.
   ///
   /// In en, this message translates to:
-  /// **'No logs.txt available!'**
+  /// **'No log yet'**
   String get no_app_logs;
 
   /// No description provided for @failed.
   ///
   /// In en, this message translates to:
-  /// **'Failed!'**
+  /// **'Failed'**
   String get failed;
 
   /// No description provided for @n_days_ago.
@@ -1675,6 +1677,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Completed'**
   String get completed;
+
+  /// No description provided for @tracker_status_completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get tracker_status_completed;
 
   /// No description provided for @ongoing.
   ///
@@ -1721,7 +1729,7 @@ abstract class AppLocalizations {
   /// No description provided for @no_pages_available.
   ///
   /// In en, this message translates to:
-  /// **'Error: no pages available'**
+  /// **'The source sent no pages'**
   String get no_pages_available;
 
   /// No description provided for @set_categories.
@@ -1931,7 +1939,7 @@ abstract class AppLocalizations {
   /// No description provided for @cookies_deleted.
   ///
   /// In en, this message translates to:
-  /// **'Cookies deleted!'**
+  /// **'Cookies deleted'**
   String get cookies_deleted;
 
   /// No description provided for @delete_all_cookies.
@@ -2132,11 +2140,11 @@ abstract class AppLocalizations {
   /// **'Current {char}'**
   String current(Object char);
 
-  /// No description provided for @finished.
+  /// No description provided for @subtitle_saved.
   ///
   /// In en, this message translates to:
-  /// **'Finished {char}'**
-  String finished(Object char);
+  /// **'Saved {char}'**
+  String subtitle_saved(Object char);
 
   /// No description provided for @next.
   ///
@@ -2189,7 +2197,7 @@ abstract class AppLocalizations {
   /// No description provided for @download_failed_for.
   ///
   /// In en, this message translates to:
-  /// **'Could not download {chapter}: {reason}'**
+  /// **'Couldn\'t download {chapter}: {reason}'**
   String download_failed_for(String chapter, String reason);
 
   /// No description provided for @downloads_done_and_failed.
@@ -2209,6 +2217,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waiting for network'**
   String get waiting_for_network;
+
+  /// No description provided for @waiting_for_sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the sync to finish'**
+  String get waiting_for_sync;
 
   /// No description provided for @downloads_wait_for_network.
   ///
@@ -2255,7 +2269,7 @@ abstract class AppLocalizations {
   /// No description provided for @update_check_failed.
   ///
   /// In en, this message translates to:
-  /// **'Could not check for updates: {reason}'**
+  /// **'Couldn\'t check for updates: {reason}'**
   String update_check_failed(String reason);
 
   /// No description provided for @retry_failed.
@@ -2285,7 +2299,7 @@ abstract class AppLocalizations {
   /// No description provided for @restore_failed.
   ///
   /// In en, this message translates to:
-  /// **'Could not restore: {reason}'**
+  /// **'Couldn\'t restore: {reason}'**
   String restore_failed(String reason);
 
   /// No description provided for @restore_sync_push_failed.
@@ -2345,7 +2359,7 @@ abstract class AppLocalizations {
   /// No description provided for @split_epub_chapters_description.
   ///
   /// In en, this message translates to:
-  /// **'Import each EPUB chapter as a separate entry'**
+  /// **'Import each EPUB chapter on its own'**
   String get split_epub_chapters_description;
 
   /// No description provided for @dont_split_epub_chapters.
@@ -2465,7 +2479,7 @@ abstract class AppLocalizations {
   /// No description provided for @sync_starting.
   ///
   /// In en, this message translates to:
-  /// **'Starting sync...'**
+  /// **'Starting sync…'**
   String get sync_starting;
 
   /// No description provided for @sync_finished.
@@ -2630,12 +2644,6 @@ abstract class AppLocalizations {
   /// **'As you open, leave and come back to the app'**
   String get sync_when_info;
 
-  /// No description provided for @sync_auto_off.
-  ///
-  /// In en, this message translates to:
-  /// **'Off'**
-  String get sync_auto_off;
-
   /// No description provided for @sync_auto_5_minutes.
   ///
   /// In en, this message translates to:
@@ -2717,7 +2725,7 @@ abstract class AppLocalizations {
   /// No description provided for @nav_order_help.
   ///
   /// In en, this message translates to:
-  /// **'Drag to change the order. Library and Activity take a part\'s name when it is the only one on.'**
+  /// **'Drag to change the order. A tab with only one part on is named after it.'**
   String get nav_order_help;
 
   /// No description provided for @tab_bar.
@@ -2891,13 +2899,13 @@ abstract class AppLocalizations {
   /// No description provided for @searching_for_updates.
   ///
   /// In en, this message translates to:
-  /// **'Searching for updates...'**
+  /// **'Checking for updates…'**
   String get searching_for_updates;
 
   /// No description provided for @no_new_updates_available.
   ///
   /// In en, this message translates to:
-  /// **'No new updates available'**
+  /// **'You have the latest version'**
   String get no_new_updates_available;
 
   /// No description provided for @uninstall.
@@ -2927,7 +2935,7 @@ abstract class AppLocalizations {
   /// No description provided for @show_nav_double_tap_tooltip_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Show a tooltip on the Library tab explaining that double-tapping opens Global Search'**
+  /// **'On the Library tab, says that a double tap searches all sources'**
   String get show_nav_double_tap_tooltip_subtitle;
 
   /// No description provided for @already_in_library.
@@ -3149,13 +3157,13 @@ abstract class AppLocalizations {
   /// No description provided for @login.
   ///
   /// In en, this message translates to:
-  /// **'Log in'**
+  /// **'Sign in'**
   String get login;
 
   /// No description provided for @login_into.
   ///
   /// In en, this message translates to:
-  /// **'Log in to {tracker}'**
+  /// **'Sign in to {tracker}'**
   String login_into(Object tracker);
 
   /// No description provided for @email_adress.
@@ -3179,13 +3187,13 @@ abstract class AppLocalizations {
   /// No description provided for @log_out_from.
   ///
   /// In en, this message translates to:
-  /// **'Log out of {tracker}?'**
+  /// **'Sign out of {tracker}?'**
   String log_out_from(Object tracker);
 
   /// No description provided for @log_out.
   ///
   /// In en, this message translates to:
-  /// **'Log out'**
+  /// **'Sign out'**
   String get log_out;
 
   /// No description provided for @update_pending.
@@ -3383,25 +3391,25 @@ abstract class AppLocalizations {
   /// No description provided for @restore_sync_disabled_question_title.
   ///
   /// In en, this message translates to:
-  /// **'Sync is currently disabled'**
+  /// **'Sync is off'**
   String get restore_sync_disabled_question_title;
 
   /// No description provided for @restore_sync_disabled_question_message.
   ///
   /// In en, this message translates to:
-  /// **'Sync is turned off. Turn it back on and upload the restored data?'**
+  /// **'Turn it on and upload the restored data?'**
   String get restore_sync_disabled_question_message;
 
   /// No description provided for @restore_sync_question_reenable.
   ///
   /// In en, this message translates to:
-  /// **'Yes, re-enable and sync'**
+  /// **'Turn on and sync'**
   String get restore_sync_question_reenable;
 
   /// No description provided for @restore_sync_question_keep_disabled.
   ///
   /// In en, this message translates to:
-  /// **'Keep it disabled'**
+  /// **'Keep it off'**
   String get restore_sync_question_keep_disabled;
 
   /// No description provided for @restore_sync_uploading.
@@ -3587,7 +3595,7 @@ abstract class AppLocalizations {
   /// No description provided for @markEpisodeAsSeenSetting.
   ///
   /// In en, this message translates to:
-  /// **'At what point to mark the episode as seen'**
+  /// **'Mark as watched at'**
   String get markEpisodeAsSeenSetting;
 
   /// No description provided for @mark_duplicate_chapters_read.
@@ -3641,7 +3649,7 @@ abstract class AppLocalizations {
   /// No description provided for @no_sources_installed.
   ///
   /// In en, this message translates to:
-  /// **'No sources installed!'**
+  /// **'No sources installed'**
   String get no_sources_installed;
 
   /// No description provided for @show_extensions.
@@ -3707,7 +3715,7 @@ abstract class AppLocalizations {
   /// No description provided for @aniskip_about.
   ///
   /// In en, this message translates to:
-  /// **'Times marked by viewers, for many anime'**
+  /// **'From AniSkip for anime, from TheIntroDB and IntroDB for other series and movies'**
   String get aniskip_about;
 
   /// No description provided for @aniskip_searching.
@@ -3731,7 +3739,7 @@ abstract class AppLocalizations {
   /// No description provided for @aniskip_failed.
   ///
   /// In en, this message translates to:
-  /// **'AniSkip couldn\'t be reached'**
+  /// **'The times couldn\'t be loaded'**
   String get aniskip_failed;
 
   /// No description provided for @aniskip_show.
@@ -3749,7 +3757,7 @@ abstract class AppLocalizations {
   /// No description provided for @own_skip_times_info.
   ///
   /// In en, this message translates to:
-  /// **'Used where AniSkip has none.'**
+  /// **'Used where viewers marked none.'**
   String get own_skip_times_info;
 
   /// No description provided for @skip_button_jumps.
@@ -3908,22 +3916,10 @@ abstract class AppLocalizations {
   /// **'All episodes'**
   String get all_episodes;
 
-  /// No description provided for @cover_saved.
-  ///
-  /// In en, this message translates to:
-  /// **'Cover saved'**
-  String get cover_saved;
-
-  /// No description provided for @cover_save_failed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not save the cover'**
-  String get cover_save_failed;
-
   /// No description provided for @cover_share_failed.
   ///
   /// In en, this message translates to:
-  /// **'Could not share the cover'**
+  /// **'Couldn\'t share the cover'**
   String get cover_share_failed;
 
   /// No description provided for @set_as_cover.
@@ -4109,7 +4105,7 @@ abstract class AppLocalizations {
   /// No description provided for @font_download_failed.
   ///
   /// In en, this message translates to:
-  /// **'Could not download the font {name}'**
+  /// **'Couldn\'t download the font {name}'**
   String font_download_failed(String name);
 
   /// No description provided for @color.
@@ -4439,7 +4435,7 @@ abstract class AppLocalizations {
   /// No description provided for @backup_keys_not_saved.
   ///
   /// In en, this message translates to:
-  /// **'Some keys or sign-ins could not be saved on this device. Enter them again in Settings.'**
+  /// **'Some keys or sign-ins couldn\'t be saved on this device. Enter them again in Settings.'**
   String get backup_keys_not_saved;
 
   /// No description provided for @backup_password_missing.
@@ -4460,16 +4456,10 @@ abstract class AppLocalizations {
   /// **'Downloads are limited to Wi-Fi only'**
   String get downloads_are_limited_to_wifi;
 
-  /// No description provided for @android_proxy_server.
-  ///
-  /// In en, this message translates to:
-  /// **'Android Proxy Server (M-Extension-Server)'**
-  String get android_proxy_server;
-
   /// No description provided for @get_sync_server.
   ///
   /// In en, this message translates to:
-  /// **'Get Sync Server here'**
+  /// **'Get the sync server here'**
   String get get_sync_server;
 
   /// No description provided for @undefined.
@@ -4481,7 +4471,7 @@ abstract class AppLocalizations {
   /// No description provided for @remove_extensions_repo.
   ///
   /// In en, this message translates to:
-  /// **'Remove repo URL'**
+  /// **'Remove repository'**
   String get remove_extensions_repo;
 
   /// No description provided for @url_cannot_be_empty.
@@ -4535,25 +4525,25 @@ abstract class AppLocalizations {
   /// No description provided for @sources_cleared.
   ///
   /// In en, this message translates to:
-  /// **'Sources cleared!'**
+  /// **'Sources cleared'**
   String get sources_cleared;
 
   /// No description provided for @repo_added.
   ///
   /// In en, this message translates to:
-  /// **'Source repository added!'**
+  /// **'Repository added'**
   String get repo_added;
 
   /// No description provided for @repo_already_exists.
   ///
   /// In en, this message translates to:
-  /// **'Repository already exists!'**
+  /// **'This repository is already added'**
   String get repo_already_exists;
 
   /// No description provided for @add_repo.
   ///
   /// In en, this message translates to:
-  /// **'Add Repository?'**
+  /// **'Add repository?'**
   String get add_repo;
 
   /// No description provided for @add_repo_sources_to_add.
@@ -4580,12 +4570,6 @@ abstract class AppLocalizations {
   /// **'Browse in source'**
   String get genre_search_source;
 
-  /// No description provided for @source_not_added.
-  ///
-  /// In en, this message translates to:
-  /// **'Source is not installed'**
-  String get source_not_added;
-
   /// No description provided for @chapter_has_no_text.
   ///
   /// In en, this message translates to:
@@ -4595,13 +4579,13 @@ abstract class AppLocalizations {
   /// No description provided for @load_own_subtitles.
   ///
   /// In en, this message translates to:
-  /// **'Load your own subtitles...'**
+  /// **'Load your own subtitles…'**
   String get load_own_subtitles;
 
   /// No description provided for @search_subtitles.
   ///
   /// In en, this message translates to:
-  /// **'Search subtitles online...'**
+  /// **'Search subtitles online…'**
   String get search_subtitles;
 
   /// No description provided for @find_subtitles.
@@ -4621,6 +4605,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'for the hard of hearing'**
   String get subtitle_hearing;
+
+  /// No description provided for @subtitle_on_page.
+  ///
+  /// In en, this message translates to:
+  /// **'opens the site\'s page'**
+  String get subtitle_on_page;
 
   /// No description provided for @subtitle_first_line.
   ///
@@ -4841,13 +4831,13 @@ abstract class AppLocalizations {
   /// No description provided for @adding_repo.
   ///
   /// In en, this message translates to:
-  /// **'Adding the repository...'**
+  /// **'Adding the repository…'**
   String get adding_repo;
 
   /// No description provided for @repo_unreachable.
   ///
   /// In en, this message translates to:
-  /// **'Could not reach the repository. Check your connection.'**
+  /// **'Couldn\'t reach the repository. Check your connection.'**
   String get repo_unreachable;
 
   /// No description provided for @end_of_chapter.
@@ -5009,7 +4999,7 @@ abstract class AppLocalizations {
   /// No description provided for @tracker_check_failed.
   ///
   /// In en, this message translates to:
-  /// **'Could not check your list'**
+  /// **'Couldn\'t check your list'**
   String get tracker_check_failed;
 
   /// No description provided for @tracker_add_as.
@@ -5063,7 +5053,7 @@ abstract class AppLocalizations {
   /// No description provided for @format_movie.
   ///
   /// In en, this message translates to:
-  /// **'Film'**
+  /// **'Movie'**
   String get format_movie;
 
   /// No description provided for @format_tv.
@@ -5147,7 +5137,7 @@ abstract class AppLocalizations {
   /// No description provided for @tracker_remove_failed.
   ///
   /// In en, this message translates to:
-  /// **'Could not remove it from your {tracker} list'**
+  /// **'Couldn\'t remove it from your {tracker} list'**
   String tracker_remove_failed(String tracker);
 
   /// No description provided for @tracker_stopped.
@@ -5368,7 +5358,7 @@ abstract class AppLocalizations {
   /// No description provided for @mpv_config_folder_failed.
   ///
   /// In en, this message translates to:
-  /// **'Could not open the mpv folder. Check that the app may use storage.'**
+  /// **'Couldn\'t open the mpv folder. Check that the app may use storage.'**
   String get mpv_config_folder_failed;
 
   /// No description provided for @custom_buttons.
@@ -5398,7 +5388,7 @@ abstract class AppLocalizations {
   /// No description provided for @custom_buttons_added.
   ///
   /// In en, this message translates to:
-  /// **'Custom button added!'**
+  /// **'Custom button added'**
   String get custom_buttons_added;
 
   /// No description provided for @custom_buttons_delete.
@@ -5656,7 +5646,7 @@ abstract class AppLocalizations {
   /// No description provided for @clear_library_desc.
   ///
   /// In en, this message translates to:
-  /// **'Choose to clear all manga, anime and/or novel entries'**
+  /// **'Remove all manga, anime or novels'**
   String get clear_library_desc;
 
   /// Source label for a community-created Trakt list.
@@ -5740,13 +5730,13 @@ abstract class AppLocalizations {
   /// No description provided for @clear_local_library_desc.
   ///
   /// In en, this message translates to:
-  /// **'Remove local folder and archive entries from the library'**
+  /// **'Remove the titles of local folders and archives from the library'**
   String get clear_local_library_desc;
 
   /// No description provided for @clear_local_library_msg.
   ///
   /// In en, this message translates to:
-  /// **'This removes local folder and archive entries from your library. Folder titles keep their reading progress and are not added back by the next scan. Imported titles are removed along with the app\'s copies of their files; files in your folders stay.'**
+  /// **'This removes the titles of local folders and archives from your library. Folder titles keep their reading progress and are not added back by the next scan. Imported titles are removed along with the app\'s copies of their files; files in your folders stay.'**
   String get clear_local_library_msg;
 
   /// No description provided for @custom.
@@ -5812,7 +5802,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudflare_resolution_webview_server_start_failed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t start Cloudflare Resolution Webview Server.'**
+  /// **'Couldn\'t start the Cloudflare check'**
   String get cloudflare_resolution_webview_server_start_failed;
 
   /// No description provided for @cloudflare_add_bypass_url.
@@ -5824,13 +5814,13 @@ abstract class AppLocalizations {
   /// No description provided for @tracker_token_expired.
   ///
   /// In en, this message translates to:
-  /// **'{tracker} Token expired'**
+  /// **'{tracker} sign-in expired'**
   String tracker_token_expired(Object tracker);
 
   /// No description provided for @video_list_empty.
   ///
   /// In en, this message translates to:
-  /// **'Video list is empty'**
+  /// **'The source sent no video'**
   String get video_list_empty;
 
   /// No description provided for @video_ended_early.
@@ -5854,7 +5844,7 @@ abstract class AppLocalizations {
   /// No description provided for @could_not_launch_url.
   ///
   /// In en, this message translates to:
-  /// **'Could not launch {url}'**
+  /// **'Couldn\'t open {url}'**
   String could_not_launch_url(Object url);
 
   /// No description provided for @text_align.
@@ -5908,7 +5898,7 @@ abstract class AppLocalizations {
   /// No description provided for @select_label_color.
   ///
   /// In en, this message translates to:
-  /// **'Select {label} Color'**
+  /// **'Select {label} color'**
   String select_label_color(Object label);
 
   /// No description provided for @default_user_agent.
@@ -5980,7 +5970,7 @@ abstract class AppLocalizations {
   /// No description provided for @dns_provider.
   ///
   /// In en, this message translates to:
-  /// **'DNS Provider'**
+  /// **'DNS provider'**
   String get dns_provider;
 
   /// No description provided for @tracked.
@@ -6004,7 +5994,7 @@ abstract class AppLocalizations {
   /// No description provided for @authenticating.
   ///
   /// In en, this message translates to:
-  /// **'Authenticating...'**
+  /// **'Unlocking…'**
   String get authenticating;
 
   /// No description provided for @lock.
@@ -6319,12 +6309,6 @@ abstract class AppLocalizations {
   /// **'Right and left'**
   String get nav_layout_right_and_left;
 
-  /// No description provided for @nav_layout_disabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Disabled'**
-  String get nav_layout_disabled;
-
   /// No description provided for @color_enhancements.
   ///
   /// In en, this message translates to:
@@ -6403,28 +6387,22 @@ abstract class AppLocalizations {
   /// **'Titles'**
   String get entries;
 
-  /// No description provided for @android_proxy_server_mihon.
+  /// No description provided for @extension_server.
   ///
   /// In en, this message translates to:
-  /// **'Android Proxy Server (Mihon)'**
-  String get android_proxy_server_mihon;
+  /// **'Extension server'**
+  String get extension_server;
 
-  /// No description provided for @android_proxy_server_mihon_description.
+  /// No description provided for @extension_server_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Download and configure the proxy server required to use Mihon extensions'**
-  String get android_proxy_server_mihon_description;
-
-  /// No description provided for @mihon_proxy_server.
-  ///
-  /// In en, this message translates to:
-  /// **'Mihon proxy server'**
-  String get mihon_proxy_server;
+  /// **'Needed to use Mihon extensions'**
+  String get extension_server_subtitle;
 
   /// No description provided for @extension_server_intro_with_jre.
   ///
   /// In en, this message translates to:
-  /// **'Download the proxy server bundle before using Mihon extensions. The bundle includes the JRE and extension server JAR.'**
+  /// **'Download the extension server, with the Java it needs, to use Mihon extensions.'**
   String get extension_server_intro_with_jre;
 
   /// No description provided for @checking_files.
@@ -6466,7 +6444,7 @@ abstract class AppLocalizations {
   /// No description provided for @preparing_download.
   ///
   /// In en, this message translates to:
-  /// **'Preparing download...'**
+  /// **'Preparing download…'**
   String get preparing_download;
 
   /// No description provided for @install_location.
@@ -6499,22 +6477,22 @@ abstract class AppLocalizations {
   /// **'Latest version'**
   String get latest_version;
 
-  /// No description provided for @set_proxy_address.
+  /// No description provided for @extension_server_address.
   ///
   /// In en, this message translates to:
-  /// **'Set proxy address'**
-  String get set_proxy_address;
+  /// **'Extension server address'**
+  String get extension_server_address;
 
   /// No description provided for @no_newer_proxy_server_release_available.
   ///
   /// In en, this message translates to:
-  /// **'No newer proxy server release is available.'**
+  /// **'The extension server is up to date.'**
   String get no_newer_proxy_server_release_available;
 
   /// No description provided for @could_not_check_proxy_server_updates.
   ///
   /// In en, this message translates to:
-  /// **'Could not check for proxy server updates.'**
+  /// **'Couldn\'t check for a newer extension server.'**
   String get could_not_check_proxy_server_updates;
 
   /// No description provided for @downloaded_bundle_missing_expected_files.
@@ -6649,12 +6627,6 @@ abstract class AppLocalizations {
   /// **'Less'**
   String get read_less;
 
-  /// No description provided for @tts.
-  ///
-  /// In en, this message translates to:
-  /// **'Text-to-Speech'**
-  String get tts;
-
   /// No description provided for @tts_speed.
   ///
   /// In en, this message translates to:
@@ -6739,23 +6711,23 @@ abstract class AppLocalizations {
   /// **'Who is this?'**
   String get story_who;
 
-  /// No description provided for @story_up_to_chapter.
-  ///
-  /// In en, this message translates to:
-  /// **'Up to chapter {chapter}'**
-  String story_up_to_chapter(String chapter);
-
-  /// No description provided for @story_first_seen.
-  ///
-  /// In en, this message translates to:
-  /// **'first seen in chapter {chapter}'**
-  String story_first_seen(String chapter);
-
   /// No description provided for @story_up_to_page.
   ///
   /// In en, this message translates to:
   /// **'Up to this page'**
   String get story_up_to_page;
+
+  /// No description provided for @story_up_to.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to “{chapter}”'**
+  String story_up_to(String chapter);
+
+  /// No description provided for @story_first_seen_in.
+  ///
+  /// In en, this message translates to:
+  /// **'first seen in “{chapter}”'**
+  String story_first_seen_in(String chapter);
 
   /// No description provided for @story_last_read.
   ///
@@ -6880,7 +6852,7 @@ abstract class AppLocalizations {
   /// No description provided for @tts_azure_fallback.
   ///
   /// In en, this message translates to:
-  /// **'Azure\'s voice is unavailable, so the system\'s reads on: {message}'**
+  /// **'Azure\'s voice is unavailable, so the system\'s voice is reading: {message}'**
   String tts_azure_fallback(String message);
 
   /// No description provided for @azure_fail_key.
@@ -6916,7 +6888,7 @@ abstract class AppLocalizations {
   /// No description provided for @azure_fail_network.
   ///
   /// In en, this message translates to:
-  /// **'Could not reach Azure Speech. Check the connection and the region.'**
+  /// **'Couldn\'t reach Azure Speech. Check the connection and the region.'**
   String get azure_fail_network;
 
   /// No description provided for @azure_fail_other.
@@ -6958,19 +6930,19 @@ abstract class AppLocalizations {
   /// No description provided for @tts_fail_keep_audio.
   ///
   /// In en, this message translates to:
-  /// **'Could not keep the audio: {reason}'**
+  /// **'Couldn\'t keep the audio: {reason}'**
   String tts_fail_keep_audio(String reason);
 
   /// No description provided for @tts_fail_read_audio.
   ///
   /// In en, this message translates to:
-  /// **'The audio could not be read.'**
+  /// **'The audio couldn\'t be read.'**
   String get tts_fail_read_audio;
 
   /// No description provided for @tts_fail_play_audio.
   ///
   /// In en, this message translates to:
-  /// **'Could not play the audio: {reason}'**
+  /// **'Couldn\'t play the audio: {reason}'**
   String tts_fail_play_audio(String reason);
 
   /// No description provided for @no_images_in_folder.
@@ -7042,7 +7014,7 @@ abstract class AppLocalizations {
   /// No description provided for @dual_page_invert.
   ///
   /// In en, this message translates to:
-  /// **'Invert cut half pages'**
+  /// **'Swap the two halves'**
   String get dual_page_invert;
 
   /// No description provided for @dual_page_rotate_to_fit.
@@ -7150,7 +7122,7 @@ abstract class AppLocalizations {
   /// No description provided for @flash_on_page_change_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'AMOLED anti-retention helper'**
+  /// **'Helps prevent burn-in on OLED screens'**
   String get flash_on_page_change_subtitle;
 
   /// No description provided for @flash_color.
@@ -7174,7 +7146,7 @@ abstract class AppLocalizations {
   /// No description provided for @flash_color_white_black.
   ///
   /// In en, this message translates to:
-  /// **'White & Black'**
+  /// **'White and black'**
   String get flash_color_white_black;
 
   /// No description provided for @show_navigation_overlay_on_start.
@@ -7213,12 +7185,6 @@ abstract class AppLocalizations {
   /// **'Longest (47 px)'**
   String get reader_hide_threshold_lowest;
 
-  /// No description provided for @error_no_pages_available.
-  ///
-  /// In en, this message translates to:
-  /// **'Error: no pages available'**
-  String get error_no_pages_available;
-
   /// No description provided for @app_ui_scale.
   ///
   /// In en, this message translates to:
@@ -7252,7 +7218,7 @@ abstract class AppLocalizations {
   /// No description provided for @download_delay_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Off. Add a wait with random jitter between chapters to be gentler on sources.'**
+  /// **'Off. A pause between chapters is gentler on sources.'**
   String get download_delay_subtitle;
 
   /// No description provided for @save_search.
@@ -7474,8 +7440,8 @@ abstract class AppLocalizations {
   /// No description provided for @replace_summary_message.
   ///
   /// In en, this message translates to:
-  /// **'This deletes your entire current library ({currentCount} titles) and replaces it with {backupCount} titles from this backup. This can only be undone by rolling back.'**
-  String replace_summary_message(Object currentCount, Object backupCount);
+  /// **'This deletes your entire current library ({currentCount, plural, =1{1 title} other{{currentCount} titles}}) and replaces it with {backupCount, plural, =1{1 title} other{{backupCount} titles}} from this backup. This can only be undone by rolling back.'**
+  String replace_summary_message(num currentCount, num backupCount);
 
   /// No description provided for @replace_summary_confirm.
   ///
@@ -7486,8 +7452,8 @@ abstract class AppLocalizations {
   /// No description provided for @replace_result_message.
   ///
   /// In en, this message translates to:
-  /// **'Replaced your library with {count} titles from this backup.'**
-  String replace_result_message(Object count);
+  /// **'Replaced your library with {count, plural, =1{1 title} other{{count} titles}} from this backup.'**
+  String replace_result_message(num count);
 
   /// No description provided for @category_conflict_title.
   ///
@@ -7498,7 +7464,7 @@ abstract class AppLocalizations {
   /// No description provided for @category_conflict_message.
   ///
   /// In en, this message translates to:
-  /// **'The backup has categories you already have. Ticked ones take in its titles; titles of the others come in without a category.'**
+  /// **'You already have some of the backup\'s categories. Titles go into the checked ones; from the others they arrive without a category.'**
   String get category_conflict_message;
 
   /// No description provided for @source_conflict_title.
@@ -7528,10 +7494,10 @@ abstract class AppLocalizations {
   /// No description provided for @import_summary_message.
   ///
   /// In en, this message translates to:
-  /// **'{newSeries} new titles, {updatedSeries} existing titles will be updated, and {newChapters, plural, =1{1 new chapter} other{{newChapters} new chapters}} will be added. Nothing already in your library will be removed.'**
+  /// **'Adds {newSeries, plural, =1{1 new title} other{{newSeries} new titles}} and {newChapters, plural, =1{1 new chapter} other{{newChapters} new chapters}}, and updates {updatedSeries, plural, =1{1 title} other{{updatedSeries} titles}} you have. Nothing already in your library is removed.'**
   String import_summary_message(
-    Object newSeries,
-    Object updatedSeries,
+    num newSeries,
+    num updatedSeries,
     num newChapters,
   );
 
@@ -7562,10 +7528,10 @@ abstract class AppLocalizations {
   /// No description provided for @import_result_message.
   ///
   /// In en, this message translates to:
-  /// **'Imported {newSeries} new titles, updated {updatedSeries} existing, added {newChapters, plural, =1{1 new chapter} other{{newChapters} new chapters}}.'**
+  /// **'Added {newSeries, plural, =1{1 new title} other{{newSeries} new titles}} and {newChapters, plural, =1{1 new chapter} other{{newChapters} new chapters}}, updated {updatedSeries, plural, =1{1 title} other{{updatedSeries} titles}}.'**
   String import_result_message(
-    Object newSeries,
-    Object updatedSeries,
+    num newSeries,
+    num updatedSeries,
     num newChapters,
   );
 
@@ -7578,7 +7544,7 @@ abstract class AppLocalizations {
   /// No description provided for @roll_back_confirm_message.
   ///
   /// In en, this message translates to:
-  /// **'This restores your library to the safety snapshot taken right before this change, undoing everything it just did.'**
+  /// **'This puts your library back as it was right before this change. What you did since then goes too.'**
   String get roll_back_confirm_message;
 
   /// No description provided for @restore_without_safety_copy_title.
@@ -7602,7 +7568,7 @@ abstract class AppLocalizations {
   /// No description provided for @roll_back_done.
   ///
   /// In en, this message translates to:
-  /// **'Rolled back to the pre-change snapshot.'**
+  /// **'Library put back as it was'**
   String get roll_back_done;
 
   /// No description provided for @roll_back_undo_description.
@@ -7626,7 +7592,7 @@ abstract class AppLocalizations {
   /// No description provided for @roll_back_last_change_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Snapshot: {date} — {description}'**
+  /// **'Saved {date} — {description}'**
   String roll_back_last_change_subtitle(Object date, Object description);
 
   /// No description provided for @roll_back_available_count.
@@ -7668,9 +7634,9 @@ abstract class AppLocalizations {
   /// No description provided for @delete_source_confirm_message.
   ///
   /// In en, this message translates to:
-  /// **'This permanently deletes {mangaCount} titles, {chapterCount, plural, =1{1 chapter} other{{chapterCount} chapters}}, {historyCount, plural, =1{1 history entry} other{{historyCount} history entries}} and {updateCount, plural, =1{1 update entry} other{{updateCount} update entries}}. Tracking links are kept. This cannot be undone except by rolling back.'**
+  /// **'This permanently deletes {mangaCount, plural, =1{1 title} other{{mangaCount} titles}}, {chapterCount, plural, =1{1 chapter} other{{chapterCount} chapters}}, {historyCount, plural, =1{1 history entry} other{{historyCount} history entries}} and {updateCount, plural, =1{1 update entry} other{{updateCount} update entries}}. Their trackers are unlinked here; your lists on the trackers stay. This can\'t be undone except by rolling back.'**
   String delete_source_confirm_message(
-    Object mangaCount,
+    num mangaCount,
     num chapterCount,
     num historyCount,
     num updateCount,
@@ -7679,9 +7645,9 @@ abstract class AppLocalizations {
   /// No description provided for @delete_source_confirm_message_episodes.
   ///
   /// In en, this message translates to:
-  /// **'This permanently deletes {mangaCount} titles, {chapterCount, plural, =1{1 episode} other{{chapterCount} episodes}}, {historyCount, plural, =1{1 history entry} other{{historyCount} history entries}} and {updateCount, plural, =1{1 update entry} other{{updateCount} update entries}}. Tracking links are kept. This cannot be undone except by rolling back.'**
+  /// **'This permanently deletes {mangaCount, plural, =1{1 title} other{{mangaCount} titles}}, {chapterCount, plural, =1{1 episode} other{{chapterCount} episodes}}, {historyCount, plural, =1{1 history entry} other{{historyCount} history entries}} and {updateCount, plural, =1{1 update entry} other{{updateCount} update entries}}. Their trackers are unlinked here; your lists on the trackers stay. This can\'t be undone except by rolling back.'**
   String delete_source_confirm_message_episodes(
-    Object mangaCount,
+    num mangaCount,
     num chapterCount,
     num historyCount,
     num updateCount,
@@ -7714,8 +7680,8 @@ abstract class AppLocalizations {
   /// No description provided for @delete_source_result_message.
   ///
   /// In en, this message translates to:
-  /// **'Deleted {mangaCount} titles from {sourceName}.'**
-  String delete_source_result_message(Object mangaCount, Object sourceName);
+  /// **'Deleted {mangaCount, plural, =1{1 title} other{{mangaCount} titles}} from {sourceName}.'**
+  String delete_source_result_message(num mangaCount, Object sourceName);
 
   /// No description provided for @delete_source_failed.
   ///
@@ -7786,23 +7752,23 @@ abstract class AppLocalizations {
   /// No description provided for @merge_manga_preview_message.
   ///
   /// In en, this message translates to:
-  /// **'{totalChapters} chapters found across the other entries. {duplicateChapters} are duplicates and will be dropped (keeping whichever copy has reading progress); {keptChapters} will be added. {duplicateTracks} duplicate tracking link(s) will also be dropped.'**
+  /// **'{totalChapters, plural, =1{1 chapter} other{{totalChapters} chapters}} found in the other titles. {duplicateChapters, plural, =0{None is a duplicate} =1{1 is a duplicate and is dropped (the copy with reading progress stays)} other{{duplicateChapters} are duplicates and are dropped (the copy with reading progress stays)}}; {keptChapters, plural, =1{1 is added} other{{keptChapters} are added}}.{duplicateTracks, plural, =0{} =1{ 1 duplicate tracking link is dropped too.} other{ {duplicateTracks} duplicate tracking links are dropped too.}}'**
   String merge_manga_preview_message(
-    Object totalChapters,
-    Object duplicateChapters,
-    Object keptChapters,
-    Object duplicateTracks,
+    num totalChapters,
+    num duplicateChapters,
+    num keptChapters,
+    num duplicateTracks,
   );
 
   /// No description provided for @merge_manga_preview_message_episodes.
   ///
   /// In en, this message translates to:
-  /// **'{totalChapters} episodes found across the other entries. {duplicateChapters} are duplicates and will be dropped (keeping whichever copy has watch progress); {keptChapters} will be added. {duplicateTracks} duplicate tracking link(s) will also be dropped.'**
+  /// **'{totalChapters, plural, =1{1 episode} other{{totalChapters} episodes}} found in the other titles. {duplicateChapters, plural, =0{None is a duplicate} =1{1 is a duplicate and is dropped (the copy with watch progress stays)} other{{duplicateChapters} are duplicates and are dropped (the copy with watch progress stays)}}; {keptChapters, plural, =1{1 is added} other{{keptChapters} are added}}.{duplicateTracks, plural, =0{} =1{ 1 duplicate tracking link is dropped too.} other{ {duplicateTracks} duplicate tracking links are dropped too.}}'**
   String merge_manga_preview_message_episodes(
-    Object totalChapters,
-    Object duplicateChapters,
-    Object keptChapters,
-    Object duplicateTracks,
+    num totalChapters,
+    num duplicateChapters,
+    num keptChapters,
+    num duplicateTracks,
   );
 
   /// No description provided for @memory_overlay.
@@ -7814,7 +7780,7 @@ abstract class AppLocalizations {
   /// No description provided for @memory_overlay_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'A live readout of what the app is holding. For measuring on the device rather than guessing: watch it while scrolling the library or reading a chapter.'**
+  /// **'Shows the memory the app is using'**
   String get memory_overlay_subtitle;
 
   /// No description provided for @error_reports.
@@ -7850,13 +7816,13 @@ abstract class AppLocalizations {
   /// No description provided for @error_cause_browser_check.
   ///
   /// In en, this message translates to:
-  /// **'The source is behind Cloudflare and the check did not pass. Opening the source in the built-in browser once usually clears it.'**
+  /// **'The source is behind Cloudflare and the check didn\'t pass. Opening the source in the web view once usually clears it.'**
   String get error_cause_browser_check;
 
   /// No description provided for @error_cause_network.
   ///
   /// In en, this message translates to:
-  /// **'The app could not reach the network or the source was unreachable.'**
+  /// **'The app couldn\'t reach the network or the source.'**
   String get error_cause_network;
 
   /// No description provided for @error_cause_timeout.
@@ -7868,14 +7834,8 @@ abstract class AppLocalizations {
   /// No description provided for @error_cause_certificate.
   ///
   /// In en, this message translates to:
-  /// **'The secure connection to the source could not be established.'**
+  /// **'The app couldn\'t make a secure connection to the source.'**
   String get error_cause_certificate;
-
-  /// No description provided for @error_cause_nested_write.
-  ///
-  /// In en, this message translates to:
-  /// **'A database write ran inside another one. This is an app bug, not something you did.'**
-  String get error_cause_nested_write;
 
   /// No description provided for @error_cause_database.
   ///
@@ -7886,13 +7846,13 @@ abstract class AppLocalizations {
   /// No description provided for @error_cause_file.
   ///
   /// In en, this message translates to:
-  /// **'A file could not be read or written, often a storage permission.'**
+  /// **'A file couldn\'t be read or written, often because of a storage permission.'**
   String get error_cause_file;
 
   /// No description provided for @error_cause_image.
   ///
   /// In en, this message translates to:
-  /// **'An image could not be loaded. The source may need headers the extension is not sending, or the link may have expired.'**
+  /// **'A picture couldn\'t be loaded. The source may need headers the extension doesn\'t send, or the link may have expired.'**
   String get error_cause_image;
 
   /// No description provided for @error_cause_unsupported.
@@ -7901,11 +7861,11 @@ abstract class AppLocalizations {
   /// **'Something the app asked for is not implemented on this platform.'**
   String get error_cause_unsupported;
 
-  /// No description provided for @error_cause_assumption.
+  /// No description provided for @error_cause_app_bug.
   ///
   /// In en, this message translates to:
-  /// **'The app assumed something was there and it was not. This is an app bug.'**
-  String get error_cause_assumption;
+  /// **'This is a bug in the app, not something you did.'**
+  String get error_cause_app_bug;
 
   /// No description provided for @error_reports_report.
   ///
@@ -8087,11 +8047,11 @@ abstract class AppLocalizations {
   /// **'Skip for now'**
   String get onboarding_skip;
 
-  /// No description provided for @onboarding_continue.
+  /// No description provided for @go_on.
   ///
   /// In en, this message translates to:
   /// **'Continue'**
-  String get onboarding_continue;
+  String get go_on;
 
   /// No description provided for @onboarding_later.
   ///
@@ -8192,7 +8152,7 @@ abstract class AppLocalizations {
   /// No description provided for @related_seen.
   ///
   /// In en, this message translates to:
-  /// **'seen'**
+  /// **'watched'**
   String get related_seen;
 
   /// No description provided for @related_read.
@@ -8204,7 +8164,7 @@ abstract class AppLocalizations {
   /// No description provided for @related_n_seen.
   ///
   /// In en, this message translates to:
-  /// **'{count} seen'**
+  /// **'{count} watched'**
   String related_n_seen(int count);
 
   /// No description provided for @related_n_read.
@@ -8294,7 +8254,7 @@ abstract class AppLocalizations {
   /// No description provided for @auto_library_update_wifi_only_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Automatic updates and background checks wait for Wi-Fi'**
+  /// **'Automatic updates and checks, on opening and in the background, wait for Wi-Fi'**
   String get auto_library_update_wifi_only_subtitle;
 
   /// No description provided for @library_update_restrictions.
@@ -8468,7 +8428,7 @@ abstract class AppLocalizations {
   /// No description provided for @sound_listen_elsewhere.
   ///
   /// In en, this message translates to:
-  /// **'An iPhone or a Mac with version 26 or later can listen to an EPUB or TXT of the book.'**
+  /// **'Listening to a book needs iOS 26 or macOS 26.'**
   String get sound_listen_elsewhere;
 
   /// No description provided for @sound_listen_download.
@@ -8668,12 +8628,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download'**
   String get chapter_swipe_download;
-
-  /// No description provided for @chapter_swipe_disabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Disabled'**
-  String get chapter_swipe_disabled;
 
   /// No description provided for @update_errors.
   ///
@@ -9152,7 +9106,7 @@ abstract class AppLocalizations {
   /// No description provided for @read_or_seen.
   ///
   /// In en, this message translates to:
-  /// **'Read or seen'**
+  /// **'Read or watched'**
   String get read_or_seen;
 
   /// No description provided for @time_spent.
@@ -9170,7 +9124,7 @@ abstract class AppLocalizations {
   /// No description provided for @settings_changed_lately.
   ///
   /// In en, this message translates to:
-  /// **'Changed lately'**
+  /// **'Recently changed'**
   String get settings_changed_lately;
 
   /// No description provided for @reading_mode_for.
@@ -9692,7 +9646,7 @@ abstract class AppLocalizations {
   /// No description provided for @aniskip.
   ///
   /// In en, this message translates to:
-  /// **'AniSkip'**
+  /// **'Times marked by viewers'**
   String get aniskip;
 
   /// No description provided for @seconds_short.
@@ -9875,12 +9829,6 @@ abstract class AppLocalizations {
   /// **'Descending'**
   String get sort_descending;
 
-  /// No description provided for @not_downloaded.
-  ///
-  /// In en, this message translates to:
-  /// **'Not downloaded'**
-  String get not_downloaded;
-
   /// No description provided for @n_tracked.
   ///
   /// In en, this message translates to:
@@ -9932,7 +9880,7 @@ abstract class AppLocalizations {
   /// No description provided for @download_queue_start_failed.
   ///
   /// In en, this message translates to:
-  /// **'Could not start the download queue: {error}'**
+  /// **'Couldn\'t start the download queue: {error}'**
   String download_queue_start_failed(String error);
 
   /// No description provided for @group_interface.
@@ -9986,7 +9934,7 @@ abstract class AppLocalizations {
   /// No description provided for @back_to_series.
   ///
   /// In en, this message translates to:
-  /// **'Back to the series'**
+  /// **'Back to the title'**
   String get back_to_series;
 
   /// No description provided for @keyboard_shortcuts.
@@ -10210,6 +10158,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In audiobooks'**
   String get autoplay_next_file_info;
+
+  /// No description provided for @play_from_start.
+  ///
+  /// In en, this message translates to:
+  /// **'Play from the start'**
+  String get play_from_start;
 
   /// No description provided for @next_file.
   ///
@@ -10978,6 +10932,12 @@ abstract class AppLocalizations {
   /// **'{day}s'**
   String release_weekly(String day);
 
+  /// No description provided for @release_weekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}'**
+  String release_weekdays(String days);
+
   /// No description provided for @release_at_time.
   ///
   /// In en, this message translates to:
@@ -11269,7 +11229,7 @@ abstract class AppLocalizations {
   /// No description provided for @sync_refused.
   ///
   /// In en, this message translates to:
-  /// **'The sync was refused because of {what}. Update Tabiyomi and the sync server, then try again.'**
+  /// **'The sync was refused because of {what}. Update Tabiyomi and the host, then try again.'**
   String sync_refused(String what);
 
   /// No description provided for @sync_rows_not_sent.
@@ -11293,13 +11253,13 @@ abstract class AppLocalizations {
   /// No description provided for @missing_chapters_info.
   ///
   /// In en, this message translates to:
-  /// **'No chapter of this series carries these numbers. The source may not have them, or may have numbered them differently.'**
+  /// **'No chapter of this title carries these numbers. The source may not have them, or may have numbered them differently.'**
   String get missing_chapters_info;
 
   /// No description provided for @missing_episodes_info.
   ///
   /// In en, this message translates to:
-  /// **'No episode of this series carries these numbers. The source may not have them, or may have numbered them differently.'**
+  /// **'No episode of this title carries these numbers. The source may not have them, or may have numbered them differently.'**
   String get missing_episodes_info;
 
   /// No description provided for @missing_chapters_skipped.
@@ -11431,7 +11391,7 @@ abstract class AppLocalizations {
   /// No description provided for @file_not_downloaded.
   ///
   /// In en, this message translates to:
-  /// **'The file could not be downloaded. Check the connection and try again.'**
+  /// **'The file couldn\'t be downloaded. Check the connection and try again.'**
   String get file_not_downloaded;
 
   /// No description provided for @book_file_missing.
@@ -11575,7 +11535,7 @@ abstract class AppLocalizations {
   /// No description provided for @book_open_failed.
   ///
   /// In en, this message translates to:
-  /// **'{name} could not be opened: {reason}'**
+  /// **'Couldn\'t open {name}: {reason}'**
   String book_open_failed(String name, String reason);
 
   /// No description provided for @pick_folder_hint.
@@ -11617,7 +11577,7 @@ abstract class AppLocalizations {
   /// No description provided for @local_files_not_deleted.
   ///
   /// In en, this message translates to:
-  /// **'Some files could not be deleted, so these stay in the library: {titles}'**
+  /// **'Some files couldn\'t be deleted, so these stay in the library: {titles}'**
   String local_files_not_deleted(String titles);
 
   /// No description provided for @keep_on_this_device.
@@ -11653,7 +11613,7 @@ abstract class AppLocalizations {
   /// No description provided for @picture_not_saved.
   ///
   /// In en, this message translates to:
-  /// **'The picture could not be saved'**
+  /// **'The picture couldn\'t be saved'**
   String get picture_not_saved;
 
   /// No description provided for @picture_not_available.
@@ -11725,13 +11685,13 @@ abstract class AppLocalizations {
   /// No description provided for @device_sync_invite_failed.
   ///
   /// In en, this message translates to:
-  /// **'Could not open pairing. Make sure this device is the host, then try again.'**
+  /// **'Couldn\'t open pairing. Make sure this device is the host, then try again.'**
   String get device_sync_invite_failed;
 
   /// No description provided for @tracker_update_pending.
   ///
   /// In en, this message translates to:
-  /// **'Could not update {tracker}. It is sent again when the app opens or the network returns.'**
+  /// **'Couldn\'t update {tracker}. It is sent again when the app opens or the network returns.'**
   String tracker_update_pending(String tracker);
 
   /// No description provided for @tracker_not_sent_yet.
@@ -11743,7 +11703,7 @@ abstract class AppLocalizations {
   /// No description provided for @tracker_login_failed.
   ///
   /// In en, this message translates to:
-  /// **'Could not sign in to {tracker}. Try again.'**
+  /// **'Couldn\'t sign in to {tracker}. Try again.'**
   String tracker_login_failed(String tracker);
 
   /// No description provided for @shelf_search_results.
@@ -11935,7 +11895,7 @@ abstract class AppLocalizations {
   /// No description provided for @repositories_not_read.
   ///
   /// In en, this message translates to:
-  /// **'Could not read: {names}'**
+  /// **'Couldn\'t read: {names}'**
   String repositories_not_read(String names);
 
   /// No description provided for @extensions_updated.
@@ -11947,7 +11907,7 @@ abstract class AppLocalizations {
   /// No description provided for @extensions_not_updated.
   ///
   /// In en, this message translates to:
-  /// **'Could not update: {names}'**
+  /// **'Couldn\'t update: {names}'**
   String extensions_not_updated(String names);
 
   /// No description provided for @pull_to_refresh_extensions.
@@ -11955,6 +11915,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pull down to read the repositories again.'**
   String get pull_to_refresh_extensions;
+
+  /// No description provided for @mihon_not_on_ios.
+  ///
+  /// In en, this message translates to:
+  /// **'These are Mihon extensions, which don\'t run on iPhone and iPad.'**
+  String get mihon_not_on_ios;
 
   /// No description provided for @check_for_extension_updates_subtitle.
   ///
@@ -12441,6 +12407,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ch. {number}'**
   String book_chapter_short(String number);
+
+  /// No description provided for @book_chapter_numbered.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter {number}'**
+  String book_chapter_numbered(int number);
 
   /// No description provided for @book_contents.
   ///
@@ -12973,7 +12945,7 @@ abstract class AppLocalizations {
   /// No description provided for @book_lookup_not_saved.
   ///
   /// In en, this message translates to:
-  /// **'Could not save the word.'**
+  /// **'Couldn\'t save the word.'**
   String get book_lookup_not_saved;
 
   /// No description provided for @book_dictionary_cambridge_zh.
@@ -13729,7 +13701,7 @@ abstract class AppLocalizations {
   /// No description provided for @local_folder_unreachable.
   ///
   /// In en, this message translates to:
-  /// **'Can\'t open {names}: the folder is no longer accessible. Pick it again.'**
+  /// **'Couldn\'t open {names}: the folder is no longer accessible. Pick it again.'**
   String local_folder_unreachable(String names);
 
   /// No description provided for @book_note_hint.
@@ -14851,7 +14823,7 @@ abstract class AppLocalizations {
   /// No description provided for @replace_summary_message_kinds.
   ///
   /// In en, this message translates to:
-  /// **'This deletes your {kinds, select, manga{manga} anime{anime} other{manga and anime}} ({currentCount} titles) and replaces them with {backupCount} titles from this backup. Everything else stays as it is, local books included. This can only be undone by rolling back.'**
+  /// **'This deletes your {kinds, select, manga{manga} anime{anime} other{manga and anime}} ({currentCount, plural, =1{1 title} other{{currentCount} titles}}) and replaces them with {backupCount, plural, =1{1 title} other{{backupCount} titles}} from this backup. Everything else stays as it is, local books included. This can only be undone by rolling back.'**
   String replace_summary_message_kinds(
     String kinds,
     int currentCount,
@@ -14861,7 +14833,7 @@ abstract class AppLocalizations {
   /// No description provided for @replace_result_message_kinds.
   ///
   /// In en, this message translates to:
-  /// **'Replaced your {kinds, select, manga{manga} anime{anime} other{manga and anime}} with {count} titles from the backup.'**
+  /// **'Replaced your {kinds, select, manga{manga} anime{anime} other{manga and anime}} with {count, plural, =1{1 title} other{{count} titles}} from the backup.'**
   String replace_result_message_kinds(String kinds, int count);
 
   /// No description provided for @skip_intro_length.
@@ -15119,7 +15091,7 @@ abstract class AppLocalizations {
   /// No description provided for @ask_fail_error.
   ///
   /// In en, this message translates to:
-  /// **'{service} could not answer: {detail}'**
+  /// **'{service} couldn\'t answer: {detail}'**
   String ask_fail_error(String service, String detail);
 
   /// No description provided for @ask_device_off.
@@ -15974,11 +15946,29 @@ abstract class AppLocalizations {
   /// **'Works, but slowly ({seconds} s)'**
   String source_check_slow(int seconds);
 
+  /// No description provided for @source_check_working.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 source works} other{{count} sources work}}'**
+  String source_check_working(int count);
+
   /// No description provided for @source_problem_empty.
   ///
   /// In en, this message translates to:
   /// **'Answered with no titles'**
   String get source_problem_empty;
+
+  /// No description provided for @source_lists_no_chapters.
+  ///
+  /// In en, this message translates to:
+  /// **'The source lists no chapters now'**
+  String get source_lists_no_chapters;
+
+  /// No description provided for @source_lists_no_episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'The source lists no episodes now'**
+  String get source_lists_no_episodes;
 
   /// No description provided for @source_problem_browser.
   ///
@@ -16319,7 +16309,7 @@ abstract class AppLocalizations {
   /// No description provided for @source_pages_not_pictures.
   ///
   /// In en, this message translates to:
-  /// **'{name} returns pages this app cannot show yet ({kind, select, image{image data} zip{ZIP entry} other{text}})'**
+  /// **'{name} returns pages this app can\'t show yet ({kind, select, image{image data} zip{ZIP entry} other{text}})'**
   String source_pages_not_pictures(String name, String kind);
 
   /// No description provided for @extension_server_answered.
@@ -16331,13 +16321,13 @@ abstract class AppLocalizations {
   /// No description provided for @extension_server_silent.
   ///
   /// In en, this message translates to:
-  /// **'The extension server sent nothing (HTTP {status}). Check that it is running, under Settings > Browse > Extension server.'**
+  /// **'The extension server sent nothing (HTTP {status}). Check that it is running, under Settings > Sources > Extension server.'**
   String extension_server_silent(int status);
 
   /// No description provided for @extension_server_unreadable.
   ///
   /// In en, this message translates to:
-  /// **'The extension server\'s answer could not be read (HTTP {status})'**
+  /// **'The extension server\'s answer couldn\'t be read (HTTP {status})'**
   String extension_server_unreadable(int status);
 
   /// No description provided for @episode_details.
@@ -16619,7 +16609,7 @@ abstract class AppLocalizations {
   /// No description provided for @subtitle_broken.
   ///
   /// In en, this message translates to:
-  /// **'Could not open'**
+  /// **'Couldn\'t open'**
   String get subtitle_broken;
 
   /// No description provided for @subtitle_fragment.
@@ -16781,7 +16771,7 @@ abstract class AppLocalizations {
   /// No description provided for @backup_copy_to_sync.
   ///
   /// In en, this message translates to:
-  /// **'Copy automatic backups to the sync computer'**
+  /// **'Copy automatic backups to the host'**
   String get backup_copy_to_sync;
 
   /// No description provided for @backup_copy_never.
@@ -16799,13 +16789,13 @@ abstract class AppLocalizations {
   /// No description provided for @backup_copy_too_large.
   ///
   /// In en, this message translates to:
-  /// **'The last backup was too large for the sync computer (limit {size})'**
+  /// **'The last backup was too large for the host (limit {size})'**
   String backup_copy_too_large(String size);
 
   /// No description provided for @backup_copy_update_host.
   ///
   /// In en, this message translates to:
-  /// **'Update the sync computer to keep backups there'**
+  /// **'Update the host to keep backups there'**
   String get backup_copy_update_host;
 
   /// No description provided for @backup_copy_needs_auto.
@@ -16817,7 +16807,7 @@ abstract class AppLocalizations {
   /// No description provided for @settings_needs_sync_computer.
   ///
   /// In en, this message translates to:
-  /// **'Shown when paired with a sync computer'**
+  /// **'Shown when paired with a host'**
   String get settings_needs_sync_computer;
 
   /// No description provided for @settings_needs_paired.
@@ -16829,7 +16819,7 @@ abstract class AppLocalizations {
   /// No description provided for @sync_backups_title.
   ///
   /// In en, this message translates to:
-  /// **'On your sync computer'**
+  /// **'On your host'**
   String get sync_backups_title;
 
   /// No description provided for @sync_backups_loading.
@@ -16847,7 +16837,7 @@ abstract class AppLocalizations {
   /// No description provided for @sync_backups_unreachable.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t reach the sync computer'**
+  /// **'Couldn\'t reach the host'**
   String get sync_backups_unreachable;
 
   /// No description provided for @sync_backups_this_device.
@@ -16877,7 +16867,7 @@ abstract class AppLocalizations {
   /// No description provided for @sync_backups_gone.
   ///
   /// In en, this message translates to:
-  /// **'That backup is no longer on the sync computer'**
+  /// **'That backup is no longer on the host'**
   String get sync_backups_gone;
 
   /// No description provided for @device_sync_backups_section.
@@ -17271,7 +17261,7 @@ abstract class AppLocalizations {
   /// No description provided for @description_not_loaded.
   ///
   /// In en, this message translates to:
-  /// **'Could not load the description'**
+  /// **'Couldn\'t load the description'**
   String get description_not_loaded;
 
   /// No description provided for @retry_n_sources.
@@ -17424,6 +17414,18 @@ abstract class AppLocalizations {
   /// **'The folder “{folder}” isn\'t set up here. Add the folder this is in, and it opens.'**
   String folder_not_set_up_advice(String folder);
 
+  /// No description provided for @files_elsewhere_advice.
+  ///
+  /// In en, this message translates to:
+  /// **'Its files are on another device. Add them here, and it opens.'**
+  String get files_elsewhere_advice;
+
+  /// No description provided for @local_elsewhere_badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Not here'**
+  String get local_elsewhere_badge;
+
   /// No description provided for @cannot_open_title.
   ///
   /// In en, this message translates to:
@@ -17559,7 +17561,7 @@ abstract class AppLocalizations {
   /// No description provided for @books_too.
   ///
   /// In en, this message translates to:
-  /// **'Books too'**
+  /// **'Sync book files too'**
   String get books_too;
 
   /// No description provided for @books_wifi_only.
@@ -17577,7 +17579,7 @@ abstract class AppLocalizations {
   /// No description provided for @books_in_storage.
   ///
   /// In en, this message translates to:
-  /// **'{count} files · {size}; other devices fetch one when it is opened'**
+  /// **'{count, plural, =1{1 file} other{{count} files}} · {size}; other devices fetch one when it is opened'**
   String books_in_storage(int count, String size);
 
   /// No description provided for @books_title.
@@ -17727,7 +17729,7 @@ abstract class AppLocalizations {
   /// No description provided for @books_count.
   ///
   /// In en, this message translates to:
-  /// **'{count} files · {size}'**
+  /// **'{count, plural, =1{1 file} other{{count} files}} · {size}'**
   String books_count(int count, String size);
 
   /// No description provided for @book_dictionary_ja.
@@ -17847,7 +17849,7 @@ abstract class AppLocalizations {
   /// No description provided for @dictionary_recent.
   ///
   /// In en, this message translates to:
-  /// **'Looked up lately'**
+  /// **'Recently looked up'**
   String get dictionary_recent;
 
   /// No description provided for @dictionary_recent_none.
@@ -17925,7 +17927,7 @@ abstract class AppLocalizations {
   /// No description provided for @download_room_full_ask.
   ///
   /// In en, this message translates to:
-  /// **'They take {size} or more. Download all the same?'**
+  /// **'They take {size} or more. Download anyway?'**
   String download_room_full_ask(String size);
 
   /// No description provided for @download_room_reached.
@@ -18081,7 +18083,7 @@ abstract class AppLocalizations {
   /// No description provided for @danmaku_unsure_length.
   ///
   /// In en, this message translates to:
-  /// **'Not sure: {theirs} long, this video is {ours}'**
+  /// **'{theirs} long, this video is {ours}'**
   String danmaku_unsure_length(String theirs, String ours);
 
   /// No description provided for @danmaku_unsure_season.
@@ -18095,6 +18097,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not sure: found as {name}'**
   String danmaku_unsure_name(String name);
+
+  /// No description provided for @danmaku_lacks_episode.
+  ///
+  /// In en, this message translates to:
+  /// **'{show} is there, but not this episode'**
+  String danmaku_lacks_episode(String show);
+
+  /// No description provided for @danmaku_video_length.
+  ///
+  /// In en, this message translates to:
+  /// **'This video is {length} long'**
+  String danmaku_video_length(String length);
 
   /// No description provided for @danmaku_choose_show.
   ///

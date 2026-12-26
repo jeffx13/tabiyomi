@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_qjs/flutter_qjs.dart';
+import 'package:mangayomi/eval/kept_value.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/source_preference_repository.dart';
@@ -273,11 +274,7 @@ class LnReaderPreferences {
           sourcePreferenceRepository.deleteStringValue(strVal);
           return null;
         }
-        try {
-          return jsonDecode(strVal.value!);
-        } catch (_) {
-          return strVal.value;
-        }
+        return decodeKept(strVal.value!);
       }
     } catch (_) {}
     return null;
@@ -307,11 +304,10 @@ class LnReaderPreferences {
         }
         sourcePreferenceRepository.save(pref, source, pref);
       } else {
-        final str = val is String ? val : jsonEncode(val);
         sourcePreferenceRepository.saveStringValue(
           source.id!,
           key,
-          str,
+          encodeKept(val),
           expiresAt: expiresAt?.toInt(),
         );
       }

@@ -1,7 +1,10 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/manga_reader/widgets/strip_zoom.dart';
+
+import '../../support/test_db.dart';
 
 void main() {
   testWidgets(
@@ -50,6 +53,65 @@ void main() {
       await tester.pump(kDoubleTapTimeout);
     },
   );
+
+  testWidgets('the finger of a double tap that stays down zooms the strip, '
+      'up in and down out again', (tester) async {
+    await tester.runAsync(openTestDb);
+    final list = ScrollController();
+    addTearDown(list.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: StripZoom(
+            scrollController: list,
+            scrollDirection: Axis.vertical,
+            reverse: false,
+            zoomOutDisabled: true,
+            doubleTapZoomEnabled: true,
+            onUserScroll: () {},
+            child: ListView(
+              controller: list,
+              children: [
+                for (var i = 0; i < 20; i++) const SizedBox(height: 300),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    double scale() => tester
+        .widget<Transform>(
+          find
+              .descendant(
+                of: find.byType(StripZoom),
+                matching: find.byType(Transform),
+              )
+              .first,
+        )
+        .transform
+        .getMaxScaleOnAxis();
+    Future<void> tapAndDrag(double dy) async {
+      const at = Offset(200, 300);
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 80));
+      final finger = await tester.startGesture(at);
+      for (var i = 0; i < 20; i++) {
+        await finger.moveBy(Offset(0, dy / 20));
+        await tester.pump();
+      }
+      await finger.up();
+      await tester.pumpAndSettle();
+    }
+
+    await tapAndDrag(-200);
+    expect(scale(), greaterThan(1.3));
+    expect(list.offset, 0);
+    await tapAndDrag(280);
+    expect(scale(), 1);
+    await tester.drag(find.byType(ListView), const Offset(0, -200));
+    expect(list.offset, greaterThan(100));
+    await tester.pumpAndSettle(kDoubleTapTimeout);
+  });
 
   group('a drag over a webtoon page', () {
     late int panUpdates;

@@ -1,14 +1,11 @@
 import 'dart:io';
 
 import 'package:archive/archive.dart';
-import 'package:bot_toast/bot_toast.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
@@ -29,48 +26,10 @@ import 'package:mangayomi/services/sourceless_titles.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
-import 'package:mangayomi/router/router.dart';
-import 'package:mangayomi/services/local_books/file_scanner.dart';
 
+import '../../../support/restore_shell.dart';
 import '../../../support/test_db.dart';
 import '../../../support/test_paths.dart';
-
-class _NoRouterLocation extends RouterCurrentLocationState {
-  @override
-  String? build() => null;
-
-  @override
-  void refresh() {}
-}
-
-Future<(BuildContext, WidgetRef)> _pumpShell(WidgetTester tester) async {
-  late BuildContext ctx;
-  late WidgetRef widgetRef;
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        routerCurrentLocationStateProvider.overrideWith(_NoRouterLocation.new),
-        localScanProvider.overrideWithValue(
-          ({bool asked = false}) async => const [],
-        ),
-      ],
-      child: MaterialApp(
-        builder: BotToastInit(),
-        navigatorObservers: [BotToastNavigatorObserver()],
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Consumer(
-          builder: (context, ref, _) {
-            ctx = context;
-            widgetRef = ref;
-            return const SizedBox();
-          },
-        ),
-      ),
-    ),
-  );
-  return (ctx, widgetRef);
-}
 
 BackupHistory _history(String url, int lastRead, int readDuration) =>
     BackupHistory(
@@ -176,7 +135,7 @@ void main() {
         ],
       ),
     );
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await restore(tester, ref, ctx, merge: true, bytes: backup.writeToBuffer());
 
     final titles = {for (final m in mangaRepository.getAll()) m.name: m};
@@ -198,7 +157,7 @@ void main() {
     backup.backupManga.first
       ..chapters.first.lastModifiedAt = Int64(1690000000)
       ..chapters.add(BackupChapter(url: '/c3', name: 'Ch 3'));
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await restore(tester, ref, ctx, merge: true, bytes: backup.writeToBuffer());
 
     expect(
@@ -228,7 +187,7 @@ void main() {
       ],
       backupAnimeSources: [BackupSource(sourceId: Int64(8), name: 'AnimeSrc')],
     );
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await restore(
       tester,
       ref,
@@ -246,7 +205,7 @@ void main() {
   testWidgets('replace restore writes reading time and lastRead date', (
     tester,
   ) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await restore(tester, ref, ctx, merge: false);
 
     final history = seriesHistory();
@@ -258,7 +217,7 @@ void main() {
   testWidgets('merge restore over existing history keeps max and later date', (
     tester,
   ) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await restore(tester, ref, ctx, merge: false);
     isar.writeTxnSync(() {
       final history = seriesHistory()
@@ -275,7 +234,7 @@ void main() {
   });
 
   testWidgets('merge restore twice keeps max', (tester) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await restore(tester, ref, ctx, merge: true);
     await restore(tester, ref, ctx, merge: true);
 
@@ -283,9 +242,9 @@ void main() {
     expect(isar.historys.countSync(), 1);
   });
 
-  testWidgets('a restored place is the same page, and an unread title is in no '
-      'history', (tester) async {
-    final (ctx, ref) = await _pumpShell(tester);
+  testWidgets('a restored place is the same page, and a title unread, or read '
+      'at no known time, is in no history', (tester) async {
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await restore(
       tester,
       ref,
@@ -298,8 +257,19 @@ void main() {
             url: '/started',
             title: 'Started',
             chapters: [
-              BackupChapter(url: '/c1', name: 'Ch 1', lastPageRead: Int64(4)),
+              BackupChapter(
+                url: '/c1',
+                name: 'Ch 1',
+                lastPageRead: Int64(4),
+                lastModifiedAt: Int64(1700000000),
+              ),
             ],
+          ),
+          BackupManga(
+            source: Int64(7),
+            url: '/undated',
+            title: 'Undated',
+            chapters: [BackupChapter(url: '/n1', name: 'Ch 1', read: true)],
           ),
           BackupManga(
             source: Int64(7),
@@ -343,7 +313,7 @@ void main() {
         ),
       );
     });
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     BackupManga title(int source, String name) =>
         BackupManga(source: Int64(source), url: '/series', title: name);
     await restore(
@@ -405,7 +375,7 @@ void main() {
         Chapter(mangaId: 2, name: 'Ch 1', url: '/zh1')..manga.value = titles[1],
       ]);
     });
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await restore(
       tester,
       ref,
@@ -443,7 +413,7 @@ void main() {
   testWidgets('merge restore brings read marks onto chapters already here', (
     tester,
   ) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await restore(tester, ref, ctx, merge: false);
     isar.writeTxnSync(() {
       isar.chapters.putAllSync([

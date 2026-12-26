@@ -344,7 +344,7 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
     final content = StringBuffer();
     content.writeln("""local lua_modules = mp.find_config_file('scripts')
 if lua_modules then
-  package.path = package.path .. ';' .. lua_modules .. '/?.lua;' .. lua_modules .. '/?/init.lua;' .. '\${scriptsDir()!!.filePath}' .. '/?.lua'
+  package.path = package.path .. ';' .. lua_modules .. '/?.lua;' .. lua_modules .. '/?/init.lua'
 end
 local aniyomi = require 'init_aniyomi_functions'""");
     for (final button in customButtons) {
@@ -421,8 +421,12 @@ mp.register_script_message('call_button_${button.id}_long', button${button.id}lo
           data.offsetInBytes,
           data.lengthInBytes,
         );
-        final fontFile = await File(fontPath).create(recursive: true);
-        await fontFile.writeAsBytes(bytes);
+        final fontFile = File(fontPath);
+        if (!await fontFile.exists() ||
+            await fontFile.length() != bytes.length) {
+          await fontFile.create(recursive: true);
+          await fontFile.writeAsBytes(bytes);
+        }
         final nativePlayer = mpvBridgePlayer.platform as NativePlayer;
         await nativePlayer.setProperty('sub-fonts-dir', subDir.path);
         await nativePlayer.setProperty('sub-font', 'Droid Sans Fallback');

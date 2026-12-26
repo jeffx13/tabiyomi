@@ -6,6 +6,7 @@ import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/migration/services/mass_migration_service.dart';
+import 'package:mangayomi/modules/migration/services/source_matches.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/get_detail.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
@@ -79,7 +80,7 @@ class _CompareDialog extends ConsumerStatefulWidget {
 class _CompareDialogState extends ConsumerState<_CompareDialog> {
   late MManga _picked = widget.results.first;
 
-  final _lost = Expando<int>();
+  final _lost = Expando<List<String>>();
 
   bool _busy = false;
 
@@ -125,77 +126,83 @@ class _CompareDialogState extends ConsumerState<_CompareDialog> {
         SourceCodeErrors.report(widget.source, 'Detail', error, stackTrace);
       }
     });
-    return ShioriDialog(
-      title: widget.title,
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: ShioriSpace.s12,
-        children: [
-          Text(
-            _picked.name ?? l10n.mass_migration_unknown_title,
-            style: context.shiori.text.row.copyWith(
-              color: context.shiori.color.fg,
+    return PopScope(
+      canPop: !_busy,
+      child: ShioriDialog(
+        title: widget.title,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ShioriSpace.s12,
+          children: [
+            Text(
+              _picked.name ?? l10n.mass_migration_unknown_title,
+              style: context.shiori.text.row.copyWith(
+                color: context.shiori.color.fg,
+              ),
             ),
+            if (widget.compare && hasDownloadsToLose(widget.manga))
+              Text(l10n.migrate_deletes_downloads(1)),
+            if (widget.compare)
+              if (preview case AsyncData(value: final preview)) ...[
+                Text(_compared(preview), style: context.shiori.caption),
+                for (final line in _losses(preview)) Text(line),
+              ],
+            switch (preview) {
+              AsyncData(value: final preview) => _chapterList(preview),
+              AsyncError(:final error) => ErrorState(
+                compact: true,
+                detail: error,
+                onRetry: () => ref.invalidate(detail),
+              ),
+              _ => const SizedBox(
+                height: 120,
+                child: Center(child: ShioriLoading.inline()),
+              ),
+            },
+            if (widget.results.length > 1)
+              ShioriButton.quiet(
+                label: l10n.mass_migration_choose_another_result,
+                onPressed: _busy ? null : _pickAnother,
+              ),
+            if (_busy) const LinearProgressIndicator(),
+          ],
+        ),
+        actions: [
+          ShioriButton.quiet(
+            label: l10n.cancel,
+            onPressed: _busy ? null : () => Navigator.pop(context),
           ),
-          if (widget.compare && hasDownloadsToLose(widget.manga))
-            Text(l10n.migrate_deletes_downloads(1)),
-          if (widget.compare)
-            if (preview case AsyncData(value: final preview)) ...[
-              Text(_compared(preview), style: context.shiori.caption),
-              if (_marksLost(preview) case final lost when lost > 0)
-                Text(
-                  l10n.migrate_loses_marks(
-                    countOfChapters(l10n, widget.manga.itemType, lost),
-                  ),
-                ),
-            ],
-          switch (preview) {
-            AsyncData(value: final preview) => _chapterList(preview),
-            AsyncError(:final error) => ErrorState(
-              compact: true,
-              detail: error,
-              onRetry: () => ref.invalidate(detail),
-            ),
-            _ => const SizedBox(
-              height: 120,
-              child: Center(child: ShioriLoading.inline()),
-            ),
-          },
-          if (widget.results.length > 1)
-            ShioriButton.quiet(
-              label: l10n.mass_migration_choose_another_result,
-              onPressed: _busy ? null : _pickAnother,
-            ),
+          ShioriButton(
+            label: widget.confirmLabel,
+            onPressed: _busy
+                ? null
+                : switch (preview) {
+                    AsyncData(value: final preview)
+                        when !widget.needsChapters ||
+                            (preview.chapters?.isNotEmpty ?? false) =>
+                      () => _confirm(preview),
+                    _ => null,
+                  },
+          ),
         ],
       ),
-      actions: [
-        ShioriButton.quiet(
-          label: l10n.cancel,
-          onPressed: () => Navigator.pop(context),
-        ),
-        ShioriButton(
-          label: widget.confirmLabel,
-          onPressed: _busy
-              ? null
-              : switch (preview) {
-                  AsyncData(value: final preview)
-                      when !widget.needsChapters ||
-                          (preview.chapters?.isNotEmpty ?? false) =>
-                    () => _confirm(preview),
-                  _ => null,
-                },
-        ),
-      ],
     );
   }
 
-  int _marksLost(MManga preview) =>
-      _lost[preview] ??= marksLeftBehind(widget.manga, widget.source, preview);
+  List<String> _losses(MManga preview) => _lost[preview] ??= lossesInWords(
+    context.l10n,
+    widget.manga.itemType,
+    leftBehind(widget.manga, widget.source, preview),
+  );
 
   String _compared(MManga preview) {
     final l10n = context.l10n;
-    final theirs = preview.chapters ?? const [];
+    final theirs = episodesListed(
+      widget.manga.name ?? '',
+      widget.source,
+      preview,
+    );
     final fetched = fetchedDates(theirs.map((c) => c.dateUpload));
     final dates = [
       for (final chapter in theirs)
@@ -203,8 +210,9 @@ class _CompareDialogState extends ConsumerState<_CompareDialog> {
           ?int.tryParse(chapter.dateUpload ?? ''),
     ];
     final count = countOfChapters(l10n, widget.manga.itemType, theirs.length);
-    final mine = widget.manga.chaptersInOrder();
-    final readTo = mine.lastIndexWhere((c) => c.isRead ?? false) + 1;
+    final mine = withoutTrailers(widget.manga.chaptersInOrder());
+    final last = mine.lastWhereOrNull((c) => c.isRead ?? false);
+    final place = last == null ? null : placeOf(widget.manga, last);
     return [
       dates.isEmpty
           ? l10n.migrate_theirs(count)
@@ -212,9 +220,12 @@ class _CompareDialogState extends ConsumerState<_CompareDialog> {
               count,
               dateFormat('${dates.max}', ref: ref, context: context),
             ),
-      readTo == 0
+      place == null
           ? l10n.migrate_yours(mine.length)
-          : l10n.migrate_yours_read(mine.length, readTo),
+          : l10n.migrate_yours_read(
+              mine.length,
+              chapterNumberText(place.number),
+            ),
     ].join(' ');
   }
 

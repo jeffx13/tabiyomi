@@ -78,6 +78,9 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
+    final delay = TextEditingController(text: '0');
+    addTearDown(delay.dispose);
+    final typed = <String>[];
     await tester.pumpWidget(
       testApp(
         Scaffold(
@@ -87,9 +90,10 @@ void main() {
               SettingsOptionRow(label: '1080p', selected: false, onTap: () {}),
               SettingsStepperRow(
                 label: 'Delay',
-                value: '0',
+                controller: delay,
                 onDecrement: () {},
                 onIncrement: () {},
+                onTyped: typed.add,
               ),
             ],
           ),
@@ -107,6 +111,16 @@ void main() {
       tester.getSize(find.byType(InkWell).last).shortestSide,
       greaterThanOrEqualTo(44),
     );
+
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    await tester.tap(find.text('1080p'));
+    await tester.pump();
+    expect(typed, isEmpty, reason: 'nothing was typed');
+    await tester.enterText(find.byType(TextField), '1.5');
+    await tester.tap(find.text('1080p'));
+    await tester.pump();
+    expect(typed, ['1.5']);
     handle.dispose();
   });
 }

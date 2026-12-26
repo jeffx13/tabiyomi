@@ -1,8 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show ClientException;
 import 'package:mangayomi/services/discovery/service_availability.dart';
-import 'package:mangayomi/services/discovery/discovery_media.dart';
 import 'package:mangayomi/services/discovery/kitsu_discovery.dart';
 import 'package:mangayomi/services/source_failure.dart';
 
@@ -35,38 +36,21 @@ void main() {
   });
 
   group('the cooldown', () {
-    test('a refusal stops the next call before it is sent', () {
-      expect(ServiceAvailability.outage(DiscoveryService.anilist), isNull);
+    test('ends by time or by an answer, for that service alone', () {
+      const anilist = DiscoveryService.anilist;
+      ServiceAvailability.markDown(anilist, 'disabled');
+      expect(ServiceAvailability.outage(anilist)?.reason, 'disabled');
+      expect(ServiceAvailability.outage(DiscoveryService.kitsu), isNull);
 
-      ServiceAvailability.markDown(DiscoveryService.anilist, 'disabled');
+      ServiceAvailability.markUp(anilist);
+      expect(ServiceAvailability.outage(anilist), isNull);
 
-      expect(
-        ServiceAvailability.outage(DiscoveryService.anilist)?.reason,
-        'disabled',
-      );
-    });
-
-    test('it expires, so an outage is not permanent', () {
       ServiceAvailability.markDown(
-        DiscoveryService.anilist,
+        anilist,
         'disabled',
         cooldown: Duration.zero,
       );
-
-      expect(ServiceAvailability.outage(DiscoveryService.anilist), isNull);
-    });
-
-    test('one service being down says nothing about the other', () {
-      ServiceAvailability.markDown(DiscoveryService.anilist, 'disabled');
-
-      expect(ServiceAvailability.outage(DiscoveryService.kitsu), isNull);
-    });
-
-    test('an answer clears it', () {
-      ServiceAvailability.markDown(DiscoveryService.anilist, 'disabled');
-      ServiceAvailability.markUp(DiscoveryService.anilist);
-
-      expect(ServiceAvailability.outage(DiscoveryService.anilist), isNull);
+      expect(ServiceAvailability.outage(anilist), isNull);
     });
 
     test('what it throws names the service and the reason', () {
@@ -82,11 +66,15 @@ void main() {
 
   group('losing the network', () {
     test('is not the same as a service refusing', () {
-      expect(
-        isNetworkFailure(const SocketExceptionStub('Failed host lookup')),
-        true,
-      );
-      expect(isNetworkFailure(StateError('nope')), false);
+      for (final (error, lost) in <(Object, bool)>[
+        (const SocketException('Connection reset'), true),
+        (const HttpException('Connection closed'), true),
+        (ClientException('Connection refused'), true),
+        (Exception('Failed host lookup'), true),
+        (StateError('nope'), false),
+      ]) {
+        expect(isNetworkFailure(error), lost, reason: '$error');
+      }
     });
   });
 
@@ -161,23 +149,4 @@ void main() {
     );
     expect(told('Their API is closed for now.'), SourceProblem.extension);
   });
-
-  group('an AniList media', () {
-    test('is tagged as AniList without anyone having to say so', () {
-      final media = DiscoveryMedia.fromJson({
-        'id': 1,
-        'title': {'romaji': 'Cowboy Bebop'},
-        'type': 'ANIME',
-      });
-
-      expect(media.source, DiscoveryService.anilist);
-    });
-  });
-}
-
-class SocketExceptionStub implements Exception {
-  const SocketExceptionStub(this.message);
-  final String message;
-  @override
-  String toString() => 'SocketException: $message';
 }

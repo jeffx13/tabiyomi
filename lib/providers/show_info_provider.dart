@@ -72,18 +72,25 @@ final _episodeNamesProvider = StreamProvider.autoDispose
       (ref, mangaId) => chapterRepository.watchNamesByMangaId(mangaId),
     );
 
+final _episodesProvider = Provider.autoDispose.family<List<Chapter>, int>((
+  ref,
+  mangaId,
+) {
+  ref.listen(_episodeNamesProvider(mangaId), (before, _) {
+    if (before?.hasValue ?? false) ref.invalidateSelf();
+  });
+  return chapterRepository.getAllByMangaId(mangaId);
+});
+
 final episodeMatchProvider = Provider.autoDispose.family<EpisodeMatch?, int>((
   ref,
   mangaId,
 ) {
   final info = ref.watch(showInfoProvider(mangaId));
   if (info == null) return null;
-  ref.listen(_episodeNamesProvider(mangaId), (before, _) {
-    if (before?.hasValue ?? false) ref.invalidateSelf();
-  });
   return matchEpisodes(
     mangaRepository.findById(mangaId)?.name ?? '',
-    chapterRepository.getAllByMangaId(mangaId),
+    ref.watch(_episodesProvider(mangaId)),
     info,
     now: DateTime.now(),
   );
@@ -101,11 +108,8 @@ class FillerEpisodesNotifier extends Notifier<Set<int>> {
     if (manga == null || !hasWebShow(manga)) return const {};
     final info = ref.watch(showInfoProvider(mangaId));
     ref.watch(_releasesProvider.select((_) => airingStore.peek(manga)));
-    ref.listen(_episodeNamesProvider(mangaId), (before, _) {
-      if (before?.hasValue ?? false) ref.invalidateSelf();
-    });
     unawaited(
-      _take(ref, manga, [
+      _take(ref, manga, ref.watch(_episodesProvider(mangaId)), [
         ?info?.showTitle,
         ...?info?.names,
         ?airingStore.peek(manga)?.show?.title,
@@ -114,8 +118,12 @@ class FillerEpisodesNotifier extends Notifier<Set<int>> {
     return fillerStore.peek(manga);
   }
 
-  Future<void> _take(Ref ref, Manga manga, List<String> names) async {
-    final chapters = chapterRepository.getAllByMangaId(mangaId);
+  Future<void> _take(
+    Ref ref,
+    Manga manga,
+    List<Chapter> chapters,
+    List<String> names,
+  ) async {
     for (final look in [fillerStore.load, fillerStore.refresh]) {
       final filler = await look(manga, names, chapters);
       if (!ref.mounted) return;
@@ -173,7 +181,7 @@ final chapterFactsProvider = Provider.autoDispose.family<ChapterFacts, int>((
     if (days.isNotEmpty || numbers.isNotEmpty) {
       for (final MapEntry(key: id, value: number) in episodeNumbers(
         manga.name!,
-        chapterRepository.getAllByMangaId(mangaId),
+        ref.watch(_episodesProvider(mangaId)),
       ).entries) {
         if (days[number] case final day?) bangumi[id] = day;
         if (numbers.contains(number)) filler.add(id);

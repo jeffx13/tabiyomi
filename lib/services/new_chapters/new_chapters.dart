@@ -139,14 +139,16 @@ Future<int> runNewChapterRound(
     final id = manga.id!;
     if (_askedMeanwhile(file, id, checked)) return;
     looking.add(id);
-    final (:found, queued: downloads) = await _ask(container, manga);
-    queued += downloads;
+    final answer = await _ask(container, manga);
     looking.remove(id);
-    kinds.add(manga.itemType);
+    if (answer != null) {
+      queued += answer.queued;
+      kinds.add(manga.itemType);
+    }
     _RoundState.change(file, (state) {
-      if (found.isNotEmpty) {
+      if (answer != null && answer.found.isNotEmpty) {
         state.pending.putIfAbsent(id, () => {}).addAll([
-          for (final chapter in found) chapter.id!,
+          for (final chapter in answer.found) chapter.id!,
         ]);
       }
       state.checked[id] = DateTime.now().millisecondsSinceEpoch;
@@ -204,7 +206,7 @@ Future<int> runRequestedRound(
   );
 }
 
-Future<({List<Chapter> found, int queued})> _ask(
+Future<({List<Chapter> found, int queued})?> _ask(
   ProviderContainer container,
   Manga manga,
 ) async {
@@ -215,13 +217,13 @@ Future<({List<Chapter> found, int queued})> _ask(
   try {
     final before = chapterRepository.countedIdsOf(id);
     final firstLoad = manga.neverLoaded || before.isEmpty;
-    await container.read(
-      updateMangaDetailProvider(
-        mangaId: id,
-        isInit: false,
-        showToast: false,
-      ).future,
+    final provider = updateMangaDetailProvider(
+      mangaId: id,
+      isInit: false,
+      showToast: false,
     );
+    container.invalidate(provider);
+    await container.read(provider.future);
     if (!firstLoad) found = newChaptersSince(manga, before);
     if (found.isNotEmpty && _downloads(manga)) {
       queued = (await downloadRepository.enqueueAll(
@@ -234,8 +236,10 @@ Future<({List<Chapter> found, int queued})> _ask(
       'New chapter check failed for ${manga.name}: $error',
       logLevel: LogLevel.error,
     );
+    return null;
+  } finally {
+    _asking.remove(id);
   }
-  _asking.remove(id);
   return (found: found, queued: queued);
 }
 
@@ -295,6 +299,10 @@ Future<int> lookForDue(
     await gaps.leave();
   }
   var queued = 0;
+  final kinds = <ItemType>{};
+  // iOS cuts off requests when the app is left
+  var left = false;
+  final leaving = AppLifecycleListener(onHide: () => left = true);
   await runGrouped(
     filterForUpdate(due, wholeLibrary: true),
     (manga) => manga.source,
@@ -304,10 +312,16 @@ Future<int> lookForDue(
       _RoundState.change(file, (state) {
         state.checked[id] = DateTime.now().millisecondsSinceEpoch;
       });
-      queued += (await _ask(container, manga)).queued;
+      left = false;
+      var answer = await _ask(container, manga);
+      if (answer == null && left) answer = await _ask(container, manga);
+      if (answer == null) return;
+      queued += answer.queued;
+      kinds.add(manga.itemType);
     },
   );
-  await _noteChecked({for (final manga in due) manga.itemType});
+  leaving.dispose();
+  await _noteChecked(kinds);
   if (web) {
     unawaited(
       askForDays([

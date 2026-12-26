@@ -39,11 +39,6 @@ class _SubtitleAppearanceWidgetState
     _fontSizeController = TextEditingController(
       text: '${settings.fontSize ?? 45}',
     );
-    _fontSizeFocusNode.addListener(() {
-      if (mounted && !_fontSizeFocusNode.hasFocus) {
-        _commitFontSize(_fontSizeController.text);
-      }
-    });
   }
 
   @override
@@ -152,6 +147,7 @@ class _SubtitleAppearanceWidgetState
         final current = subSets.fontSize ?? 45;
         _updateFontSize(current + 1);
       },
+      onTyped: _commitFontSize,
     ),
     Padding(
       padding: const EdgeInsets.symmetric(

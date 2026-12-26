@@ -1,97 +1,33 @@
-// ignore_for_file: depend_on_referenced_packages
-
 import 'dart:async';
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/main.dart' as app;
 import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/widgets/library_dialogs.dart';
-import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/local_books/local_archive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
-import 'local_scan_flow_test.dart' show writeEpub;
-
+import '../../support/epub.dart';
+import '../../support/picked_files.dart';
 import '../../support/test_app.dart';
+import '../../support/test_db.dart';
+import '../../support/test_paths.dart';
 import '../../support/pump_until.dart';
-
-class _Paths extends PathProviderPlatform {
-  _Paths(this.root);
-  final String root;
-  @override
-  Future<String?> getApplicationDocumentsPath() async => p.join(root, 'docs');
-  @override
-  Future<String?> getTemporaryPath() async => p.join(root, 'tmp');
-  @override
-  Future<String?> getApplicationSupportPath() async => p.join(root, 'support');
-  @override
-  Future<String?> getApplicationCachePath() async => p.join(root, 'cache');
-}
-
-final class _File extends PlatformFile {
-  _File(this.at);
-  final String at;
-  @override
-  String get name => p.basename(at);
-  @override
-  Uri get uri => Uri.file(at);
-  @override
-  int? lengthSync() => File(at).lengthSync();
-  @override
-  Future<int> length() => File(at).length();
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _Picker extends FilePickerPlatform {
-  _Picker(this.paths);
-  final List<String> paths;
-
-  @override
-  Future<List<PlatformFile>> pickFiles({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Function(FilePickerStatus)? onFileLoading,
-    int compressionQuality = 0,
-    AndroidOptions androidOptions = const AndroidOptions(),
-    DarwinOptions darwinOptions = const DarwinOptions(),
-    WindowsOptions windowsOptions = const WindowsOptions(),
-    LinuxOptions linuxOptions = const LinuxOptions(),
-    WebOptions webOptions = const WebOptions(),
-  }) async => [for (final path in paths) _File(path)];
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory root;
   late Isar db;
 
-  setUpAll(() async {
-    await Isar.initializeIsarCore(download: true);
-  });
-
   setUp(() async {
-    root = Directory.systemTemp.createTempSync('archive-import-');
-    PathProviderPlatform.instance = _Paths(root.path);
-    final dbDir = Directory(p.join(root.path, 'db'))..createSync();
-    db = await StorageProvider().initDB(dbDir.path);
-    app.isar = db;
-  });
-
-  tearDown(() async {
-    await db.close(deleteFromDisk: true);
-    root.deleteSync(recursive: true);
+    root = useTestFolders();
+    db = await openTestDb();
   });
 
   test('a new anime title keeps its videos under its own id', () async {
@@ -101,7 +37,7 @@ void main() {
           ..createSync(recursive: true)
           ..writeAsBytesSync([0, 1, 2]),
     ];
-    FilePickerPlatform.instance = _Picker([for (final f in picked) f.path]);
+    pickFiles([for (final f in picked) f.path]);
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
@@ -129,7 +65,7 @@ void main() {
     final container = ProviderContainer(retry: (_, _) => null);
     addTearDown(container.dispose);
     Future<int> titlesAfter(List<String> picked) async {
-      FilePickerPlatform.instance = _Picker(picked);
+      pickFiles(picked);
       await expectLater(
         container.read(
           importArchivesFromFileProvider(null, itemType: ItemType.anime).future,
@@ -183,7 +119,7 @@ void main() {
       ItemType itemType,
       bool Function() done,
     ) async {
-      FilePickerPlatform.instance = _Picker([file.path]);
+      pickFiles([file.path]);
       await tester.runAsync(() async {
         unawaited(
           showImportLocalDialog(navigatorKey.currentContext!, ref, itemType),

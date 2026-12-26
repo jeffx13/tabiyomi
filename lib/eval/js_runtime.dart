@@ -1,12 +1,12 @@
 import 'package:flutter_qjs/flutter_qjs.dart';
 import 'package:mangayomi/eval/source_deadline.dart';
 
-JavascriptRuntime newJsRuntime({int stackSize = 1024 * 1024}) =>
-    QuickJsRuntime2(
-      stackSize: stackSize,
-      timeout: 20000,
-      memoryLimit: 512 * 1024 * 1024,
-    )..enableHandlePromises();
+/// iPhone threads have 1 MB: a bigger JS stack crashes on endless recursion
+JavascriptRuntime newJsRuntime() => QuickJsRuntime2(
+  stackSize: 1024 * 1024,
+  timeout: 20000,
+  memoryLimit: 512 * 1024 * 1024,
+)..enableHandlePromises();
 
 Future<JsEvalResult> callSource(
   JavascriptRuntime runtime,

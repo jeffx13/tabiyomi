@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -19,11 +18,13 @@ import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/book_reader/book_themes.dart';
 import 'package:mangayomi/modules/lookup/lookup_sources.dart';
 import 'package:mangayomi/modules/lookup/lookup_keys.dart';
-import 'package:mangayomi/modules/lookup/lookup_http.dart';
 import 'package:mangayomi/modules/lookup/offline_dictionary.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
 
+import '../../support/lookup_client.dart';
+import '../../support/pump_until.dart';
 import '../../support/shots.dart';
+import '../../support/titles.dart';
 import 'dictionary_fixtures.dart';
 
 const phone = Size(393, 852);
@@ -275,26 +276,12 @@ class _Words extends VocabularyRepository {
   Future<void> restore(VocabularyWord word) => save(word);
 }
 
-class _Options extends BookReaderOptionsNotifier {
-  _Options(this.shot);
-  final Shot shot;
+class TestOptions extends BookReaderOptionsNotifier {
+  TestOptions(this.first);
+  final BookReaderOptions first;
 
   @override
-  BookReaderOptions build() => BookReaderOptions()
-    ..translateTo = shot.into
-    ..lookupSide = shot.side
-    ..translateSecond = shot.second
-    ..dictionaryOrder = {
-      'en': [shot.dictionary],
-    }
-    ..dictionariesOff = [
-      if (shot.off)
-        for (final id in dictionaryGroups['en']!) 'en:$id',
-    ]
-    ..translator = shot.translator
-    ..askService = shot.service
-    ..askAtOnce = shot.atOnce
-    ..askInBook = shot.inBook;
+  BookReaderOptions build() => first;
 
   @override
   void set(void Function(BookReaderOptions o) change) {
@@ -303,6 +290,27 @@ class _Options extends BookReaderOptionsNotifier {
     state = next;
   }
 }
+
+Future<void> closeCard(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 70));
+}
+
+BookReaderOptions _optionsOf(Shot shot) => BookReaderOptions()
+  ..translateTo = shot.into
+  ..lookupSide = shot.side
+  ..translateSecond = shot.second
+  ..dictionaryOrder = {
+    'en': [shot.dictionary],
+  }
+  ..dictionariesOff = [
+    if (shot.off)
+      for (final id in dictionaryGroups['en']!) 'en:$id',
+  ]
+  ..translator = shot.translator
+  ..askService = shot.service
+  ..askAtOnce = shot.atOnce
+  ..askInBook = shot.inBook;
 
 FutureOr<http.Response> cannedAnswer(http.Request r) {
   final u = r.url;
@@ -360,7 +368,7 @@ FutureOr<http.Response> cannedAnswer(http.Request r) {
   return http.Response.bytes(
     page == null
         ? utf8.encode('<html><body></body></html>')
-        : File('test/modules/novel_reader/fixtures/$page').readAsBytesSync(),
+        : File('test/modules/lookup/fixtures/$page').readAsBytesSync(),
     200,
     headers: {'content-type': 'text/html; charset=utf-8'},
   );
@@ -524,18 +532,13 @@ Widget cardFrame(Shot s, Key key, {VoidCallback? onClose}) {
       'top': word.top,
       'bottom': word.bottom,
     },
-    manga: Manga(
-      source: 'local',
-      author: '',
-      artist: '',
-      genre: const [],
-      imageUrl: '',
-      lang: 'en',
-      link: '',
+    manga: testManga(
       name: 'The Pickwick Papers',
+      source: 'local',
+      link: '',
+      imageUrl: '',
       status: Status.completed,
-      description: '',
-      sourceId: null,
+      favorite: false,
     ),
     row: Chapter(mangaId: 1, name: 'Chapter 1'),
   );
@@ -556,7 +559,9 @@ Widget cardFrame(Shot s, Key key, {VoidCallback? onClose}) {
           ),
           child: ProviderScope(
             overrides: [
-              bookReaderOptionsProvider.overrideWith(() => _Options(s)),
+              bookReaderOptionsProvider.overrideWith(
+                () => TestOptions(_optionsOf(s)),
+              ),
             ],
             child: Navigator(
               onDidRemovePage: (_) {},
@@ -588,14 +593,8 @@ final words = _Words();
 const unansweredWord = 'qqnone';
 var answering = false;
 
-Future<void> advance(WidgetTester tester, {int times = 12}) async {
-  for (var i = 0; i < times; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 1)),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
+Future<void> advance(WidgetTester tester, {int times = 12}) =>
+    pumpFrames(tester, times);
 
 /// Pages are read in real time, timeouts count on the test clock
 Future<void> runOut(WidgetTester tester) async {
@@ -623,6 +622,7 @@ List<String> voiceCalls(WidgetTester tester) {
 void useCards() {
   final folder = Directory.systemTemp.createTempSync('lookup');
   setUpAll(() => _setUpCards(folder.path));
+  if (!live) useLookupClient(cannedAnswer);
   tearDownAll(() => folder.deleteSync(recursive: true));
 }
 
@@ -640,11 +640,5 @@ Future<void> _setUpCards(String folder) async {
   // Load now, a future cached on one test's clock hangs in the next
   await OfflineDictionaryFiles.english.dictionary;
   await OfflineDictionaryFiles.chinese.dictionary;
-  if (!live) {
-    http.runWithClient(
-      () => lookupClient,
-      () => MockClient((r) async => cannedAnswer(r)),
-    );
-  }
   await loadShotFonts();
 }

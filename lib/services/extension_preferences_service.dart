@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:mangayomi/eval/aidoku/package.dart';
+import 'package:mangayomi/eval/kept_value.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/source_preference_repository.dart';
@@ -21,7 +21,9 @@ void setPreferenceSetting(SourcePreference sourcePreference, Source source) {
     sourcePreferenceRepository
         .save(sourcePreference, source, sourcePref)
         .then((_) {
-          if (sourcePref != null) forgetSourceHeaders(source.id);
+          if (sourcePref != null || _fillsInChoices(source)) {
+            forgetSourceHeaders(source.id);
+          }
         })
         .catchError(
           (Object e, StackTrace st) => _logSaveFailure(source.id, e, st),
@@ -67,10 +69,9 @@ void setPreferenceSetting(SourcePreference sourcePreference, Source source) {
         }
       } else if (source.sourceCodeLanguage == SourceCodeLanguage.lnreader &&
           source.id != null) {
-        final str = val is String ? val : jsonEncode(val);
         unawaited(
           sourcePreferenceRepository
-              .saveStringValue(source.id!, key, str)
+              .saveStringValue(source.id!, key, encodeKept(val))
               .catchError(
                 (Object e, StackTrace st) => _logSaveFailure(source.id, e, st),
               ),
@@ -129,6 +130,19 @@ SourcePreference getSourcePreferenceEntry(
 
   return sourcePreference;
 }
+
+List<SourcePreference> preferencesOf(Source source) {
+  final defined = getSourcePreference(source: source);
+  if (_fillsInChoices(source)) return defined;
+  return [
+    for (final p in defined) getSourcePreferenceEntry(p.key!, source.id!),
+  ];
+}
+
+bool _fillsInChoices(Source source) => switch (source.sourceCodeLanguage) {
+  SourceCodeLanguage.aidoku || SourceCodeLanguage.lnreader => true,
+  _ => false,
+};
 
 Future<void> refreshStoredPreferences(Source previous, Source updated) async {
   if (updated.sourceCodeLanguage != SourceCodeLanguage.dart &&

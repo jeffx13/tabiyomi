@@ -3,19 +3,18 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/oauth.dart';
 import 'package:mangayomi/models/track.dart';
-import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/modules/title/widgets/tracker_search_widget.dart';
 import 'package:mangayomi/services/discovery/anilist_limit.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
+import '../../support/trackers.dart';
+import '../../support/web_answers.dart';
 
 Map<String, Object?> _media(
   int id, {
@@ -82,43 +81,17 @@ void main() {
   late final Isar db;
   setUpAll(() async {
     db = await openTestDb();
-    db.writeTxnSync(
-      () => db.trackPreferences.putSync(
-        TrackPreference(
-          syncId: 2,
-          username: '7',
-          oAuth: jsonEncode(
-            OAuth(
-              accessToken: 't',
-              expiresIn: DateTime(2100).millisecondsSinceEpoch,
-            ).toJson(),
-          ),
-        ),
-      ),
-    );
+    db.writeTxnSync(() => signIn(db, 2, username: '7'));
   });
   setUp(clearAnilistLimit);
-  tearDown(() {
-    clearAnilistLimit();
-    MClient.rhttpPool.clear();
-  });
+  tearDown(clearAnilistLimit);
 
   Future<void> search(
     WidgetTester tester,
     http.Response Function() answer, {
     required Finder until,
   }) async {
-    MClient.rhttpPool.clear();
-    MClient.rhttpPool[(
-      'dart',
-      false,
-      MClient.defaultRequestTimeout,
-      MClient.defaultConnectTimeout,
-      true,
-      null,
-    )] = MockClient(
-      (_) async => answer(),
-    );
+    answerWeb((_) async => answer());
     await tester.pumpWidget(
       ProviderScope(
         child: testApp(
@@ -137,9 +110,7 @@ void main() {
       ),
     );
     for (var i = 0; i < 100 && until.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await aMoment(tester);
       await tester.pump();
     }
   }
@@ -170,7 +141,7 @@ void main() {
       '2026 · Web series · 29 of 52 episodes · Airing',
       'The fifth season of Fanren Xiu Xian Zhuan. Note: Includes Episodes 177-228.',
       'Fanren Xiu Xian Zhuan Movie',
-      '2027 · Film · Not out yet',
+      '2027 · Movie · Not out yet',
     ]) {
       expect(find.text(shown), findsOneWidget, reason: shown);
     }

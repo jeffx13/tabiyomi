@@ -58,10 +58,16 @@ class _MainScreenState extends ConsumerState<MainScreen>
     _defaultLocation = homeLocation(order, hiddenItems);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
+      if (!mounted) return;
+      final open = GoRouter.of(context)
+          .routerDelegate
+          .currentConfiguration
+          .uri
+          .path;
+      if (!order.contains(open) || hiddenItems.contains(open)) {
         context.go(_defaultLocation);
-        initLifecycleServices();
       }
+      initLifecycleServices();
     });
   }
 

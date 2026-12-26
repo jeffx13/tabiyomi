@@ -1,3 +1,6 @@
+import 'package:mangayomi/modules/more/data_and_storage/providers/backup_decoder.dart';
+import 'package:mangayomi/modules/more/data_and_storage/widgets/restore_questions.dart';
+import 'package:mangayomi/repositories/restore_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,41 +79,45 @@ Future<bool> offerLibraryRollback(
     if (!context.mounted) return false;
   }
 
-  final hideBusy = showBusyDialog(context, l10n.restoring_backup);
   String? undoPath;
+  final restores = restoreRepository.done;
+  var whole = false;
   try {
-    undoPath = await createLibrarySafetyBackup();
-    if (!context.mounted) throw StateError('the page closed');
-    await container.read(
-      doRestoreProvider(
-        path: safetyBackupPath,
-        context: context,
-        merge: false,
-        syncAfterRestore: syncAfterRestore,
-        safetyCopy: undoPath,
-        rollsBack: true,
-      ).future,
+    whole = await restoreWithCopy(
+      context,
+      take: () async => undoPath = await createLibrarySafetyBackup(),
+      restore: (context, copy) => container.read(
+        doRestoreProvider(
+          path: safetyBackupPath,
+          context: context,
+          merge: false,
+          syncAfterRestore: syncAfterRestore,
+          safetyCopy: copy,
+          rollsBack: true,
+        ).future,
+      ),
     );
   } catch (e, s) {
-    toastError(e, stack: s, source: 'rollback');
-    if (undoPath != null) {
+    if (e is! RestoreCancelled) toastError(e, stack: s, source: 'rollback');
+  }
+  final rolledBack = restoreRepository.done != restores;
+  if (undoPath case final path?) {
+    if (rolledBack) {
+      await writeLastLibrarySnapshot(
+        LibrarySafetySnapshot(
+          backupPath: path,
+          createdAt: DateTime.now().millisecondsSinceEpoch,
+          description: l10n.roll_back_undo_description,
+        ),
+      );
+    } else {
       try {
-        await deleteSafetyCopy(undoPath);
+        await deleteSafetyCopy(path);
       } catch (_) {}
     }
-    return false;
-  } finally {
-    hideBusy();
   }
-  await removeLibrarySnapshot(safetyBackupPath);
-  await writeLastLibrarySnapshot(
-    LibrarySafetySnapshot(
-      backupPath: undoPath,
-      createdAt: DateTime.now().millisecondsSinceEpoch,
-      description: l10n.roll_back_undo_description,
-    ),
-  );
+  if (whole) await removeLibrarySnapshot(safetyBackupPath);
   container.invalidate(lastLibrarySnapshotProvider);
-  botToast(l10n.roll_back_done);
-  return true;
+  if (whole) botToast(l10n.roll_back_done);
+  return rolledBack;
 }

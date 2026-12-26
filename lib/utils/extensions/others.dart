@@ -102,7 +102,6 @@ extension UChapDataPreloadExtensions on UChapDataPreload {
             isPage: true,
             imageCacheFolderName: "cacheimagemanga",
             headers: {
-              ...data.pageUrl!.headers ?? {},
               if (ref.context.mounted)
                 ...ref.watch(
                   headersProvider(
@@ -111,6 +110,7 @@ extension UChapDataPreloadExtensions on UChapDataPreload {
                     sourceId: data.chapter!.manga.value!.sourceId,
                   ),
                 ),
+              ...?data.pageUrl!.headers,
             },
           ) as ImageProvider<Object>;
   }

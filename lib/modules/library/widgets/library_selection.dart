@@ -1,7 +1,7 @@
+import 'package:mangayomi/modules/migration/mass_migration_preview_screen.dart';
 import 'package:mangayomi/modules/title/chapter_bulk_actions.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
 import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart';
@@ -151,7 +151,7 @@ class _LibrarySelectBarState extends ConsumerState<LibrarySelectBar> {
               for (final id in mangaIds) ?mangaRepository.findById(id),
             ];
             clearLibrarySelection(ref);
-            context.push('/massMigration', extra: (itemType, null, titles));
+            if (titles.isNotEmpty) moveTitles(context, titles);
           },
         ),
         ShioriBarAction(

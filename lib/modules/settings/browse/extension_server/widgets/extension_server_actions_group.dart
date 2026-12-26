@@ -22,7 +22,6 @@ class ExtensionServerActionsGroup extends StatelessWidget {
     final latest = install.latestVersion;
 
     return ShioriSettingsGroup(
-      title: l10n.mihon_proxy_server,
       children: [
         ShioriSettingRow(
           icon: Symbols.folder_open_rounded,

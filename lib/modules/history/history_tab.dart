@@ -2,6 +2,7 @@ import 'package:mangayomi/modules/widgets/swipe_to_delete.dart';
 
 import 'dart:async';
 
+import 'package:async/async.dart' show StreamGroup;
 import 'package:collection/collection.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +24,7 @@ import 'package:mangayomi/modules/activity/activity_filters.dart';
 import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/modules/settings/settings_pages.dart';
 import 'package:mangayomi/modules/widgets/tv_row_button.dart';
+import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/providers/history_filters_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/sync_progress_provider.dart';
@@ -30,13 +32,14 @@ import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/providers/today_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
-import 'package:mangayomi/services/reader/chapter_progress.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/stream_throttle.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -88,8 +91,6 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
   var _readQuery = '';
   HistoryFilters _readFilters = const HistoryFilters();
 
-  final _next = <int, Chapter>{};
-
   late final StreamSubscription<void> _changes;
   StreamSubscription<void>? _reads;
   List<int> _watched = const [];
@@ -97,7 +98,14 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
   @override
   void initState() {
     super.initState();
-    _changes = historyRepository.watchLazy().listen((_) => _changed());
+    _changes = rereading(
+      StreamGroup.merge([
+        historyRepository.watchLazy(),
+        mangaRepository.watchLazy(),
+      ]),
+      _changed,
+      pace: libraryListDelay,
+    ).listen((_) {});
   }
 
   @override
@@ -136,7 +144,6 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
     }
     _readQuery = widget.query;
     _readFilters = filters;
-    _next.clear();
     final read = _feed = _read(filters);
     final titles = {for (final line in read.lines) line.manga.id!}.toList()
       ..sort();
@@ -165,12 +172,7 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
 
   Chapter _opens(HistoryLine line) {
     final (:history, :chapter, :manga) = line;
-    return isFinished(manga.itemType, chapter)
-        ? _next[history.id!] ??= pickUpAfter(
-            manga,
-            chapter..manga.value = manga,
-          )
-        : chapter;
+    return ref.read(pickUpsProvider).after(manga, chapter..manga.value = manga);
   }
 
   @override

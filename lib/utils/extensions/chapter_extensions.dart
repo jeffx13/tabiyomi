@@ -12,10 +12,10 @@ import 'package:mangayomi/services/trackers/source_links.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
-import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/providers/tracker_sync.dart';
 import 'package:mangayomi/providers/tracker_links.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
+import 'package:mangayomi/services/same_chapter.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/providers/track_providers.dart';
@@ -150,26 +150,19 @@ extension ChapterExtension on Chapter {
 
   void updateTrackChapterRead(dynamic ref) {
     if (!(ref is WidgetRef || ref is Ref || ref is ProviderContainer)) return;
-    final own = manga.value!;
-    final opened = mangaRepository.findById(own.id!) ?? own;
-    final library = mangaRepository.stoodFor(opened);
-    if (library == null) return _tellTrackers(ref, opened);
-
-    final same = ChapterRecognition().sameAs(
-      this,
-      opened.name ?? '',
-      library.name ?? '',
-      chapterRepository.getAllByMangaId(library.id!),
-      seasons: library.itemType == ItemType.anime,
-    );
-    if (same.isEmpty) return _tellTrackers(ref, library);
+    final library = librarysOwn(this);
+    if (library == null) {
+      final own = manga.value!;
+      return _tellTrackers(ref, mangaRepository.findById(own.id!) ?? own);
+    }
+    if (library.rows.isEmpty) return _tellTrackers(ref, library.title);
     final unread = [
-      for (final c in same)
+      for (final c in library.rows)
         if (!(c.isRead ?? false)) c,
     ];
     if (unread.isEmpty) return;
     unawaited(chapterRepository.markRead([for (final c in unread) c.id!]));
-    (unread.first..manga.value = library)._tellTrackers(ref, library);
+    unread.first._tellTrackers(ref, library.title);
   }
 
   void _tellTrackers(dynamic ref, Manga manga) {

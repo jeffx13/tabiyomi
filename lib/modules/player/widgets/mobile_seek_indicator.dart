@@ -41,7 +41,6 @@ class _SeekIndicatorState extends State<MobileSeekIndicator>
   late Duration _value;
   late final AnimationController _chevronController;
   Timer? _rest;
-  bool _done = false;
 
   @override
   void initState() {
@@ -55,8 +54,6 @@ class _SeekIndicatorState extends State<MobileSeekIndicator>
   }
 
   void increment() {
-    if (_done) return;
-
     setState(() {
       _value += Duration(seconds: widget.skipDuration);
     });
@@ -67,10 +64,7 @@ class _SeekIndicatorState extends State<MobileSeekIndicator>
 
   void _stay() {
     _rest?.cancel();
-    _rest = Timer(MobileSeekIndicator.stays, () {
-      _done = true;
-      widget.onDone();
-    });
+    _rest = Timer(MobileSeekIndicator.stays, widget.onDone);
   }
 
   @override
@@ -242,8 +236,9 @@ class DoubleTapSeek extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _leave(int side) {
-    _leaving[side] = true;
+  void _leave(int side, {bool leaves = true}) {
+    if (_leaving[side] == leaves) return;
+    _leaving[side] = leaves;
     notifyListeners();
   }
 
@@ -285,24 +280,24 @@ class DoubleTapSeekLayer extends StatelessWidget {
 
   Widget _side(int side) => !seek._shown[side]
       ? const SizedBox()
-      : AbsorbPointer(
-          absorbing: seek._leaving[side],
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(
-              begin: 0.0,
-              end: seek._leaving[side] ? 0.0 : 1.0,
-            ),
-            duration: ShioriMotion.standard,
-            builder: (context, value, child) =>
-                Opacity(opacity: value, child: child),
-            onEnd: () => seek._gone(side),
-            child: MobileSeekIndicator(
-              forward: side == 1,
-              compactPortrait: compactPortrait,
-              onTap: () => onTap(forward: side == 1),
-              onDone: () => seek._leave(side),
-              skipDuration: skipDuration,
-            ),
+      : TweenAnimationBuilder<double>(
+          tween: Tween<double>(
+            begin: 0.0,
+            end: seek._leaving[side] ? 0.0 : 1.0,
+          ),
+          duration: ShioriMotion.standard,
+          builder: (context, value, child) =>
+              Opacity(opacity: value, child: child),
+          onEnd: () => seek._gone(side),
+          child: MobileSeekIndicator(
+            forward: side == 1,
+            compactPortrait: compactPortrait,
+            onTap: () {
+              seek._leave(side, leaves: false);
+              onTap(forward: side == 1);
+            },
+            onDone: () => seek._leave(side),
+            skipDuration: skipDuration,
           ),
         );
 }

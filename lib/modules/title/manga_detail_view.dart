@@ -25,7 +25,6 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_list_tile_widget.dart';
 import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
-import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
@@ -68,7 +67,7 @@ class MangaDetailView extends ConsumerStatefulWidget {
 }
 
 class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
-  List<Chapter>? _linksFrom;
+  int? _linksAt = -1;
 
   List<AudioRow>? _audio;
 
@@ -104,7 +103,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
     super.initState();
     BookVoice.instance.addListener(_onMarks);
     _history = historyRepository
-        .watchLazyByMangaId(widget.manga!.id!)
+        .watchChangesOf(widget.manga!.id!)
         .listen((_) => _followReading());
     final manga = widget.manga!;
     if (manga.source == 'local' &&
@@ -287,34 +286,21 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
     if (isTv && widget.itemType == ItemType.anime) {
       return TvAnimeDetailView(manga: widget.manga!);
     }
-    ref.watch(scanlatorsFilterStateProvider(widget.manga!));
+    ref.watch(scanlatorsFilterStateProvider(mangaId: widget.manga!.id!));
     ref.watch(sortChapterStateProvider(mangaId: widget.manga!.id!));
     ref.watch(chapterFilterUnreadStateProvider(mangaId: widget.manga!.id!));
     ref.watch(chapterFilterBookmarkedStateProvider(mangaId: widget.manga!.id!));
     ref.watch(chapterFilterDownloadedStateProvider(mangaId: widget.manga!.id!));
-    final chapters = ref.watch(
-      getChaptersStreamProvider(mangaId: widget.manga!.id!),
-    );
+    final change = ref
+        .watch(chapterChangesProvider(mangaId: widget.manga!.id!))
+        .value;
+    if (change != _linksAt) {
+      _linksAt = change;
+      widget.manga!.chapters.loadSync();
+      _readMarks();
+    }
     return ChapterSelectionResetScope(
-      child: chapters.when(
-        data: (fresh) {
-          if (!identical(fresh, _linksFrom)) {
-            _linksFrom = fresh;
-            widget.manga!.chapters.loadSync();
-            _readMarks();
-          }
-          List<Chapter> chapters = widget.manga!.getSortedFilteredChapters();
-          return _buildWidget(chapters: chapters);
-        },
-        error: (Object error, StackTrace stackTrace) {
-          return ErrorState(detail: error);
-        },
-        loading: () {
-          return _buildWidget(
-            chapters: widget.manga!.getSortedFilteredChapters(),
-          );
-        },
-      ),
+      child: _buildWidget(chapters: widget.manga!.getSortedFilteredChapters()),
     );
   }
 

@@ -35,7 +35,7 @@ void queueDeleteAfterReading(Chapter finished) {
   final manga = finished.manga.value;
   if (settings.deleteDownloadAfterReading != true || manga == null) return;
   final target = chapterToDeleteAfterReading(
-    manga.getChapterListForReading(),
+    manga.wholeReadingOrder(current: finished),
     finished,
     slot: settings.deleteAfterReadingSlot ?? 0,
     deleteBookmarked: settings.deleteBookmarkedAfterReading ?? false,
@@ -81,12 +81,16 @@ class PendingDownloadDeletions {
     _keep();
   }
 
-  static Future<void> flush([
+  static Future<void> flush({
+    Chapter? open,
     Future<void> Function(Chapter chapter)? delete,
-  ]) async {
-    final chapters = _chapters.values.toList();
+  }) async {
+    final chapters = [
+      for (final chapter in _chapters.values)
+        if (chapter.id != open?.id) chapter,
+    ];
     if (chapters.isEmpty) return;
-    _chapters.clear();
+    _chapters.removeWhere((id, _) => id != open?.id);
     final bookmarkedToo =
         settingsRepository.current.deleteBookmarkedAfterReading ?? false;
     for (final chapter in chapters) {

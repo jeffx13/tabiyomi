@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/modules/book_reader/book_keeper.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_lock.dart';
@@ -13,12 +14,19 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/system_ui.dart';
 
 class BookPhone {
-  BookPhone(this.context, this.ref, {required this.turnPage});
+  BookPhone(
+    this.context,
+    this.ref, {
+    required this.turnPage,
+    required this.keeper,
+  });
 
   final BuildContext context;
   final WidgetRef ref;
 
   final void Function({required bool forward}) turnPage;
+
+  final BookKeeper keeper;
 
   bool covered = false;
 
@@ -32,6 +40,7 @@ class BookPhone {
   }
 
   void arrive() {
+    VolumeKeys.heard.addListener(volumeKeys);
     volumeKeys();
     applyReaderOrientation(ref.read(readerOrientationStateProvider));
     applyReaderScreenBrightness(ref.read(readerScreenBrightnessStateProvider));
@@ -70,13 +79,15 @@ class BookPhone {
 
   Future<void> coveredBy(Future<Object?> push) async {
     covered = true;
+    keeper.pause();
     volumeKeys();
     applyReaderScreenBrightness(-1);
     await push;
     if (!context.mounted) return;
     covered = false;
-    take();
-    arrive();
+    keeper.resume();
+    volumeKeys();
+    applyReaderScreenBrightness(ref.read(readerScreenBrightnessStateProvider));
   }
 
   void volumeKeys() {
@@ -84,6 +95,7 @@ class BookPhone {
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     if (voice.state == TtsState.playing ||
         voice.waiting ||
+        VolumeKeys.heard.value ||
         covered ||
         lifecycle != null && lifecycle != AppLifecycleState.resumed ||
         !ref.read(volumeKeysPagingStateProvider)) {
@@ -98,6 +110,7 @@ class BookPhone {
   }
 
   void giveBack({required bool switching}) {
+    VolumeKeys.heard.removeListener(volumeKeys);
     if (switching) return;
     readerLock.release();
     VolumeKeys.disable();

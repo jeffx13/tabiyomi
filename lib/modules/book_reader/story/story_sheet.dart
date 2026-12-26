@@ -60,7 +60,7 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
   StoryUpTo? _upTo;
   StorySummary? _summary;
   late String _language;
-  int? _firstSeen;
+  String? _firstSeen;
   bool _nothing = false;
   bool _long = false;
   bool _asking = false;
@@ -114,7 +114,7 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
     final book = _story.book;
     final title = book.title;
     final author = book.manga.author ?? '';
-    final chapters = chapterStarts(book.info!.ticks);
+    final chapters = storyChapters(book.info!.ticks);
     if (_name case final name?) {
       return StorySubject(
         selection: name,
@@ -225,10 +225,8 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
     final weeks = _story.weeksAway;
     return [
       if (_name == null && weeks > 0) l10n.story_last_read(weeks),
-      chapter == null
-          ? l10n.story_up_to_page
-          : l10n.story_up_to_chapter('$chapter'),
-      if (_firstSeen case final first?) l10n.story_first_seen('$first'),
+      chapter == null ? l10n.story_up_to_page : l10n.story_up_to(chapter),
+      if (_firstSeen case final first?) l10n.story_first_seen_in(first),
     ].join(' · ');
   }
 

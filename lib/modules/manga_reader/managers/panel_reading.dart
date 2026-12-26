@@ -15,7 +15,6 @@ import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_view/photo_view.dart';
-import 'package:shiori/shiori.dart';
 
 enum PanelStep { off, within, beyond }
 
@@ -28,12 +27,15 @@ class PanelReading {
     required this.zoom,
     required this.words,
     required TickerProvider vsync,
+    required this.pace,
   }) : _move = AnimationController(vsync: vsync);
 
   final ReaderPosition at;
   final ReaderViews views;
   final ReaderZoom zoom;
   final PageWords words;
+
+  final Duration Function() pace;
 
   final AnimationController _move;
 
@@ -228,7 +230,7 @@ class PanelReading {
       view.animateScaleAndCenter(
         view.minScale,
         Offset(view.sWidth / 2, view.sHeight / 2),
-        duration: ShioriMotion.standard,
+        duration: pace(),
       );
       return true;
     }
@@ -241,7 +243,7 @@ class PanelReading {
         view.viewSize.height / shown.height,
       ),
       source.center,
-      duration: ShioriMotion.standard,
+      duration: pace(),
       withinEdges: false,
     );
     return true;
@@ -278,7 +280,7 @@ class PanelReading {
     _move
       ..stop()
       ..clearListeners()
-      ..duration = ShioriMotion.standard
+      ..duration = pace()
       ..addListener(frameStep)
       ..forward(from: 0);
     return true;

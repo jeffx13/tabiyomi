@@ -11,7 +11,7 @@ const _pictureSide = 640;
 Future<AnkiMedia> ankiMedia(
   VocabularyWord w,
   BookReaderOptions o, {
-  Future<Uint8List?> Function()? picture,
+  Future<Uint8List?>? picture,
 }) async {
   final sound = !o.ankiWordAudio
       ? null
@@ -23,7 +23,7 @@ Future<AnkiMedia> ankiMedia(
         );
   Uint8List? seen;
   try {
-    final bytes = o.ankiPicture ? await picture?.call() : null;
+    final bytes = o.ankiPicture ? await picture : null;
     if (bytes != null) seen = await compute(cardPicture, bytes);
   } catch (_) {}
   return (sound: sound, picture: seen);

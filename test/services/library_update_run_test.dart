@@ -16,23 +16,19 @@ import 'package:mangayomi/services/get_detail.dart';
 import 'package:mangayomi/services/library_updater.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
 
+import '../support/pump_until.dart';
 import '../support/test_db.dart';
+import '../support/titles.dart';
 
-Manga _manga(int id, String source) => Manga(
+Manga _manga(int id, String source) => testManga(
   id: id,
   name: 'Title $id',
   sourceId: source.codeUnitAt(0),
   source: source,
-  lang: 'en',
   link: '/$id',
-  author: '',
-  artist: '',
-  genre: [],
+  favorite: false,
   imageUrl: '',
-  status: Status.ongoing,
-  description: '',
-  lastUpdate: 1,
-);
+)..lastUpdate = 1;
 
 void main() {
   late Isar db;
@@ -400,6 +396,54 @@ void main() {
     expect(settings.libraryCheckedAt, isNull);
     expect(settings.autoLibraryUpdateCursor, 1);
     expect(container.read(updateErrorsProvider), isEmpty);
+  });
+
+  test('a scheduled run a person stops is not called a check of the library, '
+      'and what is then queued still starts', () async {
+    final title = _manga(1, 'A')..favorite = true;
+    db.writeTxnSync(() {
+      db.mangas.putSync(title);
+      db.chapters.putSync(
+        Chapter(mangaId: 1, name: 'Chapter 1', url: '/1/1')
+          ..manga.value = title,
+      );
+      db.settings.putSync(
+        Settings()
+          ..autoLibraryUpdateInterval = 24
+          ..autoLibraryUpdateWifiOnly = false
+          ..downloadNewChapters = true,
+      );
+    });
+    final answer = Completer<MManga>();
+    var asked = 0, started = 0;
+    final container = ProviderContainer(
+      retry: (_, _) => null,
+      overrides: [
+        getDetailProvider.overrideWith((ref, args) {
+          asked++;
+          return answer.future;
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    final updater = container.read(libraryUpdateProvider.notifier);
+    final run = updater.autoUpdateIfDue(onLateDownloads: () => started++);
+    await waitUntil(() => asked > 0, what: 'the source to be asked');
+    updater.stop();
+    await run;
+    final settings = db.settings.getSync(227)!;
+    expect(settings.libraryCheckedAt, isNull);
+    expect(settings.lastAutoLibraryUpdate, isNotNull);
+
+    answer.complete(
+      MManga(
+        link: '/1',
+        chapters: [
+          for (final n in [2, 1]) MChapter(name: 'Chapter $n', url: '/1/$n'),
+        ],
+      ),
+    );
+    await waitUntil(() => started == 1, what: 'the queue to be started');
   });
 
   test('a title that left the library takes its failure along', () async {

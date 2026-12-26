@@ -9,6 +9,7 @@ import 'package:mangayomi/providers/show_info_provider.dart';
 import 'package:mangayomi/services/episode_match.dart';
 
 import '../../support/test_app.dart';
+import '../../support/titles.dart';
 
 class _ByNumber extends ChapterNumberDisplay {
   @override
@@ -43,20 +44,15 @@ void main() {
   testWidgets('names the series, and the episode as its list does', (
     tester,
   ) async {
-    final manga = Manga(
-      source: 'test',
-      author: '',
-      artist: '',
-      genre: const [],
-      imageUrl: '',
-      lang: 'en',
-      link: '',
+    final manga = testManga(
+      id: 7,
       name: 'Frieren',
-      status: Status.ongoing,
-      description: '',
-      sourceId: null,
       itemType: ItemType.anime,
-    )..id = 7;
+      source: 'test',
+      link: '',
+      imageUrl: '',
+      favorite: false,
+    );
     final episode = Chapter(
       mangaId: 7,
       name: 'Frieren Episode 3 - Killing magic',
@@ -70,20 +66,15 @@ void main() {
 
   testWidgets('an episode its source only numbers has the web'
       's title', (tester) async {
-    final manga = Manga(
-      source: 'test',
-      author: '',
-      artist: '',
-      genre: const [],
-      imageUrl: '',
-      lang: 'en',
-      link: '',
+    final manga = testManga(
+      id: 8,
       name: 'Frieren',
-      status: Status.ongoing,
-      description: '',
-      sourceId: null,
       itemType: ItemType.anime,
-    )..id = 8;
+      source: 'test',
+      link: '',
+      imageUrl: '',
+      favorite: false,
+    );
     final episode = Chapter(id: 1, mangaId: 8, name: 'Episode 3');
     episode.manga.value = manga;
 

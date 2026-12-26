@@ -10,21 +10,10 @@ import 'package:mangayomi/services/episode_match.dart';
 import 'package:mangayomi/services/releases/airing_store.dart';
 import 'package:mangayomi/services/show_info.dart';
 
-Manga _title(String name) => Manga(
-  id: 7,
-  source: 'Demo',
-  author: '',
-  artist: '',
-  genre: const [],
-  imageUrl: '',
-  lang: 'en',
-  link: '/show',
-  name: name,
-  status: Status.ongoing,
-  description: '',
-  sourceId: null,
-  itemType: ItemType.anime,
-);
+import '../support/titles.dart';
+
+Manga _title(String name) =>
+    testManga(id: 7, name: name, link: '/show', itemType: ItemType.anime);
 
 final _aniZip = {
   'mappings': {'anilist_id': 100, 'mal_id': 200},

@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/changed.dart';
+import 'package:mangayomi/models/device_local_settings.dart';
 import 'package:mangayomi/repositories/changed_part_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
 
 class CategoryRepository {
   Category? findById(int id) => isar.categorys.getSync(id);
@@ -60,11 +62,8 @@ class CategoryRepository {
 
   Future<void> remove(Category category) => dbWriteQueue.run(
     () => isar.writeTxnSync(() {
-      unassignSync(
-        category.id!,
-        updatedAt: DateTime.now().millisecondsSinceEpoch,
-      );
-      isar.categorys.deleteSync(category.id!);
+      unassignSync(category.id!);
+      deleteSync(category.id!);
       changedPartRepository.recordRemoval(
         ActionType.removeCategory,
         category.id,
@@ -73,14 +72,13 @@ class CategoryRepository {
     }),
   );
 
-  void unassignSync(int categoryId, {int? updatedAt}) {
+  void unassignSync(int categoryId) {
     final items = isar.mangas
         .filter()
         .categoriesElementEqualTo(categoryId)
         .findAllSync();
     for (final manga in items) {
       manga.categories = [...?manga.categories]..remove(categoryId);
-      if (updatedAt != null) manga.updatedAt = updatedAt;
     }
     isar.mangas.putAllSync(items);
   }
@@ -109,7 +107,10 @@ class CategoryRepository {
 
   int putSync(Category category) => isar.categorys.putSync(category);
 
-  void deleteSync(int id) => isar.categorys.deleteSync(id);
+  void deleteSync(int id) {
+    isar.categorys.deleteSync(id);
+    settingsRepository.forgetSync((s) => s.forgetCategory(id));
+  }
 
   void putAllSync(List<Category> categories) =>
       isar.categorys.putAllSync(categories);

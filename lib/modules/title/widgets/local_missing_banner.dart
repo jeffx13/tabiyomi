@@ -17,9 +17,12 @@ class LocalMissingBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final missing = ref.watch(
+    final (missing, elsewhere) = ref.watch(
       localScanReportStateProvider.select(
-        (report) => report.missingIds.contains(manga.id),
+        (report) => (
+          report.missingIds.contains(manga.id),
+          report.elsewhereIds.contains(manga.id),
+        ),
       ),
     );
     final away = ref.watch(
@@ -51,13 +54,16 @@ class LocalMissingBanner extends ConsumerWidget {
                 child: Text(
                   away
                       ? l10n.book_in_storage
+                      : elsewhere
+                      ? '${l10n.not_on_this_device}\n'
+                            '${l10n.files_elsewhere_advice}'
                       : l10n.local_title_missing(folderOf(manga.link ?? '')),
                   style: tokens.text.meta.copyWith(color: tokens.color.fgMuted),
                 ),
               ),
             ],
           ),
-          if (manga.favorite == true && missing)
+          if (manga.favorite == true && missing && !elsewhere)
             ShioriButton.secondary(
               label: l10n.remove_from_library,
               onPressed: () => removeTitles([manga]),

@@ -12,6 +12,8 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/reader/read_next.dart';
 
+import '../../support/titles.dart';
+
 Manga _title(
   String name, {
   int lastRead = 0,
@@ -19,23 +21,13 @@ Manga _title(
   ItemType itemType = ItemType.manga,
   bool favorite = true,
   bool local = true,
-}) => Manga(
-  source: 'Demo',
-  author: '',
-  artist: '',
-  genre: genre,
-  imageUrl: null,
-  lang: 'en',
-  link: '/$name',
+}) => testManga(
   name: name,
-  status: Status.ongoing,
-  description: '',
-  sourceId: null,
+  genre: genre,
   itemType: itemType,
   favorite: favorite,
   isLocalArchive: local,
-  lastRead: lastRead,
-);
+)..lastRead = lastRead;
 
 void main() {
   group('ranking', () {

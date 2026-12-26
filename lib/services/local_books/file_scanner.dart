@@ -30,10 +30,10 @@ export 'package:mangayomi/services/local_books/local_folders.dart';
 part 'file_scanner.g.dart';
 
 @Riverpod(keepAlive: true)
-Future<List<String>> Function({bool asked}) localScan(Ref ref) =>
+Future<void> Function({bool asked}) localScan(Ref ref) =>
     ({bool asked = false}) => scanLocalFolders(ref, asked: asked);
 
-final _gate = ScanGate<List<String>>();
+final _gate = ScanGate<void>();
 
 bool _askedNext = false;
 
@@ -54,7 +54,7 @@ final _toldUnreachable = <String>{};
 final _downloads = ScanDownloads();
 final _books = UnreadableBooks();
 
-Future<List<String>> scanLocalFolders(Ref ref, {bool asked = false}) {
+Future<void> scanLocalFolders(Ref ref, {bool asked = false}) {
   if (asked) _askedNext = true;
   return _gate.run(() {
     final report = _askedNext;
@@ -63,7 +63,7 @@ Future<List<String>> scanLocalFolders(Ref ref, {bool asked = false}) {
   });
 }
 
-Future<List<String>> _scanAll(Ref ref, bool asked) async {
+Future<void> _scanAll(Ref ref, bool asked) async {
   LocalDirectoryAccess.unreachable.clear();
   _downloads.forget();
   if (asked) _books.forget();
@@ -72,6 +72,7 @@ Future<List<String>> _scanAll(Ref ref, bool asked) async {
     downloads: _downloads,
     books: _books,
     lastMissing: _lastMissing,
+    asked: asked,
   );
   try {
     final defaultFolder = await getDefaultLocalFolder();
@@ -127,22 +128,24 @@ Future<List<String>> _scanAll(Ref ref, bool asked) async {
             folders: run.folders,
             unreadable: run.unreadable,
             missingIds: missingIds,
+            elsewhereIds: {
+              for (final id in missingIds)
+                if (saved.chaptersByManga[id]?.every(
+                      (c) => c.fileStamp == null,
+                    ) ??
+                    true)
+                  id,
+            },
             unlistedIds: {...unlistedIds, ...saved.shadowed},
           ),
         );
     unawaited(_downloads.fetch(() => unawaited(scanLocalFolders(ref))));
     if (run.syncedMeanwhile) unawaited(scanLocalFolders(ref));
-    final unreadable = [
-      for (final u in run.unreadable)
-        if (u.reason == UnreadableReason.cantRead) p.basename(u.path),
-    ];
-    _tell(run, unreadable, asked: asked);
-    return unreadable;
+    _tell(run, asked: asked);
   } catch (e, st) {
     AppLogger.log('[local] scan failed: $e\n$st', logLevel: LogLevel.error);
     debugPrint('[LocalLibraryScanner] scan failed: $e');
     if (asked) botToast(localizedMessage((l) => l.local_scan_failed('$e')));
-    return [];
   }
 }
 
@@ -165,7 +168,7 @@ Future<T> _guarded<T>(
   }
 }
 
-void _tell(ScanRun run, List<String> unreadable, {required bool asked}) {
+void _tell(ScanRun run, {required bool asked}) {
   final waiting = run.unreadable
       .where((u) => u.reason == UnreadableReason.notDownloaded)
       .length;
@@ -181,6 +184,10 @@ void _tell(ScanRun run, List<String> unreadable, {required bool asked}) {
     botToast(localizedMessage((l) => l.local_folder_unreachable(names)));
   }
   if (!asked) return;
+  final unreadable = [
+    for (final u in run.unreadable)
+      if (u.reason == UnreadableReason.cantRead) p.basename(u.path),
+  ];
   if (unreadable.isNotEmpty) {
     final names = unreadable.take(3).join(', ');
     botToast(localizedMessage((l) => l.local_books_unreadable(names)));

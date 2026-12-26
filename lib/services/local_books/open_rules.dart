@@ -9,6 +9,8 @@ enum LocalFileProblem {
 
   missing,
 
+  elsewhere,
+
   notDownloaded,
 
   stillDownloading,
@@ -18,21 +20,21 @@ LocalFileProblem? localFileProblem({
   required bool folderSetUp,
   required bool folderReachable,
   required bool fileThere,
+  bool wasHere = true,
   bool offloaded = false,
   DownloadResult? download,
 }) {
+  final gone = wasHere ? LocalFileProblem.missing : LocalFileProblem.elsewhere;
   if (!folderSetUp) return LocalFileProblem.folderNotSetUp;
   if (!folderReachable) return LocalFileProblem.folderUnreachable;
   if (download == DownloadResult.timedOut) {
     return LocalFileProblem.stillDownloading;
   }
   if (download == DownloadResult.failed) {
-    return fileThere || offloaded
-        ? LocalFileProblem.notDownloaded
-        : LocalFileProblem.missing;
+    return fileThere || offloaded ? LocalFileProblem.notDownloaded : gone;
   }
   if (fileThere) return null;
-  return offloaded ? LocalFileProblem.notDownloaded : LocalFileProblem.missing;
+  return offloaded ? LocalFileProblem.notDownloaded : gone;
 }
 
 bool fileChangedSinceScan(String? saved, String current) =>

@@ -77,11 +77,12 @@ $_searchFields
       const [];
 }
 
-Future<DiscoveryMedia?> fetchMedia(int id) async {
+Future<DiscoveryMedia?> fetchMedia(int id, {ItemType? onMal}) async {
+  final type = onMal == ItemType.anime ? 'ANIME' : 'MANGA';
   final data = await anilistQuery(
     '''
     query(\$id: Int) {
-      Media(id: \$id) {
+      Media(${onMal == null ? 'id: \$id' : 'idMal: \$id, type: $type'}) {
 $_mediaFields
       }
     }''',

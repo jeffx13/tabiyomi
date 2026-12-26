@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/services/series_memory.dart';
 import 'package:mangayomi/models/skip_times.dart';
@@ -156,6 +157,15 @@ class SeriesPicks extends ChangeNotifier {
   SkipShow? get show => _show;
   set show(SkipShow? v) => _change(() {
     _show = v;
+    _series = null;
+    _foundShow = null;
+  });
+
+  SkipSeries? get series => _series;
+  SkipSeries? _series;
+  set series(SkipSeries? v) => _change(() {
+    _series = v;
+    _show = null;
     _foundShow = null;
   });
 
@@ -191,11 +201,18 @@ class SeriesPicks extends ChangeNotifier {
     final ending = RegExp(r'\.(ass|ssa|vtt|sub)$')
         .firstMatch(track.id.split('?').first.toLowerCase())
         ?.group(1);
-    final name = '$episode${second ? '.2' : ''}.${ending ?? 'srt'}';
+    // Hash in the name, mpv caches subtitles by path
+    final name =
+        '$episode${second ? '.2' : ''}-${md5.convert(bytes)}'
+        '.${ending ?? 'srt'}';
+    final files = second ? _addedSecond : _added;
+    if (files[episode]?.name case final before? when before != name) {
+      forgetSubtitle(episode, second: second);
+    }
     await directory.create(recursive: true);
     await File('${directory.path}/$name').writeAsBytes(bytes, flush: true);
     _change(
-      () => (second ? _addedSecond : _added)[episode] = (
+      () => files[episode] = (
         name: name,
         title: track.title,
         language: track.language,
@@ -242,7 +259,7 @@ class SeriesPicks extends ChangeNotifier {
       ..remove('elsewhere')
       ..remove('added')
       ..remove('addedSecond');
-    if (_show == null) json.remove('show');
+    if (_show == null && _series == null) json.remove('show');
     for (final kind in _searchKinds) {
       json.remove(kind);
       if (_searches[kind] case final kept?) {
@@ -325,6 +342,7 @@ class SeriesPicks extends ChangeNotifier {
       _endingTail == 0 &&
       _elsewhere == null &&
       _show == null &&
+      _series == null &&
       _foundShow == null &&
       _changedAt == null &&
       _added.isEmpty &&
@@ -358,7 +376,14 @@ class SeriesPicks extends ChangeNotifier {
     if (_endingLength != defaultEndingLength) 'endingLength': _endingLength,
     if (_endingTail != 0) 'endingTail': _endingTail,
     'elsewhere': ?_elsewhere,
-    if (_show ?? _foundShow case final show?)
+    if (_series case final series?)
+      'show': {
+        'imdb': series.imdb,
+        'title': series.title,
+        'film': series.film,
+        'picked': true,
+      }
+    else if (_show ?? _foundShow case final show?)
       'show': {
         'malId': show.malId,
         'title': show.title,
@@ -451,13 +476,18 @@ class SeriesPicks extends ChangeNotifier {
         (json['endingLength'] as num?)?.toInt() ?? defaultEndingLength;
     _endingTail = (json['endingTail'] as num?)?.toInt() ?? 0;
     _show = null;
-    if (json['show'] case {
-      'malId': final int malId,
-      'title': final String title,
-      'picked': true,
-    }) {
-      _show = (malId: malId, title: title);
-      _foundShow = null;
+    _series = null;
+    switch (json['show']) {
+      case {
+        'malId': final int malId,
+        'title': final String title,
+        'picked': true,
+      }:
+        _show = (malId: malId, title: title);
+        _foundShow = null;
+      case {'imdb': final String imdb, 'title': final String title} && final it:
+        _series = (imdb: imdb, title: title, film: it['film'] == true);
+        _foundShow = null;
     }
   }
 
@@ -611,6 +641,7 @@ vid.Video videoOfQuality(
       among.where((v) => like(videoLabel(v.quality))).firstOrNull;
   bool language(VideoLabel l) => l.language == picked?.language;
   bool picture(VideoLabel l) => language(l) && l.height == picked?.height;
+  bool sameServer(VideoLabel l) => l.server == picked?.server;
   final says = picked?.language != null || picked?.height != null;
   return held.where((v) => v.quality == quality).firstOrNull ??
       find(held, picture) ??
@@ -618,8 +649,12 @@ vid.Video videoOfQuality(
       held.firstOrNull ??
       videos.where((v) => v.quality == quality).firstOrNull ??
       (says
-          ? find(videos, (l) => l.server == picked!.server && picture(l)) ??
+          ? find(videos, (l) => sameServer(l) && picture(l)) ??
                 find(videos, picture)
+          : null) ??
+      (picked?.language != null
+          ? find(videos, (l) => sameServer(l) && language(l)) ??
+                find(videos, language)
           : null) ??
       videos.first;
 }

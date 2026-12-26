@@ -377,18 +377,22 @@ class _AutoplayToggleState extends State<TvAutoplayToggle> {
         }
         return KeyEventResult.ignored;
       },
-      child: GestureDetector(
-        onTap: widget.onToggle,
-        child: AnimatedContainer(
-          duration: ShioriMotion.fast,
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(ShioriShape.sheet),
-            color: _focused
-                ? widget.accent.withValues(alpha: 0.25)
-                : Colors.transparent,
+      child: Semantics(
+        label: context.l10n.autoplay_next,
+        toggled: widget.on,
+        child: GestureDetector(
+          onTap: widget.onToggle,
+          child: AnimatedContainer(
+            duration: ShioriMotion.fast,
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(ShioriShape.sheet),
+              color: _focused
+                  ? widget.accent.withValues(alpha: 0.25)
+                  : Colors.transparent,
+            ),
+            child: AutoplaySwitch(on: widget.on, accent: widget.accent),
           ),
-          child: AutoplaySwitch(on: widget.on, accent: widget.accent),
         ),
       ),
     );

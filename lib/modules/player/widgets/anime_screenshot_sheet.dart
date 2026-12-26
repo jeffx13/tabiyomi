@@ -1,21 +1,15 @@
-import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/player/lines/player_lines.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/widgets/image_actions_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/saved_photos.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/manga_cover_actions.dart';
-import 'package:mangayomi/utils/share.dart';
 import 'package:media_kit/media_kit.dart';
-import 'package:path/path.dart' as path;
-import 'package:share_plus/share_plus.dart';
 import 'package:shiori/shiori.dart';
 
 Future<void> showAnimeShareScreenshotActions(
@@ -57,18 +51,7 @@ Future<void> showAnimeShareScreenshotActions(
           final imageBytes = await screenshot();
           if (imageBytes == null) throw StateError('no frame');
           if (!context.mounted) return;
-          final box = context.findRenderObject() as RenderBox?;
-          await shareOrCopy(
-            ShareParams(
-              files: [
-                XFile.fromData(imageBytes, name: name, mimeType: 'image/png'),
-              ],
-              sharePositionOrigin: box == null
-                  ? null
-                  : box.localToGlobal(Offset.zero) & box.size,
-            ),
-            fallbackName: name,
-          );
+          await sharePicture(context, imageBytes, name);
         } catch (e, stack) {
           recordError(e, stack: stack, source: 'screenshot_share');
           if (context.mounted) botToast(context.l10n.picture_not_saved);
@@ -79,19 +62,7 @@ Future<void> showAnimeShareScreenshotActions(
         try {
           final imageBytes = await screenshot();
           if (imageBytes == null) throw StateError('no frame');
-          if (isIOS) {
-            final saved = await SavedPhotos.save(imageBytes);
-            botToast(switch (saved) {
-              'saved' => l10n.picture_saved_to_photos,
-              'denied' => l10n.photos_access_denied,
-              _ => l10n.picture_not_saved,
-            }, second: 3);
-            return;
-          }
-          final dir = await StorageProvider().getGalleryDirectory();
-          await File(path.join(dir!.path, "$name.png"))
-              .writeAsBytes(imageBytes, flush: true);
-          botToast(l10n.picture_saved, second: 3);
+          await savePicture(imageBytes, name);
         } catch (e, stack) {
           recordError(e, stack: stack, source: 'screenshot_save');
           botToast(l10n.picture_not_saved);

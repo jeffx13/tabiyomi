@@ -20,6 +20,7 @@ import 'package:mangayomi/services/discovery/search_target.dart';
 import 'package:mangayomi/services/discovery/service_availability.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 
@@ -80,14 +81,7 @@ void main() {
       });
       useScreen(tester, const Size(400, 1300));
 
-      Future<void> settle() async {
-        for (var i = 0; i < 30; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 10)),
-          );
-          await tester.pump(const Duration(milliseconds: 100));
-        }
-      }
+      Future<void> settle() => pumpFrames(tester, 30);
 
       Future<void> open() async {
         final router = GoRouter(
@@ -219,14 +213,7 @@ void main() {
             );
     });
     useScreen(tester, const Size(400, 1300));
-    Future<void> settle() async {
-      for (var i = 0; i < 30; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
+    Future<void> settle() => pumpFrames(tester, 30);
 
     await http.runWithClient(() async {
       await tester.pumpWidget(
@@ -289,14 +276,7 @@ void main() {
         );
       });
       useScreen(tester, const Size(400, 1300));
-      Future<void> settle() async {
-        for (var i = 0; i < 30; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 10)),
-          );
-          await tester.pump(const Duration(milliseconds: 100));
-        }
-      }
+      Future<void> settle() => pumpFrames(tester, 30);
 
       TitleNames? names;
       final router = GoRouter(

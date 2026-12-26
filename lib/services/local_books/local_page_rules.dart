@@ -4,6 +4,7 @@ import 'package:collection/collection.dart' show compareNatural;
 import 'package:mangayomi/services/local_books/local_identity.dart'
     show folderOf;
 import 'package:mangayomi/services/local_books/scan_report.dart';
+import 'package:mangayomi/utils/pinyin.dart';
 
 typedef LocalRow = ({int id, String name, String link, int lastUpdate});
 
@@ -15,11 +16,11 @@ bool listedOnLocalPage({
 }) => folders.contains(folderOf(link)) && !leaving.contains(id);
 
 int compareLocalNames(String a, String b) =>
-    compareNatural(a.toLowerCase(), b.toLowerCase());
+    compareNatural(nameToSortBy(a), nameToSortBy(b));
 
 bool _matches(String name, String query) {
   final q = query.trim().toLowerCase();
-  return q.isEmpty || name.toLowerCase().contains(q);
+  return q.isEmpty || name.toLowerCase().contains(q) || isSpelledLike(name, q);
 }
 
 List<int> arrangeLocalTitles(

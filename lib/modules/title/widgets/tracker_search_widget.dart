@@ -203,16 +203,19 @@ class _TrackerWidgetSearchState extends ConsumerState<TrackerWidgetSearch> {
         .search(query);
     try {
       final query = _controller.text.trim();
+      var asked = query;
       var results = await ask(query);
       for (final other in [?widget.fallback, ...widget.otherNames]) {
         if (!mounted ||
             id != _request ||
+            _controller.text.trim() != asked ||
             !(results?.isEmpty ?? true) ||
             !_tried(query, widget.track.title)) {
           break;
         }
         _controller.text = other;
-        results = await ask(other.trim());
+        asked = other.trim();
+        results = await ask(asked);
       }
       if (id != _request) return;
       final first = widget.firstId;

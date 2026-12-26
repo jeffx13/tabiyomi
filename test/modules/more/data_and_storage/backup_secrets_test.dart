@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:bot_toast/bot_toast.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart'
     show FlutterSecureStorage;
@@ -22,6 +21,7 @@ import 'package:mangayomi/modules/more/data_and_storage/providers/backup_lock.da
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_secrets.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/pre_import_backup.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/restore.dart';
+import 'package:mangayomi/modules/more/data_and_storage/widgets/restore_questions.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/rollback_last_change_tile.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/unified_restore.dart';
 import 'package:mangayomi/modules/read_aloud/azure_speech_settings.dart';
@@ -29,17 +29,19 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/onboarding/onboarding_screen.dart';
 import 'package:mangayomi/modules/onboarding/providers/onboarding_state_provider.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
+import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
-import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/backup_password_storage.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
+import 'package:mangayomi/services/sync_server.dart';
 import 'package:material_ui/material_ui.dart';
 // ignore: depend_on_referenced_packages
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../../support/picked_files.dart';
 import '../../../support/pump_until.dart';
+import '../../../support/restore_shell.dart';
 import '../../../support/test_app.dart';
 import '../../../support/test_db.dart';
 import '../../../support/test_paths.dart';
@@ -56,57 +58,6 @@ const _secrets = [
 const _neverCarried = ['identity-secret', 'paired-secret', 'port-secret'];
 
 final _l10n = lookupAppLocalizations(const Locale('en'));
-
-class _NoRouterLocation extends RouterCurrentLocationState {
-  @override
-  String? build() => null;
-
-  @override
-  void refresh() {}
-}
-
-class _Paths extends PathProviderPlatform {
-  _Paths(this.dir);
-  final String dir;
-  @override
-  Future<String?> getTemporaryPath() async => '$dir/tmp';
-  @override
-  Future<String?> getApplicationSupportPath() async => '$dir/support';
-  @override
-  Future<String?> getApplicationDocumentsPath() async => '$dir/docs';
-  @override
-  Future<String?> getDownloadsPath() async => '$dir/downloads';
-}
-
-class _Picker extends FilePickerPlatform {
-  _Picker(this.path);
-  final String path;
-  @override
-  Future<PlatformFile?> pickFile({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Function(FilePickerStatus)? onFileLoading,
-    int compressionQuality = 0,
-    AndroidOptions androidOptions = const AndroidOptions(),
-    DarwinOptions darwinOptions = const DarwinOptions(),
-    WindowsOptions windowsOptions = const WindowsOptions(),
-    LinuxOptions linuxOptions = const LinuxOptions(),
-    WebOptions webOptions = const WebOptions(),
-  }) async => _Picked(File(path));
-}
-
-final class _Picked extends PlatformFile {
-  _Picked(this._file);
-  final File _file;
-  @override
-  String get name => 'library.backup';
-  @override
-  Uri get uri => _file.uri;
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
 
 Manga _manga(String name) => Manga(
   source: 'src',
@@ -190,35 +141,6 @@ String _keysAlone(String path, String password) {
   return file;
 }
 
-Future<(BuildContext, WidgetRef)> _pumpShell(WidgetTester tester) async {
-  late BuildContext context;
-  late WidgetRef ref;
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        routerCurrentLocationStateProvider.overrideWith(_NoRouterLocation.new),
-        localScanProvider.overrideWithValue(
-          ({bool asked = false}) async => const [],
-        ),
-      ],
-      child: MaterialApp(
-        builder: BotToastInit(),
-        navigatorObservers: [BotToastNavigatorObserver()],
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Consumer(
-          builder: (c, r, _) {
-            context = c;
-            ref = r;
-            return const Scaffold();
-          },
-        ),
-      ),
-    ),
-  );
-  return (context, ref);
-}
-
 Widget _welcome() => ProviderScope(
   overrides: [
     localScanProvider.overrideWithValue(
@@ -262,8 +184,7 @@ void main() {
   late Directory directory;
 
   setUp(() async {
-    directory = testFolder();
-    PathProviderPlatform.instance = _Paths(directory.path);
+    directory = useTestFolders();
     await openTestDb();
   });
 
@@ -345,10 +266,10 @@ void main() {
   testWidgets('a locked backup restores everything into an empty app', (
     tester,
   ) async {
-    final (context, ref) = await _pumpShell(tester);
+    final (context, ref) = await pumpRestoreShell(tester);
     await tester.runAsync(() async {
       await _signEverythingIn();
-      FilePickerPlatform.instance = _Picker(await backUp(password: 'hunter2'));
+      pickFiles([await backUp(password: 'hunter2')]);
       await _emptyDevice();
     });
 
@@ -395,11 +316,11 @@ void main() {
   testWidgets('a merge keeps this device\'s sign-ins when told to', (
     tester,
   ) async {
-    final (context, ref) = await _pumpShell(tester);
+    final (context, ref) = await pumpRestoreShell(tester);
     await tester.runAsync(() async {
       await _signEverythingIn();
       await isar.writeTxn(() => isar.mangas.put(_manga('Backed up')));
-      FilePickerPlatform.instance = _Picker(await backUp(password: 'hunter2'));
+      pickFiles([await backUp(password: 'hunter2')]);
       await _emptyDevice();
       FlutterSecureStorage.setMockInitialValues({
         'book_lookup_deepl_key': 'newer-deepl',
@@ -438,12 +359,10 @@ void main() {
   testWidgets('a backup of keys alone asks nothing about the library', (
     tester,
   ) async {
-    final (context, ref) = await _pumpShell(tester);
+    final (context, ref) = await pumpRestoreShell(tester);
     await tester.runAsync(() async {
       await _signEverythingIn();
-      FilePickerPlatform.instance = _Picker(
-        _keysAlone(await backUp(password: 'hunter2'), 'hunter2'),
-      );
+      pickFiles([_keysAlone(await backUp(password: 'hunter2'), 'hunter2')]);
       await _emptyDevice();
       FlutterSecureStorage.setMockInitialValues({
         'backup_encryption_password': 'hunter2',
@@ -467,7 +386,7 @@ void main() {
 
   testWidgets('rolling back undoes what the restore did to the sign-ins, and '
       'that alone', (tester) async {
-    final (context, ref) = await _pumpShell(tester);
+    final (context, ref) = await pumpRestoreShell(tester);
     late String file;
     await tester.runAsync(() async {
       await _signEverythingIn();
@@ -549,10 +468,43 @@ void main() {
     await _finishWrites(tester);
   });
 
+  testWidgets('a restore and its safety copy wait for the sync that runs, '
+      'unless one would not', (tester) async {
+    final (context, ref) = await pumpRestoreShell(tester);
+    final sync = Completer<void>();
+    ref
+        .read(syncServerProvider(syncId: 1).notifier)
+        .alone(() => sync.future)
+        .ignore();
+    final steps = <String?>[];
+    bool? restored;
+    void restore() => restoreWithCopy(
+      context,
+      take: () async => 'copy',
+      restore: (_, copy) async => steps.add(copy),
+    ).then((value) => restored = value);
+
+    restore();
+    await _see(tester, _l10n.waiting_for_sync);
+    expect(ref.read(restoreSyncGuardProvider), isTrue);
+    await _tap(tester, _l10n.cancel);
+    await pumpUntil(tester, () => restored == false);
+    expect(ref.read(restoreSyncGuardProvider), isFalse);
+
+    restore();
+    await _see(tester, _l10n.waiting_for_sync);
+    expect(steps, isEmpty);
+    sync.complete();
+    await pumpUntil(tester, () => restored!);
+    expect(steps, ['copy']);
+    expect(ref.read(restoreSyncGuardProvider), isFalse);
+    await _finishWrites(tester);
+  });
+
   testWidgets('a backup made with backups encrypted brings its password', (
     tester,
   ) async {
-    final (context, ref) = await _pumpShell(tester);
+    final (context, ref) = await pumpRestoreShell(tester);
     late String file;
     await tester.runAsync(() async {
       await _emptyDevice();
@@ -565,7 +517,7 @@ void main() {
       file = await backUp();
       await _emptyDevice();
     });
-    FilePickerPlatform.instance = _Picker(file);
+    pickFiles([file]);
 
     bool? restored;
     performRestore(context, ref).then((value) => restored = value);
@@ -593,7 +545,7 @@ void main() {
           Source(id: 1, name: 'src', lang: 'en', itemType: ItemType.manga),
         );
       });
-      FilePickerPlatform.instance = _Picker(await backUp());
+      pickFiles([await backUp()]);
       await _emptyDevice();
       await isar.writeTxn(
         () => isar.settings.put(Settings()..onboardingCompleted = false),
@@ -617,7 +569,7 @@ void main() {
           Repo(name: 'Repo', jsonUrl: 'https://example.invalid/a.json'),
         ], refresh: false)
         .ignore();
-    await _tap(tester, _l10n.onboarding_continue);
+    await _tap(tester, _l10n.go_on);
     await _see(tester, _l10n.install_n_sources(1));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(OnboardingScreen), findsOneWidget);
@@ -637,10 +589,10 @@ void main() {
   testWidgets('a restore rolled back counts as nothing restored', (
     tester,
   ) async {
-    final (context, ref) = await _pumpShell(tester);
+    final (context, ref) = await pumpRestoreShell(tester);
     await tester.runAsync(() async {
       await isar.writeTxn(() => isar.mangas.put(_manga('Backed up')));
-      FilePickerPlatform.instance = _Picker(await backUp());
+      pickFiles([await backUp()]);
       await _emptyDevice();
     });
 
@@ -657,7 +609,7 @@ void main() {
   });
 
   testWidgets('a backup made before brings its plain sign-ins', (tester) async {
-    final (context, ref) = await _pumpShell(tester);
+    final (context, ref) = await pumpRestoreShell(tester);
     final path = '${directory.path}/old.backup';
     await tester.runAsync(() async {
       await _emptyDevice();
@@ -705,7 +657,7 @@ void main() {
   testWidgets('a changed or cut file is damaged, not a wrong password', (
     tester,
   ) async {
-    final (context, _) = await _pumpShell(tester);
+    final (context, _) = await pumpRestoreShell(tester);
     late String changed, cut;
     await tester.runAsync(() async {
       await _signEverythingIn();

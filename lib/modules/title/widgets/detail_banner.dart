@@ -41,9 +41,7 @@ class DetailBanner extends ConsumerWidget {
                                   sourceId: manga.sourceId,
                                 ),
                               ),
-                        imageUrl: toImgUrl(
-                          manga.customCoverFromTracker ?? manga.imageUrl ?? "",
-                        ),
+                        imageUrl: toImgUrl(manga.coverUrl),
                         width: context.width(1),
                         height: 300,
                         fit: BoxFit.cover,

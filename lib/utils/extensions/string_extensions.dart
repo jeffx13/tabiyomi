@@ -49,6 +49,12 @@ extension StringExtensions on String {
     return this;
   }
 
+  String atSite(String? site) {
+    final base = (site ?? '').replaceFirst(RegExp(r'/+$'), '');
+    final path = getUrlWithoutDomain;
+    return path.startsWith(RegExp('/|http')) ? '$base$path' : '$base/$path';
+  }
+
   String get getUrlWithoutDomain {
     try {
       final uri = Uri.parse(replaceAll(' ', '%20'));

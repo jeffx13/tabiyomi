@@ -1,3 +1,4 @@
+import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/services/sync/pulled_places.dart';
 import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -118,15 +119,20 @@ class PulledChapters {
     final annotations = hasNotes
         ? mergeAnnotations(remoteNotes, chapter.annotations)
         : chapter.annotations;
+    // Downloads are found by chapter name, don't rename downloaded ones
+    final keepsName =
+        existing != null && downloadRepository.getById(existing.id!) != null;
     chapter
       ..clientId = taken ? chapter.clientId ?? generateClientId() : clientId
       ..mangaId = mangaLocal.id
-      ..name = wire['name'] as String?
+      ..name = keepsName ? chapter.name : wire['name'] as String?
       ..archivePath = (chapter.archivePath ?? '').isEmpty
           ? archivePath
           : chapter.archivePath
       ..url = wire['url'] as String? ?? ''
-      ..scanlator = wire['scanlator'] as String? ?? ''
+      ..scanlator = keepsName
+          ? chapter.scanlator
+          : wire['scanlator'] as String? ?? ''
       ..dateUpload = (wire['dateUpload'] as int?)?.toString() ?? ''
       ..isFiller = wire['isFiller'] as bool? ?? false
       ..thumbnailUrl = wire['thumbnailUrl'] as String?

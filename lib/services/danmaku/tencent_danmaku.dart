@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
 import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/services/danmaku/danmaku_names.dart';
 import 'package:mangayomi/services/danmaku/danmaku_platform.dart';
@@ -50,11 +51,16 @@ class TencentDanmaku extends DanmakuPlatform {
       },
     );
     final data = j['data'];
+    final boxes = data['areaBoxList'] as List? ?? const [];
+    // MainNeed has the hits, other boxes have lookalikes
+    bool isFound(dynamic box) => '${box['boxId']}' == 'MainNeed';
     return [
       for (final item in [
-        for (final box in data['areaBoxList'] as List? ?? const [])
+        for (final box in boxes.where(isFound))
           ...box['itemList'] as List? ?? const [],
         ...data['normalList']?['itemList'] as List? ?? const [],
+        for (final box in boxes.whereNot(isFound))
+          ...box['itemList'] as List? ?? const [],
       ])
         if (item['videoInfo'] case final Map v)
           if (_ownId.hasMatch('${item['doc']['id']}'))
@@ -63,7 +69,10 @@ class TencentDanmaku extends DanmakuPlatform {
               id: '${item['doc']['id']}',
               title: plainText('${v['title']}'),
               kind: '${v['typeName'] ?? ''}',
-              year: v['year'] is int ? v['year'] as int : null,
+              year: switch (v['year']) {
+                final int year when year > 0 => year,
+                _ => null,
+              },
               episodeCount: v['subjectDoc']?['videoNum'] as int?,
               cover: '${v['imgUrl'] ?? ''}',
             ),
@@ -130,7 +139,7 @@ class TencentDanmaku extends DanmakuPlatform {
     ];
     if (rest.length <= 5 || day == null) {
       final more = await Future.wait([
-        for (final context in rest.take(5)) _page(cid, context),
+        for (final context in rest) _page(cid, context),
       ]);
       return [...first, for (final page in more) ...page.list];
     }
@@ -218,6 +227,32 @@ class TencentDanmaku extends DanmakuPlatform {
       }
     }
     return (tabs: tabs, list: list, chapters: chapters);
+  }
+
+  @override
+  Future<DanmakuEpisode> framed(
+    DanmakuShow show,
+    DanmakuEpisode episode,
+  ) async {
+    final text = await net.text(
+      Uri.parse(
+        'https://union.video.qq.com/fcgi-bin/data?otype=json&tid=682'
+        '&appid=20001238&appkey=6c03bbe9658448a4&union_platform=1'
+        '&idlist=${episode.id}',
+      ),
+    );
+    // The reply looks like QZOutputJson={…};
+    final j = jsonDecode(
+      text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1),
+    );
+    final fields = (j['results'] as List?)?.firstOrNull?['fields'];
+    final head = int.tryParse('${fields?['head_time']}') ?? 0;
+    // Tail is counted from the end, and 1 means there is none
+    final tail = int.tryParse('${fields?['tail_time']}') ?? 0;
+    return episode.timed(
+      begins: head > 1 ? head : 0,
+      ends: tail > 1 ? episode.seconds - tail : 0,
+    );
   }
 
   @override

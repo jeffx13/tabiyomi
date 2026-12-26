@@ -3,6 +3,7 @@ import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/eval/model/m_pages.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/utils/chapter_recognition.dart';
 
 aidoku.Manga aidokuTitleOfLink(String link) =>
     aidoku.Manga(key: _mangaKey(link), title: '', url: _mangaUrl(link));
@@ -37,9 +38,7 @@ MManga aidokuMangaOf(aidoku.Manga m, String fallbackUrl) {
 
   final chapters = m.chapters?.map((c) {
     return MChapter(
-      name:
-          c.title ??
-          (c.chapterNumber != null ? 'Chapter ${c.chapterNumber}' : 'Chapter'),
+      name: _chapterName(m.title, c),
       url:
           '${_esc(c.url ?? '')}|${_esc(c.key)}|${_esc(mangaKey)}|${_esc(mangaUrl ?? '')}',
       dateUpload: c.dateUploaded != null
@@ -66,6 +65,38 @@ MManga aidokuMangaOf(aidoku.Manga m, String fallbackUrl) {
     },
   );
 }
+
+String _chapterName(String mangaTitle, aidoku.Chapter c) {
+  final title = c.title?.trim() ?? '';
+  final number = _figure(c.chapterNumber), volume = _figure(c.volumeNumber);
+  if (title.isNotEmpty &&
+      number ==
+          _figure(_recognition.rawSeasonAndNumber(mangaTitle, title).$2) &&
+      (number != null || volume == null)) {
+    return title;
+  }
+  final where = [
+    if (volume != null) 'Vol.$volume',
+    if (number != null)
+      volume == null && title.isEmpty ? 'Chapter $number' : 'Ch.$number',
+  ].join(' ');
+  return switch ((where, title)) {
+    ('', '') => 'Chapter',
+    ('', _) => title,
+    (_, '') => where,
+    _ => '$where - $title',
+  };
+}
+
+final _recognition = ChapterRecognition();
+
+/// The engine uses 32-bit floats: 12.1 arrives as 12.100000381469727
+String? _figure(double? number) => number == null || number < 0
+    ? null
+    : ((number * 1000).round() / 1000).toString().replaceFirst(
+        RegExp(r'\.0$'),
+        '',
+      );
 
 Status _statusOf(aidoku.PublishingStatus status) {
   return switch (status) {

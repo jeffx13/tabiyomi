@@ -35,7 +35,7 @@ Future<void> exportMangaMetadata({
         "author": manga.author,
         "genre": manga.genre,
         "status": manga.status.index,
-        "imageUrl": manga.customCoverFromTracker ?? manga.imageUrl,
+        "imageUrl": manga.coverUrl,
       }),
     );
   }
@@ -56,8 +56,7 @@ Future<void> _downloadCover(
   Directory directory,
   Map<String, String>? headers,
 ) async {
-  final imageUrl = (manga.customCoverFromTracker ?? manga.imageUrl ?? "")
-      .trim();
+  final imageUrl = manga.coverUrl.trim();
   final uri = Uri.tryParse(imageUrl);
   if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) return;
   try {

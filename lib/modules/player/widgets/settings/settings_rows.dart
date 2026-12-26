@@ -195,38 +195,50 @@ class SettingsSectionLabel extends StatelessWidget {
   }
 }
 
-class SettingsStepperRow extends StatelessWidget {
-  final String label;
-  final String? value;
-  final TextEditingController? controller;
-  final FocusNode? focusNode;
-  final String? suffix;
-  final TextInputType? keyboardType;
-  final VoidCallback onDecrement;
-  final VoidCallback onIncrement;
-  final ValueChanged<String>? onChanged;
-  final ValueChanged<String>? onSubmitted;
-
+class SettingsStepperRow extends StatefulWidget {
   const SettingsStepperRow({
     super.key,
     required this.label,
-    this.value,
-    this.controller,
+    required this.controller,
     this.focusNode,
     this.suffix,
     this.keyboardType,
     required this.onDecrement,
     required this.onIncrement,
-    this.onChanged,
-    this.onSubmitted,
-  }) : assert(
-         value != null || controller != null,
-         'Must provide value or controller',
-       );
+    this.onTyped,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final FocusNode? focusNode;
+  final String? suffix;
+  final TextInputType? keyboardType;
+  final VoidCallback onDecrement;
+  final VoidCallback onIncrement;
+
+  /// Also save on focus loss: the iPhone number pad has no Return key
+  final ValueChanged<String>? onTyped;
+
+  @override
+  State<SettingsStepperRow> createState() => _SettingsStepperRowState();
+}
+
+class _SettingsStepperRowState extends State<SettingsStepperRow> {
+  String? _before;
+
+  void _onFocus(bool has) {
+    final text = widget.controller.text;
+    if (has) {
+      _before = text;
+    } else if (text != _before) {
+      widget.onTyped?.call(text);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final onSurface = context.shiori.color.fg;
+    final tokens = context.shiori;
+    final c = tokens.color;
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: ShioriSpace.s16,
@@ -236,41 +248,40 @@ class SettingsStepperRow extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              label,
-              style: context.shiori.text.row.copyWith(
-                color: context.shiori.color.fgMuted,
-              ),
+              widget.label,
+              style: tokens.text.row.copyWith(color: c.fgMuted),
             ),
           ),
           Container(
             decoration: BoxDecoration(
-              color: context.shiori.color.ink3.withValues(alpha: 0.60),
+              color: c.ink3.withValues(alpha: 0.60),
               borderRadius: BorderRadius.circular(ShioriShape.cover),
-              border: Border.all(
-                color: context.shiori.color.hairline.withValues(alpha: 0.30),
-              ),
+              border: Border.all(color: c.hairline.withValues(alpha: 0.30)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 _StepperButton(
                   icon: Symbols.remove_rounded,
-                  label: '${context.l10n.decrease} $label',
-                  onTap: onDecrement,
+                  label: '${context.l10n.decrease} ${widget.label}',
+                  onTap: widget.onDecrement,
                 ),
-                if (controller != null)
-                  SizedBox(
-                    width: 78,
-                    child: Semantics(
-                      label: label,
+                SizedBox(
+                  width: 78,
+                  child: Semantics(
+                    label: widget.label,
+                    child: Focus(
+                      canRequestFocus: false,
+                      skipTraversal: true,
+                      onFocusChange: _onFocus,
                       child: TextField(
-                        controller: controller,
-                        focusNode: focusNode,
-                        keyboardType: keyboardType,
+                        controller: widget.controller,
+                        focusNode: widget.focusNode,
+                        keyboardType: widget.keyboardType,
                         textAlign: TextAlign.center,
                         cursorHeight: 14,
-                        style: context.shiori.text.meta.copyWith(
-                          color: onSurface,
+                        style: tokens.text.meta.copyWith(
+                          color: c.fg,
                           fontFeatures: const [FontFeature.tabularFigures()],
                           fontWeight: FontWeight.w600,
                         ),
@@ -281,35 +292,21 @@ class SettingsStepperRow extends StatelessWidget {
                             horizontal: ShioriSpace.s4,
                           ),
                           border: InputBorder.none,
-                          suffixText: suffix,
-                          suffixStyle: context.shiori.text.badge.copyWith(
-                            color: context.shiori.color.fgMuted,
+                          suffixText: widget.suffix,
+                          suffixStyle: tokens.text.badge.copyWith(
+                            color: c.fgMuted,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                         onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                        onChanged: onChanged,
-                        onSubmitted: onSubmitted,
-                      ),
-                    ),
-                  )
-                else
-                  SizedBox(
-                    width: 64,
-                    child: Text(
-                      value ?? '',
-                      textAlign: TextAlign.center,
-                      style: context.shiori.text.meta.copyWith(
-                        color: onSurface,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
+                ),
                 _StepperButton(
                   icon: Symbols.add_rounded,
-                  label: '${context.l10n.increase} $label',
-                  onTap: onIncrement,
+                  label: '${context.l10n.increase} ${widget.label}',
+                  onTap: widget.onIncrement,
                 ),
               ],
             ),

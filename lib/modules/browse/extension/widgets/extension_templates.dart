@@ -1,6 +1,5 @@
 import 'package:mangayomi/models/source.dart';
 
-/// Dart template used when generating a new local Dart extension.
 const dartExtensionTemplate = r'''
 import 'package:mangayomi/bridge_lib.dart';
 import 'dart:convert';
@@ -209,6 +208,9 @@ class TestSource extends MProvider {
   /// `okruExtractor`, `sibnetExtractor`, `mp4UploadExtractor`,
   /// `gogoCdnExtractor`, `myTvExtractor`, `vidBomExtractor`,
   /// `streamlareExtractor`, `sendVidExtractor` and `yourUploadExtractor`.
+  /// Quark and UC drives, with the person's cookie: `quarkFilesExtractor` and
+  /// `ucFilesExtractor` list a share's files, `quarkVideosExtractor` and
+  /// `ucVideosExtractor` give a file's videos.
   @override
   Future<List<MVideo>> getVideoList(String url) async {
     // TODO: implement
@@ -289,7 +291,6 @@ TestSource main(MSource source) {
   return TestSource(source:source);
 }''';
 
-/// Generates a JavaScript extension boilerplate template for the given [source].
 String jsExtensionTemplate(Source source) =>
     '''
 const mangayomiSources = [{
@@ -494,6 +495,9 @@ class DefaultExtension extends MProvider {
      *     myTvExtractor, vidBomExtractor, streamlareExtractor,
      *     sendVidExtractor and yourUploadExtractor. For example
      *     return await streamWishExtractor(url, "StreamWish - ").
+     *     Quark and UC drives, with the person's cookie: quarkFilesExtractor
+     *     and ucFilesExtractor list a share's files, quarkVideosExtractor and
+     *     ucVideosExtractor give a file's videos.
      * @example
      * return [
      *     {
@@ -508,6 +512,21 @@ class DefaultExtension extends MProvider {
      */
     async getVideoList(url) {
         throw new Error("getVideoList not implemented");
+    }
+
+    // For anime with comments that pass over the picture (danmaku)
+    /**
+     * Returns the comments of one episode; leave it out if the site has none.
+     * @param {string} url the episode's url from getDetail
+     * @returns {Promise<Array<{time: number, text: string, mode?: number, color?: number, weight?: number, colorful?: boolean}>>}
+     *     time in seconds; mode 1 to 3 passes over the picture, 4 stands at
+     *     the bottom, 5 at the top; color as 0xRRGGBB; weight 0 to 11, the
+     *     higher the more worth showing; colorful for a rainbow of colors.
+     * @example
+     * return [{ time: 12.5, text: "Here it comes", mode: 1, color: 0xFFFFFF }];
+     */
+    async getDanmaku(url) {
+        return [];
     }
 
     // For manga chapter pages

@@ -127,7 +127,7 @@ class _CastSheetState extends State<CastSheet> {
     final subtitles = cast.subtitles;
     final others = [
       for (final device in _devices)
-        if (!cast.active || device.name != cast.device) device,
+        if (!cast.isOn(device)) device,
     ];
 
     return Column(

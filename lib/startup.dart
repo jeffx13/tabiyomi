@@ -1,5 +1,5 @@
 import 'package:mangayomi/modules/lookup/own_dictionaries.dart';
-import 'package:mangayomi/services/releases/airing_store.dart';
+import 'package:mangayomi/modules/player/utils/load_series_picks.dart';
 import 'package:mangayomi/services/http/webview_server.dart';
 
 import 'dart:async';
@@ -11,15 +11,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/main_view/startup_error_app.dart';
-import 'package:mangayomi/modules/player/utils/series_picks.dart';
-import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/providers/launch_queue.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/services/crash_report.dart';
 import 'package:mangayomi/services/discord_rpc.dart';
 import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
-import 'package:mangayomi/services/download_manager/video_choice.dart';
 import 'package:mangayomi/services/downloads_by_title.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart'
     show setAsideArchivePages;
@@ -38,8 +35,6 @@ import 'package:media_kit/media_kit.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:window_manager/window_manager.dart';
-import 'package:mangayomi/services/book_voice/book_voice.dart';
-import 'package:mangayomi/repositories/manga_repository.dart';
 
 final _done = <Future<void> Function()>{};
 
@@ -62,31 +57,6 @@ Future<void> _openWindow() async {
   await WindowGeometryStore.restore();
 }
 
-Future<void> _loadSeriesPicks() async {
-  try {
-    final support = await getApplicationSupportDirectory();
-    await SeriesPicks.load(File(p.join(support.path, 'series_picks.json')));
-    BookVoice.instance.directory = Directory(
-      p.join(support.path, 'book_voice'),
-    );
-    mangaRepository.onDeleted = BookVoice.instance.forget;
-    pickedQualityOf = (id) => SeriesPicks.ofSource(id).quality;
-    watchedAudioOf = (id, tracks) =>
-        pickedSourceAudio(tracks, SeriesPicks.of(id).audio);
-    startingAudioOf = (id, tracks) => startingSourceAudio(
-      tracks,
-      SeriesPicks.of(id).audio,
-      settingsRepository.current.audioPreferredLanguages ?? '',
-    );
-    airingStore
-      ..pickOf = ((id) => SeriesPicks.of(id).show)
-      ..foundOf = ((id) => SeriesPicks.of(id).foundShow)
-      ..keepFound = (id, show) => SeriesPicks.of(id).foundShow = show;
-  } catch (error, stack) {
-    recordError(error, stack: stack, source: 'series_picks');
-  }
-}
-
 Future<void> _openDatabase() async {
   // Let a background round finish writing first
   await NewChapterNotifications.idle();
@@ -106,7 +76,7 @@ Future<void> startApp(Widget app) async {
         _openDatabase,
         _loadRust,
         if (!isMobile) _openWindow,
-        _loadSeriesPicks,
+        loadSeriesPicks,
       ].map(_once),
     );
   } catch (e, st) {
@@ -120,7 +90,6 @@ Future<void> startApp(Widget app) async {
     PendingDownloadDeletions.load(
       File(p.join(support.path, 'pending_deletions.json')),
     );
-    unawaited(PendingDownloadDeletions.flush());
     unawaited(
       DownloadRemoval.resume(
         File(p.join(support.path, 'pending_removals.json')),

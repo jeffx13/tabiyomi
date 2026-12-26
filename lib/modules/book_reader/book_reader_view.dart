@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/modules/reader_common/open_title_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/bar_buttons.dart';
 import 'package:mangayomi/models/book_annotation.dart';
@@ -129,27 +130,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     if (mounted) context.pop();
   }
 
-  void _openDetails() {
-    final stack = GoRouter.of(context)
-        .routerDelegate
-        .currentConfiguration
-        .matches;
-    final under = stack.length > 1 ? stack[stack.length - 2] : null;
-    if (under is ImperativeRouteMatch &&
-        under.matches.uri.path == '/manga-reader/detail' &&
-        under.matches.extra == _reading.book.manga.id) {
-      context.pop();
-      return;
-    }
-    _reading.keeper.save();
-    _showTitle();
-  }
-
-  void _showTitle() => unawaited(
-    _reading.phone.coveredBy(
-      context.push('/manga-reader/detail', extra: _reading.book.manga.id),
-    ),
-  );
+  void _openDetails() => openTitlePage(context, _reading.book.manga.id!);
 
   @visibleForTesting
   void search(String query) => _reading.finds.search(query);
@@ -183,7 +164,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
         ..save();
       _options.persist();
     } else if (state == AppLifecycleState.resumed) {
-      keeper.resume();
+      if (!phone.covered) keeper.resume();
       phone.back();
       voice.showSpoken();
       if (keeper.voiceStopped != null && load.ready) {
@@ -209,17 +190,19 @@ class BookReaderState extends ConsumerState<BookReaderView>
 
   @override
   void dispose() {
+    final switching = ReaderChapterNavigation.consume();
     _reading.keeper.pause();
     _controllerHold?.close();
     _memoryWatch.close();
     WidgetsBinding.instance.removeObserver(this);
     _reading.close();
     _options.persist();
-    unawaited(PendingDownloadDeletions.flush());
+    // Keep after the save above, it may mark the chapter read
+    if (!switching) unawaited(PendingDownloadDeletions.flush());
     unawaited(_voiceState.cancel());
     _scrubbed.dispose();
     _reading.dispose();
-    _reading.phone.giveBack(switching: ReaderChapterNavigation.consume());
+    _reading.phone.giveBack(switching: switching);
     final session = _discordSession;
     if (session != null) unawaited(discordRpc?.endReaderSession(session));
     super.dispose();
@@ -351,7 +334,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
                     inLibrary: book.manga.favorite == true,
                     onRetry: _reading.retry,
                     onFolders: _openFolderSettings,
-                    onDetails: _showTitle,
+                    onDetails: _openDetails,
                     onRemove: _removeFromLibrary,
                   ),
                 ...bookOverPage(context, ref, _reading, options: options),

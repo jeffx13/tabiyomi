@@ -77,6 +77,16 @@ class ShowIssue {
 
   bool get usual => _besideWord.hasMatch(kind);
 
+  bool get whole => !extra && part.isEmpty;
+
+  bool isAlso(ShowIssue other) {
+    if (part != other.part || kind != other.kind) return false;
+    final days = daysFrom(other);
+    return number != null && other.number != null
+        ? number == other.number && (days == null || days <= 3)
+        : days != null && days <= 1;
+  }
+
   bool get plain => number == null && day == null && !extra;
 
   factory ShowIssue.read(String name, {String show = '', DateTime? day}) {

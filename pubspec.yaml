@@ -26,7 +26,6 @@ dependencies:
     path: packages/mangayomi_sync
   remote_webview_interceptor:
     path: packages/remote_webview_interceptor
-  extended_image: ^10.1.0
   extended_image_library: ^5.0.1
   http_client_helper: ^3.0.0
   volume_controller: ^3.7.1
@@ -71,7 +70,6 @@ dependencies:
       path: libs/universal/media_kit_libs_video
       ref: 41dd22d108cd9cc0d888d471efc616f2e37567ff
   crypto: ^3.0.7
-  cupertino_icons: ^1.0.9
   window_manager: ^0.5.1
   screen_retriever: ^0.2.2
   ffi: ^2.1.5
@@ -102,7 +100,7 @@ dependencies:
   win32_registry: ^3.0.3
   protobuf: ^5.0.0
   fixnum: ^1.1.1
-  device_info_plus: ^13.2.0
+  device_info_plus: ^13.3.0
   d4rt: ^0.2.6
   flutter_discord_rpc_fork:
     git:
@@ -135,12 +133,6 @@ dependency_overrides:
       url: https://github.com/jeffx13/flutter_inappwebview.git
       path: flutter_inappwebview_ios
       ref: 613967109848c1ece0d8847adbbf60c099c41d55
-  protobuf: ^5.0.0
-  device_info_plus:
-    git:
-      url: https://github.com/jeffx13/plus_plugins.git
-      path: packages/device_info_plus/device_info_plus
-      ref: 9a4db3e93f55dbf0713d3ca23f43985873d15f3a
 
 dev_dependencies:
   flutter_test:
@@ -152,7 +144,6 @@ dev_dependencies:
   freezed: ^4.0.3
   inno_bundle: ^0.12.0
   protoc_plugin: ^23.0.0
-  ffigen: ^22.0.0
 
 flutter:
   config:
@@ -194,4 +185,6 @@ inno_bundle:
     - english
     - french
     - german
+    - japanese
+    - korean
   admin: false

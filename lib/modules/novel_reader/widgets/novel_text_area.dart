@@ -56,16 +56,22 @@ class NovelTextArea extends ConsumerWidget {
                 epubBook: epubBook,
                 imageHeaders: imageHeaders,
               )
-            : NovelScrolledView(
-                place: place,
-                html: html,
-                look: look,
-                endPage: endPage,
-                marked: marked,
-                marks: marks,
-                epubBook: epubBook,
-                imageHeaders: imageHeaders,
-                onTap: onTap,
+            : NotificationListener<ScrollMetricsNotification>(
+                onNotification: (_) {
+                  if (place.scrolled) place.onScroll();
+                  return false;
+                },
+                child: NovelScrolledView(
+                  place: place,
+                  html: html,
+                  look: look,
+                  endPage: endPage,
+                  marked: marked,
+                  marks: marks,
+                  epubBook: epubBook,
+                  imageHeaders: imageHeaders,
+                  onTap: onTap,
+                ),
               );
       },
     );

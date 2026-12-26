@@ -58,8 +58,6 @@ List<List<Object?>> _orientations(WidgetTester tester) {
 }
 
 void main() {
-  setUpAll(initPlayerPageTests);
-
   testWidgets('an episode that ends is marked and the next one opens', (
     tester,
   ) async {
@@ -982,6 +980,27 @@ void main() {
     await page.close();
   });
 
+  testWidgets('a next episode that failed ahead of time is asked for again', (
+    tester,
+  ) async {
+    var asks = 0;
+    final page = await PlayerPage.open(
+      tester,
+      videos: (episode) => episode.id == 2 && ++asks == 1
+          ? throw 'HTTP 502'
+          : PlayerPage.oneVideo(episode),
+    );
+    page.mpv.plays(const Duration(minutes: 22));
+    await page.until(() => asks == 1);
+    page.mpv.plays(const Duration(minutes: 24));
+    await page.settle();
+    page.mpv.ends();
+    await page.until(() => page.players.length == 2);
+    await page.until(() => page.mpv.opened.isNotEmpty);
+    expect(page.mpv.opened, ['https://v.test/2']);
+    await page.close();
+  });
+
   testWidgets('a next file asked for without a network comes with it', (
     tester,
   ) async {
@@ -1402,7 +1421,7 @@ void main() {
     page.mpv.plays(const Duration(minutes: 1));
     await page.settle();
 
-    expect(page.mpv.state.track.subtitle.id, endsWith('1.ass'));
+    expect(page.mpv.state.track.subtitle.id, matches(r'1-\w+\.ass$'));
 
     const listed = SubtitleTrack('2', 'mine.ass', 'auto');
     page.mpv.has(const Tracks(subtitle: [listed]));

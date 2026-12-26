@@ -4,12 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/oauth.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/trackers/anilist.dart';
 import 'package:mangayomi/services/trackers/base_tracker.dart';
 import 'package:mangayomi/services/trackers/kitsu.dart';
@@ -18,16 +16,10 @@ import 'package:mangayomi/services/trackers/simkl.dart';
 import 'package:mangayomi/services/trackers/tracker_response.dart';
 import 'package:mangayomi/services/trackers/trakt_tv.dart';
 
+import '../../support/web_answers.dart';
+
 void _answer(Object Function(http.Request) body) {
-  MClient.rhttpPool.clear();
-  MClient.rhttpPool[(
-    'dart',
-    false,
-    MClient.defaultRequestTimeout,
-    MClient.defaultConnectTimeout,
-    true,
-    null,
-  )] = MockClient((request) async {
+  answerWeb((request) async {
     final answer = body(request);
     return answer is http.Response
         ? answer
@@ -89,8 +81,6 @@ Simkl _simkl() => _read(
 );
 
 void main() {
-  tearDown(MClient.rhttpPool.clear);
-
   test('looking a title up never adds it to the list', () async {
     final sent = <String>[];
     _answer((request) {
@@ -326,6 +316,26 @@ void main() {
       }
     },
   );
+
+  test('a movie on Simkl is one part, watched once its list says so', () async {
+    var list = 'plantowatch';
+    _answer(
+      (request) => [
+        {'result': true, 'list': list},
+      ],
+    );
+    Track movie() => Track(
+      mediaId: 4,
+      lastChapterRead: 1,
+      status: TrackStatus.watching,
+      trackingUrl: 'https://simkl.com/movies/4',
+    );
+    for (final (said, read) in [('plantowatch', 0), ('completed', 1)]) {
+      list = said;
+      final found = (await _simkl().findLibItem(movie(), false))!;
+      expect((found.totalChapter, found.lastChapterRead), (1, read));
+    }
+  });
 
   test('a movie Trakt has watched is not played again', () async {
     final sent = <String>[];

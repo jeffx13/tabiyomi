@@ -6,6 +6,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/web_chapter_files.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
@@ -38,11 +39,11 @@ String downloadName(Chapter chapter, {bool? namedById}) {
       : plain;
 }
 
-bool downloadNamedById(Chapter chapter, {Iterable<Chapter>? ofTitle}) {
+bool downloadNamedById(Chapter chapter, {Iterable<Chapter>? inFolder}) {
   if (chapter.id == null) return false;
   final record = downloadRepository.getById(chapter.id!);
   return record?.namedById ??
-      (record?.isDownload != true && namesakeHoldsPlainName(chapter, ofTitle));
+      (record?.isDownload != true && namesakeHoldsPlainName(chapter, inFolder));
 }
 
 String _plainName(Chapter chapter) =>
@@ -80,9 +81,9 @@ typedef DownloadNames = ({
 DownloadNames downloadNames(
   Chapter chapter, {
   bool? namedById,
-  Iterable<Chapter>? ofTitle,
+  Iterable<Chapter>? inFolder,
 }) {
-  final byId = namedById ?? downloadNamedById(chapter, ofTitle: ofTitle);
+  final byId = namedById ?? downloadNamedById(chapter, inFolder: inFolder);
   final name = downloadName(chapter, namedById: byId);
   return (
     files: [
@@ -101,11 +102,14 @@ DownloadNames downloadNames(
   );
 }
 
-bool namesakeHoldsPlainName(Chapter chapter, [Iterable<Chapter>? ofTitle]) {
+List<Chapter> chaptersInFolderOf(Manga manga) => [
+  for (final title in [manga, ...mangaRepository.getNamesakes(manga)])
+    ...chapterRepository.getAllByMangaId(title.id),
+];
+
+bool namesakeHoldsPlainName(Chapter chapter, [Iterable<Chapter>? inFolder]) {
   final name = _plainName(chapter);
-  return (ofTitle ?? chapterRepository.getAllByMangaId(chapter.mangaId)).any((
-    c,
-  ) {
+  return (inFolder ?? chaptersInFolderOf(chapter.manga.value!)).any((c) {
     if (c.id == chapter.id || _plainName(c) != name) return false;
     final record = downloadRepository.getById(c.id!);
     return record != null && record.namedById != true;

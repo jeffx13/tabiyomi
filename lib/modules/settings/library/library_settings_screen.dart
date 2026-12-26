@@ -64,15 +64,14 @@ class LibrarySettingsScreen extends ConsumerWidget {
                     .read(autoLibraryUpdateIntervalStateProvider.notifier)
                     .set(v),
               ),
-              if (autoUpdateInterval > 0 || notify)
-                ShioriSwitchRow(
-                  title: l10n.auto_library_update_wifi_only,
-                  subtitle: l10n.auto_library_update_wifi_only_subtitle,
-                  value: autoUpdateWifiOnly,
-                  onChanged: (v) => ref
-                      .read(autoLibraryUpdateWifiOnlyStateProvider.notifier)
-                      .set(v),
-                ),
+              ShioriSwitchRow(
+                title: l10n.auto_library_update_wifi_only,
+                subtitle: l10n.auto_library_update_wifi_only_subtitle,
+                value: autoUpdateWifiOnly,
+                onChanged: (v) => ref
+                    .read(autoLibraryUpdateWifiOnlyStateProvider.notifier)
+                    .set(v),
+              ),
               _UpdateRestrictionsRow(),
               if (NewChapterNotifications.isSupported)
                 _NewChaptersRow(value: notify),

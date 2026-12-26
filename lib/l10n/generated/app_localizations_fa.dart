@@ -76,26 +76,29 @@ class AppLocalizationsFa extends AppLocalizations {
   String get last_update_check => 'آخرین بررسی به‌روزرسانی';
 
   @override
-  String delete_last_entries_warning(
-    num count,
-    Object entryType,
-    Object entryTypePlural,
-  ) {
+  String delete_all_chapters_warning(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'در حال حذف همه $entryTypePluralی این عنوان از کتابخانه هستید (تعداد: $count).',
-      one: 'در حال حذف تنها $entryType این عنوان از کتابخانه هستید.',
+      other: 'This deletes all $count chapters',
+      one: 'This deletes the title\'s only chapter',
     );
-    return '$_temp0\nبا این کار خود عنوان هم از کتابخانه شما حذف می‌شود.\n\nتوجه: خود فایل‌ها حذف نمی‌شوند.';
+    return '$_temp0 and removes the title from your library. The files stay.';
+  }
+
+  @override
+  String delete_all_episodes_warning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This deletes all $count episodes',
+      one: 'This deletes the title\'s only episode',
+    );
+    return '$_temp0 and removes the title from your library. The files stay.';
   }
 
   @override
   String get chapter => 'فصل';
-
-  @override
-  String get episode => 'قسمت';
 
   @override
   String get unread_count => 'تعداد خوانده‌نشده';
@@ -449,7 +452,7 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String migrate_yours_read(int count, int place) {
+  String migrate_yours_read(int count, String place) {
     return 'نسخه شما: $count، خوانده‌شده تا $place.';
   }
 
@@ -462,6 +465,11 @@ class AppLocalizationsFa extends AppLocalizations {
       one: 'تغییر منبع بارگیری‌های عنوان قدیمی را پاک می‌کند.',
     );
     return '$_temp0';
+  }
+
+  @override
+  String migrate_loses_read(String chapters) {
+    return 'Your progress in $chapters not listed there will be lost.';
   }
 
   @override
@@ -961,6 +969,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get completed => 'تکمیل‌شده';
 
   @override
+  String get tracker_status_completed => 'تکمیل‌شده';
+
+  @override
   String get ongoing => 'در حال انتشار';
 
   @override
@@ -1214,7 +1225,7 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String finished(Object char) {
+  String subtitle_saved(Object char) {
     return 'تمام‌شده: $char';
   }
 
@@ -1263,6 +1274,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get waiting_for_network => 'در انتظار شبکه';
+
+  @override
+  String get waiting_for_sync => 'Waiting for the sync to finish';
 
   @override
   String get downloads_wait_for_network =>
@@ -1516,9 +1530,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get sync_when_info => 'هنگام باز کردن، ترک و بازگشت به برنامه';
-
-  @override
-  String get sync_auto_off => 'خاموش';
 
   @override
   String get sync_auto_5_minutes => 'هر ۵ دقیقه';
@@ -2225,12 +2236,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get all_episodes => 'همه قسمت‌ها';
 
   @override
-  String get cover_saved => 'جلد ذخیره شد';
-
-  @override
-  String get cover_save_failed => 'ذخیره جلد ممکن نشد';
-
-  @override
   String get cover_share_failed => 'هم‌رسانی جلد ممکن نشد';
 
   @override
@@ -2568,9 +2573,6 @@ class AppLocalizationsFa extends AppLocalizations {
       'دانلودها فقط به Wi-Fi محدود هستند';
 
   @override
-  String get android_proxy_server => 'سرور پروکسی اندروید (M-Extension-Server)';
-
-  @override
   String get get_sync_server => 'دریافت سرور همگام‌سازی از اینجا';
 
   @override
@@ -2632,9 +2634,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get genre_search_source => 'مرور در منبع';
 
   @override
-  String get source_not_added => 'منبع نصب نیست';
-
-  @override
   String get chapter_has_no_text => 'این فصل متنی ندارد.';
 
   @override
@@ -2651,6 +2650,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get subtitle_hearing => 'برای کم‌شنوایان';
+
+  @override
+  String get subtitle_on_page => 'opens the site\'s page';
 
   @override
   String get subtitle_first_line => 'خط اول';
@@ -3649,9 +3651,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get nav_layout_right_and_left => 'راست و چپ';
 
   @override
-  String get nav_layout_disabled => 'غیرفعال';
-
-  @override
   String get color_enhancements => 'بهبود رنگ';
 
   @override
@@ -3699,14 +3698,11 @@ class AppLocalizationsFa extends AppLocalizations {
   String get entries => 'عنوان‌ها';
 
   @override
-  String get android_proxy_server_mihon => 'سرور پروکسی اندروید (Mihon)';
+  String get extension_server => 'سرور پروکسی اندروید (Mihon)';
 
   @override
-  String get android_proxy_server_mihon_description =>
+  String get extension_server_subtitle =>
       'دانلود و پیکربندی سرور پروکسی لازم برای استفاده از افزونه‌های Mihon';
-
-  @override
-  String get mihon_proxy_server => 'سرور پروکسی Mihon';
 
   @override
   String get extension_server_intro_with_jre =>
@@ -3750,7 +3746,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get latest_version => 'آخرین نسخه';
 
   @override
-  String get set_proxy_address => 'تنظیم آدرس پروکسی';
+  String get extension_server_address => 'تنظیم آدرس پروکسی';
 
   @override
   String get no_newer_proxy_server_release_available =>
@@ -3835,9 +3831,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get read_less => 'کمتر';
 
   @override
-  String get tts => 'تبدیل متن به گفتار';
-
-  @override
   String get tts_speed => 'سرعت';
 
   @override
@@ -3884,17 +3877,17 @@ class AppLocalizationsFa extends AppLocalizations {
   String get story_who => 'این کیست؟';
 
   @override
-  String story_up_to_chapter(String chapter) {
-    return 'تا فصل $chapter';
-  }
-
-  @override
-  String story_first_seen(String chapter) {
-    return 'نخستین بار در فصل $chapter';
-  }
-
-  @override
   String get story_up_to_page => 'تا این صفحه';
+
+  @override
+  String story_up_to(String chapter) {
+    return 'Up to “$chapter”';
+  }
+
+  @override
+  String story_first_seen_in(String chapter) {
+    return 'first seen in “$chapter”';
+  }
 
   @override
   String story_last_read(int weeks) {
@@ -4172,9 +4165,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get reader_hide_threshold_lowest => 'بلندترین (47 px)';
 
   @override
-  String get error_no_pages_available => 'خطا: صفحه‌ای موجود نیست';
-
-  @override
   String get app_ui_scale => 'اندازه متن';
 
   @override
@@ -4360,7 +4350,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get replace_summary_title => 'آماده جایگزینی کتابخانه شما';
 
   @override
-  String replace_summary_message(Object currentCount, Object backupCount) {
+  String replace_summary_message(num currentCount, num backupCount) {
     return 'این کار کل کتابخانه فعلی شما ($currentCount مجموعه) را حذف کرده و آن را با $backupCount مجموعه از این فایل پشتیبان جایگزین می‌کند. این عمل تنها با بازگشت به عقب قابل بازگردانی است.';
   }
 
@@ -4368,7 +4358,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get replace_summary_confirm => 'جایگزینی';
 
   @override
-  String replace_result_message(Object count) {
+  String replace_result_message(num count) {
     return 'کتابخانه شما با $count مجموعه از این فایل پشتیبان جایگزین شد.';
   }
 
@@ -4394,8 +4384,8 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String import_summary_message(
-    Object newSeries,
-    Object updatedSeries,
+    num newSeries,
+    num updatedSeries,
     num newChapters,
   ) {
     String _temp0 = intl.Intl.pluralLogic(
@@ -4445,8 +4435,8 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String import_result_message(
-    Object newSeries,
-    Object updatedSeries,
+    num newSeries,
+    num updatedSeries,
     num newChapters,
   ) {
     String _temp0 = intl.Intl.pluralLogic(
@@ -4518,7 +4508,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String delete_source_confirm_message(
-    Object mangaCount,
+    num mangaCount,
     num chapterCount,
     num historyCount,
     num updateCount,
@@ -4546,7 +4536,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String delete_source_confirm_message_episodes(
-    Object mangaCount,
+    num mangaCount,
     num chapterCount,
     num historyCount,
     num updateCount,
@@ -4586,7 +4576,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get delete_source_button => 'حذف';
 
   @override
-  String delete_source_result_message(Object mangaCount, Object sourceName) {
+  String delete_source_result_message(num mangaCount, Object sourceName) {
     return '$mangaCount عنوان از $sourceName حذف شد.';
   }
 
@@ -4634,20 +4624,20 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String merge_manga_preview_message(
-    Object totalChapters,
-    Object duplicateChapters,
-    Object keptChapters,
-    Object duplicateTracks,
+    num totalChapters,
+    num duplicateChapters,
+    num keptChapters,
+    num duplicateTracks,
   ) {
     return 'تعداد $totalChapters فصل در سایر موارد یافت شد. $duplicateChapters مورد تکراری هستند و نادیده گرفته خواهند شد (نسخه‌ای که دارای پیشرفت خواندن است حفظ می‌شود)؛ $keptChapters فصل اضافه خواهد شد. همچنین $duplicateTracks پیوند پیگیری تکراری نادیده گرفته می‌شود.';
   }
 
   @override
   String merge_manga_preview_message_episodes(
-    Object totalChapters,
-    Object duplicateChapters,
-    Object keptChapters,
-    Object duplicateTracks,
+    num totalChapters,
+    num duplicateChapters,
+    num keptChapters,
+    num duplicateTracks,
   ) {
     return 'تعداد $totalChapters قسمت در سایر موارد یافت شد. $duplicateChapters مورد تکراری هستند و نادیده گرفته خواهند شد (نسخه‌ای که دارای پیشرفت تماشا است حفظ می‌شود)؛ $keptChapters قسمت اضافه خواهد شد. همچنین $duplicateTracks پیوند پیگیری تکراری نادیده گرفته می‌شود.';
   }
@@ -4691,10 +4681,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get error_cause_certificate => 'برقراری اتصال امن با منبع ممکن نشد.';
 
   @override
-  String get error_cause_nested_write =>
-      'یک عملیات نوشتن در پایگاه داده درون عملیاتی دیگر اجرا شد. این اشکال برنامه است، نه کاری که شما کرده‌اید.';
-
-  @override
   String get error_cause_database => 'پایگاه داده یک عملیات را رد کرد.';
 
   @override
@@ -4710,7 +4696,7 @@ class AppLocalizationsFa extends AppLocalizations {
       'چیزی که برنامه درخواست کرده در این پلتفرم پیاده‌سازی نشده است.';
 
   @override
-  String get error_cause_assumption =>
+  String get error_cause_app_bug =>
       'برنامه فرض کرده بود چیزی وجود دارد، اما وجود نداشت. این اشکال برنامه است.';
 
   @override
@@ -4831,7 +4817,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get onboarding_skip => 'فعلاً صرف‌نظر شود';
 
   @override
-  String get onboarding_continue => 'ادامه';
+  String get go_on => 'ادامه';
 
   @override
   String get onboarding_later =>
@@ -5162,9 +5148,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get chapter_swipe_download => 'دانلود';
-
-  @override
-  String get chapter_swipe_disabled => 'غیرفعال';
 
   @override
   String get update_errors => 'خطاهای به‌روزرسانی';
@@ -5896,9 +5879,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get sort_descending => 'نزولی';
 
   @override
-  String get not_downloaded => 'دانلود‌نشده';
-
-  @override
   String n_tracked(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -6095,6 +6075,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get autoplay_next_file_info => 'در کتاب‌های صوتی';
+
+  @override
+  String get play_from_start => 'Play from the start';
 
   @override
   String get next_file => 'فایل بعدی';
@@ -6573,6 +6556,11 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String release_weekly(String day) {
     return '$day‌ها';
+  }
+
+  @override
+  String release_weekdays(String days) {
+    return '$days';
   }
 
   @override
@@ -7189,6 +7177,10 @@ class AppLocalizationsFa extends AppLocalizations {
       'برای خواندن دوباره مخزن‌ها پایین بکشید.';
 
   @override
+  String get mihon_not_on_ios =>
+      'These are Mihon extensions, which don\'t run on iPhone and iPad.';
+
+  @override
   String get check_for_extension_updates_subtitle =>
       'مخزن‌ها را هنگام باز شدن برنامه می‌خواند. برای خواندن همین حالا، در برگه افزونه‌ها پایین بکشید.';
 
@@ -7495,6 +7487,11 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String book_chapter_short(String number) {
+    return 'فصل $number';
+  }
+
+  @override
+  String book_chapter_numbered(int number) {
     return 'فصل $number';
   }
 
@@ -9820,7 +9817,24 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
+  String source_check_working(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sources work',
+      one: '1 source works',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get source_problem_empty => 'بدون هیچ عنوانی پاسخ داد';
+
+  @override
+  String get source_lists_no_chapters => 'The source lists no chapters now';
+
+  @override
+  String get source_lists_no_episodes => 'The source lists no episodes now';
 
   @override
   String get source_problem_browser => 'نیاز به تأیید در مرورگر دارد';
@@ -10885,6 +10899,13 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
+  String get files_elsewhere_advice =>
+      'Its files are on another device. Add them here, and it opens.';
+
+  @override
+  String get local_elsewhere_badge => 'Not here';
+
+  @override
   String get cannot_open_title => 'باز نمی‌شود';
 
   @override
@@ -11291,7 +11312,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'مطمئن نیست: مدت آن $theirs است و این ویدیو $ours';
+    return 'مدت آن $theirs است و این ویدیو $ours';
   }
 
   @override
@@ -11300,6 +11321,16 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return 'مطمئن نیست: با نام $name پیدا شد';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show هست، اما این قسمت نه';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'مدت این ویدیو $length است';
   }
 
   @override

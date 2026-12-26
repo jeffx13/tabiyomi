@@ -4,21 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/more/vocabulary/review_screen.dart';
-import 'package:mangayomi/repositories/vocabulary_repository.dart';
 
 import '../../support/test_app.dart';
-
-class _Words extends VocabularyRepository {
-  _Words(this.words);
-  final List<VocabularyWord> words;
-
-  @override
-  List<VocabularyWord> getAll() => words;
-  @override
-  VocabularyWord? byId(int id) => words.where((w) => w.id == id).firstOrNull;
-  @override
-  Future<void> save(VocabularyWord word) async {}
-}
+import '../../support/vocabulary.dart';
 
 void main() {
   testWidgets('a day of review, from the first word to ten more', (
@@ -44,9 +32,7 @@ void main() {
           ..firstReviewedAt = now
           ..due = now + const Duration(days: 40).inMilliseconds,
     ];
-    final before = vocabularyRepository;
-    vocabularyRepository = _Words(words);
-    addTearDown(() => vocabularyRepository = before);
+    useWords(FakeWords(words));
     await tester.pumpWidget(
       ProviderScope(child: testApp(const VocabularyReviewScreen())),
     );

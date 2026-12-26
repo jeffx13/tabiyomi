@@ -58,7 +58,7 @@ final class SynchingProvider
   }
 }
 
-String _$synchingHash() => r'f4ada27b530faee13676a50068e0a91ccaaf538e';
+String _$synchingHash() => r'53efd0b5d736023d08596f3a251762a8e8faa3b7';
 
 final class SynchingFamily extends $Family
     with
@@ -106,15 +106,11 @@ abstract class _$Synching extends $Notifier<SyncPreference> {
   }
 }
 
-/// True while a restore and its upload run: no sync may race them.
-
 @ProviderFor(RestoreSyncGuard)
 final restoreSyncGuardProvider = RestoreSyncGuardProvider._();
 
-/// True while a restore and its upload run: no sync may race them.
 final class RestoreSyncGuardProvider
     extends $NotifierProvider<RestoreSyncGuard, bool> {
-  /// True while a restore and its upload run: no sync may race them.
   RestoreSyncGuardProvider._()
     : super(
         from: null,
@@ -142,9 +138,7 @@ final class RestoreSyncGuardProvider
   }
 }
 
-String _$restoreSyncGuardHash() => r'e8509758528b2054d27ffe7e04b34e540e810359';
-
-/// True while a restore and its upload run: no sync may race them.
+String _$restoreSyncGuardHash() => r'8c485395cf7900577bcc36f5db29b9a7794ad807';
 
 abstract class _$RestoreSyncGuard extends $Notifier<bool> {
   bool build();

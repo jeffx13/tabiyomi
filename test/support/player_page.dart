@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:isar_community/isar.dart';
 import 'package:mangayomi/providers/danmaku_provider.dart';
 import 'package:mangayomi/services/danmaku/danmaku_search.dart';
 import 'package:mangayomi/services/episode_query.dart';
@@ -16,16 +15,8 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/models/custom_button.dart';
-import 'package:mangayomi/models/download.dart';
-import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/models/track.dart';
-import 'package:mangayomi/models/track_preference.dart';
-import 'package:mangayomi/models/update.dart';
-import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/main_view/widgets/listening_bar.dart';
 import 'package:mangayomi/modules/player/anime_player_view.dart';
@@ -40,6 +31,8 @@ import 'package:media_kit/media_kit.dart';
 import 'package:shiori/shiori.dart';
 
 import 'pump_until.dart';
+import 'test_db.dart';
+import 'test_paths.dart';
 
 class FakeMpv extends PlatformPlayer {
   FakeMpv() : super(configuration: const PlayerConfiguration()) {
@@ -212,17 +205,6 @@ Tracks _tracks(List<VideoTrack> video) => Tracks(
   ],
 );
 
-Future<void> initPlayerPageTests() async {
-  TestWidgetsFlutterBinding.ensureInitialized();
-  final overrides = HttpOverrides.current;
-  HttpOverrides.global = null;
-  try {
-    await Isar.initializeIsarCore(download: true);
-  } finally {
-    HttpOverrides.global = overrides;
-  }
-}
-
 class PlayerPage {
   PlayerPage._(this.tester, this.router);
 
@@ -276,27 +258,8 @@ class PlayerPage {
         (call) async => null,
       );
     }
-    final directory = Directory.systemTemp.createTempSync('player_page');
-    addTearDown(() {
-      if (!isar.isOpen) directory.deleteSync(recursive: true);
-    });
-    isar = Isar.openSync(
-      [
-        MangaSchema,
-        ChapterSchema,
-        SettingsSchema,
-        HistorySchema,
-        SourceSchema,
-        DownloadSchema,
-        TrackSchema,
-        TrackPreferenceSchema,
-        CustomButtonSchema,
-        UpdateSchema,
-        VocabularyWordSchema,
-      ],
-      directory: directory.path,
-      name: 'player_page',
-    );
+    await tester.runAsync(openTestDb);
+    final directory = testFolder();
     isar.writeTxnSync(() {
       isar.settings.putSync((settings ?? Settings())..webEpisodeInfo = false);
       final manga = Manga(
@@ -373,6 +336,8 @@ class PlayerPage {
     };
     addTearDown(() => debugPlatformPlayer = null);
     addTearDown(() => playerSleep.set(null));
+    // Remove the player before the DB closes, its dispose reads the DB
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
 
     await tester.pumpWidget(
       ProviderScope(
@@ -434,14 +399,7 @@ class PlayerPage {
     await settle();
   }
 
-  Future<void> settle() async {
-    for (var i = 0; i < 5; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-  }
+  Future<void> settle() => pumpFrames(tester, 5);
 
   Chapter saved(int id) => isar.chapters.getSync(id)!;
 

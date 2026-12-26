@@ -1,3 +1,4 @@
+import 'package:mangayomi/services/local_books/local_titles.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -120,11 +121,7 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
                 ),
                 _onDevice(),
                 SourceListTile(
-                  source: Source(
-                    name: "local",
-                    lang: "",
-                    itemType: widget.itemType,
-                  ),
+                  source: localSource(widget.itemType),
                   itemType: widget.itemType,
                 ),
               ],
@@ -195,11 +192,7 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
                     children: [
                       _onDevice(),
                       SourceListTile(
-                        source: Source(
-                          name: "local",
-                          lang: "",
-                          itemType: widget.itemType,
-                        ),
+                        source: localSource(widget.itemType),
                         itemType: widget.itemType,
                       ),
                     ],

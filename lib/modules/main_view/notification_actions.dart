@@ -24,19 +24,13 @@ Future<void> runNotificationAction(
   if (chapters.isEmpty) return;
   switch (asked['action']) {
     case 'mark':
-      markChapters(
-        [
-          for (final chapter in chapters)
-            if (!(chapter.isRead ?? false)) chapter,
-        ],
-        read: true,
-        toTrackers: (highest) {
-          for (final chapter in highest) {
-            chapter.updateTrackChapterRead(container);
-          }
-          return () {};
-        },
-      );
+      final marked = markChapters([
+        for (final chapter in chapters)
+          if (!(chapter.isRead ?? false)) chapter,
+      ], read: true);
+      for (final chapter in marked.highest) {
+        chapter.updateTrackChapterRead(container);
+      }
       await Future.any([
         Future.wait([
           container.read(trackerSyncProvider.notifier).settled(),

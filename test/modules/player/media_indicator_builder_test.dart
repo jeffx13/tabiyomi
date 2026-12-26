@@ -11,7 +11,7 @@ void main() {
   ) async {
     const size = Size(390, 844);
     const insets = EdgeInsets.only(top: 47, bottom: 34);
-    await _setSurfaceSize(tester, size);
+    useScreen(tester, size);
 
     for (final isVolume in [true, false]) {
       final value = ValueNotifier(0.5);
@@ -51,7 +51,7 @@ void main() {
     tester,
   ) async {
     const size = Size(390, 844);
-    await _setSurfaceSize(tester, size);
+    useScreen(tester, size);
     final value = ValueNotifier(0.5);
     addTearDown(value.dispose);
 
@@ -67,25 +67,28 @@ void main() {
   });
 
   testWidgets('keeps a shorter gauge in landscape', (tester) async {
-    const size = Size(568, 320);
-    await _setSurfaceSize(tester, size);
     final value = ValueNotifier(0.5);
     addTearDown(value.dispose);
-
-    await tester.pumpWidget(
-      _testApp(
-        size: size,
-        child: MediaIndicatorBuilder(
-          value: value,
-          isVolumeIndicator: true,
-          adaptiveMobilePlacement: true,
+    Future<double> heightOn(Size size) async {
+      useScreen(tester, size);
+      await tester.pumpWidget(
+        _testApp(
+          size: size,
+          child: MediaIndicatorBuilder(
+            value: value,
+            isVolumeIndicator: true,
+            adaptiveMobilePlacement: true,
+          ),
         ),
-      ),
-    );
+      );
+      expect(tester.takeException(), isNull);
+      return tester
+          .getSize(find.byKey(const ValueKey('volume-indicator-card')))
+          .height;
+    }
 
-    final indicator = find.byKey(const ValueKey('volume-indicator-card'));
-    expect(tester.getSize(indicator).height, lessThan(size.height));
-    expect(tester.takeException(), isNull);
+    final portrait = await heightOn(const Size(320, 568));
+    expect(await heightOn(const Size(568, 320)), lessThan(portrait));
   });
 }
 
@@ -100,13 +103,4 @@ Widget _testApp({
       child: Scaffold(body: child),
     ),
   );
-}
-
-Future<void> _setSurfaceSize(WidgetTester tester, Size size) async {
-  tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = size;
-  addTearDown(() {
-    tester.view.resetDevicePixelRatio();
-    tester.view.resetPhysicalSize();
-  });
 }

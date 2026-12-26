@@ -7,6 +7,14 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:shiori/shiori.dart';
 
+void onWheel(PointerSignalEvent event, void Function(bool up) turned) {
+  if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
+  GestureBinding.instance.pointerSignalResolver.register(
+    event,
+    (_) => turned(event.scrollDelta.dy < 0),
+  );
+}
+
 class _FullTrack extends RoundedRectSliderTrackShape {
   @override
   Rect getPreferredRect({
@@ -93,20 +101,12 @@ class CustomMaterialDesktopVolumeButtonState
         });
       },
       child: Listener(
-        onPointerSignal: (event) {
-          if (event is PointerScrollEvent) {
-            if (event.scrollDelta.dy < 0) {
-              widget.controller.player.setVolume(
-                (volume + 5.0).clamp(0.0, 100.0),
-              );
-            }
-            if (event.scrollDelta.dy > 0) {
-              widget.controller.player.setVolume(
-                (volume - 5.0).clamp(0.0, 100.0),
-              );
-            }
-          }
-        },
+        onPointerSignal: (event) => onWheel(
+          event,
+          (up) => widget.controller.player.setVolume(
+            (volume + (up ? 5.0 : -5.0)).clamp(0.0, 100.0),
+          ),
+        ),
         child: Row(
           children: [
             const SizedBox(width: ShioriSpace.s4),

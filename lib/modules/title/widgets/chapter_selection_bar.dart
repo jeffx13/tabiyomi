@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/services/library_removal.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -124,7 +125,9 @@ class ChapterSelectionBar extends ConsumerWidget {
                     ], read: true);
                   },
           ),
-        if (!isLocalArchive && isDownloaded.length < chap.length && !isTv)
+        if (sourceRepository.hasSourceOf(manga) &&
+            isDownloaded.length < chap.length &&
+            !isTv)
           ShioriBarAction(
             id: 'download',
             label: l10n.download,
@@ -161,15 +164,10 @@ class ChapterSelectionBar extends ConsumerWidget {
               final selectedChapters = ref.read(chaptersListStateProvider);
               final totalChapters = manga.chapters.length;
               final isLastChapters = selectedChapters.length == totalChapters;
-              final isAnime =
-                  itemType == ItemType.anime && !isAudioTitle(manga);
-              final entryType = isAnime ? l10n.episode : l10n.chapter;
-              final pluralEntryType = isAnime ? l10n.episodes : l10n.chapters;
-              final warningMessage = l10n.delete_last_entries_warning(
-                totalChapters,
-                entryType,
-                pluralEntryType,
-              );
+              final warningMessage =
+                  itemType == ItemType.anime && !isAudioTitle(manga)
+                  ? l10n.delete_all_episodes_warning(totalChapters)
+                  : l10n.delete_all_chapters_warning(totalChapters);
               final bar = context;
               showDialog(
                 context: context,

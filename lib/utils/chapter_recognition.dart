@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
@@ -31,9 +29,11 @@ class ChapterRecognition {
   );
   static final _several = RegExp(
     r"((?:\b(?:folge|episode|episodio|ep\.?)|(?<=[0-9])e)\s*)?"
-    r"(?<![0-9]|[0-9][./-])([0-9]+)\s*[-~～〜–—]\s*(?:e\.?|ep\.?)?([0-9]+)"
+    r"(?<![0-9]|[0-9][./-])([0-9]+)(\s*[-~～〜–—]\s*)(?:e\.?|ep\.?)?([0-9]+)"
     r"(?![0-9]|[./-][0-9])(?=(\s*集)?)",
   );
+  static final _apart = RegExp(r"^\s.*\s$");
+  static final _word = RegExp(r"\s*\p{L}", unicode: true);
   static final _cjkChapter = RegExp(
     "第\\s*$_numeral\\s*(?:[章话話节節]|回(?!合)|集(?![团團]))|"
     "^$_numeral\\s*章|$_numeral\\s*[화장]",
@@ -62,8 +62,14 @@ class ChapterRecognition {
   static ({Match at, int first, int last})? _severalIn(String name) {
     for (final match in _several.allMatches(name)) {
       final first = int.parse(match.group(2)!),
-          last = int.parse(match.group(3)!);
-      final episodes = match.group(1) != null || match.group(4) != null;
+          last = int.parse(match.group(4)!);
+      final counted = match.group(5) != null;
+      if (!counted &&
+          _apart.hasMatch(match.group(3)!) &&
+          (last != first + 1 || _word.matchAsPrefix(name, match.end) != null)) {
+        continue;
+      }
+      final episodes = match.group(1) != null || counted;
       if (episodes ? last > first : first >= 10 && last == first + 1) {
         return (at: match, first: first, last: last);
       }
@@ -95,40 +101,6 @@ class ChapterRecognition {
       chapter.number != null
       ? (0, chapter.number)
       : rawSeasonAndNumber(mangaTitle, chapter.name ?? '');
-
-  List<Chapter> sameAs(
-    Chapter other,
-    String otherTitle,
-    String title,
-    Iterable<Chapter> rows, {
-    required bool seasons,
-  }) {
-    bool counts(Chapter c, String name) =>
-        !(c.isExtra ?? false) && !namesSpecial(name, c.name ?? '');
-    (int, double?) read(Chapter c, String name) {
-      final (season, number) = seasonAndNumberOf(name, c);
-      return (seasons ? season : 0, number);
-    }
-
-    final (season, number) = read(other, otherTitle);
-    if (number == null || !counts(other, otherTitle)) return const [];
-    final own = [
-      for (final c in rows)
-        if (counts(c, title)) (c, read(c, title)),
-    ];
-    final latest = own.fold(0, (most, row) => max(most, row.$2.$1));
-    final found = [
-      for (final (c, (s, n)) in own)
-        if (n == number &&
-            (s == season ||
-                (s == 0 && latest == 0) ||
-                (season == 0 && s == latest)))
-          c,
-    ];
-    return found.map((c) => c.scanlator ?? '').toSet().length == found.length
-        ? found
-        : const [];
-  }
 
   String? chapterIdentityKey(
     String mangaTitle,
@@ -210,7 +182,17 @@ class ChapterRecognition {
   static String plainName(String name) =>
       name.toLowerCase().replaceAll(_notWord, '');
 
+  static final _known = <String, Map<String, (int, double?)>>{};
+  static const _titlesKnown = 32;
+
   (int, double?) rawSeasonAndNumber(String mangaTitle, String chapterName) {
+    final names = _known.remove(mangaTitle) ?? {};
+    _known[mangaTitle] = names;
+    if (_known.length > _titlesKnown) _known.remove(_known.keys.first);
+    return names[chapterName] ??= _seasonAndNumberIn(mangaTitle, chapterName);
+  }
+
+  (int, double?) _seasonAndNumberIn(String mangaTitle, String chapterName) {
     final own = _own(mangaTitle, chapterName);
     final name =
         switch (_severalIn(own)) {

@@ -76,4 +76,20 @@ void main() {
       43,
     );
   });
+
+  test('a book is finished until it is read again', () {
+    expect(
+      isBookFinished([_section(read: true), _section(read: true)]),
+      isTrue,
+    );
+    expect(isBookFinished([_section(read: true), _section()]), isFalse);
+    expect(isBookFinished(const []), isFalse);
+
+    final again = [
+      _section(read: true, position: '{"f":0.02}', updatedAt: 2),
+      _section(read: true),
+    ];
+    expect(isBookFinished(again), isFalse);
+    expect(bookPercentRead(again), 2);
+  });
 }

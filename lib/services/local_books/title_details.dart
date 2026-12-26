@@ -46,7 +46,11 @@ class TitleDetails {
     );
   }
 
-  bool applyTo(Manga manga) {
+  bool applyTo(Manga manga, {required bool newer}) {
+    final name = newer || (manga.name ?? '').isEmpty ? this.name : null;
+    final description = newer || (manga.description ?? '').isEmpty
+        ? this.description
+        : null;
     final changed =
         (name != null && manga.name != name) ||
         (description != null && manga.description != description) ||

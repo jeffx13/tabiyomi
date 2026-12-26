@@ -118,14 +118,19 @@ class StorageSync implements SyncTransport {
             );
           }).firstOrNull ??
           heads.reduce((a, b) => a.isBefore(b) ? a : b);
+      final content = read[next];
+      if (content == null) {
+        // Taking a later file would mark this one read
+        pending[next.device]!.clear();
+        continue;
+      }
       pending[next.device]!.removeAt(0);
-      _take(state, next, read[next]);
+      _take(state, next, content);
     }
     _saveNow(state);
   }
 
-  void _take(_State state, _File file, _Content? content) {
-    if (content == null) return;
+  void _take(_State state, _File file, _Content content) {
     final device = state.device(file.device);
     var stamp = 0;
     var taken = content.problem == null;

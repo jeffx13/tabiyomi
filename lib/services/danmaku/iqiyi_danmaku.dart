@@ -49,14 +49,22 @@ class IqiyiDanmaku extends DanmakuPlatform {
     ShowIssue? issue,
   }) async {
     final day = issue?.fullDay;
-    bool holds(List<DanmakuEpisode> list) => day != null
-        ? list.any((e) => e.day == day)
-        : around == null || list.any((e) => e.number == around);
     var list = show.listed ?? const <DanmakuEpisode>[];
-    if (list.isNotEmpty && holds(list)) return list;
     if (show.isA == ShowKind.variety) {
-      final all = await _issues(show, day);
-      return all.isEmpty ? list : all;
+      if (day != null && list.any((e) => e.day == day)) return list;
+      final List<DanmakuEpisode> all;
+      try {
+        all = await _issues(show, day);
+      } on ServiceFailure {
+        if (list.isEmpty) rethrow;
+        return list;
+      }
+      final ids = {for (final e in all) e.id};
+      return [...all, ...list.where((e) => !ids.contains(e.id))];
+    }
+    if (list.isNotEmpty &&
+        (around == null || list.any((e) => e.number == around))) {
+      return list;
     }
     if (show.listed == null) {
       final fresh = (await search(show.title)).where((s) => s.id == show.id);

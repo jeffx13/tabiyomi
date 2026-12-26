@@ -34,7 +34,7 @@ class NovelDownload extends ChapterDownload {
       throw localizedMessage((l10n) => l10n.no_pages_available);
     }
     if (_source() == null) {
-      throw localizedMessage((l10n) => l10n.source_not_added);
+      throw localizedMessage((l10n) => l10n.source_not_installed);
     }
   }
 

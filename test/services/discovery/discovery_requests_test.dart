@@ -6,9 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/services/discovery/anilist_client.dart';
 import 'package:mangayomi/services/discovery/anilist_limit.dart';
 import 'package:mangayomi/services/discovery/anilist_discovery.dart';
 import 'package:mangayomi/services/discovery/fetch_watch_order.dart';
+import 'package:mangayomi/services/discovery/kitsu_discovery.dart';
+import 'package:mangayomi/services/discovery/mangaupdates_discovery.dart';
 import 'package:mangayomi/services/discovery/service_availability.dart';
 
 http.Response _json(Object body, [int status = 200]) => http.Response(
@@ -214,6 +217,32 @@ void main() {
       );
       expect(requests, 1);
     });
+  });
+
+  test('a refusal stops the next call before it is sent', () async {
+    clearAnilistLimit();
+    addTearDown(clearAnilistLimit);
+    final calls = <DiscoveryService, Future<Object?> Function()>{
+      DiscoveryService.anilist: () => anilistQuery('query {}', const {}),
+      DiscoveryService.kitsu: () =>
+          kitsuSearchMediaId(ItemType.manga, 'One Piece'),
+      DiscoveryService.mangaUpdates: () => fetchNovel(1),
+    };
+    for (final MapEntry(key: service, value: ask) in calls.entries) {
+      var requests = 0;
+      await _with(
+        (_) async {
+          requests++;
+          return http.Response('', 503);
+        },
+        () async {
+          for (var i = 0; i < 2; i++) {
+            await expectLater(ask(), throwsA(isA<DiscoveryUnavailable>()));
+          }
+        },
+      );
+      expect(requests, 1, reason: service.label);
+    }
   });
 
   group('Kitsu refusing', () {

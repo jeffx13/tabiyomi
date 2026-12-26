@@ -31,7 +31,6 @@ import 'package:mangayomi/modules/player/mixins/anime_skip_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_sleep_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_stall_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_track_selection_mixin.dart';
-import 'package:mangayomi/modules/player/utils/always_on_top.dart';
 import 'package:mangayomi/modules/player/utils/player_lifecycle.dart';
 import 'package:mangayomi/modules/player/utils/player_labels.dart';
 import 'package:mangayomi/modules/player/utils/player_lock.dart';
@@ -107,7 +106,6 @@ class AnimeStreamPage extends riv.ConsumerStatefulWidget {
 
 class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     with
-        AlwaysOnTopStateMixin,
         TickerProviderStateMixin,
         WidgetsBindingObserver,
         AnimePlayerSessionMixin,
@@ -222,7 +220,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         current: () => mounted && turn == _searches,
         addSecond: lines.addSecond,
         add: (track, file) async {
-          lines.known[file.title] = file.lines;
+          lines.files[file.path] = file.lines;
           await addSubtitleTrack(track);
           if (!mounted) return;
           if (cast.active) unawaited(cast.reload(cast.position));

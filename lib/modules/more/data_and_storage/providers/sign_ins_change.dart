@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/track_preference.dart';
-import 'package:mangayomi/modules/lookup/lookup_keys.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_secrets.dart';
 import 'package:mangayomi/modules/read_aloud/azure_speech_settings.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
@@ -93,8 +92,8 @@ class SignInsChange {
                   : MCookie(host: name, cookie: cookie as String),
           ],
         );
-      } else if (what.startsWith(_key) && name.startsWith(LookupKeys.prefix)) {
-        await LookupKeys.set(name, before as String? ?? '');
+      } else if (what.startsWith(_key)) {
+        await BackupSecrets.writeKey(name, before as String?);
       }
     }
     if (back.keys.any((what) => what.startsWith(_key + _speech))) {

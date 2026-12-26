@@ -98,6 +98,25 @@ void main() {
       widthOf: (d) => d.text.length * 20,
     )..add(shown)).placed;
 
+    test('a comment on screen keeps its lane when more arrive', () {
+      final placer = DanmakuPlacer(
+        width: 400,
+        lanes: 3,
+        scrollSecs: 10,
+        most: 0,
+        widthOf: (_) => 100,
+      )..add(const [Danmaku(10, 'a'), Danmaku(11, 'b')]);
+      final before = [for (final p in placer.placed) (p.comment.text, p.lane)];
+      placer.add(const [Danmaku(9, 'earlier'), Danmaku(10, 'a')]);
+      final after = {for (final p in placer.placed) p.comment.text: p.lane};
+      for (final (text, lane) in before) {
+        expect(after[text], lane);
+      }
+      expect(placer.placed.first.comment.text, 'earlier');
+      expect(after['earlier'], isNot(after['a']));
+      expect(placer.placed, hasLength(3));
+    });
+
     test('comments in a lane never touch, however long each is', () {
       final random = Random(3);
       final placed = place([

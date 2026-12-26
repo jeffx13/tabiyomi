@@ -98,7 +98,7 @@ void main() {
     expect(tags.picture, [0xff, 0xd8, 7]);
   });
 
-  test('reads ID3v2.4 and 2.2, and UTF-8 that calls itself Latin-1', () async {
+  test('reads ID3v2.4 and 2.2, and what only calls itself Latin-1', () async {
     final four = await read(
       'four.mp3',
       id3([
@@ -109,14 +109,16 @@ void main() {
     final two = await read(
       'two.mp3',
       id3([
-        frame('TT2', latinText('Old'), version: 2),
+        frame('TT2', latinText('Vieux café'), version: 2),
         frame('TRK', latinText('7'), version: 2),
+        frame('TAL', [0, 0xb5, 0xda, 0xd2, 0xbb, 0xd5, 0xc2], version: 2),
       ], version: 2),
     );
 
     expect(four.title, 'é' * 100);
     expect(four.album, 'Été');
-    expect(two.title, 'Old');
+    expect(two.title, 'Vieux café');
+    expect(two.album, '第一章');
     expect(two.track, 7);
   });
 

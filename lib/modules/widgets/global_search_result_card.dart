@@ -255,10 +255,11 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
         ),
       ),
       imageUrl: toImgUrl(
-        matched?.customCoverFromTracker ??
-            matched?.imageUrl ??
-            widget.manga.imageUrl ??
-            "",
+        [
+              matched?.coverUrl,
+              widget.manga.imageUrl,
+            ].nonNulls.where((url) => url.isNotEmpty).firstOrNull ??
+            '',
       ),
       width: widget.width,
       height: widget.height,

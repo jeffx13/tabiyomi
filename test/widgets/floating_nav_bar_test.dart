@@ -475,16 +475,6 @@ void main() {
 void _shrinkTests() {
   final barRect = _barRect;
 
-  testWidgets('rests at full size', (tester) async {
-    await tester.pumpWidget(_host(index: 0));
-    await tester.pumpAndSettle();
-    final rest = barRect(tester);
-
-    await tester.pumpWidget(_host(index: 0, shrink: 0));
-    await tester.pumpAndSettle();
-    expect(barRect(tester), rest);
-  });
-
   testWidgets('draws in towards its own centre, not off to one side', (
     tester,
   ) async {

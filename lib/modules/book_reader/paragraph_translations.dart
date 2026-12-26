@@ -202,13 +202,14 @@ Future<List<String>> _pastLimits(
 Future<File> translationsFile(
   int mangaId,
   String chapter,
-  String target,
-) async => File(
+  String target, {
+  required String by,
+}) async => File(
   p.join(
     (await getApplicationSupportDirectory()).path,
     'translations',
     '$mangaId',
-    '${sha1.convert(utf8.encode(chapter))}.$target.json',
+    '${sha1.convert(utf8.encode('$chapter $by'))}.$target.json',
   ),
 );
 

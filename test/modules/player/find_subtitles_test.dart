@@ -11,6 +11,7 @@ import 'package:mangayomi/modules/player/find_subtitles/subtitle_providers.dart'
 import 'package:mangayomi/modules/player/lines/player_lines.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/services/http/service_net.dart';
+import 'package:mangayomi/services/series_memory.dart';
 import 'package:mangayomi/services/subtitles/opensubtitles_source.dart';
 import 'package:mangayomi/services/subtitles/subtitle_options.dart';
 import 'package:mangayomi/services/subtitles/subtitle_search.dart';
@@ -124,6 +125,23 @@ void main() {
     await tester.tap(find.text('Part 2.14'));
     await settle(tester, times: 8);
     expect(find.text('S2E14 file 0'), findsOneWidget);
+  });
+
+  testWidgets('a language more searches the same episode again', (
+    tester,
+  ) async {
+    SeriesMemory.read = (_, _) => {
+      'season': 1,
+      'imdb': 'tt1',
+      'title': 'The Show',
+      'asked': {'season': 1, 'by': 12},
+    };
+    addTearDown(() => SeriesMemory.read = (_, _) => null);
+    await open(tester, 'Episode 2');
+    expect(find.text('S1 · E14'), findsOneWidget);
+    await tester.tap(find.text('English').first);
+    await settle(tester, times: 8);
+    expect(find.text('S1 · E14'), findsOneWidget);
   });
 
   testWidgets('a source switched off does not take back that the next '

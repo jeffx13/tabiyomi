@@ -106,7 +106,7 @@ class _SubtitleTimingState extends State<SubtitleTiming> {
             ),
             onDecrement: () => _setDelay(_ms / 1000 - 0.1),
             onIncrement: () => _setDelay(_ms / 1000 + 0.1),
-            onSubmitted: (text) => _setDelay(_typed(text) ?? _ms / 1000),
+            onTyped: (text) => _setDelay(_typed(text) ?? _ms / 1000),
           ),
           SettingsStepperRow(
             label: l10n.subtitle_speed,
@@ -115,7 +115,7 @@ class _SubtitleTimingState extends State<SubtitleTiming> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onDecrement: () => _setSpeed(_rate - 0.01),
             onIncrement: () => _setSpeed(_rate + 0.01),
-            onSubmitted: (text) => _setSpeed(_typed(text) ?? _rate),
+            onTyped: (text) => _setSpeed(_typed(text) ?? _rate),
           ),
           if (widget.onSecond != null)
             SettingsStepperRow(
@@ -128,8 +128,7 @@ class _SubtitleTimingState extends State<SubtitleTiming> {
               ),
               onDecrement: () => _setSecond(_secondMs / 1000 - 0.1),
               onIncrement: () => _setSecond(_secondMs / 1000 + 0.1),
-              onSubmitted: (text) =>
-                  _setSecond(_typed(text) ?? _secondMs / 1000),
+              onTyped: (text) => _setSecond(_typed(text) ?? _secondMs / 1000),
             ),
         ],
       ),

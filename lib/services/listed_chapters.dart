@@ -10,6 +10,7 @@ import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/services/releases/release_history.dart';
+import 'package:mangayomi/services/same_chapter.dart';
 import 'package:mangayomi/utils/chapter_order.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
@@ -28,8 +29,6 @@ class ListedChapters {
   final int now;
 
   final bool firstLoad;
-
-  final _recognition = ChapterRecognition();
 
   final _rows = <Chapter>[];
   final _added = <Chapter>[];
@@ -54,7 +53,7 @@ class ListedChapters {
       for (final c in consolidated.chapters)
         if (_namesTrailer(c.name, c.scanlator)) c,
     };
-    final listed = _withoutRepeats(_title, chapters);
+    final listed = withoutRepeats(_title, chapters);
     final stored = _storedRows(
       _title,
       listed,
@@ -130,7 +129,7 @@ class ListedChapters {
     final active = _isActive(row);
     final kept = _isKept(row);
     if (!active && row.url != url) ChapterCache().remove(row);
-    final synced = _syncedChapter(row);
+    final wasRead = row.isRead;
     _before[row] = _fromSource(row);
     row
       ..name = kept ? row.name : chapter.name
@@ -159,25 +158,22 @@ class ListedChapters {
             : chapter.dateUpload;
       _cameOut.add(row);
     }
-    if (_syncedChapter(row) != synced) row.updatedAt = now;
+    if (row.isRead != wasRead) row.updatedAt = now;
     _rows.add(row);
   }
 
   Future<void> _markWatchedElsewhere() async {
     if (_added.isEmpty) return;
     final added = _added.toSet();
+    final own = Listing.of(manga, _rows);
     for (final other in await mangaRepository.standingFor(manga.id!)) {
-      for (final watched in await chapterRepository.getAllByMangaIds([
-        other.id,
-      ])) {
+      final theirs = Listing.of(
+        other,
+        await chapterRepository.getAllByMangaIds([other.id]),
+      );
+      for (final watched in theirs.rows) {
         if (!(watched.isRead ?? false)) continue;
-        for (final c in _recognition.sameAs(
-          watched,
-          other.name ?? '',
-          _title,
-          _rows,
-          seasons: manga.itemType == ItemType.anime,
-        )) {
+        for (final c in own.same(watched, theirs)) {
           if (!added.contains(c)) continue;
           c
             ..isRead = true
@@ -240,7 +236,7 @@ String? _urlKey(String? url) {
   return trimmed.isEmpty ? null : trimmed.getUrlWithoutDomain;
 }
 
-List<MChapter> _withoutRepeats(String title, List<MChapter> chapters) {
+List<MChapter> withoutRepeats(String title, List<MChapter> chapters) {
   final recognition = ChapterRecognition();
   final seen = <String>{};
   return chapters.where((c) {
@@ -353,7 +349,7 @@ List<Chapter?> _storedRows(
   return rows;
 }
 
-Object _syncedChapter(Chapter c) => (
+Object _fromSource(Chapter c) => (
   c.name,
   c.url,
   c.scanlator,
@@ -361,10 +357,6 @@ Object _syncedChapter(Chapter c) => (
   c.description,
   c.duration,
   c.isRead,
-);
-
-Object _fromSource(Chapter c) => (
-  _syncedChapter(c),
   c.thumbnailUrl,
   c.downloadSize,
   c.dateUpload,

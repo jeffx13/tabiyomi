@@ -1,10 +1,15 @@
+import 'dart:convert';
+
+import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/aidoku/defaults.dart';
+import 'package:mangayomi/eval/aidoku/package.dart';
 import 'package:mangayomi/eval/aidoku/src/store/settings_store.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
+import 'package:mangayomi/repositories/source_preference_repository.dart';
 import 'package:mangayomi/services/extension_preferences_service.dart';
 
 import '../support/test_db.dart';
@@ -56,5 +61,46 @@ void main() {
     store.clear();
     defaults.restore('s.en');
     expect(store.object('s.en.token'), 'typed');
+  });
+
+  test("a source's page shows what is stored before the source runs, and "
+      'stores nothing', () async {
+    final archive = Archive()
+      ..addFile(
+        ArchiveFile.string(
+          'source.json',
+          jsonEncode({
+            'info': {'id': 'paged', 'name': 'Paged', 'version': 1},
+          }),
+        ),
+      )
+      ..addFile(
+        ArchiveFile.string(
+          'settings.json',
+          jsonEncode([
+            {'type': 'text', 'key': 'token', 'title': 'Token'},
+          ]),
+        ),
+      );
+    final source = Source()
+      ..id = 8
+      ..name = 'Paged'
+      ..lang = 'en'
+      ..sourceCodeLanguage = SourceCodeLanguage.aidoku
+      ..sourceCode = base64Encode(ZipEncoder().encode(archive));
+    isar.writeTxnSync(() => isar.sources.putSync(source));
+    final key = AidokuPackage.settingsKeyOf(source)!;
+    AidokuDefaults(source).keep(key, '$key.token', 'its own');
+    await dbWriteQueue.run(() async {});
+    SettingsStore.shared.clear();
+
+    final shown = preferencesOf(source).singleWhere((p) => p.key == 'token');
+    expect(shown.editTextPreference?.value, 'its own');
+    await dbWriteQueue.run(() async {});
+    expect(sourcePreferenceRepository.getAllForSource(8), isEmpty);
+    expect(
+      sourcePreferenceRepository.findStringValueByKey(8, 'token')?.value,
+      'its own',
+    );
   });
 }

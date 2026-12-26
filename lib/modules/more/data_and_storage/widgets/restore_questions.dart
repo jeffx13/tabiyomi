@@ -1,4 +1,10 @@
 import 'package:collection/collection.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/core/navigation/app_navigator.dart';
+import 'package:mangayomi/providers/sync_providers.dart';
+import 'package:mangayomi/services/sync_server.dart';
+import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -8,6 +14,8 @@ import 'package:mangayomi/modules/more/widgets/dialog_actions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:shiori/shiori.dart';
+
+import 'dart:async';
 
 Future<bool?> confirmSecrets(
   BuildContext context,
@@ -279,4 +287,60 @@ Future<bool?> confirmReplaceSummary(
     confirmLabel: l10n.replace_summary_confirm,
     destructive: true,
   );
+}
+
+/// No sync meanwhile, a rollback would lose what it wrote
+Future<bool> restoreWithCopy(
+  BuildContext context, {
+  required Future<String> Function() take,
+  required Future<void> Function(BuildContext context, String? copy) restore,
+}) async {
+  final page = pageOr(context);
+  final l10n = context.l10n;
+  final container = ProviderScope.containerOf(context, listen: false);
+  final server = container.read(syncServerProvider(syncId: 1).notifier);
+  final guard = container.read(restoreSyncGuardProvider.notifier)..start();
+  VoidCallback? hideBusy;
+  try {
+    if (server.busy) {
+      final cancelled = Completer<void>();
+      hideBusy = showBusyDialog(
+        context,
+        l10n.waiting_for_sync,
+        onCancel: cancelled.complete,
+      );
+      await Future.any([server.settled(), cancelled.future]);
+      hideBusy();
+      if (cancelled.isCompleted) return false;
+    }
+    hideBusy = showBusyDialog(page(), l10n.restoring_backup);
+    String? copy;
+    try {
+      copy = await take();
+    } catch (e, s) {
+      recordError(
+        e,
+        stack: s,
+        source: 'safety_backup',
+        level: LogLevel.warning,
+      );
+      hideBusy();
+      final proceed = await showShioriConfirm(
+        page(),
+        title: l10n.restore_without_safety_copy_title,
+        message: l10n.restore_without_safety_copy_message(
+          errorToastMessage(e, maxLength: 120),
+        ),
+        confirmLabel: l10n.restore_without_safety_copy_confirm,
+        destructive: true,
+      );
+      if (!proceed) return false;
+      hideBusy = showBusyDialog(page(), l10n.restoring_backup);
+    }
+    await restore(page(), copy);
+    return true;
+  } finally {
+    hideBusy?.call();
+    guard.finish();
+  }
 }

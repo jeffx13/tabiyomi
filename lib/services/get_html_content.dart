@@ -56,7 +56,7 @@ Future<(String, EpubNovel?)> getHtmlContent(
     );
     if (source == null) {
       if (kept != null) return (kept, null);
-      throw localizedMessage((l) => l.source_not_added);
+      throw localizedMessage((l) => l.source_not_installed);
     }
     final proxyServer = ref.read(androidProxyServerStateProvider);
     Future<String> fetch() async {

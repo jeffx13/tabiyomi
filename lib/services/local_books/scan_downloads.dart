@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:collection/collection.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
+import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:mangayomi/utils/connectivity.dart';
 
 Future<bool> _onWifi() async {
@@ -31,7 +31,7 @@ class ScanDownloads {
 
   Future<void> fetch(void Function() rescan) async {
     final queue = _wanted.difference(_downloading).toList()
-      ..sort(compareNatural);
+      ..sort(compareFileNames);
     _wanted.clear();
     if (queue.isEmpty || !await _onWifi()) return;
     _downloading.addAll(queue);

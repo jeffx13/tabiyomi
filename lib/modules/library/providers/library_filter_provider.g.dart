@@ -238,7 +238,7 @@ final class FilteredLibraryMangaProvider
 }
 
 String _$filteredLibraryMangaHash() =>
-    r'1c8e8cd7179745050b84271ba88cff2a9e623e00';
+    r'a6ec31acf28b7659e4403e93cbef07705399afd1';
 
 final class FilteredLibraryMangaFamily extends $Family
     with

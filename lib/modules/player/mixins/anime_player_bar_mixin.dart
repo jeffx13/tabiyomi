@@ -14,18 +14,18 @@ import 'package:mangayomi/modules/player/mixins/anime_player_settings_mixin.dart
 import 'package:mangayomi/modules/player/mixins/anime_sleep_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_track_selection_mixin.dart';
 import 'package:mangayomi/modules/player/providers/anime_player_controller_provider.dart';
-import 'package:mangayomi/modules/player/utils/always_on_top.dart';
 import 'package:mangayomi/modules/player/utils/audio_track_label.dart';
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
 import 'package:mangayomi/modules/player/utils/player_labels.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/modules/player/widgets/desktop_volume_button.dart';
 import 'package:mangayomi/modules/player/widgets/book_chapters.dart';
 import 'package:mangayomi/modules/audiobook/book_text_options.dart';
 import 'package:mangayomi/modules/audiobook/book_text_view.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/modules/player/widgets/danmaku_glyph.dart';
-import 'package:mangayomi/modules/player/widgets/desktop.dart';
+import 'package:mangayomi/modules/player/widgets/desktop_position_indicator.dart';
 import 'package:mangayomi/modules/player/widgets/mobile_player_controls_layout.dart';
 import 'package:mangayomi/modules/player/widgets/play_or_pause_button.dart';
 import 'package:mangayomi/modules/player/widgets/sound_page.dart';
@@ -52,7 +52,6 @@ import 'package:shiori/shiori.dart';
 mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
     on
         riv.ConsumerState<T>,
-        AlwaysOnTopStateMixin<T>,
         AnimeMpvBridgeMixin<T>,
         AnimeTrackSelectionMixin<T>,
         AnimeSleepMixin<T>,

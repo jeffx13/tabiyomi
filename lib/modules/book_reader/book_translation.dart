@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:mangayomi/modules/lookup/ask_answerers.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/modules/book_reader/book_keeper.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
@@ -23,6 +24,8 @@ class BookTranslator {
 
   bool _told = false;
 
+  (String, String)? _asked;
+
   var _left = Completer<void>();
 
   void stop() {
@@ -30,14 +33,21 @@ class BookTranslator {
     _left = Completer<void>();
   }
 
+  static String _serviceOf(BookReaderOptions o) =>
+      o.translator == 'ai' ? 'ai ${askConfig(o)?.model ?? ''}' : o.translator;
+
   Map<String, Object>? forPage(BookReaderOptions o) {
-    if (!o.translateParagraphs) {
+    final (by, lang) = (_serviceOf(o), translateTarget(o));
+    final asked = o.translateParagraphs ? (by, lang) : null;
+    if (asked != _asked) {
       stop();
-      return null;
+      _told = false;
+      _asked = asked;
     }
+    if (asked == null) return null;
     return {
-      'lang': translateTarget(o),
-      'by': o.translator,
+      'lang': lang,
+      'by': by,
       'ahead': o.translator == 'google' || o.translator == 'apple' ? 2 : 1,
     };
   }
@@ -64,6 +74,7 @@ class BookTranslator {
           ? '$row'
           : '$row/${book.info?.sectionIds.elementAtOrNull(index)}',
       target,
+      by: _serviceOf(options),
     );
     final saved = await readTranslations(file);
     final done = {for (final line in lines) line: ?saved[line]};

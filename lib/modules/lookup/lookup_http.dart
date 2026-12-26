@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 const lookupUserAgent =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36';
 
-final lookupClient = http.Client();
+http.Client lookupClient = http.Client();
 
 /// Dart's error for a bad header value prints the whole key
 bool goesInHeader(String value) => !RegExp(r'[^\x20-\x7E]').hasMatch(value);

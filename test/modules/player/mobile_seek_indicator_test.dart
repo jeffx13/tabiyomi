@@ -3,13 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/player/widgets/mobile_player_controls_layout.dart';
 import 'package:mangayomi/modules/player/widgets/mobile_seek_indicator.dart';
 
+import '../../support/test_app.dart';
+
 void main() {
   const surfaceSize = Size(320, 568);
 
   testWidgets('shows what is skipped at the outer edge of its side', (
     tester,
   ) async {
-    await _setSurfaceSize(tester, surfaceSize);
+    useScreen(tester, surfaceSize);
     for (final (forward, side, text) in const [
       (true, 'forward', '+10'),
       (false, 'backward', '-10'),
@@ -41,7 +43,7 @@ void main() {
   ) async {
     const landscapeSize = Size(844, 390);
     const insets = EdgeInsets.only(left: 59, right: 47);
-    await _setSurfaceSize(tester, landscapeSize);
+    useScreen(tester, landscapeSize);
 
     await tester.pumpWidget(
       _indicatorApp(
@@ -87,7 +89,7 @@ void main() {
   ) async {
     const landscapeSize = Size(844, 390);
     const insets = EdgeInsets.only(left: 59, right: 47, bottom: 21);
-    await _setSurfaceSize(tester, landscapeSize);
+    useScreen(tester, landscapeSize);
 
     await tester.pumpWidget(
       _indicatorApp(
@@ -114,7 +116,7 @@ void main() {
   testWidgets('counts up with every tap, and leaves a moment after the last', (
     tester,
   ) async {
-    await _setSurfaceSize(tester, surfaceSize);
+    useScreen(tester, surfaceSize);
     var taps = 0, done = 0;
     await tester.pumpWidget(
       _indicatorApp(forward: true, onTap: () => taps++, onDone: () => done++),
@@ -134,12 +136,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
     expect(done, 1);
     await tester.tap(_gestureSurface);
+    await tester.pump();
+    expect(find.text('+50'), findsOneWidget);
     await tester.pump(MobileSeekIndicator.stays);
-    expect((taps, done), (3, 1));
+    expect((taps, done), (4, 2));
   });
 
   testWidgets('says nothing once it is gone', (tester) async {
-    await _setSurfaceSize(tester, surfaceSize);
+    useScreen(tester, surfaceSize);
     var done = 0;
     await tester.pumpWidget(_indicatorApp(forward: true, onDone: () => done++));
     await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
@@ -150,7 +154,7 @@ void main() {
   testWidgets('respects a custom seek interval without overflowing', (
     tester,
   ) async {
-    await _setSurfaceSize(tester, surfaceSize);
+    useScreen(tester, surfaceSize);
     await tester.pumpWidget(
       _indicatorApp(
         forward: true,
@@ -173,7 +177,7 @@ void main() {
   testWidgets('keeps the tap surface clear and restarts the chevron pulse', (
     tester,
   ) async {
-    await _setSurfaceSize(tester, surfaceSize);
+    useScreen(tester, surfaceSize);
     await tester.pumpWidget(_indicatorApp(forward: true));
 
     expect(find.byType(InkWell), findsNothing);
@@ -232,12 +236,5 @@ Widget _indicatorApp({
             : [indicator, const Spacer()],
       ),
     ),
-  );
-}
-
-Future<void> _setSurfaceSize(WidgetTester tester, Size size) async {
-  await TestWidgetsFlutterBinding.ensureInitialized().setSurfaceSize(size);
-  addTearDown(
-    () => TestWidgetsFlutterBinding.ensureInitialized().setSurfaceSize(null),
   );
 }

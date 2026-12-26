@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:collection/collection.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -135,23 +136,23 @@ Future<ChapterConsolidation> consolidateChapterDuplicates(
           rethrow;
         }
       }
+      final named = groupBy(entries, p.basename);
       for (final c in chapters) {
         final name = c.name ?? '';
         final (folder, archiveName, archivePath) = _storageIdentity(c);
-        final found = entries
-            .where(
-              (path) => [
-                '$name.cbz',
-                '$archiveName.cbz',
-                folder,
-                '$archiveName.mp4',
-                '$name.html',
-                '$archiveName [${c.id}].cbz',
-                '$archiveName [${c.id}].mp4',
-                '$folder [${c.id}]',
-              ].contains(p.basename(path)),
-            )
-            .toSet();
+        final found = <String>{
+          for (final name in [
+            '$name.cbz',
+            '$archiveName.cbz',
+            folder,
+            '$archiveName.mp4',
+            '$name.html',
+            '$archiveName [${c.id}].cbz',
+            '$archiveName [${c.id}].mp4',
+            '$folder [${c.id}]',
+          ])
+            ...?named[name],
+        };
         if (archivePath.isNotEmpty && File(archivePath).existsSync()) {
           found.add(p.normalize(File(archivePath).absolute.path));
         }

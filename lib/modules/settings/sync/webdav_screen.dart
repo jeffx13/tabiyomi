@@ -18,6 +18,7 @@ Future<void> connectWebDav(
   Future<void> Function()? onWorks,
   WebDavStorage Function(WebDavSignIn) open = webDavStorage,
 }) async {
+  final container = ProviderScope.containerOf(ref.context, listen: false);
   final storage = open(signIn);
   await storage.prepare(StorageSync.folder);
   await onWorks?.call();
@@ -28,7 +29,7 @@ Future<void> connectWebDav(
     password: signIn.password,
     basic: storage.basic,
   ).save();
-  await useStorage(ref, SyncPreference.webDav, address);
+  await useStorage(container, SyncPreference.webDav, address);
 }
 
 class WebDavScreen extends ConsumerStatefulWidget {

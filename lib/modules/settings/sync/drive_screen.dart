@@ -21,6 +21,7 @@ Future<void> connectDrive(
   required Future<void> cancel,
   Future<void> Function()? onWorks,
 }) async {
+  final container = ProviderScope.containerOf(ref.context, listen: false);
   final http = storageHttpClient();
   final tokens = await signInToGoogle(
     client,
@@ -37,7 +38,7 @@ Future<void> connectDrive(
   await onWorks?.call();
   await DriveSignIn(tokens.refreshToken).save();
   await useStorage(
-    ref,
+    container,
     SyncPreference.googleDrive,
     'https://drive.google.com/$account',
   );

@@ -1,3 +1,4 @@
+import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -105,13 +106,12 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
           ? Colors.transparent
           : context.shiori.color.ink0,
       actions: [
-        if (!isLocalArchive && !isTv) ...[
+        if (!isTv && sourceRepository.hasSourceOf(manga))
           DownloadQuickMenu(
             itemType: itemType,
             manga: manga,
             onDownload: onDownload,
           ),
-        ],
         NewChapterBell(manga: manga),
         if (isTv)
           Builder(

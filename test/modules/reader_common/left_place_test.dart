@@ -1,32 +1,15 @@
-import 'dart:io';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
 
+import '../../support/test_db.dart';
+
 void main() {
-  late Directory directory;
-
-  setUpAll(() => Isar.initializeIsarCore(download: true));
-
-  setUp(() async {
-    directory = Directory.systemTemp.createTempSync('left_place');
-    isar = await Isar.open(
-      [MangaSchema, ChapterSchema, HistorySchema],
-      directory: directory.path,
-      name: 'left_place_${directory.path.hashCode}',
-    );
-  });
-
-  tearDown(() async {
-    await isar.close(deleteFromDisk: true);
-    if (directory.existsSync()) directory.deleteSync(recursive: true);
-  });
+  setUp(openTestDb);
 
   test('a page looked at for a moment, nothing turned, is a glance', () {
     final left = LeftPlace();

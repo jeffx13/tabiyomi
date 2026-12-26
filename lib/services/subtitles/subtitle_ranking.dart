@@ -55,12 +55,11 @@ bool rankSubtitle(
   if (hit.hearingImpaired) score -= 1;
   if (hit.downloads case final count?) score += '$count'.length * 0.4;
   if (hit.format == 'ass' || hit.format == 'ssa') score += 0.5;
-  if (before != null &&
+  hit.sameRelease =
+      before != null &&
       before.pattern.isNotEmpty &&
-      originPattern(hit.name) == before.pattern) {
-    hit.sameRelease = true;
-    score += hit.source.name == before.source ? 12 : 8;
-  }
+      originPattern(hit.name) == before.pattern;
+  if (hit.sameRelease) score += hit.source.name == before!.source ? 12 : 8;
   hit.score = score;
   return true;
 }

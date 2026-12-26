@@ -11,6 +11,7 @@ import 'package:mangayomi/modules/library/widgets/library_settings_sheet.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/pump_until.dart';
 import '../support/test_app.dart';
 import '../support/test_db.dart';
 
@@ -30,8 +31,7 @@ Manga _manga(String source) => Manga(
 );
 
 class _Opener extends StatefulWidget {
-  const _Opener(this.settings, this.entries);
-  final Settings settings;
+  const _Opener(this.entries);
   final List<Manga> entries;
 
   @override
@@ -44,7 +44,6 @@ class _OpenerState extends State<_Opener> {
     body: TextButton(
       onPressed: () => showLibrarySettingsSheet(
         context: context,
-        settings: widget.settings,
         itemType: ItemType.manga,
         entries: widget.entries,
       ),
@@ -54,10 +53,6 @@ class _OpenerState extends State<_Opener> {
 }
 
 void main() {
-  setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-  });
-
   setUp(() async {
     await openTestDb();
     isar.writeTxnSync(() => isar.settings.putSync(Settings()..id = 227));
@@ -78,7 +73,7 @@ void main() {
           getSettingsStreamProvider.overrideWith((ref) => const Stream.empty()),
         ],
         child: testApp(
-          _Opener(settings, library),
+          _Opener(library),
           theme: testTheme(brightness: Brightness.dark),
         ),
       ),
@@ -130,6 +125,31 @@ void main() {
       library: [_manga('Alpha')],
     );
     expect(find.text(title(l10n)), findsNothing);
+  });
+
+  testWidgets('a tab that was left shows what is set, and a tap turns it', (
+    tester,
+  ) async {
+    await open(tester, picked: const [], library: [_manga('Alpha')]);
+    Future<void> tap(String text) async {
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+      await handOverQueue(tester);
+    }
+
+    await tap('Sort');
+    await tap('Date added');
+    await tap('Display');
+    await tap('Language');
+    await tap('Filter');
+    await tap('Display');
+    await tap('Language');
+    await tap('Sort');
+    await tap('Date added');
+    final set = isar.settings.getSync(227)!;
+    expect(set.libraryShowLanguage, isFalse);
+    expect(set.sortLibraryManga!.index, 6);
+    expect(set.sortLibraryManga!.reverse, isFalse);
   });
 
   test('what a running update writes does not rebuild the library', () async {

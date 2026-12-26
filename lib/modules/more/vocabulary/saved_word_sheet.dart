@@ -5,6 +5,7 @@ import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/lookup/book_extras.dart' show editBookNote;
 import 'package:mangayomi/modules/lookup/lookup_card_parts.dart'
     show SavedSentence;
+import 'package:mangayomi/modules/more/vocabulary/anki_send.dart';
 import 'package:mangayomi/modules/more/vocabulary/saved_word_actions.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -83,12 +84,20 @@ Future<void> showSavedWord(
                 runSpacing: 8,
                 children: [
                   if (isIOS || isDesktop)
-                    ShioriButton.secondary(
-                      icon: Symbols.style_rounded,
-                      label: w.ankiSent == null
-                          ? l10n.anki_add
-                          : l10n.anki_added,
-                      onPressed: () => addToAnki(sheet, ref, w),
+                    ListenableBuilder(
+                      listenable: Listenable.merge([ankiPreparing, ankiTaken]),
+                      builder: (_, _) {
+                        final now = vocabularyRepository.byId(w.id!) ?? w;
+                        return ShioriButton.secondary(
+                          icon: Symbols.style_rounded,
+                          label: now.ankiSent == null
+                              ? l10n.anki_add
+                              : l10n.anki_added,
+                          onPressed: ankiPreparing.value
+                              ? null
+                              : () => addToAnki(sheet, ref, now),
+                        );
+                      },
                     ),
                   if (w.note?.isEmpty ?? true)
                     ShioriButton.secondary(

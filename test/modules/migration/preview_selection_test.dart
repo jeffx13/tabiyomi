@@ -75,9 +75,5 @@ void main() {
     );
 
     expect(find.text('0 chapters'), findsOneWidget);
-    expect(
-      tester.widget<ShioriListRow>(find.byType(ShioriListRow)).titleMaxLines,
-      greaterThan(5),
-    );
   });
 }

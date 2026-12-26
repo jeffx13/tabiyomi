@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/archive_reader/providers/archive_reader_providers.dart';
+import 'package:mangayomi/services/local_books/folder_listing.dart';
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:mangayomi/services/local_books/local_identity.dart';
 import 'package:mangayomi/services/local_books/scan_run.dart';
@@ -30,7 +31,7 @@ Future<bool> takeFolderCover(
   if (coverFile != null) {
     final folderStamp = await stampOf(coverFile.path);
     if (readFolderCover(
-          hasCover: manga.customCoverImage != null,
+          hasCover: manga.hasOwnCover,
           coverStamp: manga.coverStamp,
           folderStamp: folderStamp,
         ) &&
@@ -50,7 +51,7 @@ Future<bool> takeFolderCover(
         );
       }
     }
-  } else if (itemType == ItemType.manga && manga.customCoverImage == null) {
+  } else if (itemType == ItemType.manga && !manga.hasOwnCover) {
     coverBytes = await _firstPage(run, subDirs, files);
     coverTag = 'derived';
   }
@@ -68,7 +69,7 @@ Future<bool> takeFolderCover(
 }
 
 Future<bool> takeArchiveCover(ScanRun run, Manga manga, File file) async {
-  if (manga.customCoverImage != null || !run.downloads.onDevice(file.path)) {
+  if (manga.hasOwnCover || !run.downloads.onDevice(file.path)) {
     return false;
   }
   final cover = await (await _firstPage(run, const [], [file]))?.fitCover();
@@ -86,7 +87,7 @@ Future<Uint8List?> _firstPage(
 ) async {
   final chapterDirs =
       subDirs.where((dir) => !dir.path.endsWith("_subtitles")).toList()
-        ..sort((a, b) => a.path.compareTo(b.path));
+        ..sort((a, b) => compareFileNames(a.path, b.path));
   for (final dir in chapterDirs) {
     final imageFile = await firstImageIn(dir);
     if (imageFile == null) continue;
@@ -103,7 +104,7 @@ Future<Uint8List?> _firstPage(
   }
 
   final archives = files.where((file) => isArchiveFile(file.path)).toList()
-    ..sort((a, b) => a.path.compareTo(b.path));
+    ..sort((a, b) => compareFileNames(a.path, b.path));
   for (final archive in archives) {
     if (!run.downloads.onDevice(archive.path)) return null;
     if (await run.books.known(archive.path)) continue;
@@ -133,7 +134,7 @@ Future<File?> firstImageIn(Directory dir) async {
             entities,
             logContext: 'firstImageIn',
           )).where((file) => isLocalImageFile(file.path)).toList()
-          ..sort((a, b) => a.path.compareTo(b.path));
+          ..sort((a, b) => compareFileNames(a.path, b.path));
     return imageFiles.firstOrNull;
   } catch (e) {
     debugPrint(

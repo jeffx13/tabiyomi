@@ -61,7 +61,7 @@ final class LocalTrackerProvider extends $NotifierProvider<LocalTracker, void> {
   }
 }
 
-String _$localTrackerHash() => r'547284c99ce53b63ec4cd4b21f9255a045ab3cf5';
+String _$localTrackerHash() => r'91b9b63ea261eb6407db12b2b7450c30e0f8ce62';
 
 /// A tracker on this device only, with no account and nothing sent.
 

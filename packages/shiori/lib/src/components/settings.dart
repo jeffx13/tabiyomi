@@ -315,15 +315,27 @@ class ShioriValueRow<T> extends StatelessWidget {
       onTap: onChanged == null
           ? null
           : () async {
-              final picked = await showShioriChoice<T>(
+              // Wrapped in a record because null can be one of the values
+              final picked = await showShioriChoice<(T,)>(
                 context,
                 title: title,
-                options: options,
-                selected: value,
+                options: [
+                  for (final option in options)
+                    ShioriChoice(
+                      (option.value,),
+                      option.label,
+                      subtitle: option.subtitle,
+                      icon: option.icon,
+                      leading: option.leading,
+                    ),
+                ],
+                selected: (value,),
                 searchHint: searchHint,
                 noMatchesLabel: noMatchesLabel,
               );
-              if (picked != null && picked != value) onChanged!(picked);
+              if (picked case (final choice,) when choice != value) {
+                onChanged!(choice);
+              }
             },
     );
   }

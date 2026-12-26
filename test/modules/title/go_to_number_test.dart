@@ -31,4 +31,12 @@ void main() {
     expect(nearestChapter('Show', rows, 2, season: 2)?.name, '第2季 第2集');
     expect(seasonsOf('Show', named(['第1集', '第2集', '番外'])), isEmpty);
   });
+
+  test('volumes whose chapters count on are no seasons to choose', () {
+    final rows = named([
+      for (var n = 1; n <= 6; n++) '第${n <= 3 ? '一' : '二'}卷 第$n章',
+    ]);
+    expect(seasonsOf('Novel', rows), isEmpty);
+    expect(nearestChapter('Novel', rows, 5)?.name, '第二卷 第5章');
+  });
 }

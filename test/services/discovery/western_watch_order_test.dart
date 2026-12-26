@@ -497,6 +497,16 @@ void main() {
 
     expect(discovery.calls.take(2), ['tmdb:1396:show', 'trakt:1388:show']);
     expect(discovery.calls.where((call) => call.startsWith('title:')), isEmpty);
+
+    final unknown = _FakeDiscovery();
+    await WesternWatchOrderPlanner(discovery: unknown)
+        .build(_context(tmdbId: 1396, traktId: 1388));
+
+    expect(unknown.calls, [
+      'tmdb:1396:show',
+      'trakt:1388:show',
+      'title:Breaking Bad:2008:show',
+    ]);
   });
 
   test('standalone movie never fabricates order from related titles', () async {
@@ -612,6 +622,7 @@ void main() {
       final plan = await planner.build(_context());
 
       expect(plan?.items, hasLength(5));
+      expect(plan?.cut, isTrue);
       expect(
         plan?.items.where(
           (item) => item.role == WesternWatchOrderItemRole.current,

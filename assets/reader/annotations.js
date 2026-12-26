@@ -21,12 +21,18 @@ export let lastTapOnAnnotation = -Infinity
 
 export const bookmarksHere = (range, index) => {
     const found = []
-    if (!range) return found
+    if (!range && !view.isFixedLayout) return found
+    const shown = range || options.view === 'scrolled' ? [index]
+        : view.renderer.getContents().map(c => c.index)
     for (const a of annotations.values()) {
         if (a.kind !== 'bookmark') continue
         try {
             const { index: i, anchor } = view.resolveCFI(toFull(a.cfi, a.index))
-            if (i !== index) continue
+            if (!shown.includes(i)) continue
+            if (!range) {
+                found.push(a.id)
+                continue
+            }
             const point = anchor(range.startContainer.ownerDocument)
             const at = point?.startContainer ? point : null
             if (!at) continue

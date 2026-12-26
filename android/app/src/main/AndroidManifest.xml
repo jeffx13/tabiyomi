@@ -83,7 +83,6 @@
                 <data android:scheme="mangayomi-sync" android:host="pair" />
             </intent-filter>
         </activity>
-        <!-- Videos, audio, text and backups opened from another app (OpenedFiles.kt). -->
         <activity
             android:name=".OpenFileActivity"
             android:exported="true"
@@ -104,6 +103,17 @@
                 <data android:mimeType="audio/flac" />
                 <data android:mimeType="audio/x-flac" />
                 <data android:mimeType="text/plain" />
+                <data android:mimeType="application/epub+zip" />
+                <data android:mimeType="application/x-mobipocket-ebook" />
+                <data android:mimeType="application/vnd.amazon.ebook" />
+                <data android:mimeType="application/vnd.amazon.mobi8-ebook" />
+                <data android:mimeType="application/x-fictionbook+xml" />
+                <data android:mimeType="application/x-fictionbook" />
+                <data android:mimeType="application/x-zip-compressed-fb2" />
+                <data android:mimeType="application/vnd.comicbook+zip" />
+                <data android:mimeType="application/x-cbz" />
+                <data android:mimeType="application/vnd.comicbook-rar" />
+                <data android:mimeType="application/x-cbr" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

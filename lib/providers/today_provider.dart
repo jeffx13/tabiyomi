@@ -24,3 +24,19 @@ class Today extends Notifier<DateTime> {
     return DateTime(at.year, at.month, at.day);
   }
 }
+
+final minuteProvider = NotifierProvider.autoDispose<Minute, int>(Minute.new);
+
+class Minute extends Notifier<int> {
+  @override
+  int build() {
+    const minute = Duration(minutes: 1);
+    final next = Timer(minute, ref.invalidateSelf);
+    final back = AppLifecycleListener(onResume: ref.invalidateSelf);
+    ref.onDispose(() {
+      next.cancel();
+      back.dispose();
+    });
+    return DateTime.now().millisecondsSinceEpoch ~/ minute.inMilliseconds;
+  }
+}

@@ -15,21 +15,15 @@ import 'package:path/path.dart' as p;
 
 import '../support/test_db.dart';
 import '../support/test_paths.dart';
+import '../support/titles.dart';
 
-Manga _manga(int id, String name, {bool local = false}) => Manga(
-  source: 'test',
-  author: '',
-  artist: '',
-  genre: const [],
-  imageUrl: '',
-  lang: 'en',
-  link: '/$name',
+Manga _manga(int id, String name, {bool local = false}) => testManga(
+  id: id,
   name: name,
-  status: Status.ongoing,
-  description: '',
+  source: 'test',
   sourceId: 1,
   isLocalArchive: local,
-)..id = id;
+);
 
 Download _record(int id, {bool done = true}) => Download(
   id: id,

@@ -14,10 +14,6 @@ import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 
 void main() {
-  setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-  });
-
   setUp(() async {
     await openTestDb();
     isar.writeTxnSync(

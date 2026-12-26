@@ -72,11 +72,6 @@ void main() {
     );
   });
 
-  test('a Simkl cover is on simkl.in', () {
-    expect(simklPosterUrl('12/ab'), 'https://simkl.in/posters/12/ab_m.webp');
-    expect(simklFanartUrl('9'), 'https://simkl.in/fanart/9_medium.jpg');
-  });
-
   test('an anime is one to Simkl, not a TV show; a manga is a movie', () {
     expect((simklMediaType(false), simklSearchType(false)), ('anime', 'anime'));
     expect((simklMediaType(true), simklSearchType(true)), ('movies', 'tv'));

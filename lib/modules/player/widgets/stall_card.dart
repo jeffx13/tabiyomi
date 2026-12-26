@@ -32,7 +32,6 @@ class _StallCard extends StatelessWidget {
     final circle = tokens.scaled(56);
     final other = offer.other;
     return PlayerCard(
-      takesFocus: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: ShioriSpace.s24,

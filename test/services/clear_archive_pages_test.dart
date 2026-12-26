@@ -1,29 +1,15 @@
-// ignore_for_file: depend_on_referenced_packages
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
-class _TempPaths extends PathProviderPlatform {
-  _TempPaths(this.path);
-  final String path;
-  @override
-  Future<String?> getTemporaryPath() async => path;
-}
+import '../support/test_paths.dart';
 
 void main() {
   late Directory temp;
   setUp(() {
-    temp = Directory.systemTemp.createTempSync('archive-pages-');
-    final previous = PathProviderPlatform.instance;
-    PathProviderPlatform.instance = _TempPaths(temp.path);
-    addTearDown(() {
-      PathProviderPlatform.instance = previous;
-      temp.deleteSync(recursive: true);
-    });
+    temp = Directory(p.join(useTestFolders().path, 'tmp'))..createSync();
   });
 
   File file(String path) =>

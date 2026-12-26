@@ -76,26 +76,29 @@ class AppLocalizationsPt extends AppLocalizations {
   String get last_update_check => 'Última verificação de atualização';
 
   @override
-  String delete_last_entries_warning(
-    num count,
-    Object entryType,
-    Object entryTypePlural,
-  ) {
+  String delete_all_chapters_warning(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'Vai eliminar todos os $count $entryTypePlural deste título na biblioteca.',
-      one: 'Vai eliminar o único $entryType deste título na biblioteca.',
+      other: 'This deletes all $count chapters',
+      one: 'This deletes the title\'s only chapter',
     );
-    return '$_temp0\nO título também será removido da sua biblioteca.\n\nNota: os ficheiros não serão eliminados.';
+    return '$_temp0 and removes the title from your library. The files stay.';
+  }
+
+  @override
+  String delete_all_episodes_warning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This deletes all $count episodes',
+      one: 'This deletes the title\'s only episode',
+    );
+    return '$_temp0 and removes the title from your library. The files stay.';
   }
 
   @override
   String get chapter => 'capítulo';
-
-  @override
-  String get episode => 'episódio';
 
   @override
   String get unread_count => 'Contagem de não lidos';
@@ -452,7 +455,7 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String migrate_yours_read(int count, int place) {
+  String migrate_yours_read(int count, String place) {
     return 'Tem $count; último lido: $place.';
   }
 
@@ -465,6 +468,11 @@ class AppLocalizationsPt extends AppLocalizations {
       one: 'Mudar de fonte apaga as transferências do título antigo.',
     );
     return '$_temp0';
+  }
+
+  @override
+  String migrate_loses_read(String chapters) {
+    return 'Your progress in $chapters not listed there will be lost.';
   }
 
   @override
@@ -966,6 +974,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get completed => 'Concluído';
 
   @override
+  String get tracker_status_completed => 'Concluído';
+
+  @override
   String get ongoing => 'Em andamento';
 
   @override
@@ -1218,7 +1229,7 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String finished(Object char) {
+  String subtitle_saved(Object char) {
     return 'Finalizado $char';
   }
 
@@ -1267,6 +1278,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get waiting_for_network => 'A aguardar rede';
+
+  @override
+  String get waiting_for_sync => 'Waiting for the sync to finish';
 
   @override
   String get downloads_wait_for_network =>
@@ -1521,9 +1535,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get sync_when_info => 'Ao abrir, sair e voltar à aplicação';
-
-  @override
-  String get sync_auto_off => 'Desativado';
 
   @override
   String get sync_auto_5_minutes => 'A cada 5 minutos';
@@ -2231,12 +2242,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get all_episodes => 'Todos os episódios';
 
   @override
-  String get cover_saved => 'Capa guardada';
-
-  @override
-  String get cover_save_failed => 'Não foi possível guardar a capa';
-
-  @override
   String get cover_share_failed => 'Não foi possível partilhar a capa';
 
   @override
@@ -2577,10 +2582,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'Os downloads estão limitados apenas ao Wi-Fi';
 
   @override
-  String get android_proxy_server =>
-      'Servidor proxy Android (M-Extension-Server)';
-
-  @override
   String get get_sync_server => 'Obter servidor de sincronização aqui';
 
   @override
@@ -2643,9 +2644,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get genre_search_source => 'Explorar na fonte';
 
   @override
-  String get source_not_added => 'A fonte não está instalada';
-
-  @override
   String get chapter_has_no_text => 'Este capítulo não tem texto.';
 
   @override
@@ -2662,6 +2660,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get subtitle_hearing => 'para surdos';
+
+  @override
+  String get subtitle_on_page => 'opens the site\'s page';
 
   @override
   String get subtitle_first_line => 'Primeira linha';
@@ -3710,9 +3711,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get nav_layout_right_and_left => 'Direita e esquerda';
 
   @override
-  String get nav_layout_disabled => 'Desativado';
-
-  @override
   String get color_enhancements => 'Aprimoramentos de cor';
 
   @override
@@ -3760,14 +3758,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get entries => 'Títulos';
 
   @override
-  String get android_proxy_server_mihon => 'Servidor Proxy Android (Mihon)';
+  String get extension_server => 'Servidor Proxy Android (Mihon)';
 
   @override
-  String get android_proxy_server_mihon_description =>
+  String get extension_server_subtitle =>
       'Transfira e configure o servidor proxy necessário para usar extensões Mihon';
-
-  @override
-  String get mihon_proxy_server => 'Servidor proxy Mihon';
 
   @override
   String get extension_server_intro_with_jre =>
@@ -3811,7 +3806,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get latest_version => 'Versão mais recente';
 
   @override
-  String get set_proxy_address => 'Definir endereço do proxy';
+  String get extension_server_address => 'Definir endereço do proxy';
 
   @override
   String get no_newer_proxy_server_release_available =>
@@ -3898,9 +3893,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get read_less => 'Menos';
 
   @override
-  String get tts => 'Conversão de texto em fala';
-
-  @override
   String get tts_speed => 'Velocidade';
 
   @override
@@ -3947,17 +3939,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String get story_who => 'Quem é?';
 
   @override
-  String story_up_to_chapter(String chapter) {
-    return 'Até o capítulo $chapter';
-  }
-
-  @override
-  String story_first_seen(String chapter) {
-    return 'aparece pela primeira vez no capítulo $chapter';
-  }
-
-  @override
   String get story_up_to_page => 'Até esta página';
+
+  @override
+  String story_up_to(String chapter) {
+    return 'Up to “$chapter”';
+  }
+
+  @override
+  String story_first_seen_in(String chapter) {
+    return 'first seen in “$chapter”';
+  }
 
   @override
   String story_last_read(int weeks) {
@@ -4235,9 +4227,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get reader_hide_threshold_lowest => 'Máximo (47 px)';
 
   @override
-  String get error_no_pages_available => 'Erro: nenhuma página disponível';
-
-  @override
   String get app_ui_scale => 'Tamanho do texto';
 
   @override
@@ -4425,7 +4414,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get replace_summary_title => 'Pronto para substituir a biblioteca';
 
   @override
-  String replace_summary_message(Object currentCount, Object backupCount) {
+  String replace_summary_message(num currentCount, num backupCount) {
     return 'Isto apaga toda a sua biblioteca atual ($currentCount séries) e substitui-a por $backupCount séries desta cópia. Só é possível desfazer revertendo.';
   }
 
@@ -4433,7 +4422,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get replace_summary_confirm => 'Substituir';
 
   @override
-  String replace_result_message(Object count) {
+  String replace_result_message(num count) {
     return 'Biblioteca substituída pela da cópia de segurança. Séries: $count.';
   }
 
@@ -4459,8 +4448,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String import_summary_message(
-    Object newSeries,
-    Object updatedSeries,
+    num newSeries,
+    num updatedSeries,
     num newChapters,
   ) {
     String _temp0 = intl.Intl.pluralLogic(
@@ -4510,8 +4499,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String import_result_message(
-    Object newSeries,
-    Object updatedSeries,
+    num newSeries,
+    num updatedSeries,
     num newChapters,
   ) {
     String _temp0 = intl.Intl.pluralLogic(
@@ -4583,7 +4572,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String delete_source_confirm_message(
-    Object mangaCount,
+    num mangaCount,
     num chapterCount,
     num historyCount,
     num updateCount,
@@ -4611,7 +4600,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String delete_source_confirm_message_episodes(
-    Object mangaCount,
+    num mangaCount,
     num chapterCount,
     num historyCount,
     num updateCount,
@@ -4652,7 +4641,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get delete_source_button => 'Eliminar';
 
   @override
-  String delete_source_result_message(Object mangaCount, Object sourceName) {
+  String delete_source_result_message(num mangaCount, Object sourceName) {
     return 'Eliminados $mangaCount títulos de $sourceName.';
   }
 
@@ -4707,20 +4696,20 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String merge_manga_preview_message(
-    Object totalChapters,
-    Object duplicateChapters,
-    Object keptChapters,
-    Object duplicateTracks,
+    num totalChapters,
+    num duplicateChapters,
+    num keptChapters,
+    num duplicateTracks,
   ) {
     return '$totalChapters capítulos encontrados nas outras entradas. $duplicateChapters são duplicados e serão descartados (mantém-se a cópia com progresso de leitura); $keptChapters serão adicionados. $duplicateTracks ligações de rastreamento duplicadas também serão descartadas.';
   }
 
   @override
   String merge_manga_preview_message_episodes(
-    Object totalChapters,
-    Object duplicateChapters,
-    Object keptChapters,
-    Object duplicateTracks,
+    num totalChapters,
+    num duplicateChapters,
+    num keptChapters,
+    num duplicateTracks,
   ) {
     return '$totalChapters episódios encontrados nas outras entradas. $duplicateChapters são duplicados e serão descartados (mantém-se a cópia com progresso de visualização); $keptChapters serão adicionados. $duplicateTracks ligações de rastreamento duplicadas também serão descartadas.';
   }
@@ -4766,10 +4755,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível estabelecer a ligação segura à fonte.';
 
   @override
-  String get error_cause_nested_write =>
-      'Foi executada uma escrita na base de dados dentro de outra. É um erro da aplicação, não algo que tenha feito.';
-
-  @override
   String get error_cause_database => 'A base de dados recusou uma operação.';
 
   @override
@@ -4785,7 +4770,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'Algo que a aplicação pediu não está implementado nesta plataforma.';
 
   @override
-  String get error_cause_assumption =>
+  String get error_cause_app_bug =>
       'A aplicação presumiu que existia algo que não existia. É um erro da aplicação.';
 
   @override
@@ -4906,7 +4891,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get onboarding_skip => 'Ignorar por agora';
 
   @override
-  String get onboarding_continue => 'Continuar';
+  String get go_on => 'Continuar';
 
   @override
   String get onboarding_later =>
@@ -5250,9 +5235,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get chapter_swipe_download => 'Transferir';
-
-  @override
-  String get chapter_swipe_disabled => 'Desativado';
 
   @override
   String get update_errors => 'Erros de atualização';
@@ -5981,9 +5963,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get sort_descending => 'Decrescente';
 
   @override
-  String get not_downloaded => 'Não transferido';
-
-  @override
   String n_tracked(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -6181,6 +6160,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get autoplay_next_file_info => 'Nos audiolivros';
+
+  @override
+  String get play_from_start => 'Play from the start';
 
   @override
   String get next_file => 'Próximo ficheiro';
@@ -6667,6 +6649,11 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String release_weekly(String day) {
     return 'cada $day';
+  }
+
+  @override
+  String release_weekdays(String days) {
+    return '$days';
   }
 
   @override
@@ -7287,6 +7274,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Puxe para baixo para ler os repositórios de novo.';
 
   @override
+  String get mihon_not_on_ios =>
+      'These are Mihon extensions, which don\'t run on iPhone and iPad.';
+
+  @override
   String get check_for_extension_updates_subtitle =>
       'Lê os repositórios ao abrir a aplicação. Puxe para baixo no separador Extensões para os ler agora.';
 
@@ -7596,6 +7587,11 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String book_chapter_short(String number) {
     return 'Cap. $number';
+  }
+
+  @override
+  String book_chapter_numbered(int number) {
+    return 'Capítulo $number';
   }
 
   @override
@@ -9935,7 +9931,24 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String source_check_working(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sources work',
+      one: '1 source works',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get source_problem_empty => 'Respondeu sem títulos';
+
+  @override
+  String get source_lists_no_chapters => 'The source lists no chapters now';
+
+  @override
+  String get source_lists_no_episodes => 'The source lists no episodes now';
 
   @override
   String get source_problem_browser => 'Requer verificação no navegador';
@@ -11012,6 +11025,13 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get files_elsewhere_advice =>
+      'Its files are on another device. Add them here, and it opens.';
+
+  @override
+  String get local_elsewhere_badge => 'Not here';
+
+  @override
   String get cannot_open_title => 'Não é possível abrir';
 
   @override
@@ -11435,7 +11455,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'Incerto: dura $theirs, este vídeo $ours';
+    return 'Dura $theirs, este vídeo $ours';
   }
 
   @override
@@ -11444,6 +11464,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return 'Incerto: encontrado como $name';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show existe, mas não este episódio';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'Este vídeo dura $length';
   }
 
   @override
@@ -11536,26 +11566,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get last_update_check => 'Última verificação de atualização';
 
   @override
-  String delete_last_entries_warning(
-    num count,
-    Object entryType,
-    Object entryTypePlural,
-  ) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other:
-          'Você vai excluir todos os $count $entryTypePlural deste título na biblioteca.',
-      one: 'Você vai excluir o único $entryType deste título na biblioteca.',
-    );
-    return '$_temp0\nO título também será removido da sua biblioteca.\n\nObservação: os arquivos não serão excluídos.';
-  }
-
-  @override
   String get chapter => 'capítulo';
-
-  @override
-  String get episode => 'episódio';
 
   @override
   String get unread_count => 'Contagem de não lidos';
@@ -11912,7 +11923,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   }
 
   @override
-  String migrate_yours_read(int count, int place) {
+  String migrate_yours_read(int count, String place) {
     return 'Você tem $count; último lido: $place.';
   }
 
@@ -12426,6 +12437,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get completed => 'Concluído';
 
   @override
+  String get tracker_status_completed => 'Concluído';
+
+  @override
   String get ongoing => 'Em andamento';
 
   @override
@@ -12678,7 +12692,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   }
 
   @override
-  String finished(Object char) {
+  String subtitle_saved(Object char) {
     return 'Concluído $char';
   }
 
@@ -12982,9 +12996,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get sync_when_info => 'Ao abrir, sair e voltar ao app';
-
-  @override
-  String get sync_auto_off => 'Desativado';
 
   @override
   String get sync_auto_5_minutes => 'A cada 5 minutos';
@@ -13692,12 +13703,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get all_episodes => 'Todos os episódios';
 
   @override
-  String get cover_saved => 'Capa salva';
-
-  @override
-  String get cover_save_failed => 'Não foi possível salvar a capa';
-
-  @override
   String get cover_share_failed => 'Não foi possível compartilhar a capa';
 
   @override
@@ -14037,10 +14042,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Os downloads estão limitados apenas ao Wi-Fi';
 
   @override
-  String get android_proxy_server =>
-      'Servidor proxy Android (M-Extension-Server)';
-
-  @override
   String get get_sync_server => 'Obter servidor de sincronização aqui';
 
   @override
@@ -14101,9 +14102,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get genre_search_source => 'Explorar na fonte';
-
-  @override
-  String get source_not_added => 'A fonte não está instalada';
 
   @override
   String get chapter_has_no_text => 'Este capítulo não tem texto.';
@@ -15180,9 +15178,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get nav_layout_right_and_left => 'Direita e esquerda';
 
   @override
-  String get nav_layout_disabled => 'Desativado';
-
-  @override
   String get color_enhancements => 'Aprimoramentos de cor';
 
   @override
@@ -15230,14 +15225,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get entries => 'Títulos';
 
   @override
-  String get android_proxy_server_mihon => 'Servidor Proxy Android (Mihon)';
+  String get extension_server => 'Servidor Proxy Android (Mihon)';
 
   @override
-  String get android_proxy_server_mihon_description =>
+  String get extension_server_subtitle =>
       'Baixe e configure o servidor proxy necessário para usar extensões Mihon';
-
-  @override
-  String get mihon_proxy_server => 'Servidor proxy Mihon';
 
   @override
   String get extension_server_intro_with_jre =>
@@ -15281,7 +15273,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get latest_version => 'Versão mais recente';
 
   @override
-  String get set_proxy_address => 'Definir endereço do proxy';
+  String get extension_server_address => 'Definir endereço do proxy';
 
   @override
   String get no_newer_proxy_server_release_available =>
@@ -15368,9 +15360,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get read_less => 'Menos';
 
   @override
-  String get tts => 'Conversão de texto em fala';
-
-  @override
   String get tts_speed => 'Velocidade';
 
   @override
@@ -15415,16 +15404,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get story_who => 'Quem é?';
-
-  @override
-  String story_up_to_chapter(String chapter) {
-    return 'Até o capítulo $chapter';
-  }
-
-  @override
-  String story_first_seen(String chapter) {
-    return 'aparece pela primeira vez no capítulo $chapter';
-  }
 
   @override
   String get story_up_to_page => 'Até esta página';
@@ -15705,9 +15684,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get reader_hide_threshold_lowest => 'Máximo (47 px)';
 
   @override
-  String get error_no_pages_available => 'Erro: nenhuma página disponível';
-
-  @override
   String get app_ui_scale => 'Tamanho do texto';
 
   @override
@@ -15895,7 +15871,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get replace_summary_title => 'Pronto para substituir sua biblioteca';
 
   @override
-  String replace_summary_message(Object currentCount, Object backupCount) {
+  String replace_summary_message(num currentCount, num backupCount) {
     return 'Isso exclui toda a biblioteca atual ($currentCount séries) e a substitui por $backupCount séries deste backup. Só é possível desfazer revertendo.';
   }
 
@@ -15903,7 +15879,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get replace_summary_confirm => 'Substituir';
 
   @override
-  String replace_result_message(Object count) {
+  String replace_result_message(num count) {
     return 'Biblioteca substituída pela do backup. Séries: $count.';
   }
 
@@ -15929,8 +15905,8 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String import_summary_message(
-    Object newSeries,
-    Object updatedSeries,
+    num newSeries,
+    num updatedSeries,
     num newChapters,
   ) {
     String _temp0 = intl.Intl.pluralLogic(
@@ -15980,8 +15956,8 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String import_result_message(
-    Object newSeries,
-    Object updatedSeries,
+    num newSeries,
+    num updatedSeries,
     num newChapters,
   ) {
     String _temp0 = intl.Intl.pluralLogic(
@@ -16053,7 +16029,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String delete_source_confirm_message(
-    Object mangaCount,
+    num mangaCount,
     num chapterCount,
     num historyCount,
     num updateCount,
@@ -16081,7 +16057,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String delete_source_confirm_message_episodes(
-    Object mangaCount,
+    num mangaCount,
     num chapterCount,
     num historyCount,
     num updateCount,
@@ -16121,7 +16097,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get delete_source_button => 'Excluir';
 
   @override
-  String delete_source_result_message(Object mangaCount, Object sourceName) {
+  String delete_source_result_message(num mangaCount, Object sourceName) {
     return 'Excluídos $mangaCount títulos de $sourceName.';
   }
 
@@ -16176,20 +16152,20 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String merge_manga_preview_message(
-    Object totalChapters,
-    Object duplicateChapters,
-    Object keptChapters,
-    Object duplicateTracks,
+    num totalChapters,
+    num duplicateChapters,
+    num keptChapters,
+    num duplicateTracks,
   ) {
     return '$totalChapters capítulos encontrados nas outras entradas. $duplicateChapters são duplicados e serão descartados (fica a cópia com progresso de leitura); $keptChapters serão adicionados. $duplicateTracks vínculos de rastreamento duplicados também serão descartados.';
   }
 
   @override
   String merge_manga_preview_message_episodes(
-    Object totalChapters,
-    Object duplicateChapters,
-    Object keptChapters,
-    Object duplicateTracks,
+    num totalChapters,
+    num duplicateChapters,
+    num keptChapters,
+    num duplicateTracks,
   ) {
     return '$totalChapters episódios encontrados nas outras entradas. $duplicateChapters são duplicados e serão descartados (fica a cópia com progresso de visualização); $keptChapters serão adicionados. $duplicateTracks vínculos de rastreamento duplicados também serão descartados.';
   }
@@ -16235,10 +16211,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Não foi possível estabelecer a conexão segura com a fonte.';
 
   @override
-  String get error_cause_nested_write =>
-      'Uma gravação no banco de dados foi executada dentro de outra. É um bug do app, não algo que você fez.';
-
-  @override
   String get error_cause_database => 'O banco de dados recusou uma operação.';
 
   @override
@@ -16254,7 +16226,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Algo que o app pediu não está implementado nesta plataforma.';
 
   @override
-  String get error_cause_assumption =>
+  String get error_cause_app_bug =>
       'O app presumiu que havia algo que não estava lá. É um bug do app.';
 
   @override
@@ -16375,7 +16347,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get onboarding_skip => 'Pular por enquanto';
 
   @override
-  String get onboarding_continue => 'Continuar';
+  String get go_on => 'Continuar';
 
   @override
   String get onboarding_later =>
@@ -16719,9 +16691,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get chapter_swipe_download => 'Baixar';
-
-  @override
-  String get chapter_swipe_disabled => 'Desativado';
 
   @override
   String get update_errors => 'Erros de atualização';
@@ -17452,9 +17421,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get sort_descending => 'Decrescente';
 
   @override
-  String get not_downloaded => 'Não baixado';
-
-  @override
   String n_tracked(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -18137,6 +18103,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String release_weekly(String day) {
     return 'cada $day';
+  }
+
+  @override
+  String release_weekdays(String days) {
+    return '$days';
   }
 
   @override
@@ -19062,6 +19033,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String book_chapter_short(String number) {
     return 'Cap. $number';
+  }
+
+  @override
+  String book_chapter_numbered(int number) {
+    return 'Capítulo $number';
   }
 
   @override
@@ -22900,7 +22876,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'Incerto: dura $theirs, este vídeo $ours';
+    return 'Dura $theirs, este vídeo $ours';
   }
 
   @override
@@ -22909,6 +22885,16 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String danmaku_unsure_name(String name) {
     return 'Incerto: encontrado como $name';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show está lá, mas não este episódio';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'Este vídeo dura $length';
   }
 
   @override

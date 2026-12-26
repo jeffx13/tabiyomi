@@ -65,6 +65,7 @@ List parseDates(List value, String dateFormat, String dateFormatLocale) {
 
 final RegExp _digitsOnlyRegExp = RegExp(r'^\d+$');
 final RegExp _digitsRegExp = RegExp(r'\d+');
+final RegExp _oneRegExp = RegExp(r'\ban?\b');
 final RegExp _ordinalRegExp = RegExp(
   r'(\d+)(st|nd|rd|th)\b',
   caseSensitive: false,
@@ -114,6 +115,8 @@ final _WordSet _agoSuffixWords = _WordSet([
   'fa',
   'vor',
   'trước',
+  '前',
+  '전',
 ]);
 final _WordSet _agoPrefixWords = _WordSet(['hace', 'il y a', 'vor']);
 
@@ -130,6 +133,8 @@ final _WordSet _daysWords = _WordSet([
   'giorno',
   'أيام',
   '天',
+  '日',
+  '일',
   'd',
   'tage',
   'tag',
@@ -145,7 +150,12 @@ final _WordSet _hoursWords = _WordSet([
   'ore',
   'ساعة',
   '小时',
+  '小時',
+  '時間',
+  '시간',
   'h',
+  'hr',
+  'hrs',
   'stunden',
   'stunde',
 ]);
@@ -157,6 +167,8 @@ final _WordSet _minutesWords = _WordSet([
   'minuto',
   'นาที',
   'دقائق',
+  '分',
+  '분',
   'm',
   'minuten',
 ]);
@@ -165,6 +177,8 @@ final _WordSet _secondsWords = _WordSet([
   'segundo',
   'second',
   'วินาที',
+  '秒',
+  '초',
   'sec',
   's',
   'sekunden',
@@ -177,7 +191,12 @@ final _WordSet _weeksWords = _WordSet([
   'settimana',
   'settimane',
   'tuần',
+  '周',
+  '週',
+  '주',
   'w',
+  'wk',
+  'wks',
 ]);
 final _WordSet _monthsWords = _WordSet([
   'month',
@@ -187,6 +206,15 @@ final _WordSet _monthsWords = _WordSet([
   'mese',
   'tháng',
   'mês',
+  '个月',
+  '個月',
+  'か月',
+  'ヶ月',
+  'ヵ月',
+  '개월',
+  '달',
+  'mo',
+  'mos',
 ]);
 final _WordSet _yearsWords = _WordSet([
   'year',
@@ -198,6 +226,10 @@ final _WordSet _yearsWords = _WordSet([
   'anni',
   'năm',
   'ano',
+  '年',
+  '년',
+  'yr',
+  'yrs',
 ]);
 
 final Map<String, DateFormat> _dateFormatCache = {};
@@ -227,8 +259,9 @@ DateFormat? _tryGetDateFormat(String pattern, String locale) {
 
 int _parseRelativeDate(String date, String lowerDate, DateTime cal) {
   final match = _digitsRegExp.firstMatch(date);
-  if (match == null) return 0;
-  final number = int.tryParse(match.group(0)!);
+  final number = match == null
+      ? (_oneRegExp.hasMatch(lowerDate) ? 1 : null)
+      : int.tryParse(match.group(0)!);
   if (number == null) return 0;
   final tokens = _wordRegExp
       .allMatches(lowerDate)

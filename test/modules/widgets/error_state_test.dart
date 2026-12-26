@@ -6,10 +6,10 @@ import 'package:mangayomi/services/source_failure.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../support/connectivity.dart';
 import '../../support/shots.dart';
 import '../../support/test_app.dart';
 
-const _connectivity = MethodChannel('dev.fluttercommunity.plus/connectivity');
 const _changes = MethodChannel('dev.fluttercommunity.plus/connectivity_status');
 
 void main() {
@@ -20,12 +20,7 @@ void main() {
   var links = ['wifi'];
   Future<void> pump(WidgetTester tester, Widget child) async {
     final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(_connectivity, (_) async => links);
-    messenger.setMockMethodCallHandler(_changes, (_) async => null);
-    addTearDown(() {
-      messenger.setMockMethodCallHandler(_connectivity, null);
-      messenger.setMockMethodCallHandler(_changes, null);
-    });
+    mockConnectivity(messenger, () => links);
     await tester.pumpWidget(
       ProviderScope(child: shotApp(Scaffold(body: child))),
     );

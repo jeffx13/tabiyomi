@@ -54,11 +54,7 @@ class MangaImageCardWidget extends ConsumerWidget {
         ? customCoverThumbnail(libraryManga!)
         : coverProvider(
             toImgUrl(
-              hasData
-                  ? libraryManga!.customCoverFromTracker ??
-                        libraryManga!.imageUrl ??
-                        ""
-                  : getMangaDetail!.imageUrl ?? "",
+              hasData ? libraryManga!.coverUrl : getMangaDetail!.imageUrl ?? "",
             ),
             headers: ref.watch(
               headersProvider(
@@ -146,11 +142,7 @@ class MangaImageCardListTileWidget extends ConsumerWidget {
         ? customCoverThumbnail(libraryManga!)
         : coverProvider(
             toImgUrl(
-              hasData
-                  ? libraryManga!.customCoverFromTracker ??
-                        libraryManga!.imageUrl ??
-                        ""
-                  : getMangaDetail!.imageUrl ?? "",
+              hasData ? libraryManga!.coverUrl : getMangaDetail!.imageUrl ?? "",
             ),
             headers: ref.watch(
               headersProvider(

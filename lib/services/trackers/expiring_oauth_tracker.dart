@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/oauth.dart';
 import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/utils/localized_message.dart';
@@ -52,12 +51,10 @@ mixin ExpiringOAuthTracker {
     final tracks = widgetRef.read(tracksProvider(syncId: syncId).notifier);
     final refreshed = await refreshOAuth(expired);
     if (refreshed == null) {
-      await tracks.logout();
-      final expired = localizedMessage(
-        (l10n) => l10n.tracker_token_expired(trackerName),
+      await tracks.expired(trackerName);
+      throw Exception(
+        localizedMessage((l10n) => l10n.tracker_token_expired(trackerName)),
       );
-      botToast(expired);
-      throw Exception(expired);
     }
     await saveRefreshedOAuth(refreshed);
     return refreshed.accessToken!;

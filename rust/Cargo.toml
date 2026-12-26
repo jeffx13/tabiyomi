@@ -15,7 +15,7 @@ reqwest = { version = "0.13.2", default-features = false, features = ["charset",
 tokio = { version = "1.50.0", features = ["full"] }
 tokio-util = "0.7.16"
 epub = "2.1.5"
-zip = "8.5.0"
+zip = "9.10.1"
 rars = "0.9.3"
 libc = "0.2"
 wasmi = "2.0.0"

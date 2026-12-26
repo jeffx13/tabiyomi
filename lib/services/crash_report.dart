@@ -104,12 +104,11 @@ enum LikelyCause {
     network => l10n.error_cause_network,
     timeout => l10n.error_cause_timeout,
     certificate => l10n.error_cause_certificate,
-    nestedWrite => l10n.error_cause_nested_write,
     database => l10n.error_cause_database,
     file => l10n.error_cause_file,
     image => l10n.error_cause_image,
     unsupported => l10n.error_cause_unsupported,
-    assumption => l10n.error_cause_assumption,
+    nestedWrite || assumption => l10n.error_cause_app_bug,
   };
 }
 
@@ -189,17 +188,13 @@ String redact(String text) {
     RegExp(r'https?://(?:[^\s/@"\)]*@)?([^\s/"\)]+)(/[^\s"\)]*)?'),
     (m) => 'https://${m.group(1)}/...',
   );
-  out = out.replaceAll(RegExp(r'/(?:Users|home)/[^/\s]+'), '~');
-  out = out.replaceAll(
-    RegExp(r'[A-Z]:\\Users\\[^\\\s]+', caseSensitive: false),
-    '~',
-  );
-  out = out.replaceAll(
-    RegExp(
-      r'/(?:storage|sdcard|mnt|data/user|data/data|var/mobile|var/containers'
-      r'|private/var)\b[^\n"\x27\)]*',
-    ),
-    '~',
+  // Match to the last quote: a title may contain quotes
+  const path =
+      r'(?:\b[A-Z]:[\\/]|/(?:Users|home|Volumes|media|storage|sdcard|mnt'
+      r'|data/user|data/data|var/mobile|var/containers|private/var)/)[^\n]*';
+  out = out.replaceAllMapped(
+    RegExp('(?<=["\'])$path(?=["\'])|$path', caseSensitive: false),
+    (m) => '~${RegExp(r'\.[a-z0-9]{1,5}$').stringMatch(m[0]!.trim()) ?? ''}',
   );
   out = out.replaceAllMapped(
     RegExp(r'''(cookie)(["']?\s*[:=]\s*)([^\n"'}]+)''', caseSensitive: false),

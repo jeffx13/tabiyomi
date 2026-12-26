@@ -11,8 +11,8 @@ import { appCurl, options, view } from './state.js'
 import { markAlignment } from './styles.js'
 import { applyGuide } from './guide.js'
 import {
-    goLeft, goRight, next, onCurlEnd, onCurlMove, onCurlStart, prev, setFingers, stopPeeking,
-    touched,
+    goLeft, goRight, next, onCurlEnd, onCurlMove, onCurlStart, onSwipeEnd, onSwipeStart, prev,
+    setFingers, stopPeeking, touched,
 } from './turns.js'
 import { upright } from './vertical.js'
 import { bindRetry } from './web-book.js'
@@ -63,6 +63,8 @@ export const bindTouches = (target, doc) => {
     target.addEventListener('touchmove', e => onCurlMove(e, doc), { passive: false })
     target.addEventListener('touchend', () => onCurlEnd(doc, false), { passive: true })
     target.addEventListener('touchcancel', () => onCurlEnd(doc, true), { passive: true })
+    target.addEventListener('touchstart', e => onSwipeStart(e, doc), { passive: true })
+    target.addEventListener('touchend', e => onSwipeEnd(e, doc), { passive: true })
     for (const type of ['touchstart', 'touchmove', 'touchend'])
         target.addEventListener(type, touched, { passive: true })
 }

@@ -153,3 +153,141 @@ final class GetChaptersStreamFamily extends $Family
   @override
   String toString() => r'getChaptersStreamProvider';
 }
+
+@ProviderFor(chapterChanges)
+final chapterChangesProvider = ChapterChangesFamily._();
+
+final class ChapterChangesProvider
+    extends $FunctionalProvider<AsyncValue<int>, int, Stream<int>>
+    with $FutureModifier<int>, $StreamProvider<int> {
+  ChapterChangesProvider._({
+    required ChapterChangesFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: null,
+         name: r'chapterChangesProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$chapterChangesHash();
+
+  @override
+  String toString() {
+    return r'chapterChangesProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<int> create(Ref ref) {
+    final argument = this.argument as int;
+    return chapterChanges(ref, mangaId: argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ChapterChangesProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$chapterChangesHash() => r'10c8c489142bfbd5ab8dac37c06bf21d3e808969';
+
+final class ChapterChangesFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<int>, int> {
+  ChapterChangesFamily._()
+    : super(
+        retry: null,
+        name: r'chapterChangesProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  ChapterChangesProvider call({required int mangaId}) =>
+      ChapterChangesProvider._(argument: mangaId, from: this);
+
+  @override
+  String toString() => r'chapterChangesProvider';
+}
+
+@ProviderFor(historyChanges)
+final historyChangesProvider = HistoryChangesFamily._();
+
+final class HistoryChangesProvider
+    extends $FunctionalProvider<AsyncValue<int>, int, Stream<int>>
+    with $FutureModifier<int>, $StreamProvider<int> {
+  HistoryChangesProvider._({
+    required HistoryChangesFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: null,
+         name: r'historyChangesProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$historyChangesHash();
+
+  @override
+  String toString() {
+    return r'historyChangesProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<int> create(Ref ref) {
+    final argument = this.argument as int;
+    return historyChanges(ref, mangaId: argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is HistoryChangesProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$historyChangesHash() => r'23de755b72c56e1f84e42e6c300fdc1da85d3142';
+
+final class HistoryChangesFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<int>, int> {
+  HistoryChangesFamily._()
+    : super(
+        retry: null,
+        name: r'historyChangesProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  HistoryChangesProvider call({required int mangaId}) =>
+      HistoryChangesProvider._(argument: mangaId, from: this);
+
+  @override
+  String toString() => r'historyChangesProvider';
+}

@@ -68,9 +68,13 @@ class DownloadQuickMenu extends StatelessWidget {
       final wanted = value == 5
           ? chapters
           : chapters.where((chapter) => chapter.isRead != true).toList();
-      if (value == 4 && wanted.isEmpty) {
+      if (wanted.isEmpty) {
         botToast(
-          anime ? l10n.no_unwatched_to_download : l10n.no_unread_to_download,
+          chapters.isEmpty
+              ? l10n.no_chapters_match_filters
+              : anime
+              ? l10n.no_unwatched_to_download
+              : l10n.no_unread_to_download,
         );
         return;
       }

@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/utils/toast.dart';
@@ -10,12 +9,7 @@ import 'package:mangayomi/utils/manga_cover_actions.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/modules/widgets/image_actions_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/providers/storage_provider.dart';
-import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
-import 'package:mangayomi/utils/share.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:path/path.dart' as p;
 import 'package:mangayomi/services/saved_photos.dart';
 
 class ImageActionsDialog {
@@ -77,8 +71,8 @@ class ImageActionsDialog {
     Manga manga,
   ) async {
     final picture = await _pictureOf(context, data, manga);
-    if (picture == null || !context.mounted) return;
-    await _saveImage(context, picture.bytes, picture.name);
+    if (picture == null) return;
+    await savePicture(picture.bytes, picture.name);
   }
 
   static Future<void> share(
@@ -88,7 +82,7 @@ class ImageActionsDialog {
   ) async {
     final picture = await _pictureOf(context, data, manga);
     if (picture == null || !context.mounted) return;
-    await _shareImage(context, picture.bytes, picture.name);
+    await sharePicture(context, picture.bytes, picture.name);
   }
 
   static Future<({Uint8List bytes, String name})?> _pictureOf(
@@ -110,59 +104,10 @@ class ImageActionsDialog {
 
     final chapterName = data.chapter?.name ?? '';
     final pageNumber = (data.index ?? 0) + 1;
-    final name = "${manga.name} $chapterName - $pageNumber".replaceAll(
-      RegExp(r'[\\/:*?"<>|\x00-\x1f]'),
-      '_',
+    return (
+      bytes: imageBytes,
+      name: '${manga.name} $chapterName - $pageNumber',
     );
-    return (bytes: imageBytes, name: name);
-  }
-
-  static Future<void> _shareImage(
-    BuildContext context,
-    Uint8List imageBytes,
-    String fileName,
-  ) async {
-    final ext = detectImageExtension(imageBytes);
-    final mime = mimeTypeForImageExtension(ext);
-
-    final box = context.findRenderObject() as RenderBox?;
-    await shareOrCopy(
-      ShareParams(
-        files: [
-          XFile.fromData(imageBytes, name: '$fileName$ext', mimeType: mime),
-        ],
-        sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
-      ),
-      fallbackName: '$fileName$ext',
-    );
-  }
-
-  static Future<void> _saveImage(
-    BuildContext context,
-    Uint8List imageBytes,
-    String fileName,
-  ) async {
-    if (isIOS) {
-      final l10n = context.l10n;
-      final saved = await SavedPhotos.save(imageBytes);
-      botToast(switch (saved) {
-        'saved' => l10n.picture_saved,
-        'denied' => l10n.photos_access_denied,
-        _ => l10n.picture_not_saved,
-      }, second: 3);
-      return;
-    }
-    final l10n = context.l10n;
-    try {
-      final dir = await StorageProvider().getGalleryDirectory();
-      if (dir == null) throw const FileSystemException('No gallery folder');
-      final ext = detectImageExtension(imageBytes);
-      final file = File(p.join(dir.path, "$fileName$ext"));
-      await file.writeAsBytes(imageBytes, flush: true);
-      botToast(l10n.picture_saved, second: 3);
-    } catch (_) {
-      botToast(l10n.picture_not_saved, second: 3);
-    }
   }
 }
 
@@ -183,10 +128,8 @@ class _ImageActionsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return ImageActionsSheet(
       onSetCover: _setAsCover,
-      onShare: (context) =>
-          ImageActionsDialog._shareImage(context, imageBytes, fileName),
-      onSave: (context) =>
-          ImageActionsDialog._saveImage(context, imageBytes, fileName),
+      onShare: (context) => sharePicture(context, imageBytes, fileName),
+      onSave: (_) => savePicture(imageBytes, fileName),
       footer: footer,
     );
   }

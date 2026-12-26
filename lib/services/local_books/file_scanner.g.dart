@@ -15,13 +15,11 @@ final localScanProvider = LocalScanProvider._();
 final class LocalScanProvider
     extends
         $FunctionalProvider<
-          Future<List<String>> Function({bool asked}),
-          Future<List<String>> Function({bool asked}),
-          Future<List<String>> Function({bool asked})
+          Future<void> Function({bool asked}),
+          Future<void> Function({bool asked}),
+          Future<void> Function({bool asked})
         >
-    with $Provider<Future<List<String>> Function({bool asked})> {
-  /// Scans the local folders, reporting what it could not do when `asked`. Its
-  /// Ref outlives every scan, so one asked for during another follows it.
+    with $Provider<Future<void> Function({bool asked})> {
   LocalScanProvider._()
     : super(
         from: null,
@@ -38,30 +36,27 @@ final class LocalScanProvider
 
   @$internal
   @override
-  $ProviderElement<Future<List<String>> Function({bool asked})> $createElement(
+  $ProviderElement<Future<void> Function({bool asked})> $createElement(
     $ProviderPointer pointer,
   ) => $ProviderElement(pointer);
 
   @override
-  Future<List<String>> Function({bool asked}) create(Ref ref) {
+  Future<void> Function({bool asked}) create(Ref ref) {
     return localScan(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(
-    Future<List<String>> Function({bool asked}) value,
-  ) {
+  Override overrideWithValue(Future<void> Function({bool asked}) value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride:
-          $SyncValueProvider<Future<List<String>> Function({bool asked})>(
-            value,
-          ),
+      providerOverride: $SyncValueProvider<Future<void> Function({bool asked})>(
+        value,
+      ),
     );
   }
 }
 
-String _$localScanHash() => r'06aaf2aeacc9ee805f40d5e9309ff3f43a89ebbb';
+String _$localScanHash() => r'e09867b71dff20cd4a092f81f7a3b92e4c8d5739';
 
 @ProviderFor(LocalScanReportState)
 final localScanReportStateProvider = LocalScanReportStateProvider._();

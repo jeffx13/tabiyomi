@@ -279,21 +279,6 @@ void main() {
         expect((await failure(ask)).message, e.message);
       }
     });
-
-    test('an unreachable service is a network error', () async {
-      final port = fake.server.port;
-      await fake.stop();
-      final c = AzureSpeechClient(
-        key: 'good',
-        region: 'x',
-        base: Uri.parse('http://127.0.0.1:$port'),
-        connectTimeout: const Duration(seconds: 1),
-      );
-      final e = await failure(c.voices());
-      expect(e.message, contains('Azure Speech'));
-      fake = FakeAzure();
-      await fake.start();
-    });
   });
 
   group('synthesis over the WebSocket', () {
@@ -419,8 +404,10 @@ void main() {
         key: 'good',
         region: 'x',
         base: Uri.parse('http://127.0.0.1:$port'),
-        connectTimeout: const Duration(seconds: 1),
+        connectTimeout: const Duration(milliseconds: 100),
       );
+      final listing = await failure(c.voices());
+      expect(listing.message, contains('Azure Speech'));
       final e = await failure(c.synthesize(['Hi'], voice: 'v'));
       expect(e.fallback, isTrue);
       fake = FakeAzure();

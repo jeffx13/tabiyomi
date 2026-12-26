@@ -6,6 +6,7 @@ import 'package:mangayomi/modules/cast/casting.dart';
 import 'package:mangayomi/modules/cast/chromecast.dart';
 import 'package:mangayomi/modules/cast/mdns.dart';
 
+import '../../support/pump_until.dart';
 import 'fake_receiver.dart';
 
 const _load = CastLoad(
@@ -65,16 +66,6 @@ void main() {
     return connected;
   }
 
-  Future<void> until(bool Function() done) async {
-    final started = DateTime.now();
-    while (!done()) {
-      if (DateTime.now().difference(started) > const Duration(seconds: 5)) {
-        fail('never happened');
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
-  }
-
   test('a message survives the wire, however it is cut up', () {
     final sent = CastMessage('sender-0', 'receiver-0', 'urn:x', {
       'type': 'LOAD',
@@ -104,7 +95,7 @@ void main() {
     expect(cast.volume, 0.5);
 
     tv.at(125);
-    await until(
+    await waitUntil(
       () => events.whereType<CastProgress>().any(
         (e) =>
             e.status.position == const Duration(seconds: 125) &&
@@ -114,7 +105,7 @@ void main() {
 
     await cast.pause();
     await cast.seek(const Duration(seconds: 7));
-    await until(
+    await waitUntil(
       () => events.whereType<CastProgress>().any(
         (e) =>
             e.status.position == const Duration(seconds: 7) &&
@@ -123,7 +114,7 @@ void main() {
     );
 
     tv.finish();
-    await until(() => events.whereType<CastFinished>().isNotEmpty);
+    await waitUntil(() => events.whereType<CastFinished>().isNotEmpty);
     expect(events.whereType<CastEnded>(), isEmpty);
   });
 
@@ -131,13 +122,13 @@ void main() {
     final cast = await connect();
     await cast.load(_load);
     await cast.pause();
-    await until(
+    await waitUntil(
       () => events.whereType<CastProgress>().any((e) => !e.status.playing),
     );
     events.clear();
     tv.answerLate(tv.said('LOAD').single['requestId']);
     tv.at(3);
-    await until(
+    await waitUntil(
       () => events.whereType<CastProgress>().any(
         (e) => e.status.position == const Duration(seconds: 3),
       ),
@@ -165,7 +156,7 @@ void main() {
     final cast = await connect();
     await cast.load(_load);
     await cast.load(_load, start: const Duration(seconds: 1));
-    await until(() => events.whereType<CastProgress>().length > 2);
+    await waitUntil(() => events.whereType<CastProgress>().length > 2);
     expect(events.whereType<CastEnded>(), isEmpty);
   });
 
@@ -173,7 +164,7 @@ void main() {
     final cast = await connect();
     await cast.load(_load);
     tv.stopFromTv();
-    await until(() => events.whereType<CastEnded>().isNotEmpty);
+    await waitUntil(() => events.whereType<CastEnded>().isNotEmpty);
     expect(events.whereType<CastEnded>().single.reason, CastEnd.stopped);
   });
 
@@ -181,7 +172,7 @@ void main() {
     final cast = await connect(heartbeat: const Duration(milliseconds: 500));
     await cast.load(_load);
     tv.silent = true;
-    await until(() => events.whereType<CastEnded>().isNotEmpty);
+    await waitUntil(() => events.whereType<CastEnded>().isNotEmpty);
     expect(events.whereType<CastEnded>().single.reason, CastEnd.lost);
   });
 
@@ -190,7 +181,7 @@ void main() {
     await first.load(_load);
     final session = first.sessionId;
     tv.drop();
-    await until(() => events.whereType<CastEnded>().isNotEmpty);
+    await waitUntil(() => events.whereType<CastEnded>().isNotEmpty);
 
     final again = await connect(rejoin: session);
     expect(again.hasMedia, isTrue);
@@ -209,16 +200,16 @@ void main() {
     final tvTarget = await connect();
     await tvTarget.load(_load);
     expect(tvTarget.volume, 0);
-    await until(() => !tvTarget.takesRate);
+    await waitUntil(() => !tvTarget.takesRate);
     await tvTarget.setVolume(0.8);
-    await until(() => tv.level == 0.8 && !tv.muted);
+    await waitUntil(() => tv.level == 0.8 && !tv.muted);
     events.clear();
     tv.turn(0.2);
-    await until(() => tvTarget.volume == 0.2);
+    await waitUntil(() => tvTarget.volume == 0.2);
     expect(events.whereType<CastVolumeChanged>(), isNotEmpty);
     await tvTarget.showTrack(null);
     await tvTarget.setRate(3);
-    await until(() => tv.speed == 2 && tv.tracks != null);
+    await waitUntil(() => tv.speed == 2 && tv.tracks != null);
     expect(tv.tracks, isEmpty);
   });
 
@@ -226,7 +217,7 @@ void main() {
     final cast = await connect();
     await cast.load(_load);
     await cast.close();
-    await until(() => tv.session == null);
+    await waitUntil(() => tv.session == null);
   });
 
   test('the answer to a search names the TV and where it is', () {

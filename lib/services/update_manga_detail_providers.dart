@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/services/trackers/source_links.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -16,6 +17,7 @@ import 'package:mangayomi/services/releases/release_outlook.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/log/logger.dart';
@@ -39,10 +41,10 @@ Future<dynamic> updateMangaDetail(
     final manga = mangaRepository.findById(mangaId!);
     if (manga == null) return;
 
-    manga.chapters.loadSync();
-
     if ((manga.isLocalArchive ?? false) ||
-        (manga.chapters.isNotEmpty && !manga.neverLoaded && isInit)) {
+        (isInit &&
+            !manga.neverLoaded &&
+            chapterRepository.countByMangaId(mangaId) > 0)) {
       return;
     }
     final source = getSource(
@@ -56,6 +58,17 @@ Future<dynamic> updateMangaDetail(
     final detail = await ref.read(
       getDetailProvider(url: manga.link!, source: source).future,
     );
+    final listed = detail.chapters ?? const <MChapter>[];
+    if (listed.isEmpty && chapterRepository.countByMangaId(mangaId) > 0) {
+      throw SourceFailure(
+        localizedMessage(
+          manga.itemType == ItemType.anime
+              ? (l10n) => l10n.source_lists_no_episodes
+              : (l10n) => l10n.source_lists_no_chapters,
+        ),
+        SourceProblem.empty,
+      );
+    }
     final now = DateTime.now().millisecondsSinceEpoch;
 
     Manga? refreshed;
@@ -76,21 +89,20 @@ Future<dynamic> updateMangaDetail(
       );
       aliases.addAll(consolidated.canonicalById);
       dropped.addAll(consolidated.removedClientIds);
-      final syncedBefore = _synced(current);
-      _describe(
+      final before = current.link;
+      describeTitle(
         current,
         detail,
         source,
         // Renaming would lose downloads, their paths use the name
         rename: consolidated.storageIds.isEmpty,
       );
-      current.lastUpdate = now;
-      if (_synced(current) != syncedBefore) current.updatedAt = now;
+      if (_pathOf(before) != _pathOf(current.link)) current.updatedAt = now;
+      if (listed.isNotEmpty) current.lastUpdate = now;
       await mangaRepository.putAsync(current);
       refreshed = current;
 
-      final listed = detail.chapters;
-      if (listed == null || listed.isEmpty) return;
+      if (listed.isEmpty) return;
       final chapters = ListedChapters(
         current,
         consolidated,
@@ -118,7 +130,9 @@ Future<dynamic> updateMangaDetail(
 
 Object _placeOf(Manga m) => (m.link, m.sourceId, m.source, m.lang, m.itemType);
 
-void _describe(
+String? _pathOf(String? link) => Uri.tryParse(link ?? '')?.path;
+
+void describeTitle(
   Manga manga,
   MManga detail,
   Source source, {
@@ -131,7 +145,9 @@ void _describe(
   manga
     ..imageUrl = (cover ?? '').isEmpty || cover!.startsWith('http')
         ? cover
-        : '${source.baseUrl ?? ''}/${cover.getUrlWithoutDomain}'
+        : cover.startsWith('//')
+        ? 'https:$cover'
+        : cover.atSite(source.baseUrl)
     ..name = rename ? detail.name.trimmedOrDefault(manga.name) : manga.name
     ..genre = genres.isEmpty ? manga.genre ?? [] : genres.toList()
     ..author = detail.author.trimmedOrDefault(manga.author) ?? ''
@@ -183,16 +199,3 @@ Future<void> _loadAdded(ProviderContainer container) async {
   }
   _loaders--;
 }
-
-Object _synced(Manga m) => (
-  Uri.tryParse(m.imageUrl ?? '')?.path ?? m.imageUrl,
-  m.name,
-  m.author,
-  m.artist,
-  m.status,
-  m.description,
-  m.link,
-  m.itemType,
-  m.genre?.join('\n'),
-  m.trackerIds,
-);

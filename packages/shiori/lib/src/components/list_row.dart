@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../alphas.dart';
@@ -98,15 +101,21 @@ class ShioriListRow extends StatelessWidget {
       constraints: BoxConstraints(minHeight: tokens.density.rowHeight),
       child: Padding(
         padding: EdgeInsetsDirectional.fromSTEB(
-          ShioriSpace.s16,
+          leading == null ? ShioriSpace.s16 : 0,
           ShioriSpace.s4,
           rowEnd(trailing),
           ShioriSpace.s4,
         ),
         child: Row(
-          spacing: ShioriSpace.s12,
           children: [
-            ?leading,
+            if (leading != null)
+              _Reach(
+                padding: const EdgeInsetsDirectional.only(
+                  start: ShioriSpace.s16,
+                  end: ShioriSpace.s12,
+                ).resolve(Directionality.of(context)),
+                child: leading,
+              ),
             Expanded(
               child: Padding(
                 padding: EdgeInsets.symmetric(
@@ -139,7 +148,10 @@ class ShioriListRow extends StatelessWidget {
                 ),
               ),
             ),
-            ?trailing,
+            if (trailing != null) ...[
+              const SizedBox(width: ShioriSpace.s12),
+              trailing!,
+            ],
           ],
         ),
       ),
@@ -180,6 +192,29 @@ class ShioriListRow extends StatelessWidget {
         Flexible(child: text),
         Text(end, maxLines: 1, style: style.copyWith(color: color)),
       ],
+    );
+  }
+}
+
+class _Reach extends Padding {
+  const _Reach({required super.padding, super.child});
+
+  @override
+  RenderPadding createRenderObject(BuildContext context) =>
+      _RenderReach(padding: padding);
+}
+
+class _RenderReach extends RenderPadding {
+  _RenderReach({required super.padding});
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final child = this.child!;
+    final left = (child.parentData! as BoxParentData).offset.dx;
+    final right = math.max(left, left + child.size.width - 1);
+    return super.hitTestChildren(
+      result,
+      position: Offset(position.dx.clamp(left, right), position.dy),
     );
   }
 }

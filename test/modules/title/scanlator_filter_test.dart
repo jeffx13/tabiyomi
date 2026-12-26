@@ -37,7 +37,7 @@ void main() {
     });
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    final filter = scanlatorsFilterStateProvider(manga);
+    final filter = scanlatorsFilterStateProvider(mangaId: manga.id!);
     container.listen(filter, (_, _) {});
 
     for (final hidden in [

@@ -3,31 +3,31 @@ import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 
-import 'generated_bindings.dart';
+final class _Started extends Struct {
+  @Int64()
+  external int port;
 
-Future<int> start(String mcfg) async {
-  final res = using(
-    (arena) => _bindings.Start(mcfg.toNativeUtf8(allocator: arena).cast()),
-  );
-  if (res.r1 != nullptr) {
-    throw Exception(res.r1.cast<Utf8>().toDartString());
-  }
-  return res.r0;
+  external Pointer<Utf8> error;
 }
 
-const String _libName = 'libmtorrentserver';
+final _start = _library
+    .lookupFunction<
+      _Started Function(Pointer<Utf8>),
+      _Started Function(Pointer<Utf8>)
+    >('Start');
 
-final DynamicLibrary _dylib = () {
-  if (Platform.isMacOS) {
-    return DynamicLibrary.open('$_libName.dylib');
-  }
-  if (Platform.isLinux) {
-    return DynamicLibrary.open('$_libName.so');
-  }
-  if (Platform.isWindows) {
-    return DynamicLibrary.open('$_libName.dll');
-  }
-  throw UnsupportedError('Unknown platform: ${Platform.operatingSystem}');
-}();
+final DynamicLibrary _library = DynamicLibrary.open(
+  Platform.isMacOS
+      ? 'libmtorrentserver.dylib'
+      : Platform.isWindows
+      ? 'libmtorrentserver.dll'
+      : 'libmtorrentserver.so',
+);
 
-final TorrentLibrary _bindings = TorrentLibrary(_dylib);
+Future<int> start(String config) async {
+  final started = using(
+    (arena) => _start(config.toNativeUtf8(allocator: arena)),
+  );
+  if (started.error != nullptr) throw Exception(started.error.toDartString());
+  return started.port;
+}

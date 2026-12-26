@@ -79,6 +79,7 @@ class TachiBkImportPreview {
     required this.newSeriesCount,
     required this.updatedSeriesCount,
     required this.newChapterCount,
+    this.kinds = const {},
     this.titlesByType = const {},
     this.localBooks = 0,
     this.missingLocalFolders = const [],
@@ -92,12 +93,9 @@ class TachiBkImportPreview {
   final int updatedSeriesCount;
   final int newChapterCount;
 
-  final Map<ItemType, int> titlesByType;
+  final Set<ItemType> kinds;
 
-  Set<ItemType> get kinds => {
-    for (final MapEntry(key: kind, value: count) in titlesByType.entries)
-      if (count > 0) kind,
-  };
+  final Map<ItemType, int> titlesByType;
 
   final int localBooks;
   final List<String> missingLocalFolders;
@@ -142,7 +140,10 @@ Future<({BackupMihon backup, TachiBkAnime? anime})> readTachiBkBackup(
   );
 }
 
-Future<TachiBkImportPreview?> previewTachiBkImport(String path) async {
+Future<TachiBkImportPreview?> previewTachiBkImport(
+  String path, {
+  Map<String, int> sourceDecisions = const {},
+}) async {
   final backupType = peekBackupType(path);
   if (backupType != BackupType.mihon &&
       backupType != BackupType.aniyomi &&
@@ -167,14 +168,16 @@ Future<TachiBkImportPreview?> previewTachiBkImport(String path) async {
 
   int newSeries = 0, updatedSeries = 0, newChapters = 0;
   final byType = <ItemType, int>{};
+  final kinds = <ItemType>{};
   void count(
     ItemType itemType,
     Iterable<BackupSource> sources,
     MihonTitles titles,
-    Iterable<(int, String, List<String>)> entries,
+    Iterable<(int, String, List<String>, bool)> entries,
   ) {
-    byType[itemType] = entries.length;
-    for (final (sourceId, url, chapterUrls) in entries) {
+    if (entries.isNotEmpty) kinds.add(itemType);
+    byType[itemType] = entries.where((entry) => entry.$4).length;
+    for (final (sourceId, url, chapterUrls, inLibrary) in entries) {
       final name =
           sources
               .firstWhereOrNull((s) => protoInt(s.sourceId) == sourceId)
@@ -183,6 +186,7 @@ Future<TachiBkImportPreview?> previewTachiBkImport(String path) async {
       if (!installedSourceNames.contains((itemType, name.toLowerCase()))) {
         unmatchedSources[name] = itemType;
       }
+      if (!inLibrary) continue;
       final existing = titles.find(sourceId, url, chapterUrls);
       if (existing != null) {
         updatedSeries++;
@@ -207,11 +211,17 @@ Future<TachiBkImportPreview?> previewTachiBkImport(String path) async {
     MihonTitles(
       ItemType.manga,
       backup.backupSources,
+      sourceDecisions: sourceDecisions,
       neko: backupType == BackupType.neko,
     ),
     [
       for (final m in backup.backupManga)
-        (protoInt(m.source), m.url, [for (final c in m.chapters) c.url]),
+        (
+          protoInt(m.source),
+          m.url,
+          [for (final c in m.chapters) c.url],
+          !m.hasFavorite() || m.favorite,
+        ),
     ],
   );
 
@@ -220,10 +230,19 @@ Future<TachiBkImportPreview?> previewTachiBkImport(String path) async {
     count(
       ItemType.anime,
       anime.sources,
-      MihonTitles(ItemType.anime, anime.sources),
+      MihonTitles(
+        ItemType.anime,
+        anime.sources,
+        sourceDecisions: sourceDecisions,
+      ),
       [
         for (final a in anime.entries)
-          (protoInt(a.source), a.url, [for (final e in a.episodes) e.url]),
+          (
+            protoInt(a.source),
+            a.url,
+            [for (final e in a.episodes) e.url],
+            !a.hasFavorite() || a.favorite,
+          ),
       ],
     );
   }
@@ -236,6 +255,7 @@ Future<TachiBkImportPreview?> previewTachiBkImport(String path) async {
     newSeriesCount: newSeries,
     updatedSeriesCount: updatedSeries,
     newChapterCount: newChapters,
+    kinds: kinds,
     titlesByType: byType,
   );
 }
@@ -271,6 +291,25 @@ T? _inLanguage<T>(
           wanted == null ||
           wanted == 'all' ||
           const [null, '', 'all'].contains(languageOf(e)),
+    );
+
+Source? decidedSource(Manga manga, Map<String, int> decisions) {
+  final id = decisions[manga.source ?? 'Unknown'];
+  return id == null ? null : sourceRepository.getById(id);
+}
+
+Source? sourceHereOf(
+  Manga manga,
+  Map<String, int> decisions,
+  Iterable<Source> installed,
+) =>
+    decidedSource(manga, decisions) ??
+    _inLanguage(
+      installed.where(
+        (s) => s.name?.toLowerCase() == manga.source?.toLowerCase(),
+      ),
+      manga.lang?.toLowerCase(),
+      (s) => s.lang,
     );
 
 typedef MihonSource = ({String name, Source? installed, String? lang});
@@ -344,9 +383,10 @@ class MihonTitles {
   bool _languageUnsure(Manga m) => m.lang == 'en' && m.sourceId == null;
 }
 
-String? mangaIdentity(Manga m) => (m.link ?? '').isEmpty
+String? mangaIdentity(Manga m, [Source? source]) => (m.link ?? '').isEmpty
     ? null
-    : '${m.itemType.index}|${m.source}|${m.lang}|${m.link}';
+    : '${m.itemType.index}|${source?.name ?? m.source}|'
+          '${source?.lang ?? m.lang}|${m.link}';
 
 class ExistingMangaIndex {
   ExistingMangaIndex() : this.of(mangaRepository.getAll());
@@ -364,10 +404,10 @@ class ExistingMangaIndex {
   final _byKey = <String, Manga>{};
   final _local = <ItemType, Map<String, Manga>>{};
 
-  Manga? find(Manga incoming) {
+  Manga? find(Manga incoming, [Source? source]) {
     if (!isLocalTitle(incoming)) {
-      final key = mangaIdentity(incoming);
-      return key == null ? null : _byKey[key];
+      return _byKey[mangaIdentity(incoming)] ??
+          _byKey[mangaIdentity(incoming, source)];
     }
     final rows = _local[incoming.itemType];
     if (rows == null) return null;
@@ -375,7 +415,10 @@ class ExistingMangaIndex {
   }
 }
 
-TachiBkImportPreview previewMangayomiBackup(Map<String, dynamic> backup) {
+TachiBkImportPreview previewMangayomiBackup(
+  Map<String, dynamic> backup, {
+  Map<String, int> sourceDecisions = const {},
+}) {
   final mangaList = backupManga(backup);
   final chapterList = backupChapters(backup);
   final categoryList = backupCategories(backup);
@@ -406,6 +449,7 @@ TachiBkImportPreview previewMangayomiBackup(Map<String, dynamic> backup) {
 
   int newSeries = 0, updatedSeries = 0, newChapters = 0;
   final byType = <ItemType, int>{};
+  final kinds = <ItemType>{};
   final localLinks = <String>[];
   for (final m in mangaList ?? <Manga>[]) {
     final srcName = m.source ?? "Unknown";
@@ -413,9 +457,11 @@ TachiBkImportPreview previewMangayomiBackup(Map<String, dynamic> backup) {
         !installedSourceNames.contains((m.itemType, srcName.toLowerCase()))) {
       unmatchedSources[srcName] = m.itemType;
     }
-    byType.update(m.itemType, (n) => n + 1, ifAbsent: () => 1);
+    kinds.add(m.itemType);
     if (isLocalTitle(m)) localLinks.add(m.link ?? '');
-    final existing = existingManga.find(m);
+    if (!(m.favorite ?? false)) continue;
+    byType.update(m.itemType, (n) => n + 1, ifAbsent: () => 1);
+    final existing = existingManga.find(m, decidedSource(m, sourceDecisions));
     final mangaChapters = m.id != null
         ? chaptersByMangaId[m.id!] ?? const <Chapter>[]
         : const <Chapter>[];
@@ -448,6 +494,7 @@ TachiBkImportPreview previewMangayomiBackup(Map<String, dynamic> backup) {
     newSeriesCount: newSeries,
     updatedSeriesCount: updatedSeries,
     newChapterCount: newChapters,
+    kinds: kinds,
     titlesByType: byType,
     localBooks: local.books,
     missingLocalFolders: local.missingFolders,
@@ -494,8 +541,6 @@ int protoInt(Object value) {
   }
   return (value as dynamic).toInt() as int;
 }
-
-int secondsToMillis(Object seconds) => protoInt(seconds) * 1000;
 
 /// Mihon stores seconds, some forks milliseconds
 int changedAtMillis(Object value) {

@@ -123,6 +123,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
       extensionsRepoStateProvider(widget.itemType),
     );
     final showNSFW = ref.watch(showNSFWStateProvider);
+    final reading = ref.watch(readingReposProvider).contains(widget.itemType);
 
     final l10n = l10nLocalizations(context)!;
     final tvHorizontalInset = tvHorizontalSafeInset(context);
@@ -188,6 +189,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
                   compact: true,
                 );
               }
+              if (reading) return const _Loading();
               return LayoutBuilder(
                 builder: (context, constraints) => SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -203,6 +205,8 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
                             : l10n.no_extensions_listed,
                         message: repositories.isEmpty
                             ? null
+                            : data.isNotEmpty && runnable.isEmpty
+                            ? l10n.mihon_not_on_ios
                             : l10n.pull_to_refresh_extensions,
                         compact: true,
                         actionLabel: repositories.isEmpty
@@ -242,13 +246,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
           },
           error: (error, _) =>
               ErrorState(detail: error, onRetry: _refreshSources),
-          loading: () => ShioriLoadingRegion(
-            label: context.l10n.loading,
-            child: ListView(
-              physics: const NeverScrollableScrollPhysics(),
-              children: [for (var i = 0; i < 8; i++) const ShioriSkeletonRow()],
-            ),
-          ),
+          loading: () => const _Loading(),
         ),
       ),
     );
@@ -321,4 +319,17 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
       order: GroupedListOrder.ASC,
     );
   }
+}
+
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) => ShioriLoadingRegion(
+    label: context.l10n.loading,
+    child: ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      children: [for (var i = 0; i < 8; i++) const ShioriSkeletonRow()],
+    ),
+  );
 }

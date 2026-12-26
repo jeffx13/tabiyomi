@@ -46,6 +46,7 @@ final class NowPlaying {
 
   private func updateNowPlaying(_ args: [String: Any]) {
     AudioSession.shared.soundOn = args["sound"] as? Bool ?? false
+    AudioSession.shared.playing = (args["rate"] as? Double ?? 0) > 0
     AudioSession.shared.keepPlayerMode()
     var info: [String: Any] = [
       MPMediaItemPropertyTitle: args["title"] as? String ?? "",
@@ -81,6 +82,7 @@ final class NowPlaying {
   }
 
   private func clearNowPlaying() {
+    AudioSession.shared.playing = false
     MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     nowPlayingArtworkKey = nil
     nowPlayingArtwork = nil

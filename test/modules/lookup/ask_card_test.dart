@@ -107,11 +107,6 @@ void main() {
     }
   }
 
-  Future<void> close(WidgetTester tester) async {
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 70));
-  }
-
   Finder rich(String text) => find.textContaining(text, findRichText: true);
 
   BookReaderOptions options(WidgetTester tester) => ProviderScope.containerOf(
@@ -181,7 +176,7 @@ void main() {
     );
     expect(find.textContaining('Groq receives the selection'), findsOneWidget);
     await save(tester, 'ask-followup');
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('another service answers the same question under it', (
@@ -205,7 +200,7 @@ void main() {
     await tap(tester, find.text('Groq').last, times: 6);
     await tap(tester, find.widgetWithText(LookupChip, 'Grammar'));
     expect(sent(), hasLength(3));
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('asks again, and keeps what it had when that fails', (
@@ -221,19 +216,19 @@ void main() {
     await tap(tester, find.byTooltip('Ask again'));
     expect(rich('Or: it flew off.'), findsOneWidget);
     expect(find.textContaining('Groq sent no answer'), findsOneWidget);
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('the same words show their answers again', (tester) async {
     await show(tester, 'ask-kept', [ask('groq')]);
     await tap(tester, find.widgetWithText(LookupChip, 'Grammar'));
     final before = asked.length;
-    await close(tester);
+    await closeCard(tester);
     await show(tester, 'ask-kept-again', [ask('groq')]);
     expect(rich('the plane left the ground.'), findsOneWidget);
     expect(rich('Answer 2'), findsOneWidget);
     expect(asked, hasLength(before));
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('Clear empties the conversation, and what is kept of it', (
@@ -249,10 +244,10 @@ void main() {
     expect(find.bySemanticsLabel('Grammar, Ask again'), findsNothing);
     expect(asked, hasLength(2));
     await save(tester, 'ask-cleared');
-    await close(tester);
+    await closeCard(tester);
     await show(tester, 'ask-clear-again', [ask('groq')]);
     expect(asked, hasLength(3));
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('counts a limit down and asks again, three times', (
@@ -280,7 +275,7 @@ void main() {
     expect(asked, hasLength(4));
     await tap(tester, find.text('Retry'));
     expect(find.textContaining('Continues in'), findsOneWidget);
-    await close(tester);
+    await closeCard(tester);
     expect(asked, hasLength(5));
   }, variant: onIPhone);
 
@@ -310,7 +305,7 @@ void main() {
     expect(find.text('And in the'), findsOneWidget);
     expect(place(), moreOrLessEquals(before, epsilon: 1));
     expect(asked, hasLength(4));
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('a service without a key stays on the list', (tester) async {
@@ -319,7 +314,7 @@ void main() {
     await tap(tester, find.text('Groq').last, times: 6);
     expect(options(tester).askService, 'groq');
     expect(options(tester).askAdded, ['ovh']);
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('an answer being said ends with its word', (tester) async {
@@ -330,7 +325,7 @@ void main() {
     expect(find.byTooltip('Stop'), findsOneWidget);
     await show(tester, 'ask-said', [ask('groq', text: 'plane')]);
     expect(calls.last, 'stop');
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('an English answer reads from the left in an Arabic app', (
@@ -344,7 +339,7 @@ void main() {
     final title = tester.widget<Text>(find.text('took off'));
     expect(title.textDirection, TextDirection.ltr);
     await save(tester, 'ask-arabic');
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('waits for a question where the reader likes it so', (
@@ -356,7 +351,7 @@ void main() {
     await tap(tester, find.widgetWithText(LookupChip, 'Meaning here'));
     expect(rich('the plane left the ground.'), findsOneWidget);
     expect(find.widgetWithText(LookupChip, 'Meaning here'), findsNothing);
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('waits, fails over to the device and switches sides', (
@@ -395,7 +390,7 @@ void main() {
     await advance(tester, times: 4);
     expect(asked.length, before + 1);
     expect(options(tester).lookupSide, 'dictionary');
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('answers in the book\'s language when switched', (tester) async {
@@ -409,13 +404,13 @@ void main() {
     expect(system(), contains('French'));
     expect(options(tester).askInBookFor, {'fr': true});
     final before = asked.length;
-    await close(tester);
+    await closeCard(tester);
     await show(tester, 'ask-language-again', [
       ask('groq', lang: 'fr', inBook: true),
     ]);
     expect(rich('the plane left the ground.'), findsWidgets);
     expect(asked, hasLength(before));
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('with nothing set up, says who could answer', (tester) async {
@@ -433,7 +428,7 @@ void main() {
     await save(tester, 'ask-setup');
     await tap(tester, find.text('OVHcloud'), times: 6);
     expect(rich('the plane left the ground.'), findsOneWidget);
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('stands on the keyboard, upright and on its side', (
@@ -459,7 +454,7 @@ void main() {
     expect(inFrame(2, LookupSides), findsOneWidget);
     await save(tester, 'ask-keyboard');
     expect(tester.takeException(), isNull);
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('the menu\'s own button opens it', (tester) async {
@@ -474,6 +469,6 @@ void main() {
     await advance(tester, times: 2);
     expect(rich('the plane left the ground.'), findsNWidgets(2));
     await save(tester, 'ask-button');
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 }

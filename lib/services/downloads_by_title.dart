@@ -71,9 +71,19 @@ Future<List<TitleSearch>> searchesFor(List<DownloadedTitle> titles) async => [
         ))
           folder.path,
       ],
-      chapters: {for (final c in chapters) c.id!: downloadNames(c)},
+      chapters: _namesOf(manga, chapters),
     ),
 ];
+
+Map<int, DownloadNames> _namesOf(Manga manga, List<Chapter> chapters) {
+  final inFolder =
+      chapters.any((c) => downloadRepository.getById(c.id!)?.namedById == null)
+      ? chaptersInFolderOf(manga)
+      : const <Chapter>[];
+  return {
+    for (final c in chapters) c.id!: downloadNames(c, inFolder: inFolder),
+  };
+}
 
 Map<int, List<FoundFile>> findDownloadFiles(List<TitleSearch> searches) {
   final found = <int, List<FoundFile>>{};
@@ -175,13 +185,14 @@ Map<int, DownloadNames> _stillGone(Map<int, DownloadNames> searched) {
     final id? => chapterRepository.findByIdSync(id)?.mangaId,
     null => null,
   };
-  final ofTitle = title == null
+  final manga = title == null ? null : mangaRepository.getById(title);
+  final inFolder = manga == null
       ? const <Chapter>[]
-      : chapterRepository.getAllByMangaId(title);
+      : chaptersInFolderOf(manga);
   final taken = {
-    for (final chapter in ofTitle)
+    for (final chapter in inFolder)
       if (downloadRepository.getById(chapter.id!) != null)
-        for (final names in [downloadNames(chapter, ofTitle: ofTitle)]) ...[
+        for (final names in [downloadNames(chapter, inFolder: inFolder)]) ...[
           ...names.files,
           ...names.folders,
         ],

@@ -87,8 +87,7 @@ class HttpBridge {
           headers: namedArgs.get<Map?>('headers')?.cast(),
         ),
       ),
-      'close': (visitor, target, positionalArgs, namedArgs) =>
-          (target as Client).close(),
+      'close': (visitor, target, positionalArgs, namedArgs) => null,
       'send': (visitor, target, positionalArgs, namedArgs) =>
           _answer((target as Client).send(positionalArgs[0] as BaseRequest)),
     },

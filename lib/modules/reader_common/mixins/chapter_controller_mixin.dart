@@ -23,8 +23,13 @@ mixin ChapterControllerMixin {
   String getMangaName() => getManga().name!;
   String getChapterTitle() => chapter.name!;
 
-  ({Chapter? previous, Chapter? next}) readNeighbours() {
-    final manga = getManga();
+  ({Chapter? previous, Chapter? next}) readNeighbours() =>
+      neighboursIn(getManga(), chapter);
+
+  static ({Chapter? previous, Chapter? next}) neighboursIn(
+    Manga manga,
+    Chapter chapter,
+  ) {
     bool here(Chapter c) => c.id == chapter.id;
     var list = manga.getChapterListForReading(current: chapter);
     var i = list.indexWhere(here);
@@ -46,6 +51,8 @@ mixin ChapterControllerMixin {
 
   bool get listens => false;
 
+  (Manga, Chapter) counted(Chapter chapter) => (getManga(), chapter);
+
   /// A glance only adds time, a new date beats other devices
   Future<void> setHistoryUpdate({
     int elapsedSeconds = 0,
@@ -55,10 +62,9 @@ mixin ChapterControllerMixin {
     int words = 0,
   }) async {
     if (incognitoMode) return;
-    final manga = getManga();
-    final url = manga.itemType == ItemType.anime
-        ? (of ?? this.chapter).url
-        : null;
+    // Read now, the provider may be disposed before the history is written
+    final (manga, chapter) = counted(of ?? this.chapter);
+    final url = manga.itemType == ItemType.anime ? chapter.url : null;
     if (elapsedSeconds > 0) {
       unawaited(
         readingDayRepository.add(
@@ -72,17 +78,12 @@ mixin ChapterControllerMixin {
       );
     }
     if (glance) {
-      return historyRepository.addTime(getManga().id!, elapsedSeconds);
+      return historyRepository.addTime(manga.id!, elapsedSeconds);
     }
-    final chapter = of ?? this.chapter;
     // The last save may outlive the provider
     final release = chapterRepository.retainForReading(chapter);
     try {
-      await historyRepository.readNow(
-        getManga(),
-        chapter,
-        seconds: elapsedSeconds,
-      );
+      await historyRepository.readNow(manga, chapter, seconds: elapsedSeconds);
     } finally {
       release();
     }

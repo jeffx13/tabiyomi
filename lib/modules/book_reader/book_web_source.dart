@@ -10,6 +10,7 @@ import 'package:mangayomi/modules/book_reader/open_book.dart';
 import 'package:mangayomi/modules/browse/extension/widgets/update_extension.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/extension_update.dart';
+import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/utils.dart' show getSource;
 
 class BookWebSource {
@@ -49,14 +50,13 @@ class BookWebSource {
   Future<bool> open(Chapter row) async {
     final source = _source;
     if (source == null || row.url == null) return false;
-    final url = row.url!.startsWith('/')
-        ? '${source.baseUrl}/${row.url!}'
-        : row.url!;
     await phone.coveredBy(
       context.push(
         '/mangawebview',
         extra: {
-          'url': url,
+          'url': row.url!.startsWith('http')
+              ? row.url!
+              : row.url!.atSite(source.baseUrl),
           'sourceId': source.id.toString(),
           'title': row.name ?? '',
         },

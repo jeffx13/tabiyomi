@@ -76,8 +76,11 @@ const _rules = [
   (_ofNovels, [..._ofManga, ..._ofVideo], 'the kinds of media stand apart'),
 ];
 
+const _backup = 'lib/modules/more/data_and_storage/providers/backup.dart';
+
 const _exceptions = {
   'lib/services/source_workers.dart -> ${_app}repositories/db.dart',
+  '$_backup -> ${_app}repositories/db.dart',
 };
 
 final _files = [

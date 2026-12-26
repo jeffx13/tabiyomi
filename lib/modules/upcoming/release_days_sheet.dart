@@ -308,12 +308,14 @@ String workedOutInWords(
       for (final day in weekdays) l10n.release_weekly(names[day % 7]),
     ];
     return toBeginningOfSentenceCase(
-      days.length == 1
-          ? days.single
-          : l10n.with_and(
-              days.take(days.length - 1).reduce(l10n.with_comma),
-              days.last,
-            ),
+      l10n.release_weekdays(
+        days.length == 1
+            ? days.single
+            : l10n.with_and(
+                days.take(days.length - 1).reduce(l10n.with_comma),
+                days.last,
+              ),
+      ),
       locale,
     );
   }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/reader_common/key_bindings.dart';
 import 'package:shiori/shiori.dart';
@@ -16,9 +17,7 @@ import 'package:mangayomi/modules/player/utils/scrub_preview.dart';
 import 'package:mangayomi/modules/player/lines/player_lines.dart';
 import 'package:mangayomi/modules/player/widgets/custom_seekbar.dart';
 import 'package:mangayomi/modules/player/widgets/desktop_player_keys.dart';
-
-export 'package:mangayomi/modules/player/widgets/desktop_position_indicator.dart';
-export 'package:mangayomi/modules/player/widgets/desktop_volume_button.dart';
+import 'package:mangayomi/modules/player/widgets/desktop_volume_button.dart';
 import 'package:mangayomi/modules/player/widgets/player_gestures.dart';
 import 'package:mangayomi/modules/player/widgets/player_overlay_surface.dart';
 import 'package:mangayomi/modules/player/widgets/mobile_primary_button_bar.dart';
@@ -149,6 +148,7 @@ class _DesktopControllerWidgetState
 
   /// Not onDoubleTap: it delays every click and eats quick button clicks
   void _clicked() {
+    restorePlayerFocusBeforeUnmount(_playerFocusNode);
     final player = widget.videoController.player;
     if (widget.soundPage != null) {
       unawaited(player.playOrPause());
@@ -162,10 +162,13 @@ class _DesktopControllerWidgetState
 
   bool _hoveringSeekbar = false;
 
+  bool get _keysOnControls =>
+      _playerFocusNode.hasFocus && !_playerFocusNode.hasPrimaryFocus;
+
   void _hideLater({bool cursor = true}) {
     _timer?.cancel();
     _timer = Timer(controlsHoverDuration, () {
-      if (mounted && (widget.held?.value ?? false)) {
+      if (mounted && ((widget.held?.value ?? false) || _keysOnControls)) {
         return _hideLater(cursor: cursor);
       }
       if (widget.soundPage != null) return;
@@ -287,16 +290,19 @@ class _DesktopControllerWidgetState
       });
     }
     return CallbackShortcuts(
-      bindings: _keys.bindings(
-        context,
-        keys: ref.watch(keyBindingsStateProvider),
-        shaders: ref.watch(useMpvConfigStateProvider),
-        stepLine: ref.watch(learningProvider.select((o) => o.lineButtons))
-            ? (by) => unawaited(
-                PlayerLines.of(widget.videoController.player)?.stepLine(by),
-              )
-            : null,
-      ),
+      bindings: {
+        ..._keys.bindings(
+          context,
+          keys: ref.watch(keyBindingsStateProvider),
+          shaders: ref.watch(useMpvConfigStateProvider),
+          stepLine: ref.watch(learningProvider.select((o) => o.lineButtons))
+              ? (by) => unawaited(
+                  PlayerLines.of(widget.videoController.player)?.stepLine(by),
+                )
+              : null,
+        ),
+        if (!visible) const SingleActivator(LogicalKeyboardKey.tab): onEnter,
+      },
       child: Stack(
         children: [
           if (widget.soundPage == null)
@@ -316,15 +322,8 @@ class _DesktopControllerWidgetState
             autofocus: true,
             focusNode: _playerFocusNode,
             child: Listener(
-              onPointerSignal: (e) {
-                if (e is PointerScrollEvent) {
-                  if (e.delta.dy > 0) {
-                    _volume.change(-5.0);
-                  } else if (e.delta.dy < 0) {
-                    _volume.change(5.0);
-                  }
-                }
-              },
+              onPointerSignal: (event) =>
+                  onWheel(event, (up) => _volume.change(up ? 5.0 : -5.0)),
               child: GestureDetector(
                 onTap: _clicked,
                 onLongPressStart: (d) {

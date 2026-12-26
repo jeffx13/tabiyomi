@@ -7,8 +7,8 @@ String decodeWebChapterHtml(String raw) {
   try {
     final decoded = jsonDecode(raw);
     if (decoded is String) return decoded;
-  } on FormatException {
-  }
+    if (decoded == null) return '';
+  } on FormatException catch (_) {}
   final inner = raw.length >= 2 && raw.startsWith('"') && raw.endsWith('"')
       ? raw.substring(1, raw.length - 1)
       : raw;

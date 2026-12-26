@@ -10,9 +10,8 @@ void main() {
   useReader();
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
-  journey('who a name is goes to the model with the text up to the page', (
-    tester,
-  ) async {
+  journey('The story so far and Who is this? go to the model with the text '
+      'up to the page', (tester) async {
     final messenger = tester.binding.defaultBinaryMessenger;
     const lookup = MethodChannel('com.kodjodevf.mangayomi.lookup');
     const ask = EventChannel('com.kodjodevf.mangayomi.lookup.ask');
@@ -63,6 +62,24 @@ void main() {
     expect(find.text('Up to this page'), findsOneWidget);
     expect(find.textContaining('A girl of the harbor.'), findsOneWidget);
     expect(sent.single['full'], contains('Ann came down the steps.'));
+    await tester.tapAt(const Offset(20, 20));
+    await settle(tester);
+
+    page.send('lookup', {
+      'text': 'Ann',
+      'context': 'Ann came down the steps.',
+      'lang': 'en',
+      'index': 0,
+      'ask': true,
+      'top': 100.0,
+      'bottom': 120.0,
+    });
+    await settle(tester);
+    sent.clear();
+    await tester.tap(find.text('Who is this?'));
+    await settle(tester);
+    expect(sent.single['full'], contains('Ann came down the steps.'));
+    expect(sent.single['full'], contains('Who or what is "Ann"?'));
     await tester.tapAt(const Offset(20, 20));
     await settle(tester);
   });

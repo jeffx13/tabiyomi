@@ -8,7 +8,7 @@ void main() {
       ('ONA', 'Web series'),
       ('TV', 'TV series'),
       ('OVA', 'OVA'),
-      ('MOVIE', 'Film'),
+      ('MOVIE', 'Movie'),
       ('tv special', 'Special'),
       ('ONE_SHOT', 'One-shot'),
       ('LIGHT_NOVEL', 'Light novel'),

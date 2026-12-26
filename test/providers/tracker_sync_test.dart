@@ -38,41 +38,22 @@ import 'package:shiori/shiori.dart';
 import '../support/test_app.dart';
 import '../support/pump_until.dart';
 import '../support/test_db.dart';
+import '../support/web_answers.dart';
 
 final _screen = Provider.autoDispose<TrackerSync>(
   (ref) => ref.read(trackerSyncProvider.notifier),
 );
 
 void _answer(http.Response Function(http.Request) body) {
-  MClient.rhttpPool.clear();
-  MClient.rhttpPool[(
-    'dart',
-    false,
-    MClient.defaultRequestTimeout,
-    MClient.defaultConnectTimeout,
-    true,
-    null,
-  )] = MockClient(
-    (request) async => body(request),
-  );
+  answerWeb((request) async => body(request));
 }
 
 void _answerLater(Future<http.Response> Function(http.Request) body) {
-  MClient.rhttpPool.clear();
-  MClient.rhttpPool[(
-    'dart',
-    false,
-    MClient.defaultRequestTimeout,
-    MClient.defaultConnectTimeout,
-    true,
-    null,
-  )] = MockClient(
-    body,
-  );
+  answerWeb(body);
 }
 
 void _answerFirst(http.Response? Function(http.Request) first) {
-  final before = MClient.rhttpPool.values.single as MockClient;
+  final before = MClient.standIn!;
   _answerLater((request) async {
     final again = http.Request(request.method, request.url)
       ..headers.addAll(request.headers)
@@ -96,7 +77,6 @@ void main() {
       db.trackPreferences.clearSync();
     }),
   );
-  tearDown(MClient.rhttpPool.clear);
 
   void signIn(int syncId) => db.writeTxnSync(
     () => db.trackPreferences.putSync(
@@ -130,7 +110,12 @@ void main() {
   TrackerSync sync() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    return container.read(trackerSyncProvider.notifier);
+    final tracker = container.read(trackerSyncProvider.notifier);
+    // Stops a toast from an earlier test file's widgets showing with no overlay
+    tracker.cardsShown.addAll([
+      for (final t in TrackerProviders.values) t.syncId,
+    ]);
+    return tracker;
   }
 
   test('a counted one is shown at once and taken back by Undo', () async {
@@ -319,12 +304,14 @@ void main() {
     await counting.countOne([row], ItemType.manga);
     final undo = await counting.countOne([row], ItemType.manga);
     expect(only().lastChapterRead, 6);
-    await pumpEventQueue(times: 200);
+    await waitUntil(() => sent.isNotEmpty, what: 'the first count');
     expect(sent.map((fields) => fields['num_chapters_read']), ['5']);
 
     undo();
-    await pumpEventQueue(times: 200);
-    expect(only().lastChapterRead, 5);
+    await waitUntil(
+      () => only().lastChapterRead == 5 && only().pendingSync == false,
+      what: 'the second count taken back',
+    );
     expect(only().pendingSync, isFalse);
     expect(sent, hasLength(1));
   });
@@ -814,19 +801,15 @@ void main() {
     });
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    Future<void> settled() async {
-      for (var i = 0; i < 20; i++) {
-        await dbWriteQueue.run(() {});
-        await pumpEventQueue();
-      }
-    }
-
     db.writeTxnSync(() => db.chapters.putSync(episodes[16]..isRead = true));
     episodes[16].updateTrackChapterRead(container);
-    await settled();
+    await waitUntil(
+      () => seasonAsked(db.mangas.getSync(manga.id!)!.trackerIds, 2),
+      what: 'the offer',
+    );
+    await dbWriteQueue.run(() {});
     expect(sent, isEmpty);
     expect(only().lastChapterRead, isNull);
-    expect(seasonAsked(db.mangas.getSync(manga.id!)!.trackerIds, 2), isTrue);
 
     await http.runWithClient(
       () => container.read(trackerLinksProvider).linkSeason(manga.id!, 2, [2]),
@@ -847,12 +830,14 @@ void main() {
         }),
       ),
     );
-    await settled();
     expect(sent.single['mediaId'], 9);
     expect(sent.single['progress'], 5);
 
     episodes[2].updateTrackChapterRead(container);
-    await settled();
+    await waitUntil(
+      () => sent.length == 2 && only().pendingSync == false,
+      what: 'the episode of the first season',
+    );
     expect((sent.last['mediaId'], sent.last['progress']), (4, 3));
     expect(
       {
@@ -900,15 +885,7 @@ void main() {
   test('a link stopped while an update is under way stays stopped', () async {
     final asked = Completer<void>();
     final answer = Completer<void>();
-    MClient.rhttpPool.clear();
-    MClient.rhttpPool[(
-      'dart',
-      false,
-      MClient.defaultRequestTimeout,
-      MClient.defaultConnectTimeout,
-      true,
-      null,
-    )] = MockClient((request) async {
+    answerWeb((request) async {
       if (!asked.isCompleted) asked.complete();
       await answer.future;
       return _json({
@@ -1037,14 +1014,12 @@ void main() {
         ),
       );
 
-      Future<void> answers(bool Function() done) async {
-        for (var i = 0; i < 300 && !done(); i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 10)),
-          );
-          await tester.pump(const Duration(milliseconds: 50));
-        }
-      }
+      Future<void> answers(bool Function() done) => pumpUntil(
+        tester,
+        done,
+        what: 'the database',
+        step: const Duration(milliseconds: 50),
+      );
 
       Future<void> add(int index) async {
         next = index;
@@ -1155,14 +1130,8 @@ void main() {
       ),
     );
 
-    Future<void> settle(bool Function() done) async {
-      for (var i = 0; i < 300 && !done(); i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump();
-      }
-    }
+    Future<void> settle(bool Function() done) =>
+        pumpUntil(tester, done, what: 'the removal');
 
     Track now() => db.tracks.where().findFirstSync()!;
 
@@ -1172,7 +1141,7 @@ void main() {
     undo();
     await settle(() => now().onList);
     await tester.pump(const Duration(seconds: 11));
-    await settle(() => false);
+    await handOverQueue(tester);
     expect(sent, isEmpty);
     expect(now().lastChapterRead, 5);
 
@@ -1180,7 +1149,7 @@ void main() {
     await settle(() => !now().onList);
     await tester.pump(const Duration(seconds: 11));
     await settle(() => sent.contains('DELETE'));
-    await settle(() => false);
+    await handOverQueue(tester);
     expect(sent, ['GET', 'DELETE']);
     expect(now().onList, isFalse);
 
@@ -1211,7 +1180,7 @@ void main() {
       }),
     );
     var sure = false;
-    Future<void> search(Key key) async {
+    Future<void> search(Key key, String shown) async {
       await tester.pumpWidget(
         ProviderScope(
           child: testApp(
@@ -1231,19 +1200,14 @@ void main() {
           ),
         ),
       );
-      for (
-        var i = 0;
-        i < 100 && find.text('Pluto').evaluate().length < 2;
-        i++
-      ) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump();
-      }
+      await pumpUntil(
+        tester,
+        () => find.text(shown).evaluate().isNotEmpty,
+        what: shown,
+      );
     }
 
-    await search(const Key('one'));
+    await search(const Key('one'), 'Is this it?');
     expect(find.text('Is this it?'), findsOneWidget);
     await tester.tap(find.text('Search for another'));
     await tester.pump();
@@ -1251,7 +1215,7 @@ void main() {
     expect(sure, isFalse);
 
     titles = ['Pluto', 'PLUTO'];
-    await search(const Key('two'));
+    await search(const Key('two'), 'PLUTO');
     expect(find.text('Is this it?'), findsNothing);
     expect(find.text('PLUTO'), findsOneWidget);
   });
@@ -1292,12 +1256,12 @@ void main() {
         ),
       ),
     );
-    for (var i = 0; i < 100 && find.text('Entry 1').evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    await pumpUntil(
+      tester,
+      () => find.text('Entry 1').evaluate().isNotEmpty,
+      what: 'the results',
+      step: const Duration(milliseconds: 100),
+    );
     expect(asked, ['Show name', 'Source name']);
     expect(
       tester.getTopLeft(find.text('Entry 2')).dy,
@@ -1835,7 +1799,7 @@ void main() {
       final row = db.tracks.where().findAllSync().first;
       final answer = Completer<void>();
       final asked = Completer<void>();
-      final client = MClient.rhttpPool.values.single as MockClient;
+      final client = MClient.standIn!;
       _answerLater((request) async {
         final now = await client.send(
           http.Request('POST', request.url)

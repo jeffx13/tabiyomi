@@ -54,7 +54,11 @@ List<Chapter> selectDownloadAhead(
   final index = readingOrder.indexWhere((c) => c.id == current.id);
   if (index < 0) return [];
   return selectNextDownloads(
-    readingOrder.sublist(index + 1),
+    readingOrder
+        .skip(index + 1)
+        .where((chapter) => chapter.isRead != true)
+        .take(count)
+        .toList(),
     count: count,
     downloads: downloads,
   );

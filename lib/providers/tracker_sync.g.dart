@@ -41,7 +41,7 @@ final class TrackerSyncProvider
   }
 }
 
-String _$trackerSyncHash() => r'cfdbe8ca7d94e6010a20931fadb8768b7792953e';
+String _$trackerSyncHash() => r'9d7ea6607a3eed75da576127d48d6ff04e776f95';
 
 abstract class _$TrackerSync extends $Notifier<Set<int>> {
   Set<int> build();

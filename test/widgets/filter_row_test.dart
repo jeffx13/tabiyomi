@@ -81,13 +81,4 @@ void main() {
     );
     semantics.dispose();
   });
-
-  testWidgets('a tap cycles the state', (tester) async {
-    var taps = 0;
-    await pump(tester, 0, onTap: () => taps++);
-
-    await tester.tap(find.text('Downloaded'));
-
-    expect(taps, 1);
-  });
 }

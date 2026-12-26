@@ -28,12 +28,11 @@ class XunleiSource extends SubtitleSource {
   Future<List<SubtitleHit>> find(SubtitleAsk ask) async {
     final q = ask.episode;
     final typed = _ask(ask, q.title);
-    final other = ask.ids.then((ids) {
-      final name = ids.chinese;
-      return name == null || squashed(name) == squashed(q.title)
+    final other = ask.chinese.then(
+      (name) => name == null || squashed(name) == squashed(q.title)
           ? Future.value(const <SubtitleHit>[])
-          : _ask(ask, name);
-    });
+          : _ask(ask, name),
+    );
     final answers = await Future.wait([typed, other]);
     return [...answers[0], ...answers[1]];
   }
@@ -46,7 +45,7 @@ class XunleiSource extends SubtitleSource {
       }),
       within: limit,
     );
-    final names = (await ask.ids).names;
+    final names = [...(await ask.ids).names, ?await ask.chinese];
     return [
       for (final r in j['data'] as List? ?? const [])
         if (subtitleFileName.hasMatch('${r['name']}') &&

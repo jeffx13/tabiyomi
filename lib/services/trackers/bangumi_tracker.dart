@@ -119,13 +119,9 @@ class BangumiTracker extends _$BangumiTracker implements BaseTracker {
         : jsonDecode(utf8.decode(response.bodyBytes));
   }
 
-  Future<void> _signOut() async {
-    final out = widgetRef
-        .read(tracksProvider(syncId: syncId).notifier)
-        .logout();
-    botToast(localizedMessage((l10n) => l10n.tracker_token_expired('Bangumi')));
-    await out;
-  }
+  Future<void> _signOut() => widgetRef
+      .read(tracksProvider(syncId: syncId).notifier)
+      .expired('Bangumi');
 
   @override
   Future<bool> checkRefresh() async {

@@ -32,6 +32,8 @@ class DanmakuShow {
     id: '${json['id']}',
     title: '${json['title']}',
     kind: '${json['kind'] ?? ''}',
+    year: (json['year'] as num?)?.toInt(),
+    cover: '${json['cover'] ?? ''}',
     data: (json['data'] as Map?)?.cast<String, dynamic>() ?? const {},
   );
 
@@ -53,8 +55,14 @@ class DanmakuShow {
     'id': id,
     'title': title,
     if (kind.isNotEmpty) 'kind': kind,
+    'year': ?year,
+    if (cover.isNotEmpty) 'cover': cover,
     if (data.isNotEmpty) 'data': data,
   };
+
+  bool numbers(List<DanmakuEpisode> list) =>
+      isA != ShowKind.variety &&
+      list.where((e) => e.number != null).length * 2 > list.length;
 }
 
 class DanmakuEpisode {

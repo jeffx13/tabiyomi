@@ -126,7 +126,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     _controllerHold?.close();
     WidgetsBinding.instance.removeObserver(this);
     _savePlace();
-    unawaited(PendingDownloadDeletions.flush());
+    // After the save above, it may mark this chapter read
+    if (!switching) unawaited(PendingDownloadDeletions.flush());
     disposeAutoScroll();
     _autoScroll.removeListener(onAutoScrollChanged);
     _autoScroll.value = false;
@@ -386,6 +387,16 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                             ),
                         ],
                       ),
+                      ReaderInteractiveHitTestBlocker(
+                        child: NovelTapZones(
+                          usePageTapZones: ref.watch(
+                            novelTapToScrollStateProvider,
+                          ),
+                          isContinuousMode: _readerMode.isContinuous,
+                          onPageStep: _onBtnTapped,
+                          onToggleUi: _isViewFunction,
+                        ),
+                      ),
                       Positioned(
                         left: 0,
                         right: 0,
@@ -405,16 +416,6 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                      ReaderInteractiveHitTestBlocker(
-                        child: NovelTapZones(
-                          usePageTapZones: ref.watch(
-                            novelTapToScrollStateProvider,
-                          ),
-                          isContinuousMode: _readerMode.isContinuous,
-                          onPageStep: _onBtnTapped,
-                          onToggleUi: _isViewFunction,
                         ),
                       ),
                       _appBar(),

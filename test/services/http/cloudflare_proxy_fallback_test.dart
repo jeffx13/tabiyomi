@@ -65,6 +65,11 @@ void main() {
   test(
     'a bypass proxy that answers no connection is given up on soon',
     () async {
+      final limit = ResolveCloudFlareChallenge.cfProxyConnectLimit;
+      addTearDown(() => ResolveCloudFlareChallenge.cfProxyConnectLimit = limit);
+      ResolveCloudFlareChallenge.cfProxyConnectLimit = const Duration(
+        milliseconds: 50,
+      );
       final watch = Stopwatch()..start();
       await HttpOverrides.runWithHttpOverrides(() async {
         expect(
@@ -75,7 +80,7 @@ void main() {
           isFalse,
         );
       }, _NeverConnects());
-      expect(watch.elapsed, lessThan(const Duration(seconds: 20)));
+      expect(watch.elapsed, lessThan(const Duration(seconds: 4)));
     },
   );
 }

@@ -183,9 +183,13 @@ Future<void> startDownload(
   bool? useWifi,
 }) async {
   final record = downloadRepository.getByChapterId(chapter.id);
-  if (record != null &&
-      record.byItself != true &&
-      isDownloadScheduled(chapter.id)) {
+  if (record != null && isDownloadScheduled(record.id)) {
+    if (runningDownloads.value.contains(record.id)) {
+      stopDownload(record.id);
+      return;
+    }
+    await downloadRepository.enqueue(chapter, byItself: false);
+    await DownloadQueueOrder.putFirst(record.id!);
     return;
   }
   if (!await _allowedOverRoom()) return;
@@ -338,8 +342,9 @@ void stopDownload(int? id) {
   DownloadIsolatePool.instance.cancelTask('m3u8_$id');
 }
 
-void pauseDownloads({bool remember = true}) {
+void pauseDownloads({bool remember = true, bool storageFull = false}) {
   if (downloadsPaused.value) return;
+  pausedByFullStorage = storageFull;
   downloadsPaused.value = true;
   if (remember) {
     settingsRepository.update((s) => s.downloadQueuePaused = true);

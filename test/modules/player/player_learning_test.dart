@@ -43,8 +43,6 @@ class _Mpv implements LinesMpv {
 }
 
 void main() {
-  setUpAll(initPlayerPageTests);
-
   List<vid.Video> videos(Chapter episode) => [
     vid.Video('https://v.test/${episode.id}', '1080p', ''),
   ];

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:extended_image/extended_image.dart';
+import 'package:extended_image_library/extended_image_library.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -45,7 +45,7 @@ ImageProvider resolveCoverImage(
       entry.source != null &&
       entry.lang != null;
   return coverProvider(
-    toImgUrl(entry.customCoverFromTracker ?? entry.imageUrl ?? ''),
+    toImgUrl(entry.coverUrl),
     headers: hasSource
         ? ref.watch(
             headersProvider(
@@ -110,47 +110,16 @@ Widget cachedNetworkImage({
   required String imageUrl,
   required double? width,
   required double? height,
-  required BoxFit? fit,
-  AlignmentGeometry? alignment,
-  bool useCustomNetworkImage = true,
+  required BoxFit fit,
   Widget errorWidget = const MissingCover(),
-}) {
-  return ExtendedImage(
-    image: ExtendedResizeImage(
-      useCustomNetworkImage
-          ? CustomExtendedNetworkImageProvider(
-              imageUrl,
-              headers: headers,
-              timeLimit: _imageTimeLimit,
-            )
-          : ExtendedNetworkImageProvider(imageUrl, headers: headers),
-      width: coverDecodeWidth,
-      maxBytes: null,
-      policy: ResizeImagePolicy.fit,
-    ),
-    width: width,
-    height: height,
-    fit: fit,
-    filterQuality: FilterQuality.medium,
-    mode: ExtendedImageMode.none,
-    handleLoadingProgress: true,
-    loadStateChanged: (state) {
-      if (state.extendedImageLoadState == LoadState.failed) {
-        return RetryWhenOnline(
-          onRetry: () {
-            if (state.imageProvider case final ExtendedResizeImage image) {
-              unawaited(askImageAgain(image).then((_) => state.reLoadImage()));
-            } else {
-              state.reLoadImage();
-            }
-          },
-          child: errorWidget,
-        );
-      }
-      return null;
-    },
-  );
-}
+}) => RetriedCover(
+  coverProvider(imageUrl, headers: headers),
+  width: width,
+  height: height,
+  fit: fit,
+  failed: errorWidget,
+  keepsLast: false,
+);
 
 class RetriedCover extends StatefulWidget {
   const RetriedCover(
@@ -158,11 +127,19 @@ class RetriedCover extends StatefulWidget {
     super.key,
     this.width,
     this.height,
+    this.fit = BoxFit.cover,
+    this.failed,
+    this.keepsLast = true,
     this.excludeFromSemantics = false,
   });
 
   final ImageProvider image;
   final double? width, height;
+  final BoxFit fit;
+
+  final Widget? failed;
+
+  final bool keepsLast;
   final bool excludeFromSemantics;
 
   @override
@@ -183,12 +160,13 @@ class _RetriedCoverState extends State<RetriedCover> {
     image: widget.image,
     width: widget.width,
     height: widget.height,
-    fit: BoxFit.cover,
-    gaplessPlayback: true,
+    fit: widget.fit,
+    gaplessPlayback: widget.keepsLast,
     excludeFromSemantics: widget.excludeFromSemantics,
     errorBuilder: (_, _, _) => RetryWhenOnline(
       onRetry: _ask,
-      child: SizedBox(width: widget.width, height: widget.height),
+      child:
+          widget.failed ?? SizedBox(width: widget.width, height: widget.height),
     ),
   );
 }

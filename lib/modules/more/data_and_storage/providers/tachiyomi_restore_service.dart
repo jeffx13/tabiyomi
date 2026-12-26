@@ -5,9 +5,11 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.dart';
+import 'package:mangayomi/modules/more/data_and_storage/providers/mangayomi_backup_rows.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupAnime.pb.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupCategory.pb.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupChapter.pb.dart';
@@ -67,7 +69,9 @@ class TachiyomiRestoreService {
     final animeEntries = anime?.entries ?? const <BackupAnime>[];
 
     final dated = restoredAt(syncs: syncPreferenceRepository.isConnected);
+    var putBack = const <Download>[];
     await restoreRepository.run(() {
+      final downloadsHere = merge ? null : DownloadsHere();
       if (!merge) {
         restoreRepository.clearKindsSync({
           if (backup.backupManga.isNotEmpty) ItemType.manga,
@@ -89,21 +93,24 @@ class TachiyomiRestoreService {
         categoryDecisions: categoryDecisions,
         dated: dated,
       );
-      if (anime == null) return;
-      _restoreKind(
-        ItemType.anime,
-        categories: anime.categories,
-        titles: MihonTitles(
+      if (anime != null) {
+        _restoreKind(
           ItemType.anime,
-          anime.sources,
-          sourceDecisions: sourceDecisions,
-        ),
-        entries: [for (final a in animeEntries) _anime(a)],
-        merge: merge,
-        categoryDecisions: categoryDecisions,
-        dated: dated,
-      );
+          categories: anime.categories,
+          titles: MihonTitles(
+            ItemType.anime,
+            anime.sources,
+            sourceDecisions: sourceDecisions,
+          ),
+          entries: [for (final a in animeEntries) _anime(a)],
+          merge: merge,
+          categoryDecisions: categoryDecisions,
+          dated: dated,
+        );
+      }
+      putBack = downloadsHere?.putBack() ?? const [];
     });
+    await forgetDownloadsWithoutFiles(putBack);
 
     invalidateCommonRestoreState(ref, clearPendingChanges: false);
   }
@@ -288,7 +295,7 @@ class TachiyomiRestoreService {
           // Milliseconds, despite the name
           place: protoInt(e.lastSecondSeen) == 0 || e.seen
               ? null
-              : "${secondsToMillis(e.lastSecondSeen)}",
+              : '${protoInt(e.lastSecondSeen)}',
           dateUpload: "${protoInt(e.dateUpload)}",
           readAt: changedAtMillis(e.lastModifiedAt),
           modified: changedAtMillis(e.lastModifiedAt),
@@ -370,6 +377,7 @@ class TachiyomiRestoreService {
     if (lastReadMs != null) history.date = '$lastReadMs';
     if (summary.seconds > 0) history.readingTimeSeconds = summary.seconds;
     final readAt = int.parse(history.date!);
+    if (readAt <= 0) return;
     historyRepository.putSync(history..updatedAt = dated ?? readAt);
     history.chapter.saveSync();
     mangaRepository.putSync(series..lastRead = readAt);

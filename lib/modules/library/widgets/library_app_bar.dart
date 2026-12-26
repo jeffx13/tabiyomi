@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:mangayomi/modules/library/providers/library_settings_provider.dart';
 import 'package:mangayomi/modules/library/providers/library_pages.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,7 +7,6 @@ import 'package:mangayomi/modules/main_view/widgets/kind_pager.dart';
 import 'package:mangayomi/modules/main_view/widgets/kind_titles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/app_links/open_files.dart';
 import 'package:mangayomi/modules/library/widgets/add_torrent_dialog.dart';
 import 'package:mangayomi/modules/library/providers/isar_providers.dart';
@@ -97,15 +95,13 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
     }
   }
 
-  int? _count(WidgetRef ref, Settings? settings) {
-    if (settings == null ||
-        !ref.watch(
-          librarySwitchStateProvider(
-            itemType: page.kind,
-            settings: settings,
-            which: LibrarySwitch.numbersOfItems,
-          ),
-        )) {
+  int? _count(WidgetRef ref) {
+    if (!ref.watch(
+      librarySwitchStateProvider(
+        itemType: page.kind,
+        which: LibrarySwitch.numbersOfItems,
+      ),
+    )) {
       return null;
     }
     final all = (
@@ -130,7 +126,6 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
       );
     }
     final l10n = l10nLocalizations(context)!;
-    final settings = ref.watch(librarySettingsProvider(itemType));
     final isNotFiltering = ref.watch(
       libraryUnfilteredProvider(itemType: itemType),
     );
@@ -151,24 +146,21 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
             ),
       IconButton(
         splashRadius: 20,
-        onPressed: settings == null
-            ? null
-            : () => showLibrarySettingsSheet(
-                context: context,
-                settings: settings,
-                itemType: itemType,
-                entries:
-                    ref
-                        .read(
-                          libraryCategoryMangaProvider(
-                            itemType: itemType,
-                            categoryId: null,
-                            withoutCategories: false,
-                          ),
-                        )
-                        .value ??
-                    const [],
-              ),
+        onPressed: () => showLibrarySettingsSheet(
+          context: context,
+          itemType: itemType,
+          entries:
+              ref
+                  .read(
+                    libraryCategoryMangaProvider(
+                      itemType: itemType,
+                      categoryId: null,
+                      withoutCategories: false,
+                    ),
+                  )
+                  .value ??
+              const [],
+        ),
         tooltip: l10n.filter,
         icon: Icon(
           Symbols.filter_list_rounded,
@@ -256,7 +248,7 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
               kinds: kinds,
               selected: itemType,
               position: position,
-              count: _count(ref, settings)?.toString(),
+              count: _count(ref)?.toString(),
               onSelected: onKind,
             ),
       actions: actions,

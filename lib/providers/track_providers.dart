@@ -2,12 +2,17 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/providers/settings_invalidation.dart';
+import 'package:mangayomi/providers/tracker_sync.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/trackers/source_links.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/tracker_library_cache_repository.dart';
+import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import 'dart:async';
 part 'track_providers.g.dart';
 
 @riverpod
@@ -18,6 +23,7 @@ class Tracks extends _$Tracks {
   }
 
   Future<void> login(TrackPreference trackPreference) async {
+    final sync = ref.read(trackerSyncProvider.notifier);
     final previous = trackRepository.getPreferenceById(syncId!);
     await trackRepository.savePreference(trackPreference);
     if (previous != null && previous.username != trackPreference.username) {
@@ -27,6 +33,13 @@ class Tracks extends _$Tracks {
     if (previous == null) {
       await linkBySourceIds(mangaRepository.getFavorites());
     }
+    unawaited(sync.retryPending());
+  }
+
+  Future<void> expired(String tracker) async {
+    final out = logout();
+    botToast(localizedMessage((l10n) => l10n.tracker_token_expired(tracker)));
+    await out;
   }
 
   Future<void> logout() async {

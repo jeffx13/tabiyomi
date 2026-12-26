@@ -542,7 +542,7 @@ final class ChapterFilterResultStateProvider
 }
 
 String _$chapterFilterResultStateHash() =>
-    r'ed7adcf7a9d34c3614547735b48789bb004f49cd';
+    r'ea3121edbaa6f6ac0c552d92bb27e5a00227c0fe';
 
 final class ChapterFilterResultStateFamily extends $Family
     with
@@ -598,7 +598,7 @@ final class ScanlatorsFilterStateProvider
         $NotifierProvider<ScanlatorsFilterState, (List<String>, List<String>)> {
   ScanlatorsFilterStateProvider._({
     required ScanlatorsFilterStateFamily super.from,
-    required Manga super.argument,
+    required int super.argument,
   }) : super(
          retry: null,
          name: r'scanlatorsFilterStateProvider',
@@ -641,7 +641,7 @@ final class ScanlatorsFilterStateProvider
 }
 
 String _$scanlatorsFilterStateHash() =>
-    r'd7637935e9e9afe8004e01eaa3344dd1ff008502';
+    r'97e09e16d60350ac8e51565ae256f9a27bd1302f';
 
 final class ScanlatorsFilterStateFamily extends $Family
     with
@@ -650,7 +650,7 @@ final class ScanlatorsFilterStateFamily extends $Family
           (List<String>, List<String>),
           (List<String>, List<String>),
           (List<String>, List<String>),
-          Manga
+          int
         > {
   ScanlatorsFilterStateFamily._()
     : super(
@@ -661,8 +661,8 @@ final class ScanlatorsFilterStateFamily extends $Family
         isAutoDispose: true,
       );
 
-  ScanlatorsFilterStateProvider call(Manga manga) =>
-      ScanlatorsFilterStateProvider._(argument: manga, from: this);
+  ScanlatorsFilterStateProvider call({required int mangaId}) =>
+      ScanlatorsFilterStateProvider._(argument: mangaId, from: this);
 
   @override
   String toString() => r'scanlatorsFilterStateProvider';
@@ -670,10 +670,10 @@ final class ScanlatorsFilterStateFamily extends $Family
 
 abstract class _$ScanlatorsFilterState
     extends $Notifier<(List<String>, List<String>)> {
-  late final _$args = ref.$arg as Manga;
-  Manga get manga => _$args;
+  late final _$args = ref.$arg as int;
+  int get mangaId => _$args;
 
-  (List<String>, List<String>) build(Manga manga);
+  (List<String>, List<String>) build({required int mangaId});
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -691,6 +691,6 @@ abstract class _$ScanlatorsFilterState
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(mangaId: _$args));
   }
 }

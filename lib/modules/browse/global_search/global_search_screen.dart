@@ -101,6 +101,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
     _query = query.trim();
     _search++;
     _fetchGate = FetchGate(3);
+    _asked.clear();
     _nothingToShow.clear();
     _withResults.clear();
   });

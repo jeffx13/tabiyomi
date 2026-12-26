@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -15,29 +14,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
+import '../../support/test_db.dart';
 
 void main() {
-  setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    final overrides = HttpOverrides.current;
-    HttpOverrides.global = null;
-    try {
-      await Isar.initializeIsarCore(download: true);
-    } finally {
-      HttpOverrides.global = overrides;
-    }
-  });
+  setUp(openTestDb);
 
   testWidgets("back from the site's page the videos are asked for again", (
     tester,
   ) async {
     final directory = Directory.systemTemp.createTempSync('player_web_view');
     addTearDown(() => directory.deleteSync(recursive: true));
-    isar = Isar.openSync(
-      [MangaSchema, ChapterSchema, SettingsSchema, SourceSchema],
-      directory: directory.path,
-      name: 'player_web_view',
-    );
     final episode = Chapter(id: 1, mangaId: 1, name: 'Episode 1', url: '/1');
     isar.writeTxnSync(() {
       isar.settings.putSync(Settings());

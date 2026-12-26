@@ -5,7 +5,7 @@ import { lookup } from './lookup.js'
 import { hideMenu } from './menu.js'
 import { pinch } from './pinch.js'
 import { relocations } from './position.js'
-import { appCurl, kind, view } from './state.js'
+import { appCurl, kind, options, view } from './state.js'
 import { plainText } from './text.js'
 import { watchTurn } from './web-book.js'
 
@@ -24,10 +24,11 @@ export const autoScroll = new AutoScroll({
     },
     screen: () => {
         const range = view.lastLocation?.range
-        const shown = range?.cloneContents?.()
+        const shown = range ? [range.cloneContents()]
+            : view.isFixedLayout ? view.renderer.getContents().map(c => c.doc.body) : []
         return {
-            words: shown ? wordCount(plainText(shown)) : 0,
-            picture: !!shown?.querySelector('img, svg, image, video'),
+            words: shown.reduce((sum, part) => sum + wordCount(plainText(part)), 0),
+            picture: shown.some(part => part.querySelector('img, svg, image, video')),
         }
     },
     page: () => view.renderer.page == null ? view.lastLocation?.cfi
@@ -84,6 +85,24 @@ export const onCurlEnd = (doc, cancelled) => {
     if (!d.on) return
     const v = performance.now() - d.at > 80 ? 0 : d.v
     post('curl', { phase: cancelled ? 'cancel' : 'end', ...d.last, v })
+}
+
+let swipe = null
+
+export const onSwipeStart = (e, doc) => {
+    swipe = view.isFixedLayout && options.view !== 'scrolled' && e.touches.length === 1
+        && !lookup && menu.hidden ? pagePoint(doc, e.touches[0]) : null
+}
+
+export const onSwipeEnd = (e, doc) => {
+    const from = swipe
+    swipe = null
+    const sel = doc.getSelection()
+    if (!from || e.touches.length || sel && !sel.isCollapsed) return
+    const p = pagePoint(doc, e.changedTouches[0])
+    const dx = p.x - from.x, dy = p.y - from.y
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return
+    void (dx < 0 ? goRight() : goLeft())
 }
 
 let peeking = null

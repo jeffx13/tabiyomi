@@ -3,18 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/utils/retry_when_online.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _connectivity = MethodChannel('dev.fluttercommunity.plus/connectivity');
+import '../../support/connectivity.dart';
+
 const _changes = MethodChannel('dev.fluttercommunity.plus/connectivity_status');
 
 void main() {
   testWidgets('asks once, and not after it has left', (tester) async {
     final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(_connectivity, (_) async => ['none']);
-    messenger.setMockMethodCallHandler(_changes, (_) async => null);
-    addTearDown(() {
-      messenger.setMockMethodCallHandler(_connectivity, null);
-      messenger.setMockMethodCallHandler(_changes, null);
-    });
+    mockConnectivity(messenger, () => ['none']);
     var asked = 0;
     Future<void> show({required bool there}) async {
       await tester.pumpWidget(

@@ -190,8 +190,10 @@ class _ModelsState extends ConsumerState<_Models> {
             child: ShioriSearchField(
               hint: context.l10n.search,
               onChanged: (v) => setState(() => _query = v),
-              onSubmitted: (v) {
-                if (v.trim().isNotEmpty) Navigator.pop(context, v.trim());
+              onSubmitted: (_) {
+                if (typed.isNotEmpty && all.isEmpty) {
+                  Navigator.pop(context, typed);
+                }
               },
             ),
           ),

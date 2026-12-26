@@ -1,4 +1,3 @@
-// ignore_for_file: depend_on_referenced_packages
 import 'dart:convert';
 import 'dart:io';
 
@@ -14,15 +13,8 @@ import 'package:mangayomi/services/sync/host_backups.dart';
 import 'package:mangayomi/services/sync/sync_transport.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
-class _Paths extends PathProviderPlatform {
-  _Paths(this.path);
-  final String path;
-
-  @override
-  Future<String?> getApplicationDocumentsPath() async => path;
-}
+import '../../support/test_paths.dart';
 
 void main() {
   late Directory directory;
@@ -47,19 +39,17 @@ void main() {
   });
 
   setUp(() {
-    directory = Directory.systemTemp.createTempSync('host_backups');
-    PathProviderPlatform.instance = _Paths(directory.path);
+    directory = useTestFolders();
     shelf = BackupShelf(Directory(p.join(directory.path, 'host')));
     devices = [];
     connection = 'wifi';
-  });
-
-  tearDown(() async {
-    for (final device in devices) {
-      device.container.dispose();
-      await device.db.close(deleteFromDisk: true);
-    }
-    if (directory.existsSync()) directory.deleteSync(recursive: true);
+    // Close before deleting the folders, an open database holds them up
+    addTearDown(() async {
+      for (final device in devices) {
+        device.container.dispose();
+        await device.db.close(deleteFromDisk: true);
+      }
+    });
   });
 
   Future<_Device> device(String name) async {

@@ -40,7 +40,7 @@ class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.android_proxy_server_mihon)),
+      appBar: AppBar(title: Text(l10n.extension_server)),
       body: ListView(
         padding: EdgeInsets.only(bottom: ShioriSpace.s24)
             .add(pageInsets(context)),

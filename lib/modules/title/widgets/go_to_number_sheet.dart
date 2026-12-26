@@ -1,6 +1,7 @@
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/widgets/go_to_field.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/chapter_order.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,12 +13,15 @@ int _named(int season) => season == 0 ? 1 : season;
 
 List<int> seasonsOf(String title, List<Chapter> chapters) {
   final recognition = ChapterRecognition();
-  final seasons = {
+  final numbers = [
     for (final chapter in chapters)
-      if (recognition.seasonAndNumberOf(title, chapter) case (final season, _?))
-        _named(season),
+      recognition.seasonAndNumberOf(title, chapter),
+  ];
+  if (!seasonsStartOver(numbers)) return const [];
+  return {
+    for (final (season, number) in numbers)
+      if (number != null) _named(season),
   }.toList()..sort();
-  return seasons.length > 1 ? seasons : const [];
 }
 
 Chapter? nearestChapter(

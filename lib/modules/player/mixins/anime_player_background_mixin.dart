@@ -57,6 +57,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
   bool get backgroundHasPrevious;
   bool get backgroundInPip;
   bool get backgroundSoundOnly;
+  set pausedWhileCovered(bool covered);
 
   RemotePlayback? get backgroundRemote;
   Stopwatch get backgroundWatchStopwatch;
@@ -372,7 +373,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   void _stayPaused() {
-    _resumeAfterInterruption = _pausedOnLeave = false;
+    _resumeAfterInterruption = _pausedOnLeave = pausedWhileCovered = false;
     PlayerLines.of(backgroundPlayer)?.stayPaused();
   }
 

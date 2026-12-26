@@ -52,7 +52,12 @@ class BookReading {
     failed: () => load.failure != null,
     changed: changed,
   );
-  late final phone = BookPhone(context, ref, turnPage: turnPage);
+  late final phone = BookPhone(
+    context,
+    ref,
+    turnPage: turnPage,
+    keeper: keeper,
+  );
   late final auto = BookAutoScroll(
     page,
     context,

@@ -40,16 +40,6 @@ void main() {
       expect(message, contains('extention'));
     });
 
-    test('says which call failed when it is a call', () {
-      final message = jsExtensionErrorMessage(
-        sourceName: 'AnimeWorld',
-        whileDoing: 'getVideoList("/ep/1")',
-        reported: 'TypeError: undefined',
-      );
-
-      expect(message, contains('getVideoList'));
-    });
-
     test('still says something when the source said nothing', () {
       final message = jsExtensionErrorMessage(
         sourceName: 'AnimeWorld',

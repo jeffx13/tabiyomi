@@ -9,19 +9,22 @@ import 'package:mangayomi/modules/read_aloud/sentences.dart';
 
 typedef StorySection = ({int section, String text, int length});
 
-typedef StoryPart = ({int? chapter, String text});
+typedef StoryPart = ({String? chapter, String text});
+
+typedef StoryChapter = ({double f, String name});
 
 typedef StorySummary = ({int section, int offset, String text});
 
-List<double> chapterStarts(List<BookTick> ticks) => [
+List<StoryChapter> storyChapters(List<BookTick> ticks) => [
   for (final (i, t) in ticks.indexed)
-    if (i + 1 >= ticks.length || ticks[i + 1].depth <= t.depth) t.f,
+    if (i + 1 >= ticks.length || ticks[i + 1].depth <= t.depth)
+      (f: t.f, name: t.label),
 ];
 
 List<StoryPart> storyParts(
   List<StorySection> sections,
   List<double> starts,
-  List<double> chapters,
+  List<StoryChapter> chapters,
 ) {
   final parts = <StoryPart>[];
   for (final s in sections) {
@@ -31,19 +34,20 @@ List<StoryPart> storyParts(
       continue;
     }
     final to = s.section + 1 < starts.length ? starts[s.section + 1] : 1.0;
-    var chapter = chapters.lastIndexWhere((f) => f <= from + 1e-9) + 1;
+    var chapter = chapters.lastIndexWhere((c) => c.f <= from + 1e-9) + 1;
     var at = 0;
     void cut(int end) {
       if (end <= at) return;
+      final name = chapter == 0 ? '' : chapters[chapter - 1].name;
       parts.add((
-        chapter: chapter == 0 ? null : chapter,
+        chapter: name.isEmpty ? null : name,
         text: s.text.substring(at, end),
       ));
       at = end;
     }
 
-    for (var i = chapter; i < chapters.length && chapters[i] < to; i++) {
-      final offset = ((chapters[i] - from) / (to - from) * s.length).round();
+    for (var i = chapter; i < chapters.length && chapters[i].f < to; i++) {
+      final offset = ((chapters[i].f - from) / (to - from) * s.length).round();
       if (offset >= s.text.length) break;
       cut(offset);
       chapter = i + 1;
@@ -57,7 +61,7 @@ List<StoryPart> partsSince(
   List<StorySection> sections,
   StorySummary before,
   List<double> starts,
-  List<double> chapters,
+  List<StoryChapter> chapters,
 ) {
   var told = before.offset;
   final own = <StoryPart>[];
@@ -186,7 +190,7 @@ List<StoryPart> soFar(List<StoryPart> parts, int room) {
 
 String _written(List<StoryPart> parts) => [
   for (final p in parts)
-    p.chapter == null ? p.text : '[Chapter ${p.chapter}] ${p.text}',
+    p.chapter == null ? p.text : '[${p.chapter}] ${p.text}',
 ].join('\n\n');
 
 class StorySubject extends AskSubject {

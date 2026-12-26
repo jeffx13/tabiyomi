@@ -69,13 +69,15 @@ class BookLoad {
       if (book.web) {
         book.rows = book.manga.getChapterListForReading(current: opened);
       } else if ((opened.archivePath ?? '').isEmpty) {
-        final folder = folderOf(book.manga.link ?? '');
-        _unavailable(LocalFileProblem.folderNotSetUp, folder);
+        final link = book.manga.link ?? '';
+        final problem = await localFolderProblem(link);
+        _unavailable(problem ?? LocalFileProblem.elsewhere, folderOf(link));
         return;
       } else {
         if (!await _fromStorage(opened)) return;
         final located = await openLocalFile(
           opened.archivePath!,
+          wasHere: opened.fileStamp != null,
           onSlow: (path, size) {
             if (_closed || _cancelled) return;
             downloading = (path: path, size: size);

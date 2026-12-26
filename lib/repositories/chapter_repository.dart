@@ -11,6 +11,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/chapter_consolidation.dart';
+import 'package:mangayomi/utils/stream_throttle.dart';
 
 class ChapterRepository {
   Chapter getById(int id) => isar.chapters.getSync(id)!;
@@ -164,6 +165,15 @@ class ChapterRepository {
 
   int countByMangaIds(List<int> mangaIds) => mangaIds.map(countByMangaId).sum;
 
+  Stream<int> watchChanges({required Duration pace}) {
+    var n = 0;
+    return rereading(
+      dbWriteQueue.heard(isar.chapters.watchLazy()),
+      () => ++n,
+      pace: pace,
+    );
+  }
+
   Stream<void> watchReadChanges() => dbWriteQueue.heard(
     isar.chapters.filter().isReadEqualTo(true).watchLazy(),
   );
@@ -272,8 +282,29 @@ class ChapterRepository {
     return ids.isEmpty ? null : findByIdSync(ids.last);
   }
 
-  Stream<List<Chapter>> watchByMangaId(int mangaId) =>
-      isar.chapters.where().mangaIdEqualToAnyIsRead(mangaId).live();
+  // Watch the index, a link watcher fires for every chapter
+  Stream<void> _changesOf(int mangaId, {required bool atOnce}) =>
+      dbWriteQueue.heard(
+        isar.chapters
+            .where()
+            .mangaIdEqualToAnyIsRead(mangaId)
+            .watchLazy(fireImmediately: atOnce),
+      );
+
+  Stream<List<Chapter>> watchByMangaId(int mangaId) => rereading(
+    _changesOf(mangaId, atOnce: true),
+    () => _of(mangaId).findAll(),
+  );
+
+  Stream<int> watchChangesOf(int mangaId) {
+    var n = 0;
+    return rereading(_changesOf(mangaId, atOnce: false), () => ++n);
+  }
+
+  Set<String> scanlatorsOf(int mangaId) => {
+    for (final name in _of(mangaId).scanlatorProperty().findAllSync())
+      if (name != null && name.isNotEmpty) name,
+  };
 
   Stream<List<String?>> watchNamesByMangaId(int mangaId) => isar.chapters
       .where()
@@ -317,6 +348,17 @@ class ChapterRepository {
         ..updatedAt = chapter.updatedAt,
     );
   }
+
+  Future<void> copyPlace(Chapter from, int id) => writeTransaction(() {
+    final stored = findByIdSync(resolveChapterAlias(isar, id));
+    if (stored == null) return;
+    isar.chapters.putSync(
+      stored
+        ..lastPageRead = from.lastPageRead
+        ..duration = from.duration
+        ..updatedAt = from.updatedAt,
+    );
+  });
 
   Future<void> saveSpot(
     int id,

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/learning_options.dart';
@@ -120,6 +121,32 @@ void main() {
     expect(picks.second!.off, isTrue);
     expect(mpv.properties['secondary-sid'], 'no');
   });
+
+  test(
+    'another file for the second line takes the place of the first',
+    () async {
+      final folder = Directory.systemTemp.createTempSync('second_line');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      await SeriesPicks.load(File('${folder.path}/picks.json'));
+      final mpv = _Mpv([track(1, 'eng')]);
+      final own = lines(mpv, picks: SeriesPicks.of(1));
+      await follow(own);
+      Future<String> onLine(String words) async {
+        final file = File('${folder.path}/found.srt')..writeAsStringSync(words);
+        await own.addSecond(SubtitleTrack.uri(file.path, title: 'Found'));
+        return File(own.second!.file!).readAsStringSync();
+      }
+
+      expect(await onLine('the first'), 'the first');
+      expect(await onLine('the second'), 'the second');
+      expect(mpv.properties['secondary-sid'], '3');
+      expect(
+        Directory('${folder.path}/added_subtitles').listSync(),
+        hasLength(1),
+      );
+      await SeriesPicks.flush();
+    },
+  );
 
   test('a tap on a word alone has the app draw the first line', () async {
     final mpv = _Mpv([track(1, 'eng')]);

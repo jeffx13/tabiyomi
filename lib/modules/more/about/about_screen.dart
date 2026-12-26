@@ -116,7 +116,7 @@ class AboutScreen extends ConsumerWidget {
                       title: l10n.logs_on,
                       value: enableLogs,
                       onChanged: (value) async {
-                        ref.read(logsStateProvider.notifier).set(value);
+                        await ref.read(logsStateProvider.notifier).set(value);
                         if (value) {
                           await AppLogger.init();
                         } else {

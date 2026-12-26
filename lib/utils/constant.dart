@@ -36,7 +36,7 @@ String getTrackStatus(TrackStatus status, BuildContext context) {
     TrackStatus.reWatching => l10n.re_watching,
     TrackStatus.planToWatch => l10n.plan_to_watch,
     TrackStatus.reading => l10n.reading,
-    TrackStatus.completed => l10n.completed,
+    TrackStatus.completed => l10n.tracker_status_completed,
     TrackStatus.onHold => l10n.on_hold,
     TrackStatus.dropped => l10n.dropped,
     TrackStatus.planToRead => l10n.plan_to_read,

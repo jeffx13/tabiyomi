@@ -114,9 +114,11 @@ void main() {
     final file = File('${testFolder().path}/pending.json');
     final deleted = <int>[];
     Future<void> restart() async {
-      await PendingDownloadDeletions.flush((_) async {});
+      await PendingDownloadDeletions.flush(delete: (_) async {});
       PendingDownloadDeletions.load(file);
-      await PendingDownloadDeletions.flush((c) async => deleted.add(c.id!));
+      await PendingDownloadDeletions.flush(
+        delete: (c) async => deleted.add(c.id!),
+      );
     }
 
     PendingDownloadDeletions.load(file);
@@ -132,7 +134,7 @@ void main() {
   });
 
   group('PendingDownloadDeletions', () {
-    tearDown(() => PendingDownloadDeletions.flush((_) async {}));
+    tearDown(() => PendingDownloadDeletions.flush(delete: (_) async {}));
 
     test('one bookmarked since it was finished stays', () async {
       final list = chapters(read: 2);
@@ -143,7 +145,9 @@ void main() {
         () => isar.chapters.put(chapters(read: 2)[0]..isBookmarked = true),
       );
       final deleted = <int>[];
-      await PendingDownloadDeletions.flush((c) async => deleted.add(c.id!));
+      await PendingDownloadDeletions.flush(
+        delete: (c) async => deleted.add(c.id!),
+      );
       expect(deleted, [2]);
     });
 
@@ -155,10 +159,20 @@ void main() {
       PendingDownloadDeletions.add(list[2]);
       expect(deleted, isEmpty);
 
-      await PendingDownloadDeletions.flush((c) async => deleted.add(c.id!));
+      await PendingDownloadDeletions.flush(
+        open: list[3],
+        delete: (c) async => deleted.add(c.id!),
+      );
+      expect(deleted, [3]);
+
+      await PendingDownloadDeletions.flush(
+        delete: (c) async => deleted.add(c.id!),
+      );
       expect(deleted, [3, 4]);
 
-      await PendingDownloadDeletions.flush((c) async => deleted.add(c.id!));
+      await PendingDownloadDeletions.flush(
+        delete: (c) async => deleted.add(c.id!),
+      );
       expect(deleted, [3, 4]);
     });
 
@@ -167,10 +181,12 @@ void main() {
       final deleted = <int>[];
       PendingDownloadDeletions.add(list[0]);
       PendingDownloadDeletions.add(list[1]);
-      await PendingDownloadDeletions.flush((c) async {
-        if (c.id == 1) throw const FileSystemException('busy');
-        deleted.add(c.id!);
-      });
+      await PendingDownloadDeletions.flush(
+        delete: (c) async {
+          if (c.id == 1) throw const FileSystemException('busy');
+          deleted.add(c.id!);
+        },
+      );
       expect(deleted, [2]);
       expect(PendingDownloadDeletions.chapters, isEmpty);
     });

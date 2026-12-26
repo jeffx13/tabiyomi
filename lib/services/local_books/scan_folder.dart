@@ -6,6 +6,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart'
     show soundFolderSuffix;
+import 'package:mangayomi/services/local_books/folder_listing.dart';
 import 'package:mangayomi/services/local_books/local_directory_resolver.dart';
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:mangayomi/services/local_books/local_folder_providers.dart';
@@ -13,6 +14,7 @@ import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/local_books/local_identity.dart';
 import 'package:mangayomi/services/local_books/scan_covers.dart';
 import 'package:mangayomi/services/local_books/scan_moves.dart';
+import 'package:mangayomi/services/local_books/scan_rules.dart';
 import 'package:mangayomi/services/local_books/scan_run.dart';
 import 'package:mangayomi/services/local_books/scan_save.dart';
 import 'package:mangayomi/services/local_books/scan_titles.dart';
@@ -74,6 +76,7 @@ Future<(FolderListing, ListedFolder?)> listFolder(
   final resolvedDirectory = await resolveLocalDirectoryPath(
     dirPath,
     logContext: '_scanDirectory',
+    ask: run.asked && folderName != 'local',
   );
   final resolvedDirPath = resolvedDirectory.path;
   final dir = Directory(resolvedDirPath);
@@ -236,11 +239,7 @@ class _FolderScan {
 
   Future<void> looseFile(File file) async {
     final relativePath = getLocalVirtualPath(folder, file.path);
-    final itemType = isBookFile(file.path)
-        ? ItemType.novel
-        : isVideoFile(file.path) || isAudioFile(file.path)
-        ? ItemType.anime
-        : ItemType.manga;
+    final itemType = typeOfFile(file.path);
     if (itemType == ItemType.novel &&
         !saved.mangas.containsKey(relativePath) &&
         await run.books.known(file.path)) {
@@ -381,7 +380,10 @@ class _FolderScan {
     if (file == null || !run.downloads.onDevice(file.path)) return;
     try {
       final details = TitleDetails.parse(await file.readAsString());
-      if (details.applyTo(plan.manga)) plan.changed = true;
+      final written = (await file.lastModified()).millisecondsSinceEpoch;
+      final newer =
+          !isStoredId(plan.manga.id) || written > (plan.manga.updatedAt ?? 0);
+      if (details.applyTo(plan.manga, newer: newer)) plan.changed = true;
     } catch (e) {
       AppLogger.log(
         '[local] cannot read ${file.path}: $e',

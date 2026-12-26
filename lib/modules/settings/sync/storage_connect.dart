@@ -9,21 +9,27 @@ import 'package:mangayomi/services/sync/sync_transport.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi/services/sync_host/sync_host_controller.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-Future<void> useStorage(WidgetRef ref, String kind, String address) async {
-  final prefs = ref.read(synchingProvider(syncId: 1));
+Future<void> useStorage(
+  ProviderContainer container,
+  String kind,
+  String address,
+) async {
+  final prefs = container.read(synchingProvider(syncId: 1));
   if (prefs.storage == kind && prefs.server == address) {
-    ref.invalidate(syncStorageProvider);
+    container.invalidate(syncStorageProvider);
     return;
   }
-  final synching = ref.read(synchingProvider(syncId: 1).notifier);
-  await ref.read(syncServerProvider(syncId: 1).notifier).alone(() async {
-    await (await ref.read(syncStorageStoreProvider.future)).clear();
+  final synching = container.read(synchingProvider(syncId: 1).notifier);
+  // Run alone, an older sync would save over the new start
+  await container.read(syncServerProvider(syncId: 1).notifier).alone(() async {
+    await (await container.read(syncStorageStoreProvider.future)).clear();
     await synching.useStorage(kind, address);
   });
-  ref.invalidate(syncStorageProvider);
+  container.invalidate(syncStorageProvider);
 }
 
 Future<void> connectStorage(
@@ -52,6 +58,7 @@ Future<void> connectStorage(
   }
   final host = ref.read(syncHostControllerProvider.notifier);
   final synching = ref.read(synchingProvider(syncId: 1).notifier);
+  final server = ref.read(syncServerProvider(syncId: 1).notifier);
   onBusy(true);
   onError(null);
   try {
@@ -63,20 +70,25 @@ Future<void> connectStorage(
             }
           : null,
     );
-    if (!context.mounted) return;
-    await firstSync(context, ref, l10n);
+    // ignore: use_build_context_synchronously
+    await firstSync(context, server, l10n);
     if (context.mounted) context.pop();
   } catch (error, stack) {
     if (error is! SyncHostUnreachable && error is! StorageRefused) {
       recordError(error, stack: stack, source: 'sync');
     }
-    if (!context.mounted) return;
-    onError(switch (error) {
+    final message = switch (error) {
       SyncHostUnreachable() =>
         '${l10n.storage_away}. ${l10n.storage_away_help}',
       StorageRefused() => storageProblemText(l10n, error.problem.name),
       _ => errorToastMessage(error, maxLength: 160),
-    });
+    };
+    if (context.mounted) {
+      onError(message);
+    } else if (error case StorageRefused(problem: StorageProblem.notSignedIn)) {
+    } else {
+      botToast(message, second: 5);
+    }
   } finally {
     if (context.mounted) onBusy(false);
   }

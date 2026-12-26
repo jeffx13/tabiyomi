@@ -81,83 +81,50 @@ void main() {
   List<FileSystemEntity> leftoverZipFiles() =>
       directory.listSync().where((e) => e.path.endsWith('.backup')).toList();
 
-  test('leaves no partial zip when the JSON cannot be added', () async {
+  for (final (step, fake, closes) in [
+    ('create', () => _FakeZipFileEncoder(failOnCreate: true), 0),
+    ('addFile', () => _FakeZipFileEncoder(failOnAddFile: true), 1),
+    ('close', () => _FakeZipFileEncoder(failOnClose: true), 1),
+  ]) {
+    test('leaves no backup behind when $step fails', () async {
+      final encoder = fake();
+      await expectLater(
+        writeMangayomiBackupZip(
+          directory: directory.path,
+          encrypt: false,
+          zipEncoderFactory: ({String? password}) => encoder,
+        ),
+        throwsA(
+          isA<FileSystemException>().having(
+            (e) => e.message,
+            'message',
+            '$step failed',
+          ),
+        ),
+      );
+
+      expect(encoder.createCalls, 1);
+      expect(encoder.closeCalls, closes);
+      expect(leftoverDbFiles(), isEmpty);
+      expect(leftoverZipFiles(), isEmpty);
+    });
+  }
+
+  test('an encrypted backup is locked with the stored password', () async {
     await isar.writeTxn(() async {
       await isar.settings.put(Settings()..backupEncryptionEnabled = true);
     });
     await BackupPasswordStorage.savePlaintextFallback('top-secret-password');
-
-    late _FakeZipFileEncoder fakeEncoder;
-    await expectLater(
-      writeMangayomiBackupZip(
-        directory: directory.path,
-        encrypt: true,
-        zipEncoderFactory: ({String? password}) {
-          expect(password, 'top-secret-password');
-          return fakeEncoder = _FakeZipFileEncoder(failOnAddFile: true);
-        },
-      ),
-      throwsA(
-        isA<FileSystemException>().having(
-          (e) => e.message,
-          'message',
-          'addFile failed',
-        ),
-      ),
+    String? used;
+    await writeMangayomiBackupZip(
+      directory: directory.path,
+      encrypt: true,
+      zipEncoderFactory: ({String? password}) {
+        used = password;
+        return _FakeZipFileEncoder();
+      },
     );
-
-    expect(fakeEncoder.createCalls, 1);
-    expect(fakeEncoder.addFileCalls, 1);
-    expect(fakeEncoder.closeCalls, 1);
-    expect(leftoverDbFiles(), isEmpty);
-    expect(leftoverZipFiles(), isEmpty);
-  });
-
-  test('does not close a zip that could not be created', () async {
-    late _FakeZipFileEncoder fakeEncoder;
-    await expectLater(
-      writeMangayomiBackupZip(
-        directory: directory.path,
-        encrypt: false,
-        zipEncoderFactory: ({String? password}) =>
-            fakeEncoder = _FakeZipFileEncoder(failOnCreate: true),
-      ),
-      throwsA(
-        isA<FileSystemException>().having(
-          (e) => e.message,
-          'message',
-          'create failed',
-        ),
-      ),
-    );
-
-    expect(fakeEncoder.createCalls, 1);
-    expect(fakeEncoder.closeCalls, 0);
-    expect(leftoverDbFiles(), isEmpty);
-    expect(leftoverZipFiles(), isEmpty);
-  });
-
-  test('removes the partial zip and closes once when closing fails', () async {
-    late _FakeZipFileEncoder fakeEncoder;
-    await expectLater(
-      writeMangayomiBackupZip(
-        directory: directory.path,
-        encrypt: false,
-        zipEncoderFactory: ({String? password}) =>
-            fakeEncoder = _FakeZipFileEncoder(failOnClose: true),
-      ),
-      throwsA(
-        isA<FileSystemException>().having(
-          (e) => e.message,
-          'message',
-          'close failed',
-        ),
-      ),
-    );
-
-    expect(fakeEncoder.closeCalls, 1);
-    expect(leftoverDbFiles(), isEmpty);
-    expect(leftoverZipFiles(), isEmpty);
+    expect(used, 'top-secret-password');
   });
 
   test('the JSON is on disk only inside the zip', () async {
@@ -334,28 +301,21 @@ void main() {
     },
   );
 
-  test('a backup is complete under its name or absent', () async {
-    final fake = _FakeZipFileEncoder(failOnClose: true);
-    await expectLater(
-      writeMangayomiBackupZip(
-        directory: directory.path,
-        encrypt: false,
-        zipEncoderFactory: ({String? password}) => fake,
-      ),
-      throwsA(anything),
-    );
-    List<String> backupFiles() => [
-      for (final e in directory.listSync())
-        if (p.basename(e.path).startsWith('tabiyomi_')) e.path,
-    ];
-    expect(backupFiles(), isEmpty);
-    late _FakeZipFileEncoder ok;
+  test('a backup is written aside and then takes its name', () async {
+    late _FakeZipFileEncoder encoder;
     final zipPath = await writeMangayomiBackupZip(
       directory: directory.path,
       encrypt: false,
-      zipEncoderFactory: ({String? password}) => ok = _FakeZipFileEncoder(),
+      zipEncoderFactory: ({String? password}) =>
+          encoder = _FakeZipFileEncoder(),
     );
-    expect(ok.createdZipPath, '$zipPath.tmp');
-    expect(backupFiles(), [zipPath]);
+    expect(encoder.createdZipPath, '$zipPath.tmp');
+    expect(
+      [
+        for (final e in directory.listSync())
+          if (p.basename(e.path).startsWith('tabiyomi_')) e.path,
+      ],
+      [zipPath],
+    );
   });
 }

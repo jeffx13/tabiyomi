@@ -200,3 +200,74 @@ Settings keepLocalSettings(
   }
   return Settings.fromJson(merged)..id = current.id;
 }
+
+/// The database reuses deleted ids, so drop what was stored for them
+extension ForgottenIds on Settings {
+  bool forgetTitle(int id) {
+    var found = false;
+    List<T>? without<T>(List<T>? kept, int? Function(T) titleOf) {
+      if (kept == null || !kept.any((e) => titleOf(e) == id)) return kept;
+      found = true;
+      return [
+        for (final e in kept)
+          if (titleOf(e) != id) e,
+      ];
+    }
+
+    sortChapterList = without(sortChapterList, (e) => e.mangaId);
+    chapterFilterDownloadedList = without(
+      chapterFilterDownloadedList,
+      (e) => e.mangaId,
+    );
+    chapterFilterUnreadList = without(
+      chapterFilterUnreadList,
+      (e) => e.mangaId,
+    );
+    chapterFilterBookmarkedList = without(
+      chapterFilterBookmarkedList,
+      (e) => e.mangaId,
+    );
+    updateErrorsList = without(updateErrorsList, (e) => e.mangaId);
+    personalReaderModeList = without(personalReaderModeList, (e) => e.mangaId);
+    filterScanlatorList = without(filterScanlatorList, (e) => e.mangaId);
+    personalPageModeList = without(personalPageModeList, (e) => e.mangaId);
+    autoScrollPages = without(autoScrollPages, (e) => e.mangaId);
+    chapterNumberDisplayMangaIds = without(
+      chapterNumberDisplayMangaIds,
+      (e) => e,
+    );
+    longStripTitles = without(longStripTitles, (e) => e);
+    mutedNotificationTitles = without(mutedNotificationTitles, (e) => e);
+    return found;
+  }
+
+  bool forgetCategory(int id) {
+    var found = false;
+    int? without(int? kept) {
+      if (kept != id) return kept;
+      found = true;
+      return null;
+    }
+
+    List<int>? among(List<int>? kept) {
+      if (kept == null || !kept.contains(id)) return kept;
+      found = true;
+      return [
+        for (final e in kept)
+          if (e != id) e,
+      ];
+    }
+
+    libraryLastCategoryIdMangas = without(libraryLastCategoryIdMangas);
+    libraryLastCategoryIdAnime = without(libraryLastCategoryIdAnime);
+    libraryLastCategoryIdNovel = without(libraryLastCategoryIdNovel);
+    defaultMangaCategory = without(defaultMangaCategory);
+    defaultAnimeCategory = without(defaultAnimeCategory);
+    defaultNovelCategory = without(defaultNovelCategory);
+    downloadNewChaptersCategories = among(downloadNewChaptersCategories);
+    downloadNewChaptersExcludedCategories = among(
+      downloadNewChaptersExcludedCategories,
+    );
+    return found;
+  }
+}

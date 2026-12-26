@@ -21,7 +21,7 @@ class MassMigrationSummaryPhase extends StatelessWidget {
   final List<MassMigrationResolvedItem> resolvedItems;
   final int migratedCount;
   final int skippedCount;
-  final List<String> failedItems;
+  final List<({String name, String why})> failedItems;
   final VoidCallback onExit;
 
   @override
@@ -142,7 +142,7 @@ class MassMigrationSummaryPhase extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: ShioriSpace.s12),
-                  for (final item in failedItems)
+                  for (final (:name, :why) in failedItems)
                     Padding(
                       padding: const EdgeInsets.only(bottom: ShioriSpace.s8),
                       child: Row(
@@ -154,7 +154,15 @@ class MassMigrationSummaryPhase extends StatelessWidget {
                             color: context.shiori.color.offline.foreground,
                           ),
                           const SizedBox(width: ShioriSpace.s8),
-                          Expanded(child: Text(item)),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(name),
+                                Text(why, style: context.shiori.caption),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),

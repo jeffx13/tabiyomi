@@ -16,9 +16,17 @@ class LocalFileUnavailable implements Exception {
   AppLocalizations l10n,
   LocalFileProblem problem,
   String folder,
-) => problem == LocalFileProblem.folderNotSetUp
-    ? (l10n.not_on_this_device, l10n.folder_not_set_up_advice(folder))
-    : (l10n.cannot_open_title, localFileProblemMessage(l10n, problem, folder));
+) => switch (problem) {
+  LocalFileProblem.folderNotSetUp => (
+    l10n.not_on_this_device,
+    l10n.folder_not_set_up_advice(folder),
+  ),
+  LocalFileProblem.elsewhere => (
+    l10n.not_on_this_device,
+    l10n.files_elsewhere_advice,
+  ),
+  _ => (l10n.cannot_open_title, localFileProblemMessage(l10n, problem, folder)),
+};
 
 String localFileProblemMessage(
   AppLocalizations l10n,
@@ -28,6 +36,8 @@ String localFileProblemMessage(
   LocalFileProblem.folderNotSetUp => l10n.book_folder_not_set_up(folder),
   LocalFileProblem.folderUnreachable => l10n.local_folder_unreachable(folder),
   LocalFileProblem.missing => l10n.book_file_missing(folder),
+  LocalFileProblem.elsewhere =>
+    '${l10n.not_on_this_device}\n${l10n.files_elsewhere_advice}',
   LocalFileProblem.notDownloaded => l10n.file_not_downloaded,
   LocalFileProblem.stillDownloading => l10n.book_still_downloading,
 };

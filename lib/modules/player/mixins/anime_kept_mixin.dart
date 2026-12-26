@@ -10,7 +10,7 @@ import 'package:mangayomi/modules/player/mixins/anime_player_background_mixin.da
 import 'package:mangayomi/modules/player/mixins/anime_player_orientation_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_player_session_mixin.dart';
 import 'package:mangayomi/modules/player/player_session.dart';
-import 'package:mangayomi/modules/player/utils/always_on_top.dart';
+import 'package:mangayomi/modules/player/widgets/pin_window_button.dart';
 import 'package:mangayomi/modules/player/utils/player_lock.dart';
 import 'package:mangayomi/modules/player/utils/seek_clamp.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -23,7 +23,6 @@ import 'package:mangayomi/utils/system_ui.dart';
 mixin AnimeKeptMixin
     on
         riv.ConsumerState<AnimeStreamPage>,
-        AlwaysOnTopStateMixin<AnimeStreamPage>,
         AnimePlayerSessionMixin,
         AnimePlayerOrientationMixin<AnimeStreamPage>,
         AnimePlayerBackgroundMixin<AnimeStreamPage>,

@@ -17,7 +17,7 @@ import 'package:shiori/shiori.dart';
 ImageProvider _cover(Manga manga) => manga.customCoverImage != null
     ? customCoverThumbnail(manga)
     : coverProvider(
-        toImgUrl(manga.customCoverFromTracker ?? manga.imageUrl ?? ''),
+        toImgUrl(manga.coverUrl),
         cacheMaxAge: const Duration(days: 7),
       );
 

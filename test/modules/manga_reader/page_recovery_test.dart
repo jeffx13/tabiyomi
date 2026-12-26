@@ -1,7 +1,3 @@
-// ignore_for_file: depend_on_referenced_packages
-
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/page.dart';
@@ -9,22 +5,14 @@ import 'package:mangayomi/modules/manga_reader/utils/page_recovery.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
 import 'package:mangayomi/services/http/page_load_error.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
-class _Paths extends PathProviderPlatform {
-  _Paths(this.path);
-  final String path;
-  @override
-  Future<String?> getApplicationCachePath() async => path;
-}
+import '../../support/test_paths.dart';
 
 const _gone = PageLoadError(PageFailure.notFound, status: 404);
 const _busy = PageLoadError(PageFailure.busy, status: 502);
 const _broken = PageLoadError(PageFailure.other);
 
 void main() {
-  late Directory directory;
-  late PathProviderPlatform previousPaths;
   late DateTime now;
   late List<UChapDataPreload> pages;
   late List<int?> asked;
@@ -57,9 +45,7 @@ void main() {
   late PageRecovery recovery;
 
   setUp(() {
-    directory = Directory.systemTemp.createTempSync('page-recovery-');
-    previousPaths = PathProviderPlatform.instance;
-    PathProviderPlatform.instance = _Paths(directory.path);
+    useTestFolders();
     now = DateTime(2000);
     host = 'old';
     asked = [];
@@ -74,11 +60,6 @@ void main() {
       onRenewed: () async {},
       now: () => now,
     );
-  });
-
-  tearDown(() {
-    PathProviderPlatform.instance = previousPaths;
-    directory.deleteSync(recursive: true);
   });
 
   test('a dead link gets its own chapter new ones, asked for once', () async {

@@ -4,6 +4,9 @@ import 'dart:isolate';
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/services/opened_videos.dart';
 import 'package:mangayomi/eval/lnreader/preferences.dart';
 import 'package:mangayomi/utils/toast.dart';
@@ -161,6 +164,77 @@ Future<String> writeMangayomiBackupZip({
   @visibleForTesting
   ZipFileEncoder Function({String? password})? zipEncoderFactory,
 }) async {
+  String? devicePassword;
+  if (password == null &&
+      encrypt &&
+      (settingsRepository.currentOrNull?.backupEncryptionEnabled ?? false)) {
+    devicePassword = await BackupPasswordStorage.get();
+    if (devicePassword == null) {
+      throw Exception(localizedMessage((l10n) => l10n.backup_password_missing));
+    }
+  }
+  final locked = signIns && !scheduled && (password ?? devicePassword) != null;
+  final secrets = locked
+      ? await BackupSecrets.onThisDevice(strict: true)
+      : null;
+  final regExp = RegExp(r'[^a-zA-Z0-9 .()\-\s]');
+  final name =
+      '${scheduled ? autoBackupPrefix : 'tabiyomi_'}${DateTime.now().toString().replaceAll(regExp, '_').replaceAll(' ', '_')}';
+  final _Backup backup = (
+    path: p.join(directory, '$name.backup'),
+    entry: name,
+    level: compressionLevel,
+    password: password ?? devicePassword,
+    lock: locked ? newBackupLock() : null,
+    safetyCopy: safetyCopy,
+    apart: {
+      'device': deviceKind,
+      if (safetyCopy) 'safetyCopy': true,
+      'backupEncryptionPassword': ?devicePassword,
+      BackupSecrets.section: ?secrets?.toJson(),
+    },
+    picks: [
+      for (final MapEntry(:key, :value) in SeriesPicks.changedSince(0).entries)
+        (
+          key,
+          {'mangaId': key, 'at': value.changedAt, 'choices': value.choices},
+        ),
+    ],
+  );
+  await dbWriteQueue.run(() {});
+  if (zipEncoderFactory == null) {
+    await _writeOffTheUi(backup, isar.directory!);
+  } else {
+    await _writeBackupZip(backup, zipEncoderFactory);
+  }
+  return backup.path;
+}
+
+typedef _Backup = ({
+  String path,
+  String entry,
+  int level,
+  String? password,
+  BackupLock? lock,
+  bool safetyCopy,
+
+  Map<String, dynamic> apart,
+  List<(int, Map<String, dynamic>)> picks,
+});
+
+/// Separate method so the isolate closure only captures these
+Future<void> _writeOffTheUi(_Backup backup, String database) =>
+    Isolate.run(() async {
+      isar = await StorageProvider().initDB(database);
+      try {
+        await _writeBackupZip(backup, null);
+      } finally {
+        await isar.close();
+      }
+    });
+
+Map<String, dynamic> _rowsOf(_Backup backup) {
+  final safetyCopy = backup.safetyCopy;
   final titles = safetyCopy
       ? mangaRepository.getAll()
       : [
@@ -180,10 +254,8 @@ Future<String> writeMangayomiBackupZip({
       .toList();
   final chapterIds = {for (final c in chapters) c.id};
   final now = DateTime.now().millisecondsSinceEpoch;
-  final datas = <String, dynamic>{
+  final rows = <String, dynamic>{
     "version": "2",
-    "device": deviceKind,
-    if (safetyCopy) "safetyCopy": true,
     "manga": titles.map((e) {
       final json = e.toJson();
       if (e.coverStamp != null) {
@@ -237,92 +309,29 @@ Future<String> writeMangayomiBackupZip({
         .toList(),
     "words": vocabularyRepository.getAll().map((e) => e.toJson()).toList(),
     "seriesPicks": [
-      for (final MapEntry(:key, :value) in SeriesPicks.changedSince(0).entries)
-        if (exported(key))
-          {'mangaId': key, 'at': value.changedAt, 'choices': value.choices},
+      for (final (mangaId, picks) in backup.picks)
+        if (exported(mangaId)) picks,
     ],
     "readingDays": readingDayRepository
         .getAll()
         .map((e) => e.toJson())
         .toList(),
   };
-  var encryptionPassword = password;
-  if (password == null &&
-      encrypt &&
-      (settingsRepository.currentOrNull?.backupEncryptionEnabled ?? false)) {
-    encryptionPassword = await BackupPasswordStorage.get();
-    if (encryptionPassword == null) {
-      throw Exception(localizedMessage((l10n) => l10n.backup_password_missing));
-    }
-    datas.addAll({"backupEncryptionPassword": encryptionPassword});
-  }
-  if (encryptionPassword == null && !safetyCopy) leaveOutAccounts(datas);
-  BackupLock? lock;
-  if (signIns && !scheduled && encryptionPassword != null) {
-    final secrets = await BackupSecrets.onThisDevice(strict: true);
-    datas[BackupSecrets.section] = secrets.toJson();
-    lock = newBackupLock();
-  }
-  final regExp = RegExp(r'[^a-zA-Z0-9 .()\-\s]');
-  final name =
-      '${scheduled ? autoBackupPrefix : 'tabiyomi_'}${DateTime.now().toString().replaceAll(regExp, '_').replaceAll(' ', '_')}';
-  final zipPath = p.join(directory, "$name.backup");
-  if (zipEncoderFactory != null) {
-    await _writeBackupZip(
-      datas,
-      directory,
-      name,
-      compressionLevel,
-      encryptionPassword,
-      lock,
-      zipEncoderFactory,
-    );
-    return zipPath;
-  }
-  await _writeOffTheUi(
-    datas,
-    directory,
-    name,
-    compressionLevel,
-    encryptionPassword,
-    lock,
-  );
-  return zipPath;
+  if (backup.password == null && !safetyCopy) leaveOutAccounts(rows);
+  return rows..addAll(backup.apart);
 }
-
-Future<void> _writeOffTheUi(
-  Map<String, dynamic> datas,
-  String directory,
-  String name,
-  int compressionLevel,
-  String? password,
-  BackupLock? lock,
-) => Isolate.run(
-  () => _writeBackupZip(
-    datas,
-    directory,
-    name,
-    compressionLevel,
-    password,
-    lock,
-    null,
-  ),
-);
 
 /// The JSON can hold keys and passwords, only write it to disk zipped
 Future<void> _writeBackupZip(
-  Map<String, dynamic> datas,
-  String directory,
-  String name,
-  int compressionLevel,
-  String? password,
-  BackupLock? lock,
+  _Backup backup,
   ZipFileEncoder Function({String? password})? zipEncoderFactory,
 ) async {
-  final zipPath = p.join(directory, "$name.backup");
-  final partPath = '$zipPath.tmp';
+  final partPath = '${backup.path}.tmp';
   final zipFile = File(partPath);
-  final zipPassword = password == null ? null : zipPasswordFor(password, lock);
+  final password = backup.password;
+  final zipPassword = password == null
+      ? null
+      : zipPasswordFor(password, backup.lock);
   final encoder =
       zipEncoderFactory?.call(password: zipPassword) ??
       ZipFileEncoder(password: zipPassword);
@@ -330,18 +339,19 @@ Future<void> _writeBackupZip(
   var completed = false;
 
   try {
-    final json = utf8.encode(jsonEncode(datas));
-    encoder.create(partPath, level: compressionLevel);
+    final rows = isar.txnSync(() => _rowsOf(backup));
+    final json = utf8.encode(jsonEncode(rows));
+    encoder.create(partPath, level: backup.level);
     encoderOpened = true;
     encoder.addArchiveFile(
-      ArchiveFile.bytes(backupEntryName(name, lock), json),
+      ArchiveFile.bytes(backupEntryName(backup.entry, backup.lock), json),
     );
     try {
       await encoder.close();
     } finally {
       encoderOpened = false;
     }
-    await zipFile.rename(zipPath);
+    await zipFile.rename(backup.path);
     completed = true;
   } finally {
     // No logger on this isolate

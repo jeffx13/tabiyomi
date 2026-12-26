@@ -25,7 +25,7 @@ class AidokuJsManager {
       return _contexts[contextId];
     }
     try {
-      final runtime = newJsRuntime(stackSize: 4 * 1024 * 1024);
+      final runtime = newJsRuntime();
       _contexts[contextId] = runtime;
       return runtime;
     } catch (e, st) {

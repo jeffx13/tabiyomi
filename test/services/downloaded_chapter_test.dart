@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
@@ -17,6 +16,7 @@ import 'package:path/path.dart' as p;
 
 import '../support/test_paths.dart';
 import '../support/titles.dart';
+import '../support/test_db.dart';
 
 void main() {
   late Directory directory;
@@ -169,37 +169,16 @@ void main() {
     late Chapter sub;
     late Chapter dub;
 
-    setUpAll(() async {
-      TestWidgetsFlutterBinding.ensureInitialized();
-      final overrides = HttpOverrides.current;
-      HttpOverrides.global = null;
-      try {
-        await Isar.initializeIsarCore(download: true);
-      } finally {
-        HttpOverrides.global = overrides;
-      }
-    });
-
     setUp(() async {
-      isar = await Isar.open(
-        [MangaSchema, ChapterSchema, DownloadSchema],
-        directory: directory.path,
-        name: 'namesakes_${directory.path.hashCode}',
-      );
-      final show = Manga(
-        source: 'test',
-        author: '',
-        artist: '',
-        genre: const [],
-        imageUrl: '',
-        lang: 'en',
-        link: '/show',
+      await openTestDb();
+      final show = testManga(
+        id: 1,
         name: 'Show',
-        status: Status.ongoing,
-        description: '',
+        source: 'test',
         sourceId: 1,
+        link: '/show',
         itemType: ItemType.anime,
-      )..id = 1;
+      );
       Chapter episode(String scanlator) => Chapter(
         mangaId: 1,
         name: 'Episode 1',
@@ -226,8 +205,6 @@ void main() {
       });
       write('Episode 1.mp4');
     });
-
-    tearDown(() => isar.close(deleteFromDisk: true));
 
     Future<List<String>> entities(Chapter chapter) async => [
       for (final e in await chapter.downloadedEntitiesIn(directory))
@@ -267,6 +244,25 @@ void main() {
       expect(await pagesFolder(dub), 'Dub_Episode 1 [${dub.id}]');
     });
 
+    test('another title of that name at the source takes its id too', () async {
+      final remake = testManga(
+        id: 2,
+        name: 'Show',
+        source: 'test',
+        sourceId: 1,
+        link: '/remake',
+        itemType: ItemType.anime,
+      );
+      final first = Chapter(id: 90, mangaId: 2, name: 'Episode 1', url: '/2/1')
+        ..manga.value = remake;
+      isar.writeTxnSync(() {
+        isar.mangas.putSync(remake);
+        isar.chapters.putSync(first);
+      });
+      expect(downloadName(first), 'Episode 1 [90]');
+      expect(await entities(first), isEmpty);
+    });
+
     test('cancelling the second before it starts deletes nothing', () async {
       await isar.writeTxn(
         () => isar.downloads.put(
@@ -289,32 +285,16 @@ void main() {
   test(
     'a download is deleted where downloads go, not in a local folder',
     () async {
-      TestWidgetsFlutterBinding.ensureInitialized();
-      final overrides = HttpOverrides.current;
-      HttpOverrides.global = null;
-      addTearDown(() => HttpOverrides.global = overrides);
-      await Isar.initializeIsarCore(download: true);
-      isar = await Isar.open(
-        [MangaSchema, ChapterSchema, DownloadSchema, SettingsSchema],
-        directory: directory.path,
-        name: 'own_files_${directory.path.hashCode}',
-      );
-      addTearDown(() => isar.close(deleteFromDisk: true));
+      await openTestDb();
       final own = p.join(directory.path, 'books');
       final chapter = Chapter(id: 1, mangaId: 1, name: 'Chapter 1')
-        ..manga.value = (Manga(
-          source: 'test',
-          author: '',
-          artist: '',
-          genre: const [],
-          imageUrl: '',
-          lang: 'en',
-          link: '/work',
+        ..manga.value = testManga(
+          id: 1,
           name: 'Work',
-          status: Status.ongoing,
-          description: '',
+          source: 'test',
           sourceId: 1,
-        )..id = 1);
+          link: '/work',
+        );
       final record = Download(
         id: 1,
         succeeded: 100,
@@ -366,17 +346,7 @@ void main() {
 
   test('downloads in an earlier folder are found and deleted, '
       'a local folder never looked through', () async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    final overrides = HttpOverrides.current;
-    HttpOverrides.global = null;
-    addTearDown(() => HttpOverrides.global = overrides);
-    await Isar.initializeIsarCore(download: true);
-    isar = await Isar.open(
-      [MangaSchema, ChapterSchema, DownloadSchema, SettingsSchema],
-      directory: directory.path,
-      name: 'earlier_${directory.path.hashCode}',
-    );
-    addTearDown(() => isar.close(deleteFromDisk: true));
+    await openTestDb();
     final books = p.join(directory.path, 'books');
     final chosen = Directory(p.join(directory.path, 'chosen'))..createSync();
     final old = Directory(p.join(directory.path, 'old'))..createSync();

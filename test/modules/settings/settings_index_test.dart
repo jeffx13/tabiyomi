@@ -245,7 +245,7 @@ void main() {
   });
 
   test('works in French, without the accents', () {
-    expect(searchSettings('apparence', AppLocalizationsFr()), isNotEmpty);
+    expect(searchSettings('telechargement', AppLocalizationsFr()), isNotEmpty);
   });
 
   test('an empty query finds nothing', () {

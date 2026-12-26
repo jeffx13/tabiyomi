@@ -73,7 +73,7 @@ class NovelReaderController extends _$NovelReaderController
       final place = savedPosition(newOffset, maxOffset);
       if (ch.lastPageRead == place) return;
       ch.lastPageRead = place;
-      chapterRepository.save(ch);
+      writeChapter(ch, (stored) => stored.lastPageRead = place);
       return;
     }
     if (of == null) _finished = true;

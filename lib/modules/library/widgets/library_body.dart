@@ -78,11 +78,8 @@ class LibraryBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = l10nLocalizations(context)!;
     final itemType = page.kind;
-    final settings =
-        ref.watch(librarySettingsProvider(itemType)) ??
-        settingsRepository.current;
     final displayType = ref.watch(
-      libraryDisplayTypeStateProvider(itemType: itemType, settings: settings),
+      libraryDisplayTypeStateProvider(itemType: itemType),
     );
     final header = _header(ref);
 
@@ -257,17 +254,11 @@ class LibraryTitlesSliver extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings =
-        ref.watch(librarySettingsProvider(itemType)) ??
-        settingsRepository.current;
-    bool on(LibrarySwitch which) => ref.watch(
-      librarySwitchStateProvider(
-        itemType: itemType,
-        settings: settings,
-        which: which,
-      ),
-    );
+        ref.watch(librarySettingsProvider) ?? settingsRepository.current;
+    bool on(LibrarySwitch which) =>
+        ref.watch(librarySwitchStateProvider(itemType: itemType, which: which));
     final displayType = ref.watch(
-      libraryDisplayTypeStateProvider(itemType: itemType, settings: settings),
+      libraryDisplayTypeStateProvider(itemType: itemType),
     );
     final continueReaderBtn = on(LibrarySwitch.continueButton);
     final downloadedChapter = on(LibrarySwitch.downloadedBadge);
@@ -379,7 +370,7 @@ class LibrarySearchResults extends ConsumerWidget {
               SliverToBoxAdapter(
                 child: ActiveFilterChips(
                   first: FilterChip(
-                    label: Text(l10n.ignore_filters.replaceAll('\n', ' ')),
+                    label: Text(l10n.ignore_filters),
                     selected: pages.first.ignoreFilters,
                     onSelected: onIgnoreFilters,
                   ),

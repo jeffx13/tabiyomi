@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -10,6 +9,7 @@ import 'package:mangayomi/services/book_voice/book_voice.dart';
 import 'package:mangayomi/services/book_voice/heard_text.dart';
 import 'package:mangayomi/services/book_voice/listening.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
+import 'package:mangayomi/services/local_books/local_folder_edits.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:path/path.dart' as p;
 
@@ -31,8 +31,6 @@ void main() {
 
   test('a book is listened to once, from where one is, and keeps what was '
       'heard when stopped; a file iCloud holds comes in its turn', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final db = await openTestDb();
     final folder = Directory.systemTemp.createTempSync('listening');
     addTearDown(() => folder.deleteSync(recursive: true));
@@ -161,6 +159,43 @@ void main() {
     BookVoice.instance.keepBook(1, null);
     expect(BookVoice.instance.text(file).text, isNull);
     expect(BookVoice.instance.listened(1), 0);
+  });
+
+  test('what is kept of a file outlives its first stamp and a new name of its '
+      'folder, not a new file', () async {
+    final db = await openTestDb();
+    final manga = testManga(
+      id: 1,
+      itemType: ItemType.anime,
+      source: 'local',
+      isLocalArchive: true,
+    )..link = 'Audio/Dune.m4b';
+    final file = Chapter(
+      id: 1,
+      mangaId: 1,
+      name: 'Dune',
+      archivePath: 'Audio/Dune.m4b',
+    )..fileStamp = '';
+    db.writeTxnSync(() {
+      db.mangas.putSync(manga);
+      db.chapters.putSync(file);
+    });
+    BookVoice.instance
+      ..directory = null
+      ..keepMarks({
+        file: const [('One', 0)],
+      });
+    addTearDown(() => BookVoice.instance.directory = null);
+
+    await renameFolderRows('Audio', 'Sound');
+    final renamed = db.chapters.getSync(1)!;
+    expect(renamed.archivePath, 'Sound/Dune.m4b');
+    expect(BookVoice.instance.marks(renamed..fileStamp = '9:1'), hasLength(1));
+
+    BookVoice.instance.keepMarks({
+      renamed: const [('One', 0)],
+    });
+    expect(BookVoice.instance.marks(renamed..fileStamp = '8:2'), isNull);
   });
 
   test('the language listened in is the book\'s, in the nearest the device '

@@ -8,7 +8,6 @@ import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/library_pages.dart';
-import 'package:mangayomi/modules/library/providers/library_settings_provider.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
 import 'package:mangayomi/modules/library/tv_home/tv_anime_home_view.dart';
 import 'package:mangayomi/modules/library/utils/last_category.dart';
@@ -185,9 +184,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       );
     }
     if (isTv && _kind == ItemType.anime && ref.watch(tvHomeStyleProvider)) {
-      if (ref.watch(librarySettingsProvider(_kind)) case final settings?) {
-        return TvAnimeHomeView(settings: settings);
-      }
+      return const TvAnimeHomeView();
     }
     final selecting = ref.watch(isLongPressedStateProvider);
     return PageKeys(
@@ -316,16 +313,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               const <Category>[])
         category.id: category,
     };
-    final settings = ref.watch(librarySettingsProvider(kind));
-    final counted =
-        settings != null &&
-        ref.watch(
-          librarySwitchStateProvider(
-            itemType: kind,
-            settings: settings,
-            which: LibrarySwitch.numbersOfItems,
-          ),
-        );
+    final counted = ref.watch(
+      librarySwitchStateProvider(
+        itemType: kind,
+        which: LibrarySwitch.numbersOfItems,
+      ),
+    );
     return [
       for (final tab in tabs)
         GestureDetector(

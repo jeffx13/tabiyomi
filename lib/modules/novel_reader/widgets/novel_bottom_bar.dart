@@ -269,7 +269,7 @@ class NovelBottomBar extends ConsumerWidget {
                                           ? context.shiori.color.accentInk
                                           : null,
                                     ),
-                                    tooltip: context.l10n.tts,
+                                    tooltip: context.l10n.book_read_aloud,
                                     onPressed: onToggleTts,
                                   ),
                                 _action(

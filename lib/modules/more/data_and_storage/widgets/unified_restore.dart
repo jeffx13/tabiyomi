@@ -1,5 +1,6 @@
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:mangayomi/repositories/restore_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/browse/sourceless/missing_sources.dart';
@@ -85,6 +86,8 @@ Future<bool> _restoreMangayomi(
   final Map<String, dynamic> backup;
   try {
     backup = await decodeMangayomiBackup(path, context);
+  } on RestoreCancelled {
+    return false;
   } catch (e, s) {
     recordError(e, stack: s, source: 'restore_decode', level: LogLevel.warning);
     if (context.mounted) {
@@ -127,6 +130,7 @@ Future<bool> _restore(
   BackupSecrets? secrets,
 }) async {
   String? safetyBackupPath;
+  final restores = restoreRepository.done;
   try {
     final l10n = context.l10n;
     final emptyLibrary = await nothingToLose();
@@ -168,6 +172,11 @@ Future<bool> _restore(
         final decisions = await resolveSourceConflicts(context, unmatched);
         if (decisions == null || !context.mounted) return false;
         sourceDecisions = decisions;
+        preview = backup != null
+            ? previewMangayomiBackup(backup, sourceDecisions: decisions)
+            : await previewTachiBkImport(path, sourceDecisions: decisions) ??
+                  preview;
+        if (!context.mounted) return false;
       }
 
       if (!emptyLibrary && !keysAlone && (keepExisting || holdsLibrary)) {
@@ -208,19 +217,12 @@ Future<bool> _restore(
             preview.newSeriesCount + preview.updatedSeriesCount,
           );
 
-    var hideBusy = showBusyDialog(context, l10n.restoring_backup);
-    try {
-      final safety = await _takeSafetyBackup(
-        context,
-        resultDescription,
-        hideBusy,
-      );
-      if (!safety.proceed || !context.mounted) return false;
-      safetyBackupPath = safety.path;
-      if (safetyBackupPath == null) {
-        hideBusy = showBusyDialog(context, l10n.restoring_backup);
-      }
-      await ref.watch(
+    final container = ProviderScope.containerOf(context, listen: false);
+    final restored = await restoreWithCopy(
+      context,
+      take: () async =>
+          safetyBackupPath = await takeLibrarySafetyCopy(resultDescription),
+      restore: (context, copy) => container.read(
         doRestoreProvider(
           path: path,
           context: context,
@@ -230,12 +232,11 @@ Future<bool> _restore(
           decodedMangayomiBackup: backup,
           secrets: secrets,
           syncAfterRestore: syncAfterRestore,
-          safetyCopy: backup == null ? null : safetyBackupPath,
+          safetyCopy: backup == null ? null : copy,
         ).future,
-      );
-    } finally {
-      hideBusy();
-    }
+      ),
+    );
+    if (!restored) return false;
     if (!context.mounted) return true;
     ref.invalidate(lastLibrarySnapshotProvider);
 
@@ -281,36 +282,13 @@ Future<bool> _restore(
     return !rolledBack;
   } catch (e, s) {
     toastError(e, stack: s, source: 'restore');
-    if (safetyBackupPath != null && context.mounted) {
-      offerLibraryRollback(context, safetyBackupPath);
+    final copy = safetyBackupPath;
+    if (copy == null) return false;
+    if (restoreRepository.done == restores) {
+      await removeLibrarySnapshot(copy);
+    } else if (context.mounted) {
+      await offerLibraryRollback(context, copy);
     }
     return false;
   }
 }
-
-Future<_SafetyBackup> _takeSafetyBackup(
-  BuildContext context,
-  String description,
-  VoidCallback hideBusy,
-) async {
-  try {
-    return (path: await takeLibrarySafetyCopy(description), proceed: true);
-  } catch (e, s) {
-    recordError(e, stack: s, source: "safety_backup", level: LogLevel.warning);
-    if (!context.mounted) return (path: null, proceed: false);
-    final l10n = context.l10n;
-    hideBusy();
-    final proceed = await showShioriConfirm(
-      context,
-      title: l10n.restore_without_safety_copy_title,
-      message: l10n.restore_without_safety_copy_message(
-        errorToastMessage(e, maxLength: 120),
-      ),
-      confirmLabel: l10n.restore_without_safety_copy_confirm,
-      destructive: true,
-    );
-    return (path: null, proceed: proceed);
-  }
-}
-
-typedef _SafetyBackup = ({String? path, bool proceed});

@@ -176,6 +176,11 @@ class Simkl extends _$Simkl implements BaseTracker {
     if (node["episodes_watched"] is num) {
       track.lastChapterRead = (node["episodes_watched"] as num).toInt();
     }
+    if (_isMovie(track)) {
+      track
+        ..totalChapter = 1
+        ..lastChapterRead = track.status == TrackStatus.completed ? 1 : 0;
+    }
     return track..libraryId = 1;
   }
 
@@ -238,8 +243,7 @@ class Simkl extends _$Simkl implements BaseTracker {
     final score = track.score ?? 0;
     rated = rated || before == null && score > 0;
     final existRemote = track.libraryId == 1;
-    final isMovie =
-        track.trackingUrl?.startsWith('https://simkl.com/movie') ?? false;
+    final isMovie = _isMovie(track);
     final url =
         Uri.parse(
           existRemote
@@ -309,14 +313,12 @@ class Simkl extends _$Simkl implements BaseTracker {
 
   @override
   Future<void> remove(Track track, bool isManga) async {
-    final isMovie =
-        track.trackingUrl?.startsWith('https://simkl.com/movie') ?? false;
     // history/remove with only ids drops the title from the Simkl library
     final response = await _makePostRequest(
       Uri.parse('$_baseApiUrl/sync/history/remove'),
       await _getAccessToken(),
       {
-        isMovie ? 'movies' : 'shows': [
+        _isMovie(track) ? 'movies' : 'shows': [
           {
             'ids': {'simkl': track.mediaId},
           },
@@ -325,6 +327,9 @@ class Simkl extends _$Simkl implements BaseTracker {
     );
     ensureTrackerUpdateAccepted('Simkl', response);
   }
+
+  static bool _isMovie(Track track) =>
+      track.trackingUrl?.startsWith('https://simkl.com/movie') ?? false;
 
   Map<String, dynamic>? _extractTrackData(List? data, int? mediaId) {
     return data?.firstWhereOrNull((e) => e["ids"]?["simkl"] == mediaId);
@@ -417,8 +422,19 @@ class Simkl extends _$Simkl implements BaseTracker {
         'Content-Type': 'application/json',
       },
     );
+    await _signOutIfRefused(response);
     ensureTrackerAnswered('Simkl', response);
     return response;
+  }
+
+  Future<void> _signOutIfRefused(Response response) async {
+    if (response.statusCode != 401 ||
+        widgetRef.read(tracksProvider(syncId: syncId)) == null) {
+      return;
+    }
+    await widgetRef
+        .read(tracksProvider(syncId: syncId).notifier)
+        .expired('Simkl');
   }
 
   Future<Response> _makePostRequest(
@@ -426,7 +442,7 @@ class Simkl extends _$Simkl implements BaseTracker {
     String accessToken,
     Object? body,
   ) async {
-    return await http.post(
+    final response = await http.post(
       url,
       headers: {
         'Authorization': 'Bearer $accessToken',
@@ -435,6 +451,8 @@ class Simkl extends _$Simkl implements BaseTracker {
       },
       body: jsonEncode(body),
     );
+    await _signOutIfRefused(response);
+    return response;
   }
 
   @override

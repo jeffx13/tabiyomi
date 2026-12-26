@@ -34,9 +34,12 @@ class _RaisedSubtitlesState extends ConsumerState<RaisedSubtitles> {
 
   List<StreamSubscription<int?>> _sizes = const [];
 
+  late final AppLifecycleListener _app;
+
   @override
   void initState() {
     super.initState();
+    _app = AppLifecycleListener(onHide: () => _raise(0), onShow: _moveRaised);
     widget.fit.addListener(_moveRaised);
     final player = widget.controller.player;
     if (player.platform is! NativePlayer) return;
@@ -66,6 +69,7 @@ class _RaisedSubtitlesState extends ConsumerState<RaisedSubtitles> {
 
   @override
   void dispose() {
+    _app.dispose();
     widget.fit.removeListener(_moveRaised);
     for (final side in _sizes) {
       side.cancel();
@@ -83,9 +87,8 @@ class _RaisedSubtitlesState extends ConsumerState<RaisedSubtitles> {
   void _moveMpvSubtitles() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final player = widget.controller.player.platform;
       final screen = context.size ?? Size.zero;
-      if (player is! NativePlayer || screen.isEmpty) return;
+      if (screen.isEmpty) return;
       final PlayerState(:width, :height) = widget.controller.player.state;
       final video = Size(
         (width ?? 1920).toDouble(),
@@ -98,11 +101,16 @@ class _RaisedSubtitlesState extends ConsumerState<RaisedSubtitles> {
       );
       final picture = video.height * destination.height / source.height;
       final covered = (picture - screen.height) / 2 + _lift;
-      final lift = widget.raised ? max(0.0, covered) / picture * 100 : 0.0;
-      unawaited(
-        player.setProperty('sub-pos', '${(100 - lift).clamp(0, 100).round()}'),
-      );
+      _raise(widget.raised ? max(0.0, covered) / picture * 100 : 0.0);
     });
+  }
+
+  void _raise(double lift) {
+    final player = widget.controller.player.platform;
+    if (player is! NativePlayer) return;
+    unawaited(
+      player.setProperty('sub-pos', '${(100 - lift).clamp(0, 100).round()}'),
+    );
   }
 
   @override

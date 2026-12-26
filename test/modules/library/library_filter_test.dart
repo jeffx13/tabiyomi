@@ -138,20 +138,18 @@ void main() {
     }
   });
 
-  test('a time sort newly chosen starts with the newest, others keep the '
-      'direction', () {
-    for (final time in [1, 2, 5, 6]) {
-      expect(reverseWhenChoosing(0, false, time), isTrue, reason: '$time');
-      expect(reverseWhenChoosing(3, true, time), isTrue, reason: '$time');
-    }
-    for (final (current, reversed, chosen) in [
-      (6, true, 6),
-      (6, false, 6),
-      (6, false, 0),
-      (6, true, 3),
-      (6, false, 4),
+  test('a time sort newly chosen starts with the newest, another at its '
+      'start, and the one shown is turned', () {
+    for (final (current, reversed, chosen, then) in [
+      for (final time in [1, 2, 5, 6]) (0, false, time, true),
+      (3, true, 5, true),
+      (6, true, 0, false),
+      (6, true, 3, false),
+      (6, true, 6, false),
+      (6, false, 6, true),
+      (0, false, 0, true),
     ]) {
-      expect(reverseWhenChoosing(current, reversed, chosen), reversed);
+      expect(reverseWhenChoosing(current, reversed, chosen), then);
     }
   });
 

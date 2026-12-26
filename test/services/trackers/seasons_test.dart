@@ -112,6 +112,15 @@ void main() {
     expect(at(on(local, total: 24), 'S3 E36'), 24);
   });
 
+  test('a film is one episode, whatever its source calls its rows', () {
+    expect(show(['正片'])(on(mal, total: 1), '正片'), 1);
+    expect(show(['1080P'])(on(trakt), '1080P'), 1);
+    final dubbed = show(['国语', '粤语']);
+    expect(dubbed(on(mal, total: 1), '粤语'), 1);
+    expect(dubbed(on(mal), '粤语'), isNull);
+    expect(show(['Show'])(on(mal, total: 12), 'Show'), isNull);
+  });
+
   test('what was counted before the length was known is counted anew', () {
     final seasons = seasonsOf(episodes('Episode ', 13, 24));
 

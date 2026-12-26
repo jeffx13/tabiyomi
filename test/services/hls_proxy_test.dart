@@ -331,10 +331,12 @@ segments/1.ts
     expect(result.stringResult, contains('/playlist.m3u8?url='));
   });
 
+  final asked = <String>[];
   Future<String> serve(Map<String, String> playlists) async {
     final upstream = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => upstream.close(force: true));
     upstream.listen((request) async {
+      asked.add(request.uri.path);
       if (request.uri.path == '/never.m3u8') return;
       final body = playlists[request.uri.path];
       if (body == null) request.response.statusCode = HttpStatus.notFound;
@@ -366,6 +368,15 @@ segments/1.ts
     expect(await proxy.hasAds('$origin/clean.m3u8', const {}), isFalse);
     expect(await proxy.hasAds('$origin/live.m3u8', const {}), isFalse);
     expect(await proxy.hasAds('$origin/never.m3u8', const {}), isFalse);
+
+    int judged() => asked.where((path) => path.endsWith('.ts')).length;
+    final before = judged();
+    expect(before, greaterThan(0));
+    final client = HttpClient();
+    addTearDown(() => client.close(force: true));
+    final local = await proxy.createUrl('$origin/v.m3u8', const {});
+    expect(await _readText(client, local), isNot(contains('ads')));
+    expect(judged(), before);
   });
 
   test('a stream is looked at only from elsewhere', () {

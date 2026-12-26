@@ -192,6 +192,36 @@ void main() {
     },
   );
 
+  test('files packed away while a device reads them are read with what took '
+      'their place', () async {
+    final phone = _Device(storage, 1, packAfter: 3);
+    final tablet = _Device(storage, 2);
+    await phone.run(_add(1, '/a'));
+    await tablet.run();
+    await phone.run(_add(2, '/b'));
+    var before = <String, Uint8List>{};
+    storage.refuse = (path) {
+      if (path.contains('-all.')) before = {...storage.files};
+      return null;
+    };
+    await phone.run(_add(3, '/c'));
+    final after = {...storage.files};
+
+    storage
+      ..files.clear()
+      ..files.addAll(before)
+      ..onRead = (path) => path.contains('00000002')
+          ? throw const StorageRefused(StorageProblem.notFound, 404)
+          : null;
+    await tablet.run();
+    storage
+      ..files.removeWhere((path, _) => before.containsKey(path))
+      ..files.addAll(after)
+      ..onRead = null;
+    await tablet.run();
+    expect(tablet.titles().keys, unorderedEquals(['/a', '/b', '/c']));
+  });
+
   test('a title deleted and restored with its id is back everywhere', () async {
     final phone = _Device(storage, 1);
     final tablet = _Device(storage, 2);

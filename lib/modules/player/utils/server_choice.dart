@@ -1,5 +1,7 @@
 import 'package:mangayomi/models/video.dart' as vid;
+import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/download_manager/video_choice.dart';
+import 'package:mangayomi/utils/connectivity.dart';
 
 typedef VideoLabel = ({String server, int? height, String? language});
 
@@ -59,6 +61,11 @@ vid.Video? otherServer(
           .where((v) => videoLabel(v.quality).height == now.height)
           .firstOrNull ??
       others.firstOrNull;
+}
+
+Future<int> mobileHeightCap() async {
+  final cap = settingsRepository.current.mobileDataHeight ?? 0;
+  return cap > 0 && await onMobileData() ? cap : 0;
 }
 
 vid.Video videoWithin(List<vid.Video> videos, vid.Video chosen, int height) {

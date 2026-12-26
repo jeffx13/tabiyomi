@@ -181,6 +181,8 @@ Future<WatchOrderPlan> fetchWatchOrder(
     }
   }
 
+  if (!visited.containsAll(queue)) partial = true;
+
   final unique = collected.values.toList()
     ..sort((a, b) => a.startSortKey.compareTo(b.startSortKey));
 
@@ -313,6 +315,7 @@ Future<WatchOrderPlan?> fetchWesternWatchOrder(
       ),
     ),
     selectedOptionKey: western.selectedCandidateKey,
+    partial: western.cut,
   );
 }
 

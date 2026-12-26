@@ -2,8 +2,8 @@ library;
 
 import 'dart:io';
 
-import 'package:collection/collection.dart' show compareNatural;
 import 'package:mangayomi/models/manga.dart' show ItemType;
+import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 
 String folderOf(String virtualPath) {
   final at = virtualPath.indexOf('/');
@@ -57,6 +57,7 @@ class TitleFilesPlan {
     required this.changed,
     required this.unstamped,
     required this.moved,
+    required this.gone,
   });
 
   final List<SeenFile> added;
@@ -66,6 +67,8 @@ class TitleFilesPlan {
   final Map<String, String> unstamped;
 
   final Map<String, SeenFile> moved;
+
+  final List<String> gone;
 }
 
 TitleFilesPlan planTitleFiles(Iterable<SeenFile> seen, Iterable<FileRow> rows) {
@@ -113,6 +116,10 @@ TitleFilesPlan planTitleFiles(Iterable<SeenFile> seen, Iterable<FileRow> rows) {
     changed: changed,
     unstamped: unstamped,
     moved: moved,
+    gone: [
+      for (final path in gone)
+        if (stored[path]!.isNotEmpty && !moved.containsKey(path)) path,
+    ],
   );
 }
 
@@ -232,5 +239,5 @@ bool takeBookCover({
   final from = epubCoverFile(coverStamp);
   // Compare names only, the cover keeps the pre-rename folder path
   String name(String path) => path.substring(path.lastIndexOf('/') + 1);
-  return from != null && compareNatural(name(file), name(from)) <= 0;
+  return from != null && compareFileNames(name(file), name(from)) <= 0;
 }

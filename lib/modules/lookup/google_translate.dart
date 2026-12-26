@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:mangayomi/modules/lookup/lookup_http.dart';
 import 'package:mangayomi/modules/lookup/translations.dart';
 import 'package:mangayomi/modules/lookup/wiktionary.dart';
@@ -140,18 +141,19 @@ Future<Translated> google(
   }
   final first = done.first;
   return Translated(
-    text: done.length == 1
-        ? first.text
-        : [
-            for (var i = 0; i < done.length; i++)
-              done[i].text + (pieces[i].trimRight() == pieces[i] ? '' : ' '),
-          ].join().trim(),
+    text: joinPieces(pieces, [for (final g in done) g.text]),
     by: 'google',
     reading: first.reading,
     source: first.source,
     parts: first.parts,
   );
 }
+
+@visibleForTesting
+String joinPieces(List<String> pieces, List<String> said) => [
+  for (final (i, piece) in pieces.indexed)
+    said[i] + piece.substring(piece.trimRight().length),
+].join().trim();
 
 Future<List<String>> googleMany(
   List<String> texts,

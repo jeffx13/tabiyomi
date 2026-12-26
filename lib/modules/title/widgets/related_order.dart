@@ -5,13 +5,10 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/title/widgets/related_format.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/repositories/chapter_repository.dart';
-import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/discovery/fetch_watch_order.dart';
 import 'package:mangayomi/services/discovery/search_target.dart';
 import 'package:mangayomi/services/discovery/library_titles.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,7 +67,7 @@ class WatchOrderRow extends StatelessWidget {
           );
     final progress = held == null || item.depth > 0
         ? null
-        : _progress(held, item.episodeCount);
+        : library.progressOf(held, ids: item.ids, total: item.episodeCount);
     final Widget? trailing;
     if (current) {
       trailing = Text(
@@ -133,22 +130,6 @@ class WatchOrderRow extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  static _Progress? _progress(int mangaId, int? total) {
-    final name = mangaRepository.findById(mangaId)?.name ?? '';
-    final recognition = ChapterRecognition();
-    final all = <Object>{};
-    final read = <Object>{};
-    for (final chapter in chapterRepository.getAllByMangaId(mangaId)) {
-      if (chapter.isExtra ?? false) continue;
-      final number = recognition.seasonAndNumberOf(name, chapter);
-      final Object key = number.$2 == null ? chapter.id! : number;
-      all.add(key);
-      if (chapter.isRead ?? false) read.add(key);
-    }
-    if (read.isEmpty) return null;
-    return (read: read.length, all: read.length >= (total ?? all.length));
   }
 
   String _about(

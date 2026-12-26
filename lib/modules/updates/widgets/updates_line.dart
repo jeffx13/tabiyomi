@@ -91,7 +91,7 @@ class UpdatesLine extends ConsumerWidget {
       color: tokens.color.fg,
       fontWeight: FontWeight.w700,
     );
-    ref.watch(todayProvider);
+    ref.watch(minuteProvider);
     final checking = ref.watch(libraryUpdateProvider);
     final failed = ref.watch(updateErrorsProvider.select((e) => e.length));
     final at = ref.watch(_checkedAtProvider(kind)).value ?? 0;

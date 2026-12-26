@@ -39,6 +39,7 @@ final _seasonMarks = [
   RegExp(r'第\s*([0-9]{1,2}|[一二三四五六七八九十]{1,3})\s*[季部期]'),
   RegExp(r'\bseason\s*([0-9]{1,2})\b', caseSensitive: false),
   RegExp(r'\b([0-9]{1,2})(?:st|nd|rd|th)\s+season\b', caseSensitive: false),
+  RegExp(r'(?<![a-z0-9])s([0-9]{1,2})(?![a-z0-9])', caseSensitive: false),
 ];
 
 final _numberMark = RegExp(r'(?<![0-9.])([0-9]{1,2})(?=\s*$|\s*[·:：—\s]\s*\D)');
@@ -79,6 +80,8 @@ List<_Reading> _readings(String name) {
 }
 
 final _alias = RegExp(r'[(（]\s*别名\s*[:：]\s*([^)）]+)[)）]');
+
+String firstName(String title) => title.replaceFirst(_alias, '').trim();
 
 final _otherCut = RegExp(
   '解说|解读|速看|高光|手语|助听|字幕|中配|配音|卫视版|剪辑|预告|花絮|总集|合集|集锦|'
@@ -135,6 +138,15 @@ class DanmakuWanted {
         : text;
   }
 
+  String? get seasonQuery {
+    final text = simplified(_name);
+    final said = _readings(text).last;
+    final season = said.season;
+    if (season == null || season < 2 || said.rest.isNotEmpty) return null;
+    final written = '${said.base} 第$season季';
+    return bareName(written) == bareName(text) ? null : written;
+  }
+
   DanmakuWanted calledAlso(List<String> others) => DanmakuWanted(
     [...names, ...others],
     season,
@@ -167,6 +179,13 @@ class DanmakuWanted {
     return (far != null, doubt);
   }
 
+  late final bool saysSeason = season > 1 || _own.any((r) => r.season != null);
+
+  bool holds(String candidate) {
+    final name = bareName(candidate);
+    return _own.any((mine) => name.contains(mine.base));
+  }
+
   ({int? far, DanmakuDoubt? doubt}) rate(String candidate, {int? year}) {
     if (_alias.firstMatch(candidate) case final m?) {
       final one = rate(candidate.replaceRange(m.start, m.end, ''), year: year);
@@ -193,18 +212,22 @@ class DanmakuWanted {
       }
     }
     if (best != null) return best;
-    final near = _own.any(
+    bool any(bool Function(String mine, String their) alike) => _own.any(
       (mine) => theirs.any(
         (their) =>
             mine.base.length > 1 &&
             their.base.length > 1 &&
-            (their.base.contains(mine.base) ||
-                mine.base.startsWith(their.base)),
+            alike(mine.base, their.base),
       ),
     );
-    return near
-        ? (far: 3 + _years(year, this.year), doubt: DanmakuDoubt.name)
-        : (far: null, doubt: null);
+    final more = any((mine, their) => their.contains(mine))
+        ? 4
+        : any((mine, their) => mine.startsWith(their))
+        ? 6
+        : null;
+    return more == null
+        ? (far: null, doubt: null)
+        : (far: more + _years(year, this.year), doubt: DanmakuDoubt.name);
   }
 
   static int _years(int? a, int? b) =>

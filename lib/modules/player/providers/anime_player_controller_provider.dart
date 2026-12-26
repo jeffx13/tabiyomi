@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/misc.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 import 'package:mangayomi/services/opened_videos.dart';
+import 'package:mangayomi/services/same_chapter.dart';
+import 'package:mangayomi/services/update_manga_detail_providers.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'anime_player_controller_provider.g.dart';
@@ -69,6 +75,53 @@ class AnimeStreamController extends _$AnimeStreamController
   ({Chapter? previous, Chapter? next}) get _neighbours =>
       _around ??= readNeighbours();
 
+  late final _library = librarysOwn(episode);
+  late final Chapter? _own = _library?.rows.firstOrNull;
+
+  @override
+  (Manga, Chapter) counted(Chapter chapter) => switch (_own) {
+    final own? when chapter.id == episode.id => (_library!.title, own),
+    _ => super.counted(chapter),
+  };
+
+  @override
+  ({Chapter? previous, Chapter? next}) readNeighbours() {
+    final theirs = super.readNeighbours();
+    final own = _own;
+    if (own == null) return theirs;
+    final (title: library, rows: _) = _library!;
+    final ours = ChapterControllerMixin.neighboursIn(library, own);
+    final there = Listing.of(getManga()), here = Listing.of(library);
+    Chapter? from(Chapter? chapter) => chapter == null
+        ? null
+        : there.same(chapter, here).firstOrNull ?? chapter;
+    final next = from(ours.next);
+    if (next != null && next.mangaId == library.id) unawaited(_askTheirs());
+    return (
+      previous: from(ours.previous) ?? theirs.previous,
+      next: next ?? theirs.next,
+    );
+  }
+
+  bool _asked = false;
+
+  Future<void> _askTheirs() async {
+    if (_asked) return;
+    _asked = true;
+    try {
+      await ref.read(
+        updateMangaDetailProvider(
+          mangaId: getManga().id,
+          isInit: false,
+          showToast: false,
+        ).future,
+      );
+    } catch (e) {
+      AppLogger.log('[player] the other source did not answer: $e');
+    }
+    _around = null;
+  }
+
   @override
   Future<void> setHistoryUpdate({
     int elapsedSeconds = 0,
@@ -123,7 +176,8 @@ class AnimeStreamController extends _$AnimeStreamController
     }
     if (isWatch || save) {
       final ep = episode;
-      final wasRead = ep.isRead ?? false;
+      final wasRead =
+          (chapterRepository.findByIdSync(ep.id!) ?? ep).isRead ?? false;
       _viewingFinished = isWatch;
       ep.isRead = wasRead || isWatch;
       ep.lastPageRead = isWatch ? '0' : duration.inMilliseconds.toString();
@@ -132,6 +186,7 @@ class AnimeStreamController extends _$AnimeStreamController
       }
       ep.updatedAt = DateTime.now().millisecondsSinceEpoch;
       chapterRepository.saveProgress(ep);
+      if (_own case final own?) chapterRepository.copyPlace(ep, own.id!);
       if (isWatch && !wasRead) {
         episode.updateTrackChapterRead(ref);
         // Queue the delete, the player still has the file open

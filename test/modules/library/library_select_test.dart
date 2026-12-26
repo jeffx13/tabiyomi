@@ -12,6 +12,7 @@ import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/models/download.dart';
 
 import '../../support/pump_until.dart';
+import '../../support/status_bar.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 
@@ -211,14 +212,7 @@ void main() {
         ),
       ),
     );
-    Future<void> settle() async {
-      for (var i = 0; i < 5; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
+    Future<void> settle() => pumpFrames(tester, 5);
 
     Future<void> selectsInPlace(String name) async {
       final series = find.text(name);
@@ -239,13 +233,7 @@ void main() {
     await settle();
     expect(find.text('Series 10').hitTestable(), findsNothing);
     await selectsInPlace('Series 22');
-    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-      SystemChannels.statusBar.name,
-      SystemChannels.statusBar.codec.encodeMethodCall(
-        const MethodCall('handleScrollToTop'),
-      ),
-      (_) {},
-    );
+    await tapStatusBar(tester);
     await tester.pumpAndSettle();
     expect(find.text('Series 10').hitTestable(), findsOneWidget);
     await unmountAndClose(tester, db);

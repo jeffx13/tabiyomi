@@ -12,6 +12,7 @@ import 'package:mangayomi/modules/book_reader/story/story_text.dart';
 import 'package:mangayomi/modules/lookup/ask_answerers.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/providers/learning_provider.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
@@ -22,7 +23,7 @@ typedef StoryUpTo = ({
   List<StoryPart> parts,
   Map<String, dynamic> end,
   int offset,
-  int? chapter,
+  String? chapter,
 
   bool whole,
 });
@@ -107,7 +108,7 @@ class BookStory {
           length: (s[2] as num).toInt(),
         ),
     ];
-    final parts = storyParts(sections, info.starts, chapterStarts(info.ticks));
+    final parts = storyParts(sections, info.starts, storyChapters(info.ticks));
     if (parts.isEmpty) return null;
     return (
       sections: sections,
@@ -123,9 +124,14 @@ class BookStory {
     final found = <int>[];
     final pages = <String>[];
     final cache = ChapterCache();
-    for (var i = 0; i < current && i < book.rows.length; i++) {
-      final row = book.rows[i];
-      final folder = await downloadedTextDirectory(row);
+    final rows = book.rows.take(current).toList();
+    final downloaded = downloadRepository.getDownloadedIdsAmong([
+      for (final row in rows) row.id!,
+    ]).toSet();
+    for (final (i, row) in rows.indexed) {
+      final folder = downloaded.contains(row.id)
+          ? await downloadedTextDirectory(row)
+          : null;
       final text =
           (folder == null ? null : await readDownloadedChapter(folder)) ??
           await cache.getText(row);

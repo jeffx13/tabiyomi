@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:mangayomi/utils/chapter_marks.dart';
+import 'package:mangayomi/utils/text_decoder.dart';
 
 class AudioTags {
   String? title;
@@ -397,11 +398,8 @@ String? _id3Text(Uint8List bytes, int encoding) {
     case 3:
       return _clean(utf8.decode(value, allowMalformed: true));
     default:
-      try {
-        return _clean(utf8.decode(value));
-      } on FormatException {
-        return _clean(latin1.decode(value));
-      }
+      // Many taggers write UTF-8, GBK or Shift_JIS and label it Latin-1
+      return _clean(decodeText(value));
   }
 }
 

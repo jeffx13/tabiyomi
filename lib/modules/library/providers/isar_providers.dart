@@ -8,7 +8,6 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/local_books/removed_folders.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/utils/item_type_filters.dart';
-import 'package:mangayomi/utils/stream_throttle.dart';
 part 'isar_providers.g.dart';
 
 const libraryListDelay = Duration(milliseconds: 500);
@@ -19,13 +18,11 @@ Stream<List<Manga>> getAllMangaStream(
   required int? categoryId,
   required ItemType itemType,
 }) {
-  return throttleLatest(
-    mangaRepository.watchFavorites(
-      itemType,
-      categoryId: categoryId,
-      removedFolders: ref.watch(removedLocalFoldersProvider),
-    ),
-    libraryListDelay,
+  return mangaRepository.watchFavorites(
+    itemType,
+    categoryId: categoryId,
+    removedFolders: ref.watch(removedLocalFoldersProvider),
+    pace: libraryListDelay,
   );
 }
 

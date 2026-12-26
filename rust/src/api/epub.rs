@@ -158,7 +158,10 @@ fn extract_resources_from_archive<R: Read + Seek>(
             .by_index(i)
             .map_err(|e| format!("Cannot read archive entry: {}", e))?;
 
-        let name = file.name().to_string();
+        let name = match file.name() {
+            Ok(name) => name.into_owned(),
+            Err(_) => String::from_utf8_lossy(file.name_raw()).into_owned(),
+        };
         let lower = name.to_ascii_lowercase();
 
         if lower.ends_with(".css") {

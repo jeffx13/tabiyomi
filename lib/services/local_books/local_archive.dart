@@ -20,9 +20,13 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/local_books/local_directory_resolver.dart';
 import 'package:mangayomi/services/local_books/epub_package.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
+import 'package:mangayomi/services/local_books/local_sync.dart'
+    show isLocalTitle;
 import 'package:mangayomi/services/local_books/place_file.dart';
+import 'package:mangayomi/services/local_books/scan_report.dart';
 import 'package:mangayomi/services/local_books/scan_rules.dart' show isStoredId;
 import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
@@ -33,8 +37,7 @@ import 'package:mangayomi/utils/manga_cover_actions.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shiori/shiori.dart';
-export 'package:mangayomi/utils/manga_cover_actions.dart'
-    show Uint8ListExtensions;
+
 part 'local_archive.g.dart';
 
 const backupExtensions = ['backup', 'tachibk', 'gz'];
@@ -77,14 +80,19 @@ Future<ImportResult> importArchivesFromFile(
   try {
     var result = const ImportResult();
     final files = picked ?? await pickImportFiles(itemType);
-    if (files.isNotEmpty &&
+    final paths = [for (final file in files) ?file.path];
+    final folder = mManga == null ? null : await folderOfTitle(mManga);
+    if (files.isNotEmpty && folder != null) {
+      result = await _importInto(
+        ref,
+        paths,
+        dir: folder,
+        at: mManga!.link!,
+        asOne: true,
+      );
+    } else if (files.isNotEmpty &&
         mManga == null &&
-        (itemType != ItemType.anime ||
-            files.every((f) => isAudioFile(f.path ?? '')))) {
-      final paths = [
-        for (final file in files)
-          if (file.path != null) file.path!,
-      ];
+        (itemType != ItemType.anime || paths.every(isAudioFile))) {
       result = await importIntoBooksFolder(
         ref,
         paths,
@@ -102,7 +110,7 @@ Future<ImportResult> importArchivesFromFile(
             imageUrl: '',
             lang: '',
             link: '',
-            name: _getName(files.first.path!),
+            name: nameWithoutEnding(files.first.path!),
             dateAdded: dateNow,
             lastUpdate: dateNow,
             status: Status.unknown,
@@ -123,18 +131,18 @@ Future<ImportResult> importArchivesFromFile(
               itemType == ItemType.manga
               ? await ref.watch(getArchivesDataFromFileProvider(path).future)
               : null;
-          String name = _getName(path);
+          String name = nameWithoutEnding(path);
 
           final book = itemType == ItemType.novel && hasSections(path)
               ? await readEpubStructureInIsolate(path)
               : null;
+          if (await book?.cover?.fitCover() case final cover?) {
+            manga.customCoverImage = cover;
+          }
           await mangaRepository.writeTransactionAsync(() async {
             await mangaRepository.putAsync(manga);
             final List<Chapter> chapters = [];
             if (book != null) {
-              if (book.cover?.getCoverImage case final cover?) {
-                await mangaRepository.putAsync(manga..customCoverImage = cover);
-              }
               final rows = splitChapters
                   ? book.chapterRows
                   : const <EpubChapterRow>[];
@@ -314,22 +322,73 @@ Future<ImportResult> importIntoBooksFolder(
   final resolved = await resolveLocalDirectoryPath(
     folderPath,
     logContext: 'importIntoBooksFolder',
+    ask: true,
   );
   final own = await getLocalLibrary();
   if (!resolved.probe.exists &&
       !(own != null && p.equals(own.path, folderPath))) {
     return ImportResult(unreachable: folder.name);
   }
-  final root = resolved.path;
-  final dir = series == null ? root : p.join(root, fileSafeName(series));
+  final home = LocalFolder(name: folder.name, path: resolved.path);
+  final dir = series == null
+      ? resolved.path
+      : await _folderFor(series, home, typeOfFile(paths.first));
+  return _importInto(
+    ref,
+    paths,
+    dir: dir,
+    at: getLocalVirtualPath(home, dir),
+    asOne: series != null,
+  );
+}
+
+Future<String?> folderOfTitle(Manga title) async {
+  if (!isLocalTitle(title)) return null;
+  final path = await resolveLocalArchivePath(title.link ?? '');
+  return await Directory(path).exists() ? path : null;
+}
+
+Future<String> _folderFor(
+  String series,
+  LocalFolder home,
+  ItemType type,
+) async {
+  final folders = await getAllLocalFolders();
+  final others = {
+    for (final title in await mangaRepository.getAllLocal())
+      if (title.itemType != type)
+        localVirtualPathFromStoredPath(title.link, folders),
+  };
+  final name = fileSafeName(series);
+  String at(int n) => p.join(home.path!, n == 1 ? name : '$name $n');
+  var n = 1;
+  while (others.contains(getLocalVirtualPath(home, at(n)))) {
+    n++;
+  }
+  return at(n);
+}
+
+Future<ImportResult> _importInto(
+  Ref ref,
+  List<String> paths, {
+  required String dir,
+  required String at,
+  required bool asOne,
+}) async {
   final madeDir = !await Directory(dir).exists();
   await Directory(dir).create(recursive: true);
   final placed = <({String path, bool existed})>[];
   final saved = <int>[];
   final savedNames = <String>[];
-  final savedFiles = series == null ? await _savedFiles() : null;
+  final failed = <String>[];
+  final savedFiles = asOne ? null : await _savedFiles();
   try {
     for (final path in paths) {
+      if (isArchiveFile(path) && !await _hasPages(ref, path)) {
+        failed.add(p.basename(path));
+        if (await _isTemporary(path)) await _discard([path], dir, false);
+        continue;
+      }
       final id = savedFiles == null
           ? null
           : await _savedTitleOf(path, savedFiles);
@@ -352,22 +411,25 @@ Future<ImportResult> importIntoBooksFolder(
     );
     rethrow;
   }
-  final unreadable = (await scanLocalFolders(ref)).toSet();
+  if (placed.isNotEmpty) await scanLocalFolders(ref);
+  final unreadable = {
+    for (final file in ref.read(localScanReportStateProvider).unreadable)
+      if (file.reason == UnreadableReason.cantRead) file.path,
+  };
   final folders = await getAllLocalFolders();
   final locals = await mangaRepository.getAllLocal();
-  final home = LocalFolder(name: folder.name, path: root);
   final titles = [
     for (final m in locals)
       if (saved.contains(m.id)) m,
   ];
-  final failed = <String>[];
   final discard = <String>[];
   for (final file in placed) {
-    final link = getLocalVirtualPath(home, series == null ? file.path : dir);
+    final own = p.posix.join(at, p.basename(file.path));
+    final link = asOne ? at : own;
     final manga = locals
         .where((m) => localVirtualPathFromStoredPath(m.link, folders) == link)
         .firstOrNull;
-    if (unreadable.contains(p.basename(file.path)) || manga == null) {
+    if (unreadable.contains(own) || manga == null) {
       failed.add(p.basename(file.path));
       if (!file.existed) discard.add(file.path);
     } else if (!titles.any((t) => t.id == manga.id)) {
@@ -391,6 +453,16 @@ Future<ImportResult> importIntoBooksFolder(
     ],
     unreadable: failed,
   );
+}
+
+Future<bool> _hasPages(Ref ref, String path) async {
+  try {
+    await ref.read(getArchivesDataFromFileProvider(path).future);
+    return true;
+  } catch (e) {
+    AppLogger.log('[local] cannot read $path: $e');
+    return false;
+  }
 }
 
 Future<Map<String, Map<String, int>>> _savedFiles() async {
@@ -473,19 +545,3 @@ Future<({String path, bool existed})> _place(String source, String dir) async =>
       temporary: await _isTemporary(source),
       notDownloaded: LocalDirectoryAccess.notDownloaded,
     );
-
-String _getName(String path) {
-  return path
-      .split('/')
-      .last
-      .split("\\")
-      .last
-      .replaceAll(
-        RegExp(
-          r'\.(mp4|mov|avi|flv|wmv|mpeg|mkv|cbz|zip|cbt|tar|epub|mobi|azw3|azw|fb2|fbz|'
-          r'm4b|m4a|mp3|aac|ogg|opus|flac)$',
-          caseSensitive: false,
-        ),
-        '',
-      );
-}

@@ -76,26 +76,29 @@ class AppLocalizationsHi extends AppLocalizations {
   String get last_update_check => 'आखिरी अपडेट जांच';
 
   @override
-  String delete_last_entries_warning(
-    num count,
-    Object entryType,
-    Object entryTypePlural,
-  ) {
+  String delete_all_chapters_warning(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'आप लाइब्रेरी से इस शीर्षक के सभी $count $entryTypePlural हटा रहे हैं।',
-      one: 'आप लाइब्रेरी से इस शीर्षक का एकमात्र $entryType हटा रहे हैं।',
+      other: 'This deletes all $count chapters',
+      one: 'This deletes the title\'s only chapter',
     );
-    return '$_temp0\nइससे यह शीर्षक भी आपकी लाइब्रेरी से हट जाएगा।\n\nध्यान दें: फ़ाइलें खुद नहीं हटाई जाएँगी।';
+    return '$_temp0 and removes the title from your library. The files stay.';
+  }
+
+  @override
+  String delete_all_episodes_warning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This deletes all $count episodes',
+      one: 'This deletes the title\'s only episode',
+    );
+    return '$_temp0 and removes the title from your library. The files stay.';
   }
 
   @override
   String get chapter => 'अध्याय';
-
-  @override
-  String get episode => 'एपिसोड';
 
   @override
   String get unread_count => 'अपठित गिनती';
@@ -451,7 +454,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String migrate_yours_read(int count, int place) {
+  String migrate_yours_read(int count, String place) {
     return 'आपके पास: $count, $place तक पढ़ा।';
   }
 
@@ -464,6 +467,11 @@ class AppLocalizationsHi extends AppLocalizations {
       one: 'स्रोत बदलने पर पुराने शीर्षक के डाउनलोड हट जाते हैं।',
     );
     return '$_temp0';
+  }
+
+  @override
+  String migrate_loses_read(String chapters) {
+    return 'Your progress in $chapters not listed there will be lost.';
   }
 
   @override
@@ -963,6 +971,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get completed => 'पूरा हुआ';
 
   @override
+  String get tracker_status_completed => 'पूरा हुआ';
+
+  @override
   String get ongoing => 'चल रहा है';
 
   @override
@@ -1216,7 +1227,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String finished(Object char) {
+  String subtitle_saved(Object char) {
     return 'समाप्त $char';
   }
 
@@ -1265,6 +1276,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get waiting_for_network => 'नेटवर्क का इंतज़ार';
+
+  @override
+  String get waiting_for_sync => 'Waiting for the sync to finish';
 
   @override
   String get downloads_wait_for_network =>
@@ -1518,9 +1532,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get sync_when_info => 'ऐप खोलने, छोड़ने और लौटने पर';
-
-  @override
-  String get sync_auto_off => 'बंद';
 
   @override
   String get sync_auto_5_minutes => 'हर 5 मिनट';
@@ -2215,12 +2226,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get all_episodes => 'सभी एपिसोड';
 
   @override
-  String get cover_saved => 'कवर सहेजा गया';
-
-  @override
-  String get cover_save_failed => 'कवर सहेजा नहीं जा सका';
-
-  @override
   String get cover_share_failed => 'कवर साझा नहीं हो सका';
 
   @override
@@ -2557,10 +2562,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get downloads_are_limited_to_wifi => 'डाउनलोड केवल Wi-Fi तक सीमित हैं';
 
   @override
-  String get android_proxy_server =>
-      'Android प्रॉक्सी सर्वर (M-Extension-Server)';
-
-  @override
   String get get_sync_server => 'सिंक सर्वर यहां प्राप्त करें';
 
   @override
@@ -2621,9 +2622,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get genre_search_source => 'स्रोत में ब्राउज़ करें';
 
   @override
-  String get source_not_added => 'स्रोत इंस्टॉल नहीं है';
-
-  @override
   String get chapter_has_no_text => 'इस अध्याय में कोई टेक्स्ट नहीं है।';
 
   @override
@@ -2640,6 +2638,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get subtitle_hearing => 'कम सुनने वालों के लिए';
+
+  @override
+  String get subtitle_on_page => 'opens the site\'s page';
 
   @override
   String get subtitle_first_line => 'पहली पंक्ति';
@@ -3637,9 +3638,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get nav_layout_right_and_left => 'दाएं और बाएं';
 
   @override
-  String get nav_layout_disabled => 'अक्षम';
-
-  @override
   String get color_enhancements => 'रंग बढ़ाना';
 
   @override
@@ -3687,14 +3685,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String get entries => 'शीर्षक';
 
   @override
-  String get android_proxy_server_mihon => 'Android प्रॉक्सी सर्वर (Mihon)';
+  String get extension_server => 'Android प्रॉक्सी सर्वर (Mihon)';
 
   @override
-  String get android_proxy_server_mihon_description =>
+  String get extension_server_subtitle =>
       'Mihon एक्सटेंशन का उपयोग करने के लिए आवश्यक प्रॉक्सी सर्वर डाउनलोड और कॉन्फ़िगर करें';
-
-  @override
-  String get mihon_proxy_server => 'Mihon प्रॉक्सी सर्वर';
 
   @override
   String get extension_server_intro_with_jre =>
@@ -3738,7 +3733,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get latest_version => 'नवीनतम संस्करण';
 
   @override
-  String get set_proxy_address => 'प्रॉक्सी पता सेट करें';
+  String get extension_server_address => 'प्रॉक्सी पता सेट करें';
 
   @override
   String get no_newer_proxy_server_release_available =>
@@ -3823,9 +3818,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get read_less => 'कम';
 
   @override
-  String get tts => 'पाठ-से-बोली';
-
-  @override
   String get tts_speed => 'गति';
 
   @override
@@ -3872,17 +3864,17 @@ class AppLocalizationsHi extends AppLocalizations {
   String get story_who => 'यह कौन है?';
 
   @override
-  String story_up_to_chapter(String chapter) {
-    return 'अध्याय $chapter तक';
-  }
-
-  @override
-  String story_first_seen(String chapter) {
-    return 'पहली बार अध्याय $chapter में';
-  }
-
-  @override
   String get story_up_to_page => 'इस पृष्ठ तक';
+
+  @override
+  String story_up_to(String chapter) {
+    return 'Up to “$chapter”';
+  }
+
+  @override
+  String story_first_seen_in(String chapter) {
+    return 'first seen in “$chapter”';
+  }
 
   @override
   String story_last_read(int weeks) {
@@ -4159,9 +4151,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get reader_hide_threshold_lowest => 'सबसे ज़्यादा (47 px)';
 
   @override
-  String get error_no_pages_available => 'त्रुटि: कोई पेज उपलब्ध नहीं है';
-
-  @override
   String get app_ui_scale => 'टेक्स्ट का आकार';
 
   @override
@@ -4347,7 +4336,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get replace_summary_title => 'लाइब्रेरी बदलने के लिए तैयार';
 
   @override
-  String replace_summary_message(Object currentCount, Object backupCount) {
+  String replace_summary_message(num currentCount, num backupCount) {
     return 'इससे आपकी पूरी मौजूदा लाइब्रेरी ($currentCount सीरीज़) हट जाएगी और उसकी जगह इस बैकअप की $backupCount सीरीज़ आएँगी। इसे सिर्फ़ रोलबैक से ही पलटा जा सकता है।';
   }
 
@@ -4355,7 +4344,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get replace_summary_confirm => 'बदलें';
 
   @override
-  String replace_result_message(Object count) {
+  String replace_result_message(num count) {
     return 'आपकी लाइब्रेरी इस बैकअप की $count सीरीज़ से बदल दी गई।';
   }
 
@@ -4381,8 +4370,8 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String import_summary_message(
-    Object newSeries,
-    Object updatedSeries,
+    num newSeries,
+    num updatedSeries,
     num newChapters,
   ) {
     String _temp0 = intl.Intl.pluralLogic(
@@ -4432,8 +4421,8 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String import_result_message(
-    Object newSeries,
-    Object updatedSeries,
+    num newSeries,
+    num updatedSeries,
     num newChapters,
   ) {
     String _temp0 = intl.Intl.pluralLogic(
@@ -4505,7 +4494,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String delete_source_confirm_message(
-    Object mangaCount,
+    num mangaCount,
     num chapterCount,
     num historyCount,
     num updateCount,
@@ -4533,7 +4522,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String delete_source_confirm_message_episodes(
-    Object mangaCount,
+    num mangaCount,
     num chapterCount,
     num historyCount,
     num updateCount,
@@ -4573,7 +4562,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get delete_source_button => 'हटाएं';
 
   @override
-  String delete_source_result_message(Object mangaCount, Object sourceName) {
+  String delete_source_result_message(num mangaCount, Object sourceName) {
     return '$sourceName से $mangaCount शीर्षक हटाए गए।';
   }
 
@@ -4622,20 +4611,20 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String merge_manga_preview_message(
-    Object totalChapters,
-    Object duplicateChapters,
-    Object keptChapters,
-    Object duplicateTracks,
+    num totalChapters,
+    num duplicateChapters,
+    num keptChapters,
+    num duplicateTracks,
   ) {
     return 'बाकी प्रविष्टियों में $totalChapters अध्याय मिले। $duplicateChapters डुप्लिकेट हैं और छोड़ दिए जाएँगे (पढ़ने की प्रगति वाली कॉपी रखी जाएगी); $keptChapters जोड़े जाएँगे। $duplicateTracks डुप्लिकेट ट्रैकिंग लिंक भी छोड़े जाएँगे।';
   }
 
   @override
   String merge_manga_preview_message_episodes(
-    Object totalChapters,
-    Object duplicateChapters,
-    Object keptChapters,
-    Object duplicateTracks,
+    num totalChapters,
+    num duplicateChapters,
+    num keptChapters,
+    num duplicateTracks,
   ) {
     return 'बाकी प्रविष्टियों में $totalChapters एपिसोड मिले। $duplicateChapters डुप्लिकेट हैं और छोड़ दिए जाएँगे (देखने की प्रगति वाली कॉपी रखी जाएगी); $keptChapters जोड़े जाएँगे। $duplicateTracks डुप्लिकेट ट्रैकिंग लिंक भी छोड़े जाएँगे।';
   }
@@ -4680,10 +4669,6 @@ class AppLocalizationsHi extends AppLocalizations {
       'स्रोत से सुरक्षित कनेक्शन नहीं बन सका।';
 
   @override
-  String get error_cause_nested_write =>
-      'डेटाबेस में लिखने की एक क्रिया दूसरी क्रिया के अंदर चली। यह ऐप का बग है, आपकी किसी गलती का नहीं।';
-
-  @override
   String get error_cause_database => 'डेटाबेस ने एक क्रिया अस्वीकार कर दी।';
 
   @override
@@ -4699,7 +4684,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'ऐप ने जो चीज़ माँगी, वह इस प्लेटफ़ॉर्म पर लागू नहीं की गई है।';
 
   @override
-  String get error_cause_assumption =>
+  String get error_cause_app_bug =>
       'ऐप ने मान लिया था कि कोई चीज़ मौजूद है, पर वह नहीं थी। यह ऐप का बग है।';
 
   @override
@@ -4821,7 +4806,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get onboarding_skip => 'अभी छोड़ें';
 
   @override
-  String get onboarding_continue => 'जारी रखें';
+  String get go_on => 'जारी रखें';
 
   @override
   String get onboarding_later =>
@@ -5150,9 +5135,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get chapter_swipe_download => 'डाउनलोड करें';
-
-  @override
-  String get chapter_swipe_disabled => 'अक्षम';
 
   @override
   String get update_errors => 'अपडेट त्रुटियाँ';
@@ -5877,9 +5859,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get sort_descending => 'अवरोही';
 
   @override
-  String get not_downloaded => 'डाउनलोड नहीं हुआ';
-
-  @override
   String n_tracked(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -6076,6 +6055,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get autoplay_next_file_info => 'ऑडियोबुक में';
+
+  @override
+  String get play_from_start => 'Play from the start';
 
   @override
   String get next_file => 'अगली फ़ाइल';
@@ -6554,6 +6536,11 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String release_weekly(String day) {
     return 'हर $day';
+  }
+
+  @override
+  String release_weekdays(String days) {
+    return '$days';
   }
 
   @override
@@ -7174,6 +7161,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'रिपॉज़िटरी फिर पढ़ने के लिए नीचे खींचें।';
 
   @override
+  String get mihon_not_on_ios =>
+      'These are Mihon extensions, which don\'t run on iPhone and iPad.';
+
+  @override
   String get check_for_extension_updates_subtitle =>
       'ऐप खुलने पर रिपॉज़िटरी पढ़ता है। अभी पढ़ने के लिए एक्सटेंशन टैब पर नीचे खींचें।';
 
@@ -7480,6 +7471,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String book_chapter_short(String number) {
+    return 'अध्याय $number';
+  }
+
+  @override
+  String book_chapter_numbered(int number) {
     return 'अध्याय $number';
   }
 
@@ -9809,7 +9805,24 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String source_check_working(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sources work',
+      one: '1 source works',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get source_problem_empty => 'जवाब में कोई शीर्षक नहीं';
+
+  @override
+  String get source_lists_no_chapters => 'The source lists no chapters now';
+
+  @override
+  String get source_lists_no_episodes => 'The source lists no episodes now';
 
   @override
   String get source_problem_browser => 'ब्राउज़र में जाँच ज़रूरी';
@@ -10871,6 +10884,13 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get files_elsewhere_advice =>
+      'Its files are on another device. Add them here, and it opens.';
+
+  @override
+  String get local_elsewhere_badge => 'Not here';
+
+  @override
   String get cannot_open_title => 'खोला नहीं जा सकता';
 
   @override
@@ -11279,7 +11299,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'पक्का नहीं: इसकी लंबाई $theirs है, इस वीडियो की $ours';
+    return 'इसकी लंबाई $theirs है, इस वीडियो की $ours';
   }
 
   @override
@@ -11288,6 +11308,16 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return 'पक्का नहीं: $name नाम से मिला';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show है, पर यह एपिसोड नहीं';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'इस वीडियो की लंबाई $length है';
   }
 
   @override

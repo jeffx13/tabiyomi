@@ -30,12 +30,17 @@ class _HostState extends State<_Host> {
   late final position = KindPagerPosition(shown);
   final built = <Object>[];
 
+  Map<ItemType, List<Object>> tabs = _tabs;
+
+  void order(ItemType kind, List<Object> now) =>
+      setState(() => tabs = {...tabs, kind: now});
+
   final widths = <Object, double>{};
 
   final last = <ItemType, Object>{ItemType.anime: 4};
 
   void open(ItemType kind, [Object? tab]) => setState(() {
-    shown = (kind: kind, tab: tab ?? last[kind] ?? _tabs[kind]!.first);
+    shown = (kind: kind, tab: tab ?? last[kind] ?? tabs[kind]!.first);
     last[kind] = shown.tab;
   });
 
@@ -51,15 +56,15 @@ class _HostState extends State<_Host> {
       Expanded(
         child: KindPager(
           position: position,
-          tabs: _tabs,
+          tabs: tabs,
           shown: shown,
-          tabOf: (kind) => last[kind] ?? _tabs[kind]!.first,
+          tabOf: (kind) => last[kind] ?? tabs[kind]!.first,
           onTurned: (page) => open(page.kind, page.tab),
           turning: widget.turning,
           ahead: (_) => true,
-          words: (kind) => _tabs[kind]!.length < 2
+          words: (kind) => tabs[kind]!.length < 2
               ? null
-              : [for (final tab in _tabs[kind]!) Tab(text: 'tab $tab')],
+              : [for (final tab in tabs[kind]!) Tab(text: 'tab $tab')],
           page: (page) {
             built.add(page.tab);
             return ListView(
@@ -205,6 +210,22 @@ void main() {
       await swipe(tester, 250);
       expect(shown(), before);
     }
+  });
+
+  testWidgets('the line goes along with its tab as the tabs are ordered anew', (
+    tester,
+  ) async {
+    await pump(tester);
+    TabController row() =>
+        tester.widget<TabBar>(find.byType(TabBar)).controller!;
+    host.currentState!.open(ItemType.manga, 2);
+    await tester.pumpAndSettle();
+    expect(row().index, 1);
+
+    host.currentState!.order(ItemType.manga, [2, 1]);
+    await tester.pumpAndSettle();
+    expect((shown(), row().index), (2, 0));
+    expect(page(2), findsOneWidget);
   });
 
   testWidgets('two fingers turn a whole kind, to the tab it was left on, also '

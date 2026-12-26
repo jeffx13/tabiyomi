@@ -300,6 +300,9 @@ extension MangaExtensions on Manga {
     return order.withoutCopies(list, current: current);
   }
 
+  List<Chapter> wholeReadingOrder({required Chapter current}) =>
+      _order.withoutCopies(withoutTrailers(_order.chapters), current: current);
+
   List<ChapterNumberRange> missingChapterRanges() =>
       itemType == ItemType.novel && (isLocalArchive ?? false)
       ? const []

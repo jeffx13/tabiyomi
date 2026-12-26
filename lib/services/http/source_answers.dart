@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http_interceptor/http_interceptor.dart';
+import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/services/http/cf_proxy_store.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
@@ -57,6 +58,7 @@ class LoggerInterceptor extends InterceptorContract {
       Logger.add(LoggerLevel.info, content);
     }
     hearAnswer(answer);
+    sourceAnswered();
     return response;
   }
 }

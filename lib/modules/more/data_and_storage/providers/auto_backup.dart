@@ -93,7 +93,7 @@ Future<void> _checkAndBackup(Ref ref) async {
       scheduled: true,
     );
     _failedAt = null;
-    _setBackupFrequency(settings.backupFrequency!);
+    _setBackupFrequency(settingsRepository.current.backupFrequency ?? 0);
   } catch (e, stack) {
     _failedAt = now;
     if (failedAt == null) {

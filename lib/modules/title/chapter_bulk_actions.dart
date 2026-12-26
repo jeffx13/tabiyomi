@@ -1,6 +1,5 @@
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/toast.dart';
-import 'package:shiori/shiori.dart';
 import 'package:mangayomi/services/trackers/tell_after_undo.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:collection/collection.dart';
@@ -38,10 +37,9 @@ Iterable<Chapter> highestRead(Manga manga, Iterable<Chapter> chapters) {
   ];
 }
 
-Future<void> Function() markChapters(
+({Future<void> Function() undo, List<Chapter> highest}) markChapters(
   Iterable<Chapter> chapters, {
   required bool read,
-  required void Function() Function(List<Chapter> highest) toTrackers,
 }) {
   final byTitle = groupBy(chapters, (c) => c.mangaId!);
   final mangas = mangaRepository
@@ -87,18 +85,17 @@ Future<void> Function() markChapters(
     }
     highest.addAll(highestRead(manga, ofTitle));
   }
-  final keepFromTrackers = toTrackers(highest);
-  return () {
-    keepFromTrackers();
-    return write((c) {
+  return (
+    highest: highest,
+    undo: () => write((c) {
       final (isRead, lastPageRead, position) = before[c.id]!;
       c
         ..isRead = isRead
         // Never empty, sync treats that as only listed and keeps it read
         ..lastPageRead = (lastPageRead ?? '').isEmpty ? '1' : lastPageRead
         ..position = position;
-    });
-  };
+    }),
+  );
 }
 
 void markWithUndo(
@@ -108,14 +105,10 @@ void markWithUndo(
   required String Function(AppLocalizations l10n) said,
 }) {
   if (chapters.isEmpty) return;
-  final undo = markChapters(
-    chapters,
-    read: read,
-    toTrackers: (highest) => tellTrackersAfterUndo(container, highest),
-  );
-  botToast(
+  final (:undo, :highest) = markChapters(chapters, read: read);
+  toastWithUndo(
     localizedMessage(said),
-    tone: ShioriToastTone.success,
-    actions: [ShioriToastAction(localizedMessage((l10n) => l10n.undo), undo)],
+    act: () => tellTrackers(container, highest),
+    undo: undo,
   );
 }

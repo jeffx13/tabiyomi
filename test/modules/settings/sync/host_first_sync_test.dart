@@ -139,7 +139,9 @@ void main() {
       ..createSync(recursive: true)
       ..writeAsBytesSync([1, 2, 3]);
     final saver = _Saver();
+    final picker = FilePickerPlatform.instance;
     FilePickerPlatform.instance = saver;
+    addTearDown(() => FilePickerPlatform.instance = picker);
 
     await _openScreen(tester, kept: [kept], shelf: shelf);
     await tester.tap(find.byTooltip('More'));

@@ -3,20 +3,17 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/release_plan.dart';
 import 'package:mangayomi/services/library_update_rules.dart';
 
-Manga _manga({Status status = Status.ongoing, List<int>? categories}) => Manga(
-  source: 'source',
-  author: '',
-  artist: '',
-  genre: const [],
-  imageUrl: '',
-  lang: 'en',
-  link: '/manga',
-  name: 'Manga',
-  status: status,
-  description: '',
-  sourceId: null,
-  categories: categories,
-);
+import '../support/titles.dart';
+
+Manga _manga({Status status = Status.ongoing, List<int>? categories}) =>
+    testManga(
+      name: 'Manga',
+      source: 'source',
+      link: '/manga',
+      favorite: false,
+      status: status,
+      categories: categories,
+    );
 
 void main() {
   test('which titles an update asks for', () {

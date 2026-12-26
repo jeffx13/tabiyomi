@@ -11,8 +11,8 @@ class LogsState extends _$LogsState {
     return settingsRepository.current.enableLogs ?? false;
   }
 
-  void set(bool value) {
+  Future<void> set(bool value) {
     state = value;
-    settingsRepository.update((s) => s.enableLogs = value);
+    return settingsRepository.update((s) => s.enableLogs = value);
   }
 }

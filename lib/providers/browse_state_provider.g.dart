@@ -272,7 +272,7 @@ final class ExtensionsRepoStateProvider
 }
 
 String _$extensionsRepoStateHash() =>
-    r'fea49b34e2e82d5b817c2ffd58e2f01c555f8015';
+    r'82a7446b0f189bb607c5b506042c2486a8bf2212';
 
 final class ExtensionsRepoStateFamily extends $Family
     with
@@ -481,7 +481,7 @@ final class GetRepoInfosProvider
   }
 }
 
-String _$getRepoInfosHash() => r'10da6730adf840133f12639c2330e42956852999';
+String _$getRepoInfosHash() => r'4053319070aa19ff70f2a242743f22ab40b911d1';
 
 final class GetRepoInfosFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<RepoInfo?>, String> {

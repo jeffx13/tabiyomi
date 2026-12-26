@@ -142,7 +142,7 @@ class _SourceSearchRowState extends ConsumerState<SourceSearchRow> {
       widget.onAnswer?.call(switch (sourceProblem(error)) {
         _ when error == null => l10n.no_result,
         SourceProblem.extension =>
-          "${l10n.failed} ${'$error'.replaceAll(RegExp(r'\s+'), ' ').trim()}",
+          "${l10n.failed}: ${'$error'.replaceAll(RegExp(r'\s+'), ' ').trim()}",
         final problem => [
           problem.text(l10n),
           ?problem.advice(l10n),

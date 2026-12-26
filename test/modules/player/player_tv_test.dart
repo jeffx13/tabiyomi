@@ -1,0 +1,81 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/modules/player/widgets/playback_failure_card.dart';
+import 'package:mangayomi/modules/player/widgets/up_next_card.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../support/player_page.dart';
+
+void main() {
+  setUp(() => debugIsTvOverride = true);
+  tearDown(() => debugIsTvOverride = null);
+
+  bool remoteIn(WidgetTester tester, Type card) {
+    final at = FocusManager.instance.primaryFocus?.context;
+    return at != null &&
+        find
+            .ancestor(
+              of: find.byElementPredicate((e) => e == at),
+              matching: find.byType(card),
+            )
+            .evaluate()
+            .isNotEmpty;
+  }
+
+  testWidgets('the remote goes to the next episode once the controls hide, and '
+      'back to them with an arrow', (tester) async {
+    final page = await PlayerPage.open(
+      tester,
+      platform: TargetPlatform.android,
+      settings: Settings()..autoPlayNextEpisode = true,
+    );
+    page.mpv.plays(const Duration(minutes: 23, seconds: 45));
+    await page.settle();
+    expect(find.byType(UpNextCard), findsOneWidget);
+    expect(remoteIn(tester, UpNextCard), isFalse, reason: 'controls show');
+
+    await tester.pump(const Duration(seconds: 5));
+    await page.settle();
+    expect(remoteIn(tester, UpNextCard), isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await page.settle();
+    expect(remoteIn(tester, UpNextCard), isFalse);
+
+    await tester.pump(const Duration(seconds: 5));
+    await page.settle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await page.until(() => page.asked.contains(2));
+    await page.close();
+  });
+
+  testWidgets('the remote stays on the card of a video that failed', (
+    tester,
+  ) async {
+    var answers = 0;
+    final page = await PlayerPage.open(
+      tester,
+      platform: TargetPlatform.android,
+      videos: (episode) {
+        if (++answers > 1) throw Exception('the source is down');
+        return PlayerPage.oneVideo(episode);
+      },
+    );
+    page.mpv.plays(const Duration(minutes: 1));
+    await page.settle();
+    page.mpv.ends();
+    await page.until(
+      () => find.byType(PlaybackFailureCard).evaluate().isNotEmpty,
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await page.settle();
+    expect(remoteIn(tester, PlaybackFailureCard), isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await page.settle();
+    expect(remoteIn(tester, PlaybackFailureCard), isTrue);
+    await page.close();
+  });
+}

@@ -24,7 +24,6 @@ void addTorrent(BuildContext context, {Manga? manga}) {
               await ref.read(
                 addTorrentFromUrlOrFromFileProvider(
                   manga,
-                  init: true,
                   url: fromUrl ? torrentUrl : null,
                 ).future,
               );

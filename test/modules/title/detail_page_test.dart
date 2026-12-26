@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +25,7 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 
 import '../../support/pump_until.dart';
+import '../../support/status_bar.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 import '../../support/titles.dart';
@@ -628,12 +628,7 @@ void main() {
         }
       }),
     );
-    for (var i = 0; i < 20; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await pumpFrames(tester, 20, step: const Duration(milliseconds: 50));
     final after = topRow();
     final moved = tester.getTopLeft(find.text(before)).dy - place;
     await unmountAndClose(tester, db);
@@ -764,13 +759,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     final scrolled = place.offset;
 
-    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-      SystemChannels.statusBar.name,
-      SystemChannels.statusBar.codec.encodeMethodCall(
-        const MethodCall('handleScrollToTop'),
-      ),
-      (_) {},
-    );
+    await tapStatusBar(tester);
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

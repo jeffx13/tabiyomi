@@ -19,12 +19,11 @@ class TvSeekBar extends StatefulWidget {
 class _TvSeekBarState extends State<TvSeekBar> {
   bool _focused = false;
 
-  FocusNode? _ownNode;
-  FocusNode get _node => _ownNode ??= FocusNode();
+  final _node = FocusNode();
 
   @override
   void dispose() {
-    _ownNode?.dispose();
+    _node.dispose();
     super.dispose();
   }
 

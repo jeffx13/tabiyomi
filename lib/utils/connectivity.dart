@@ -11,6 +11,15 @@ Future<bool> isOffline() async {
   }
 }
 
+Future<bool> onMobileData() async {
+  try {
+    final links = await Connectivity().checkConnectivity();
+    return links.contains(ConnectivityResult.mobile) && !isUnmetered(links);
+  } catch (_) {
+    return false;
+  }
+}
+
 Stream<void> get connectionBack => Connectivity().onConnectivityChanged.where(
   (links) => !links.contains(ConnectivityResult.none),
 );

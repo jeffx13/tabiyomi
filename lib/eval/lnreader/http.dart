@@ -79,11 +79,14 @@ class Response {
   }
 }
 
+const formOf = (body) =>
+  body instanceof URLSearchParams ? { _data: [...body.entries()] } : body;
+
 async function fetchApi(url, init, encoding) {
   const method = init?.method ? init.method.toLowerCase() : "get";
   const result = await sendMessage(
     "http_" + method,
-    JSON.stringify([url, init?.headers, init?.body, encoding])
+    JSON.stringify([url, init?.headers, formOf(init?.body), encoding])
   );
   return new Response(url, result);
 }

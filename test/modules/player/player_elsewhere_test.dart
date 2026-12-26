@@ -3,11 +3,14 @@ import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/eval/model/m_pages.dart';
 import 'package:mangayomi/main.dart';
+import 'package:isar_community/isar.dart';
+import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/player/anime_stream_page.dart';
+import 'package:mangayomi/modules/player/mixins/anime_episode_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_playback_failure_mixin.dart';
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
@@ -17,8 +20,6 @@ import 'package:mangayomi/services/search.dart';
 import '../../support/player_page.dart';
 
 void main() {
-  setUpAll(initPlayerPageTests);
-
   List<vid.Video> twoServers(_) => [
     for (final name in ['Kwik 1080p', 'Vid 1080p', 'Kwik 720p'])
       vid.Video('https://v.test/${name.replaceAll(' ', '-')}', name, ''),
@@ -124,6 +125,7 @@ void main() {
       'too', (tester) async {
     final page = await PlayerPage.open(
       tester,
+      episodes: 4,
       settings: Settings()..playerGestureHintSeen = true,
       seed: () {
         for (final (id, name) in ['Site', 'Has'].indexed) {
@@ -180,12 +182,25 @@ void main() {
     expect(SeriesPicks.of(copy).speed, 1.25);
     expect(SeriesPicks.ofSource(copy).quality, isNot('720p'));
 
-    page.router.pop();
+    page.mpv.loads(
+      const Duration(minutes: 24),
+      position: const Duration(minutes: 5),
+    );
+    page.mpv.plays(const Duration(minutes: 7));
     await page.settle();
-    page.router.push('/animePlayerView', extra: 2);
+    page.router.pop();
+    await page.until(() => page.saved(1).lastPageRead == '420000');
+    final history = isar.historys.where().findAllSync().single;
+    expect((history.mangaId, history.chapterId), (1, 1));
+
+    page.router.push('/animePlayerView', extra: 3);
     await page.until(() => page.players.length == 3);
     expect(page.saved(page.asked.last).mangaId, copy);
-    expect(page.saved(page.asked.last).name, 'Episode 2');
+    expect(page.saved(page.asked.last).name, 'Episode 3');
+    final playing =
+        tester.state(find.byType(AnimeStreamPage)) as AnimeEpisodeMixin;
+    expect(playing.streamController.getPrevEpisode().mangaId, copy);
+    expect(playing.streamController.getNextEpisode().id, 4);
     await page.close();
   });
 }

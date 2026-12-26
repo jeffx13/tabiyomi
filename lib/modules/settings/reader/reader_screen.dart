@@ -274,6 +274,6 @@ String _chapterSwipeActionName(
       context.l10n.chapter_swipe_toggle_bookmark,
     ChapterSwipeAction.toggleRead => context.l10n.chapter_swipe_toggle_read,
     ChapterSwipeAction.download => context.l10n.chapter_swipe_download,
-    ChapterSwipeAction.disabled => context.l10n.chapter_swipe_disabled,
+    ChapterSwipeAction.disabled => context.l10n.off,
   };
 }

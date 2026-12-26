@@ -90,6 +90,8 @@ class CastController extends ChangeNotifier implements RemotePlayback {
   DateTime _statusAt = DateTime.now();
   bool _loading = false;
 
+  bool _wasPlaying = false;
+
   bool _changing = false;
   DateTime? _finishedAt;
   int? _track;
@@ -107,6 +109,8 @@ class CastController extends ChangeNotifier implements RemotePlayback {
   bool get active => _phase != CastPhase.off;
   CastKind? get kind => _kind;
   String get device => _name;
+
+  bool isOn(CastDevice device) => active && _device?.id == device.id;
 
   bool get loading => _loading;
   bool get buffering => _status.buffering;
@@ -171,6 +175,7 @@ class CastController extends ChangeNotifier implements RemotePlayback {
     if (moving) unawaited(_teardown());
     final cast = ++_cast;
     final video = _video;
+    _wasPlaying = play;
     _kind = kind;
     _name = name;
     _device = device;
@@ -442,7 +447,12 @@ class CastController extends ChangeNotifier implements RemotePlayback {
     if (!active) return;
     final at = position;
     final play =
-        resume && _phase != CastPhase.reconnecting && (playing || _loading);
+        resume &&
+        switch (_phase) {
+          CastPhase.connecting => _wasPlaying || _loading,
+          CastPhase.reconnecting => false,
+          _ => playing || _loading,
+        };
     final closing = _teardown();
     host.castReturned(at, play: play);
     await closing;

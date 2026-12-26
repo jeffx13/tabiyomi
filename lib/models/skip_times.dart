@@ -2,6 +2,8 @@ enum SkipPart { opening, ending, recap }
 
 typedef SkipShow = ({int malId, String title});
 
+typedef SkipSeries = ({String imdb, String title, bool film});
+
 typedef SkipSpan = ({SkipPart part, Duration start, Duration end, bool mixed});
 
 List<SkipSpan> readSkipTimes(Object? answer, Duration length) {
@@ -29,6 +31,60 @@ List<SkipSpan> readSkipTimes(Object? answer, Duration length) {
         if (end > length) end = length;
         if (start >= end) continue;
         spans[part] ??= (part: part, start: start, end: end, mixed: mixed);
+      }
+    }
+  }
+  return [...spans.values];
+}
+
+List<SkipSpan> readMarkedTimes(
+  Object? agreed,
+  Object? marked,
+  Duration length, {
+  Duration? film,
+}) {
+  final known = film != null && length - film > const Duration(minutes: 2)
+      ? film
+      : length;
+  final spans = <SkipPart, SkipSpan>{};
+  void add(SkipPart part, Object? from, Object? to) {
+    Duration? at(Object? ms) =>
+        ms is num ? Duration(milliseconds: ms.round()) : null;
+    final start = at(from) ?? Duration.zero;
+    var end = at(to) ?? known;
+    if (end > known) end = known;
+    final fits = part == SkipPart.ending
+        ? start * 2 >= known
+        : end * 2 <= known;
+    if (!fits || end - start < const Duration(seconds: 5)) return;
+    final later = part == SkipPart.ending ? length - known : Duration.zero;
+    spans[part] ??= (
+      part: part,
+      start: start + later,
+      end: end + later,
+      mixed: false,
+    );
+  }
+
+  if (agreed is Map) {
+    for (final (name, part) in const [
+      ('intro', SkipPart.opening),
+      ('credits', SkipPart.ending),
+      ('recap', SkipPart.recap),
+    ]) {
+      for (final said in agreed[name] as List? ?? const []) {
+        if (said is Map) add(part, said['start_ms'], said['end_ms']);
+      }
+    }
+  }
+  if (marked is Map) {
+    for (final (name, part) in const [
+      ('intro', SkipPart.opening),
+      ('outro', SkipPart.ending),
+      ('recap', SkipPart.recap),
+    ]) {
+      if (marked[name] case final Map said) {
+        add(part, said['start_ms'], said['end_ms']);
       }
     }
   }

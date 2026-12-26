@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +12,8 @@ import 'package:mangayomi/modules/player/utils/track_list_builder.dart';
 import 'package:mangayomi/modules/player/utils/video_prefs.dart';
 import 'package:mangayomi/services/get_video_list.dart';
 import 'package:media_kit/media_kit.dart' hide Track;
+
+import '../../support/connectivity.dart';
 
 void main() {
   Future<_HostState> pump(WidgetTester tester) async {
@@ -180,12 +181,7 @@ void main() {
     tester,
   ) async {
     final host = await pump(tester);
-    const connectivity = MethodChannel(
-      'dev.fluttercommunity.plus/connectivity',
-    );
-    final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(connectivity, (_) async => ['wifi']);
-    addTearDown(() => messenger.setMockMethodCallHandler(connectivity, null));
+    mockConnectivity(tester.binding.defaultBinaryMessenger);
     host.notePlayed(const Duration(minutes: 3));
 
     host.reportPlaybackFailure('loading failed');
@@ -205,12 +201,7 @@ void main() {
     tester,
   ) async {
     final host = await pump(tester);
-    const connectivity = MethodChannel(
-      'dev.fluttercommunity.plus/connectivity',
-    );
-    final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(connectivity, (_) async => ['wifi']);
-    addTearDown(() => messenger.setMockMethodCallHandler(connectivity, null));
+    mockConnectivity(tester.binding.defaultBinaryMessenger);
 
     host.notePlayed(const Duration(minutes: 3));
     host.reportPlaybackFailure('loading failed');

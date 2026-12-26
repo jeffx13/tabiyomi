@@ -1,20 +1,15 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart' as app;
 import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/sync_preference.dart';
-import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/modules/app_links/deep_links.dart';
 import 'package:mangayomi/modules/settings/sync/device_sync/join_host.dart';
 import 'package:mangayomi/modules/onboarding/providers/onboarding_state_provider.dart';
@@ -26,29 +21,12 @@ import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/test_app.dart';
+import '../../support/test_db.dart';
 import '../../support/test_paths.dart';
 
 void main() {
-  late Directory directory;
-
-  setUpAll(() => Isar.initializeIsarCore(download: true));
-
   setUp(() async {
-    directory = await Directory.systemTemp.createTemp('mangayomi-continue-');
-    app.isar = await Isar.open(
-      [
-        MangaSchema,
-        ChapterSchema,
-        HistorySchema,
-        SettingsSchema,
-        SourceSchema,
-        TrackSchema,
-        DownloadSchema,
-        SyncPreferenceSchema,
-      ],
-      directory: directory.path,
-      name: 'continue_link_test',
-    );
+    await openTestDb();
     await app.isar.writeTxn(() async {
       await app.isar.settings.put(Settings());
       for (final (id, title) in [(1, 'Older'), (2, 'Last')]) {
@@ -88,11 +66,6 @@ void main() {
         );
       }
     });
-  });
-
-  tearDown(() async {
-    await app.isar.close(deleteFromDisk: true);
-    await directory.delete(recursive: true);
   });
 
   testWidgets('continue opens the last title, once the app is unlocked', (

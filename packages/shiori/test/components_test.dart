@@ -315,6 +315,31 @@ void main() {
       );
     });
 
+    testWidgets("a row's cover answers from the edge to its words", (
+      tester,
+    ) async {
+      final taps = <String>[];
+      await tester.pumpWidget(
+        pageHost(
+          ShioriListRow(
+            leading: ShioriThumbnail(
+              onTap: () => taps.add('cover'),
+              child: const SizedBox.expand(),
+            ),
+            title: 'Name',
+            onTap: () => taps.add('row'),
+          ),
+        ),
+      );
+      final cover = tester.getRect(find.byType(ShioriThumbnail));
+      expect(cover.left, 16);
+      expect(tester.getTopLeft(find.text('Name')).dx, cover.right + 12);
+      await tester.tapAt(Offset(2, cover.center.dy));
+      await tester.tapAt(Offset(cover.right + 10, cover.center.dy));
+      await tester.tapAt(Offset(cover.right + 14, cover.center.dy));
+      expect(taps, ['cover', 'cover', 'row']);
+    });
+
     testWidgets('a thumbnail holds 2:3 and has its own target', (tester) async {
       var opened = false;
       await tester.pumpWidget(

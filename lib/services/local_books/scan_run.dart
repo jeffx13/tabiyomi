@@ -9,6 +9,7 @@ class ScanRun {
     required this.downloads,
     required this.books,
     required this.lastMissing,
+    required this.asked,
   });
 
   final Ref ref;
@@ -16,6 +17,8 @@ class ScanRun {
   final UnreadableBooks books;
 
   final Set<String> lastMissing;
+
+  final bool asked;
 
   final reachable = <String>{};
 

@@ -36,6 +36,10 @@ void main() {
       [('长夜', 0), ('第一卷 风起', 0), ('第一章 出门', 1), ('第十二回 归来', 1), ('番外 其一', 1)],
     );
     expect(book.sections[2].paragraphs, ['他走了。', '第一次见面，很好。']);
+
+    expect(txtDetails('《长夜》全集', const ['作者：某某']), ('长夜', '某某'));
+    expect(txtDetails('《长夜》作者：甲', const ['作者：某某']), ('长夜', '甲'));
+    expect(txtDetails('《长夜》某某', const []), ('长夜', '某某'));
   });
 
   test("a text's EPUB holds the chapters its structure names", () {

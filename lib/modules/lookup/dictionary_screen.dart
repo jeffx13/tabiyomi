@@ -45,11 +45,13 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     super.dispose();
   }
 
-  void _open(String word) {
+  void _open(String word, {String lang = ''}) {
     final term = lookupTerm(word);
     _field.text = word.trim();
     _focus.unfocus();
-    setState(() => _lookup = term.isEmpty ? null : BookLookup.typed(term));
+    setState(
+      () => _lookup = term.isEmpty ? null : BookLookup.typed(term, lang: lang),
+    );
   }
 
   @override
@@ -104,7 +106,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
 class _History extends ConsumerStatefulWidget {
   const _History({required this.onOpen});
 
-  final ValueChanged<String> onOpen;
+  final void Function(String word, {String lang}) onOpen;
 
   @override
   ConsumerState<_History> createState() => _HistoryState();
@@ -209,7 +211,7 @@ class _HistoryState extends ConsumerState<_History> {
                 _when(context, today, w.at),
                 style: context.shiori.caption,
               ),
-              onTap: () => widget.onOpen(w.word),
+              onTap: () => widget.onOpen(w.word, lang: w.lang),
               onLongPress: () => _remove(w),
               onSecondaryTap: () => _remove(w),
             );

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/title/providers/isar_providers.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_count_header.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_quick_filters.dart';
@@ -52,7 +53,7 @@ class ChapterListHead extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (instead case final instead?) return instead;
     final none = manga.chapters.isEmpty;
-    if (manga.id case final id?) ref.watch(titleHistoryProvider(id));
+    if (manga.id case final id?) ref.watch(historyChangesProvider(mangaId: id));
     final named = namedChapterOf(
       manga,
       manga.chapters.toList(),
@@ -151,6 +152,8 @@ class ChapterListHead extends ConsumerWidget {
     ref
         .read(chapterFilterDownloadedStateProvider(mangaId: id).notifier)
         .setType(0);
-    ref.read(scanlatorsFilterStateProvider(manga).notifier).set([]);
+    ref
+        .read(scanlatorsFilterStateProvider(mangaId: manga.id!).notifier)
+        .set([]);
   }
 }

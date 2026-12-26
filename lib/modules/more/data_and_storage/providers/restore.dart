@@ -1,3 +1,5 @@
+import 'package:mangayomi/core/navigation/app_navigator.dart';
+import 'package:mangayomi/services/backup_password_storage.dart';
 import 'package:shiori/shiori.dart';
 
 import 'dart:async';
@@ -46,6 +48,7 @@ Future<void> doRestore(
 }) async {
   final keepAliveLink = ref.keepAlive();
   final l10n = l10nLocalizations(context);
+  final page = pageOr(context);
   // Riverpod forbids changes during init, a longer delay unmounts us
   await Future<void>.value();
   // Playback holds ids the restore may give to other rows
@@ -70,14 +73,12 @@ Future<void> doRestore(
     final backupType = checkBackupType(path, archive);
     switch (backupType) {
       case BackupType.mangayomi:
-        if (!context.mounted) return;
         final signIns = rollsBack ? await SignInsChange.of(path) : null;
-        if (!context.mounted) return;
         final backup =
             decodedMangayomiBackup ??
             await decodeMangayomiBackup(
               path,
-              context,
+              page(),
               password: signIns?.earlierPassword,
             );
         final carried = secrets ?? BackupSecrets.takeFrom(backup);
@@ -94,8 +95,9 @@ Future<void> doRestore(
             botToast(l10n.backup_keys_not_saved, second: 5);
           }
           final password = carried.backupPassword;
-          if (password != null && context.mounted) {
-            await persistResolvedPassword(password, context);
+          if (password != null &&
+              (!merge || await BackupPasswordStorage.get() == null)) {
+            await persistResolvedPassword(password, page());
           }
           await signIns?.undo();
         }

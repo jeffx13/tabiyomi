@@ -12,12 +12,16 @@ void main() {
       }
     });
 
-    test('throws the status in the form the sync queue reads', () {
+    test('throws the status as the sync queue reads it', () {
       for (final status in [401, 404, 429, 503]) {
         expect(
           () => ensureTrackerUpdateAccepted('Simkl', Response('{}', status)),
           throwsA(
-            predicate((e) => '$e'.contains('Simkl update: HTTP $status')),
+            isA<TrackerHttpException>().having(
+              (e) => e.statusCode,
+              'status',
+              status,
+            ),
           ),
         );
       }

@@ -318,7 +318,10 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
         ),
       );
     }
-    final (o, picture) = (_o, widget.lookup.picture);
+    final o = _o;
+    // Grab the picture now, the video resumes once the card closes
+    final picture = o.ankiPicture ? widget.lookup.picture?.call() : null;
+    picture?.ignore();
     setState(() => _sendingCard = true);
     try {
       final word = await _word.keep(l10n);

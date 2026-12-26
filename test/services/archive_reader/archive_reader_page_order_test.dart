@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/services/archive_reader/providers/archive_reader_providers.dart';
+import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:path/path.dart' as p;
 import 'package:flutter/widgets.dart';
 import 'package:mangayomi/core/navigation/app_navigator.dart';
@@ -92,7 +93,7 @@ void main() {
       'pages/01.webp',
       'pages/1.webp',
       'pages/11.webp',
-    ]..sort(compareArchiveReaderPaths);
+    ]..sort(compareFileNames);
 
     expect(paths, [
       'pages/1.webp',
@@ -103,16 +104,23 @@ void main() {
     ]);
   });
 
+  test('files numbered in Chinese are in order too', () {
+    final names = ['第十集.mp3', '第二集.mp3', '第一集.mp3', '第二十集.mp3']
+      ..sort(compareFileNames);
+
+    expect(names, ['第一集.mp3', '第二集.mp3', '第十集.mp3', '第二十集.mp3']);
+  });
+
   test('numeric runs do not overflow integers', () {
     final paths = ['100000000000000000000.webp', '9.webp', '10.webp']
-      ..sort(compareArchiveReaderPaths);
+      ..sort(compareFileNames);
 
     expect(paths, ['9.webp', '10.webp', '100000000000000000000.webp']);
   });
 
   test('comparison is stable for case and identical numeric values', () {
     final paths = ['Page02.webp', 'page2.webp', 'page001.webp', 'PAGE1.webp']
-      ..sort(compareArchiveReaderPaths);
+      ..sort(compareFileNames);
 
     expect(paths, ['PAGE1.webp', 'page001.webp', 'page2.webp', 'Page02.webp']);
   });

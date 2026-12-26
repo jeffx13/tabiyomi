@@ -46,19 +46,7 @@ void main() {
     late Chapter first;
     await tester.runAsync(() async {
       db = await openTestDb();
-      final manga = Manga(
-        source: 'Demo',
-        author: '',
-        artist: '',
-        genre: const [],
-        imageUrl: null,
-        lang: 'en',
-        link: '/series',
-        name: 'Series',
-        status: Status.ongoing,
-        description: '',
-        sourceId: null,
-      );
+      final manga = testManga(favorite: false);
       await db.writeTxn(() async {
         if (await db.settings.count() == 0) await db.settings.put(Settings());
         await db.mangas.put(manga);
@@ -97,18 +85,11 @@ void main() {
     await tester.runAsync(() async {
       db = await openTestDb();
       Chapter titled(String source, int sourceId) {
-        final manga = Manga(
+        final manga = testManga(
           source: source,
-          author: '',
-          artist: '',
-          genre: const [],
-          imageUrl: null,
-          lang: 'en',
-          link: '/$source',
-          name: source,
-          status: Status.ongoing,
-          description: '',
           sourceId: sourceId,
+          name: source,
+          favorite: false,
         );
         db.mangas.putSync(manga);
         final chapter = Chapter(mangaId: manga.id, name: 'Chapter 1')
@@ -211,6 +192,7 @@ void main() {
     await _show(
       tester,
       TvDetailEpisodesPanel(
+        ascending: true,
         heading: '',
         title: 'Show',
         episodes: [

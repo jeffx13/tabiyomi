@@ -56,6 +56,7 @@ class MangaInfoHeader extends ConsumerStatefulWidget {
 }
 
 class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
+  late final _tracks = trackRepository.watchByMangaId(widget.manga.id!);
   bool _expanded = false;
   bool _allGenres = false;
 
@@ -198,9 +199,7 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
   ImageProvider _fullCover() => widget.manga.customCoverImage != null
       ? MemoryImage(widget.manga.customCoverImage as Uint8List) as ImageProvider
       : CustomExtendedNetworkImageProvider(
-          toImgUrl(
-            widget.manga.customCoverFromTracker ?? widget.manga.imageUrl ?? "",
-          ),
+          toImgUrl(widget.manga.coverUrl),
           headers: widget.manga.isLocalArchive!
               ? null
               : ref.read(
@@ -349,7 +348,7 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
 
   Widget _tracking() {
     return StreamBuilder(
-      stream: trackRepository.watchByMangaId(widget.manga.id!),
+      stream: _tracks,
       builder: (context, snapshot) {
         final l10n = context.l10n;
         final tracks = snapshot.data ?? const <Track>[];

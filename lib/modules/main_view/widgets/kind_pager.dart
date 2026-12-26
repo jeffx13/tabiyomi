@@ -119,6 +119,8 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
     super.didUpdateWidget(oldWidget);
     if (widget.shown != oldWidget.shown && widget.shown != _here) {
       _go(widget.shown);
+    } else {
+      _point(_here, slide: false);
     }
     _lookAhead();
   }

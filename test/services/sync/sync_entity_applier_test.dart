@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,11 +16,15 @@ import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/read_aloud/speech_rules.dart';
 import 'package:mangayomi/providers/settings_invalidation.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/services/sync/sync_entity_applier.dart';
 import 'package:mangayomi/utils/client_id.dart';
+import 'package:path/path.dart' as p;
 
 import '../../support/test_db.dart';
+import '../../support/test_paths.dart';
 
 void main() {
   Map<String, dynamic> show() => {
@@ -59,6 +64,40 @@ void main() {
     expect(chapter.lastPageRead, '');
     expect(chapter.scanlator, '');
     expect(chapter.isFiller, isFalse);
+  });
+
+  test('a title and a chapter with a download here keep their names', () async {
+    Map<String, dynamic> chapter(int id, String name, int at) => {
+      'clientId': id,
+      'mangaClientId': 1,
+      'updatedAt': at,
+      'name': name,
+      'url': '/show/$id',
+      'scanlator': 'Sub',
+    };
+    Map<String, dynamic> page(String title, String episode, int at) => {
+      'manga': [
+        {...show(), 'name': title, 'author': title, 'updatedAt': at},
+      ],
+      'chapters': [
+        for (final id in [2, 3]) chapter(id, '$episode $id', at),
+      ],
+    };
+    await const SyncEntityApplier().apply(page('Show', 'Episode', 1));
+    final kept = isar.chapters.filter().urlEqualTo('/show/2').findFirstSync()!;
+    await downloadRepository.enqueue(kept);
+
+    await const SyncEntityApplier().apply(page('Renamed', 'Part', 2));
+    final manga = isar.mangas.where().findFirstSync()!;
+    expect((manga.name, manga.author), ('Show', 'Renamed'));
+    expect(
+      [for (final c in isar.chapters.where().findAllSync()) c.name],
+      ['Episode 2', 'Part 3'],
+    );
+
+    await downloadRepository.deleteAll([kept.id!]);
+    await const SyncEntityApplier().apply(page('Renamed', 'Part', 3));
+    expect(isar.mangas.where().findFirstSync()!.name, 'Renamed');
   });
 
   test('a title keeps one history row', () async {
@@ -800,6 +839,75 @@ void main() {
       expect(isar.historys.countSync(), 0);
     },
   );
+
+  test('a pulled removal deletes the downloaded files of what it names '
+      'alone', () async {
+    useTestFolders();
+    const applier = SyncEntityApplier();
+    Map<String, dynamic> title(int id, String name) => {
+      ...show(),
+      'clientId': id,
+      'name': name,
+      'link': '/$name',
+    };
+    Map<String, dynamic> episode(int id, int title, String name) => {
+      'clientId': id,
+      'mangaClientId': title,
+      'updatedAt': 1,
+      'name': name,
+      'url': '/$id',
+    };
+    await applier.apply({
+      'manga': [title(2, 'Gone'), title(9, 'Kept')],
+      'chapters': [
+        episode(2, 2, 'Episode 1'),
+        episode(3, 2, 'Episode 2'),
+        episode(4, 9, 'Episode 1'),
+      ],
+    });
+    final files = <File>[];
+    for (final chapter in isar.chapters.where().findAllSync()) {
+      chapter.manga.value = isar.mangas.getSync(chapter.mangaId!);
+      isar.writeTxnSync(
+        () => isar.downloads.putSync(
+          Download(
+            id: chapter.id,
+            succeeded: 1,
+            failed: 0,
+            total: 1,
+            isDownload: true,
+            isStartDownload: true,
+          ),
+        ),
+      );
+      final folder = (await downloadDirectories(chapter)).first;
+      files.add(
+        File(p.join(folder.path, '${downloadName(chapter)}.mp4'))
+          ..createSync(recursive: true),
+      );
+    }
+    List<bool> there() => [for (final file in files) file.existsSync()];
+    expect(
+      [for (final c in isar.chapters.where().findAllSync()) c.id],
+      [1, 2, 3],
+    );
+    expect([for (final m in isar.mangas.where().findAllSync()) m.id], [1, 2]);
+    expect(there(), [true, true, true]);
+
+    await applier.apply({
+      'tombstones': {
+        'chapters': [2],
+      },
+    });
+    expect(there(), [false, true, true]);
+
+    await applier.apply({
+      'tombstones': {
+        'manga': [2],
+      },
+    });
+    expect(there(), [false, false, true]);
+  });
 
   test(
     'a download whose files cannot be reached does not stop a delete',

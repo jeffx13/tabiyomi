@@ -236,6 +236,19 @@ class ChapterOrder {
   }
 }
 
+bool seasonsStartOver(Iterable<(int, double?)> numbers) {
+  final seasonsOf = <double, Set<int>>{};
+  var labelled = 0, numbered = 0;
+  for (final (season, number) in numbers) {
+    if (number == null) continue;
+    seasonsOf.putIfAbsent(number, () => {}).add(season);
+    numbered++;
+    if (season > 0) labelled++;
+  }
+  final collisions = seasonsOf.values.where((of) => of.length > 1).length;
+  return collisions >= 3 || collisions >= 1 && labelled * 2 >= numbered;
+}
+
 Map<int?, double?> chapterKeys(
   String mangaTitle,
   Iterable<Chapter> chapterList,
@@ -245,20 +258,7 @@ Map<int?, double?> chapterKeys(
     for (final c in chapterList)
       c.id: recognition.seasonAndNumberOf(mangaTitle, c),
   };
-  final episodeToSeasons = <double, Set<int>>{};
-  for (final pair in raw.values) {
-    if (pair.$2 == null) continue;
-    episodeToSeasons.putIfAbsent(pair.$2!, () => {}).add(pair.$1);
-  }
-  final numbered = raw.values.where((pair) => pair.$2 != null).length;
-  final seasonLabelled = raw.values
-      .where((pair) => pair.$2 != null && pair.$1 > 0)
-      .length;
-  final mostlySeasonLabelled = numbered > 0 && seasonLabelled / numbered >= 0.5;
-  final collisions = episodeToSeasons.values
-      .where((seasons) => seasons.length > 1)
-      .length;
-  final resets = collisions >= 3 || (collisions >= 1 && mostlySeasonLabelled);
+  final resets = seasonsStartOver(raw.values);
   return {
     for (final entry in raw.entries)
       entry.key: switch (entry.value.$2) {

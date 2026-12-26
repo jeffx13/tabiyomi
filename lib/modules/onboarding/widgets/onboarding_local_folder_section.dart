@@ -99,7 +99,7 @@ class _OnboardingLocalFolderSectionState
     widget.onFolderChanged?.call(true);
 
     try {
-      await ref.read(localScanProvider)();
+      await ref.read(localScanProvider)(asked: true);
     } finally {
       if (mounted) {
         setState(() {

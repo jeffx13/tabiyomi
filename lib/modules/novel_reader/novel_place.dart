@@ -80,6 +80,7 @@ class NovelPlace {
     at(progress);
     if (!scrubbing) keepOffset();
     rebuild.add(offset);
+    _restSoon();
   }
 
   void keepOffset() =>
@@ -90,6 +91,10 @@ class NovelPlace {
     maxOffset = textScrollExtent;
     offset = math.min(scrollController.offset, maxOffset);
     rebuild.add(offset);
+    _restSoon();
+  }
+
+  void _restSoon() {
     _rest?.cancel();
     if (onRest case final save?) {
       _rest = Timer(const Duration(seconds: 4), save);

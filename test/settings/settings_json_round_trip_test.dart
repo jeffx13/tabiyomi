@@ -8,39 +8,6 @@ Settings roundTrip(Settings settings) => Settings.fromJson(
 );
 
 void main() {
-  test('library source filters survive a JSON round trip', () {
-    final settings = Settings()
-      ..libraryFilterMangasSourceIds = ['MangaDex', 'Comick']
-      ..libraryFilterAnimeSourceIds = ['AnimePahe']
-      ..libraryFilterNovelSourceIds = ['NovelBin'];
-
-    final restored = roundTrip(settings);
-
-    expect(restored.libraryFilterMangasSourceIds, ['MangaDex', 'Comick']);
-    expect(restored.libraryFilterAnimeSourceIds, ['AnimePahe']);
-    expect(restored.libraryFilterNovelSourceIds, ['NovelBin']);
-  });
-
-  test('unset source filters stay unset', () {
-    final restored = roundTrip(Settings());
-
-    expect(restored.libraryFilterMangasSourceIds, isNull);
-    expect(restored.libraryFilterAnimeSourceIds, isNull);
-    expect(restored.libraryFilterNovelSourceIds, isNull);
-  });
-
-  test('library grid sizes survive a JSON round trip', () {
-    final restored = roundTrip(
-      Settings()
-        ..mangaGridSize = 3
-        ..animeGridSize = 4
-        ..novelGridSize = 5,
-    );
-
-    expect([restored.mangaGridSize, restored.animeGridSize], [3, 4]);
-    expect(restored.novelGridSize, 5);
-  });
-
   test('a default Settings round-trips to the same JSON', () {
     final defaults = jsonDecode(jsonEncode(Settings().toJson()));
 

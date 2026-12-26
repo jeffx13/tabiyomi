@@ -9,6 +9,7 @@ import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/utils/stream_throttle.dart';
 
 class HistoryRepository {
   History? findByMangaId(int mangaId) =>
@@ -50,9 +51,15 @@ class HistoryRepository {
       .nonNulls
       .toSet();
 
-  Stream<void> watchLazyByMangaId(int mangaId) => dbWriteQueue.heard(
-    isar.historys.where().mangaIdEqualTo(mangaId).watchLazy(),
-  );
+  Stream<int> watchChangesOf(int mangaId) {
+    var n = 0;
+    return rereading(
+      dbWriteQueue.heard(
+        isar.historys.where().mangaIdEqualTo(mangaId).watchLazy(),
+      ),
+      () => ++n,
+    );
+  }
 
   bool isEmptyForManga(int? mangaId) => mangaId == null
       ? true

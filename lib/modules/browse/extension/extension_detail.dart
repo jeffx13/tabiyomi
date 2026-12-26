@@ -17,7 +17,6 @@ import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 import 'package:mangayomi/modules/browse/widgets/extension_server_warning_banner.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/get_source_baseurl.dart';
-import 'package:mangayomi/services/get_source_preference.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/language.dart';
@@ -42,9 +41,7 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
             .map((e) => SourcePreference.fromJson(e))
             .toList();
       }
-      return getSourcePreference(source: source)
-          .map((e) => getSourcePreferenceEntry(e.key!, source.id!))
-          .toList();
+      return preferencesOf(source);
     } catch (e) {
       return null;
     }
@@ -106,14 +103,7 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
                       if (res != null && mounted) {
                         setState(() {
                           source = res as Source;
-                          sourcePreference = getSourcePreference(source: source)
-                              .map(
-                                (e) => getSourcePreferenceEntry(
-                                  e.key!,
-                                  source.id!,
-                                ),
-                              )
-                              .toList();
+                          sourcePreference = preferencesOf(source);
                         });
                       }
                     },

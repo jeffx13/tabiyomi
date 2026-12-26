@@ -10,7 +10,6 @@ import 'package:shiori/shiori.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/repositories/download_repository.dart';
 
 class ChapterTransitionPage extends ConsumerWidget {
   final Chapter currentChapter;
@@ -328,10 +327,6 @@ class ChapterTransitionPage extends ConsumerWidget {
   }) {
     final tokens = context.shiori;
     final c = tokens.color;
-    final next = isPrimary ? nextChapter : null;
-    final offline = next == null || next.archivePath != null
-        ? null
-        : downloadRepository.getByChapterId(next.id)?.isDownload == true;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: ShioriSpace.s8,
@@ -372,20 +367,6 @@ class ChapterTransitionPage extends ConsumerWidget {
               kind: ShioriStatusKind.error,
               icon: Symbols.warning_rounded,
               label: context.l10n.missing_chapters(_gap()),
-            ),
-          ],
-          if (offline != null) ...[
-            const SizedBox(height: ShioriSpace.s4),
-            ShioriStatusChip(
-              kind: offline
-                  ? ShioriStatusKind.downloaded
-                  : ShioriStatusKind.offline,
-              icon: offline
-                  ? Symbols.download_done_rounded
-                  : Symbols.cloud_off_rounded,
-              label: offline
-                  ? context.l10n.downloaded
-                  : context.l10n.not_downloaded,
             ),
           ],
         ],

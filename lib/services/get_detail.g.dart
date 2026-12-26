@@ -58,7 +58,7 @@ final class GetDetailProvider
   }
 }
 
-String _$getDetailHash() => r'10f1d9d1876c3ddc5893eed140d16ccde40fdb8f';
+String _$getDetailHash() => r'99dab4000718060707695ec9dfb4689c3c606e8f';
 
 final class GetDetailFamily extends $Family
     with

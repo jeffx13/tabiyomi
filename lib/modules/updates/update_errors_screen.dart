@@ -5,11 +5,10 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/browse/sourceless/missing_sources.dart';
 import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
-import 'package:mangayomi/modules/migration/change_source_screen.dart';
+import 'package:mangayomi/modules/migration/mass_migration_preview_screen.dart';
 import 'package:mangayomi/providers/installed_sources_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
-import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/services/sourceless_titles.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
@@ -117,13 +116,8 @@ class UpdateErrorsScreen extends ConsumerWidget {
     notifier.prune();
   }
 
-  void _changeSource(BuildContext context, WidgetRef ref, Manga manga) => _open(
-    ref,
-    Navigator.push(
-      context,
-      createRoute(page: ChangeSourceScreen(manga: manga)),
-    ),
-  );
+  void _changeSource(BuildContext context, WidgetRef ref, List<Manga> titles) =>
+      _open(ref, moveTitles(context, titles));
 
   Widget _fixButton(
     BuildContext context,
@@ -147,7 +141,9 @@ class UpdateErrorsScreen extends ConsumerWidget {
           )?.baseUrl;
     final fix = switch (problem) {
       _Problem.notInstalled => offer != null ? _Fix.install : _Fix.changeSource,
-      _Problem.pageMissing || _Problem.siteNotFound => _Fix.changeSource,
+      _Problem.empty ||
+      _Problem.pageMissing ||
+      _Problem.siteNotFound => _Fix.changeSource,
       _Problem.browserCheck ||
       _Problem.refused when (site ?? '').isNotEmpty => _Fix.openSite,
       _ => _Fix.retry,
@@ -169,19 +165,8 @@ class UpdateErrorsScreen extends ConsumerWidget {
         _ => l10n.retry,
       },
       onPressed: switch (fix) {
-        _Fix.changeSource when first == null => null,
-        _Fix.changeSource when titles.length == 1 => () => _changeSource(
-          context,
-          ref,
-          first!,
-        ),
-        _Fix.changeSource => () => _open(
-          ref,
-          context.push(
-            '/massMigration',
-            extra: (first!.itemType, null, titles),
-          ),
-        ),
+        _Fix.changeSource when titles.isEmpty => null,
+        _Fix.changeSource => () => _changeSource(context, ref, titles),
         _Fix.openSite => () async {
           await context.push(
             '/mangawebview',
@@ -261,7 +246,7 @@ class UpdateErrorsScreen extends ConsumerWidget {
                 ShioriMenuItem(
                   label: l10n.change_source,
                   icon: Symbols.swap_horiz_rounded,
-                  onSelected: () => _changeSource(context, ref, manga),
+                  onSelected: () => _changeSource(context, ref, [manga]),
                 ),
               ],
               ShioriMenuItem(
@@ -296,6 +281,7 @@ enum _Problem {
   notInstalled(null),
   browserCheck(SourceProblem.browserCheck),
   refused(SourceProblem.refused),
+  empty(SourceProblem.empty),
   pageMissing(SourceProblem.pageMissing),
   siteNotFound(SourceProblem.siteNotFound),
   siteDown(SourceProblem.siteDown),
@@ -313,6 +299,9 @@ enum _Problem {
     orElse: () => other,
   );
 
-  String? words(AppLocalizations l10n) =>
-      this == notInstalled ? l10n.source_not_installed : source?.text(l10n);
+  String? words(AppLocalizations l10n) => switch (this) {
+    notInstalled => l10n.source_not_installed,
+    empty => null,
+    _ => source?.text(l10n),
+  };
 }

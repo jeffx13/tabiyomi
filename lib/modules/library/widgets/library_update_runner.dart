@@ -130,6 +130,7 @@ Future<void> _update(
       onProgress: (done, failed, total) =>
           progress.value = at(done, failed, total),
       onCheck: updateAfterCheck(container),
+      onLateDownloads: () => restartQueue(container),
     );
   } finally {
     dismissToast?.call();
@@ -140,10 +141,7 @@ Future<void> _update(
       settingsRepository.update((s) => noteLibraryChecked(s, [itemType])),
     );
   }
-  if (result.queued > 0) {
-    container.invalidate(processDownloadsProvider);
-    container.read(processDownloadsProvider);
-  }
+  if (result.queued > 0) restartQueue(container);
   final failed = result.failures.length - result.waiting;
   container
       .read(updateErrorsProvider.notifier)

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -10,24 +11,18 @@ import 'package:mangayomi/services/filler/filler_list.dart';
 import 'package:mangayomi/services/filler/filler_match.dart';
 import 'package:mangayomi/services/filler/filler_store.dart';
 
+import '../../support/titles.dart';
+
 Manga _title(
   String name, {
   int id = 7,
   String source = 'Demo',
   ItemType itemType = ItemType.anime,
-}) => Manga(
+}) => testManga(
   id: id,
-  source: source,
-  author: '',
-  artist: '',
-  genre: const [],
-  imageUrl: '',
-  lang: 'en',
-  link: '/show',
   name: name,
-  status: Status.ongoing,
-  description: '',
-  sourceId: null,
+  source: source,
+  link: '/show',
   itemType: itemType,
 );
 
@@ -201,6 +196,7 @@ void main() {
     late String aired;
     final asked = <String>[];
     var underWay = 0;
+    var atMost = 0;
 
     setUp(() async {
       dir = await Directory.systemTemp.createTemp('filler-');
@@ -222,7 +218,7 @@ void main() {
       ask,
       () => MockClient((request) async {
         asked.add(request.url.path);
-        expect(++underWay, 1);
+        atMost = max(atMost, ++underWay);
         await Future<void>.delayed(Duration.zero);
         underWay--;
         if (offline) throw const SocketException('offline');
@@ -262,6 +258,7 @@ void main() {
     test('asks for one page at a time', () async {
       final one = store();
       await Future.wait([refresh(one), refresh(one, 'One Piece')]);
+      expect(atMost, 1);
       expect(asked.first, '/shows');
       expect(
         asked.skip(1),

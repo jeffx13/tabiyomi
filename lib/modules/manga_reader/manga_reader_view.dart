@@ -128,13 +128,10 @@ class _MangaReaderViewState extends ConsumerState<MangaReaderView> {
             ? Symbols.skip_next_rounded
             : Symbols.swap_horiz_rounded,
         maxLines: 2,
-        onPressed: () {
-          ReaderChapterNavigation.markNavigatingToChapter();
-          pushReplacementMangaReaderView(
-            context: context,
-            chapter: way.copy ?? way.next!,
-          );
-        },
+        onPressed: () => pushReplacementMangaReaderView(
+          context: context,
+          chapter: way.copy ?? way.next!,
+        ),
       );
     }
 
@@ -152,7 +149,7 @@ class _MangaReaderViewState extends ConsumerState<MangaReaderView> {
             ref,
             stored,
             ErrorState(
-              message: l10n.source_not_added,
+              message: l10n.source_not_installed,
               action: offer == null
                   ? null
                   : InstallSourcesButton(
@@ -232,7 +229,7 @@ class _MangaReaderViewState extends ConsumerState<MangaReaderView> {
             ref,
             chapter,
             ErrorState(
-              message: l10n.error_no_pages_available,
+              message: l10n.no_pages_available,
               action: updateAction(),
               onRetry: _retry,
               secondaryLabel: webView == null ? null : l10n.webview,

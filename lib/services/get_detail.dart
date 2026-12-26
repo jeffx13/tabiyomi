@@ -18,15 +18,15 @@ Future<MManga> getDetail(
 }) async {
   final proxyServer = ref.read(androidProxyServerStateProvider);
 
-  final lnreader = source.sourceCodeLanguage == SourceCodeLanguage.lnreader;
   final manga = await explainingSourceFailures<MManga>(
     () => sourceWorkers.getDetail(
       source: source,
       url: url,
       proxyServer: proxyServer,
     ),
-    nothing: lnreader ? (manga) => manga.chapters?.isEmpty ?? true : null,
-    errorFails: lnreader,
+    nothing: (manga) => manga.chapters?.isEmpty ?? true,
+    // LNReader plugins read an error page as a title without chapters
+    errorFails: source.sourceCodeLanguage == SourceCodeLanguage.lnreader,
   );
   final now = DateTime.now().millisecondsSinceEpoch;
   for (final chapter in manga.chapters ?? const <MChapter>[]) {

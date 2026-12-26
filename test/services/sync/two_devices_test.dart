@@ -1,138 +1,63 @@
 import 'dart:io';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/reading_day.dart';
 import 'package:mangayomi/models/release_plan.dart';
-import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/tracker_ids.dart';
-import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
-import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
-import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/providers/track_providers.dart';
-import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_merge.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/reading_day_repository.dart';
-import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
-import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:mangayomi/services/sync_host/sync_host_providers.dart';
 import 'package:mangayomi/services/sync/pulled_places.dart';
-import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi/utils/client_id.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 
-void main() {
-  late Directory directory;
-  late SyncEngine host;
-  late List<_Device> devices;
-  var hostDown = false;
+import '../../support/sync_device.dart';
 
-  setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    final overrides = HttpOverrides.current;
-    HttpOverrides.global = null;
-    try {
-      await Isar.initializeIsarCore(download: true);
-    } finally {
-      HttpOverrides.global = overrides;
-    }
-  });
+void main() {
+  late SyncEngine host;
+  var hostDown = false;
+  final devices = SyncDevices((
+    preference: () => SyncPreference(
+      syncId: 1,
+      server: SyncPreference.thisDeviceHost,
+      syncOn: true,
+    ),
+    overrides: (_, _) => [
+      syncHostEngineProvider.overrideWith(
+        (ref) async => hostDown ? throw const SocketException('down') : host,
+      ),
+    ],
+  ));
 
   setUp(() {
-    FlutterSecureStorage.setMockInitialValues({});
-    directory = Directory.systemTemp.createTempSync('two_devices');
     host = SyncEngine(MemorySyncStore());
-    devices = [];
     hostDown = false;
   });
-
-  tearDown(() async {
-    for (final device in devices) {
-      device.container.dispose();
-      await device.db.close(deleteFromDisk: true);
-    }
-    if (directory.existsSync()) directory.deleteSync(recursive: true);
-  });
-
-  Future<_Device> device({required int settingsAt, int colour = 2}) async {
-    final db = await Isar.open(
-      [
-        MangaSchema,
-        ChapterSchema,
-        CategorySchema,
-        DownloadSchema,
-        HistorySchema,
-        TrackSchema,
-        UpdateSchema,
-        VocabularyWordSchema,
-        ReadingDaySchema,
-        SettingsSchema,
-        SourceSchema,
-        ChangedPartSchema,
-        SyncPreferenceSchema,
-      ],
-      directory: directory.path,
-      name: 'device_${directory.path.hashCode}_${devices.length}',
-    );
-    db.writeTxnSync(() {
-      db.settings.putSync(
-        Settings()
-          ..updatedAt = settingsAt
-          ..flexSchemeColorIndex = colour
-          ..cookiesList = [MCookie(host: 'a.example', cookie: 'b=c')]
-          ..savedSearchesList = [SavedSearch(sourceId: 1, name: 's')]
-          ..updateErrorsList = [UpdateError(mangaId: 1, name: 'T', error: 'e')]
-          ..filterScanlatorList = [
-            FilterScanlator(mangaId: 1, scanlators: ['G']),
-          ],
-      );
-      db.syncPreferences.putSync(
-        SyncPreference(
-          syncId: 1,
-          server: SyncPreference.thisDeviceHost,
-          syncOn: true,
-        ),
-      );
-    });
-    final container = ProviderContainer(
-      retry: (_, _) => null,
-      overrides: [
-        syncHostEngineProvider.overrideWith(
-          (ref) async => hostDown ? throw const SocketException('down') : host,
-        ),
-      ],
-    );
-    final added = _Device(db, container);
-    devices.add(added);
-    return added;
-  }
 
   final today = DateTime.now().millisecondsSinceEpoch;
 
   test('a new device takes the library, the places and the settings', () async {
-    final phone = await device(settingsAt: 100, colour: 7);
+    final phone = await devices.add(settingsAt: 100, colour: 7);
     phone.add('/series', at: 100, favorite: true, readUpTo: 2);
     expect(await phone.sync(), isTrue);
 
-    final tablet = await device(settingsAt: today);
+    final tablet = await devices.add(settingsAt: today);
     tablet.add('/series', at: today, favorite: false, readUpTo: 0);
     expect(await tablet.sync(), isTrue);
     expect(tablet.library(), {'/series': 2});
@@ -145,13 +70,13 @@ void main() {
 
   test('a place moved on by another device is offered with its name, and '
       'where the title went', () async {
-    final phone = await device(settingsAt: 100);
-    final tablet = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     phone.add('/series', at: 100, favorite: true);
     expect(await phone.sync(), isTrue);
     expect(await tablet.sync(), isTrue);
 
-    void turn(_Device on, String name, String page) {
+    void turn(SyncDevice on, String name, String page) {
       isar = on.db;
       final chapter = on.db.chapters
           .filter()
@@ -180,10 +105,10 @@ void main() {
   });
 
   test('two used devices end up with both libraries', () async {
-    final phone = await device(settingsAt: 100, colour: 7);
+    final phone = await devices.add(settingsAt: 100, colour: 7);
     phone.categorise('Reading', phone.add('/a', at: 100, favorite: true));
     phone.add('/both', at: 100, favorite: true, readUpTo: 3);
-    final tablet = await device(settingsAt: 200, colour: 8);
+    final tablet = await devices.add(settingsAt: 200, colour: 8);
     tablet.categorise('Reading', tablet.add('/b', at: 100, favorite: true));
     tablet.add('/both', at: today, favorite: true);
 
@@ -204,8 +129,8 @@ void main() {
   });
 
   test("a saved word's later review reaches the other device", () async {
-    final phone = await device(settingsAt: 100);
-    final tablet = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     phone.db.writeTxnSync(
       () => phone.db.vocabularyWords.putSync(
         VocabularyWord(word: 'quay', createdAt: 1, updatedAt: 100)
@@ -216,9 +141,9 @@ void main() {
     for (final each in [phone, tablet]) {
       expect(await each.sync(), isTrue);
     }
-    VocabularyWord row(_Device d) =>
+    VocabularyWord row(SyncDevice d) =>
         d.db.vocabularyWords.where().findFirstSync()!;
-    void write(_Device d, void Function(VocabularyWord w) change) {
+    void write(SyncDevice d, void Function(VocabularyWord w) change) {
       final word = row(d);
       change(word);
       d.db.writeTxnSync(() => d.db.vocabularyWords.putSync(word));
@@ -254,20 +179,24 @@ void main() {
   });
 
   test("a title's choices reach the other device, and their removal", () async {
-    final phone = await device(settingsAt: 100);
-    final tablet = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     phone.add('/a', at: 100, favorite: true);
-    Future<SeriesPicks> picks(_Device d) async {
+    Future<SeriesPicks> picks(SyncDevice d) async {
       await SeriesPicks.flush();
-      await SeriesPicks.load(File('${directory.path}/${d.db.name}.json'));
+      await SeriesPicks.load(
+        File('${devices.directory.path}/${d.db.name}.json'),
+      );
       return SeriesPicks.of(d.title('/a').id);
     }
 
-    Future<void> sync(_Device d) async {
+    Future<void> sync(SyncDevice d) async {
       final held = d.db.mangas.countSync() == 0 ? null : await picks(d);
       if (held == null) {
         await SeriesPicks.flush();
-        await SeriesPicks.load(File('${directory.path}/${d.db.name}.json'));
+        await SeriesPicks.load(
+          File('${devices.directory.path}/${d.db.name}.json'),
+        );
       }
       expect(await d.sync(), isTrue);
     }
@@ -290,10 +219,10 @@ void main() {
   });
 
   test('each device keeps its own connection and download limits', () async {
-    final phone = await device(settingsAt: 100, colour: 7);
+    final phone = await devices.add(settingsAt: 100, colour: 7);
     phone.add('/a', at: 100, favorite: true);
     phone.set((s) => s.downloadOnlyOnWifi = true);
-    final desktop = await device(settingsAt: 200, colour: 8);
+    final desktop = await devices.add(settingsAt: 200, colour: 8);
     desktop.add('/b', at: 100, favorite: true);
     desktop.set(
       (s) => s
@@ -314,7 +243,7 @@ void main() {
   });
 
   test('an older app keeps its settings, and leaves newer ones be', () async {
-    final phone = await device(settingsAt: 100, colour: 7);
+    final phone = await devices.add(settingsAt: 100, colour: 7);
     phone.add('/a', at: 100, favorite: true);
     phone.set(
       (s) => s
@@ -345,7 +274,7 @@ void main() {
   test(
     'what was set up for lookups travels, the look of the page stays',
     () async {
-      final phone = await device(settingsAt: 100);
+      final phone = await devices.add(settingsAt: 100);
       phone.add('/a', at: 100, favorite: true);
       await phone.page(
         (o) => o
@@ -355,7 +284,7 @@ void main() {
       );
       await phone.sync();
 
-      final tablet = await device(settingsAt: 100);
+      final tablet = await devices.add(settingsAt: 100);
       await tablet.page((o) => o.fontSize = 12);
       expect(tablet.settings.lookupOptions, isNull);
       expect(await tablet.sync(), isTrue);
@@ -374,7 +303,7 @@ void main() {
           'updatedAt': DateTime.now().millisecondsSinceEpoch + 1000,
         },
       });
-      final third = await device(settingsAt: 100);
+      final third = await devices.add(settingsAt: 100);
       expect(await third.sync(), isTrue);
       there = third.options();
       expect((there.translator, there.ankiDeck), ('deepl', 'Words'));
@@ -385,7 +314,7 @@ void main() {
     'a sync that keeps failing is remembered until one goes through',
     () async {
       hostDown = true;
-      final phone = await device(settingsAt: 100);
+      final phone = await devices.add(settingsAt: 100);
       expect(await phone.sync(), isFalse);
       final since = phone.stored.failingSince!;
       expect(await phone.sync(), isFalse);
@@ -402,11 +331,11 @@ void main() {
   );
 
   test('"Download only" first does not keep the rest from going up', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.categorise('Reading', phone.add('/a', at: 100, favorite: true));
     phone.add('/both', at: 100, favorite: true, readUpTo: 2);
     await phone.sync();
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     tablet.categorise(
       'Reading',
       tablet.add('/b', at: 50, favorite: true, readUpTo: 1),
@@ -424,11 +353,11 @@ void main() {
   });
 
   test('a title in two languages stays two, each its own', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.add('/a', at: 100, favorite: true, readUpTo: 2);
     final french = phone.add('/a', at: 200, favorite: false, lang: 'fr');
     await phone.sync();
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     await tablet.sync();
     expect(tablet.languages(), ['en', 'fr']);
 
@@ -444,10 +373,10 @@ void main() {
   test(
     'a book is one on both devices, whatever its folder is called',
     () async {
-      final phone = await device(settingsAt: 100);
+      final phone = await devices.add(settingsAt: 100);
       phone.addBook('Books/Series', at: 100, favorite: true, readUpTo: 2);
       phone.addBook('Books/Other', at: 100, favorite: true);
-      final desktop = await device(settingsAt: 100);
+      final desktop = await devices.add(settingsAt: 100);
       desktop.addBook('Novels/Series', at: 200, favorite: true);
       desktop.addBook('Novels/Other', at: 200, favorite: true, readUpTo: 1);
       desktop.addBook('Comics/Other', at: 200, favorite: true, readUpTo: 2);
@@ -465,11 +394,11 @@ void main() {
   );
 
   test('only a device that syncs already learns of deletions', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     final id = phone.add('/a', at: 100, favorite: true, readUpTo: 1);
     await phone.sync();
-    final tablet = await device(settingsAt: 100);
-    final desktop = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
+    final desktop = await devices.add(settingsAt: 100);
     await tablet.sync();
     await desktop.sync();
 
@@ -489,8 +418,8 @@ void main() {
   test('a title deleted elsewhere goes with the sync after "Download only", '
       'and is back everywhere with "Upload only"', () async {
     for (final upload in [false, true]) {
-      final phone = await device(settingsAt: 100);
-      final tablet = await device(settingsAt: 100);
+      final phone = await devices.add(settingsAt: 100);
+      final tablet = await devices.add(settingsAt: 100);
       final link = '/$upload';
       final id = phone.add(link, at: 100, favorite: true, readUpTo: 1);
       await phone.sync();
@@ -510,15 +439,15 @@ void main() {
   });
 
   test('"Upload only" keeps what is here, in a library of any size', () async {
-    final phone = await device(settingsAt: 100);
-    final tablet = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     final id = phone.add(
       '/a',
       at: 100,
       favorite: true,
       chapters: maxRowsPerEntity + 1,
     );
-    Future<void> read(_Device on, String chapter) {
+    Future<void> read(SyncDevice on, String chapter) {
       isar = on.db;
       return historyRepository.readNow(
         on.title('/a'),
@@ -526,7 +455,7 @@ void main() {
       );
     }
 
-    String? place(_Device on) {
+    String? place(SyncDevice on) {
       final row = on.db.historys.where().findAllSync().single;
       return (row.chapter..loadSync()).value?.name;
     }
@@ -549,7 +478,7 @@ void main() {
   });
 
   test('days set by hand and ids on trackers go along', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.add('/series', at: 100, favorite: true);
     phone.change(
       '/series',
@@ -559,7 +488,7 @@ void main() {
         ..trackerIds = withSourceIds(null, {'anilist': 7})
         ..seasons = '[{"name":"1","at":1}]',
     );
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     tablet.add('/series', at: 100, favorite: true);
     Future<void> arrived() async {
       expect(await tablet.sync(), isTrue);
@@ -586,9 +515,9 @@ void main() {
   });
 
   test('both seasons of a link arrive, marked as they are', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.add('/series', at: 100, favorite: true);
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     tablet.add('/series', at: 100, favorite: true);
     isar = phone.db;
     final mangaId = phone.db.mangas.where().findFirstSync()!.id;
@@ -632,11 +561,11 @@ void main() {
   });
 
   test('an entry on the list wins over a link an app made by itself', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.add('/series', at: 100, favorite: true);
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     tablet.add('/series', at: 100, favorite: true);
-    void link(_Device on, {required bool listed, required int at}) {
+    void link(SyncDevice on, {required bool listed, required int at}) {
       final row = Track(
         clientId: generateClientId(),
         mangaId: on.db.mangas.where().findFirstSync()!.id,
@@ -675,9 +604,9 @@ void main() {
   });
 
   test('what waits for a tracker is kept through a sync', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.add('/series', at: 100, favorite: true);
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     isar = phone.db;
     await trackRepository.save(
       Track(
@@ -719,9 +648,9 @@ void main() {
   });
 
   test('two devices that wait for one tracker send no rows in turns', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.add('/series', at: 100, favorite: true);
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     isar = phone.db;
     await trackRepository.save(
       Track(
@@ -765,9 +694,9 @@ void main() {
   });
 
   test('a tracker taken off is off where the title was edited later', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.add('/series', at: 100, favorite: true);
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     expect(await phone.sync(), isTrue);
     expect(await tablet.sync(), isTrue);
 
@@ -786,13 +715,13 @@ void main() {
   });
 
   test('a link with a tracker taken off stays off', () async {
-    Track link(_Device on, int mediaId) => Track(
+    Track link(SyncDevice on, int mediaId) => Track(
       mangaId: on.db.mangas.where().findFirstSync()!.id,
       syncId: 2,
       mediaId: mediaId,
       status: TrackStatus.reading,
     );
-    Future<void> track(_Device on, int mediaId) {
+    Future<void> track(SyncDevice on, int mediaId) {
       isar = on.db;
       on.container
           .read(tracksProvider(syncId: 2).notifier)
@@ -800,9 +729,9 @@ void main() {
       return dbWriteQueue.run(() {});
     }
 
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.add('/series', at: 100, favorite: true);
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     tablet.add('/series', at: 100, favorite: true);
     await track(phone, 7);
     await track(tablet, 7);
@@ -823,7 +752,7 @@ void main() {
   });
 
   test('a word keeps its book file, whichever device changes it', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.db.writeTxnSync(
       () => phone.db.vocabularyWords.putSync(
         VocabularyWord(
@@ -835,9 +764,9 @@ void main() {
       ),
     );
     await phone.sync();
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     await tablet.sync();
-    VocabularyWord word(_Device on) =>
+    VocabularyWord word(SyncDevice on) =>
         on.db.vocabularyWords.where().findFirstSync()!;
     expect(word(tablet).archivePath, 'Books/Series/Vol 1.epub');
 
@@ -856,7 +785,7 @@ void main() {
   });
 
   test('what is deleted and made again before a sync stays', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.categorise(
       'Reading',
       phone.add('/a', at: 100, favorite: true, readUpTo: 2),
@@ -864,7 +793,7 @@ void main() {
     phone.add('/b', at: 100, favorite: true, readUpTo: 1);
     phone.save('quay', at: 100);
     await phone.sync();
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     await tablet.sync();
     tablet.read('/a', 3, at: today);
     await tablet.sync();
@@ -891,10 +820,10 @@ void main() {
   });
 
   test('a title added to the library elsewhere outlives a clean-up', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.add('/a', at: 100, favorite: false);
     await phone.sync();
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     await tablet.sync();
     tablet.change('/a', (m) => m.favorite = true, at: today);
 
@@ -908,10 +837,10 @@ void main() {
   });
 
   test('a deleted title restored from a backup is back everywhere', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.add('/a', at: 100, favorite: true, readUpTo: 2);
     await phone.sync();
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     await tablet.sync();
     final backup = (
       phone.db.mangas.where().findAllSync(),
@@ -936,11 +865,11 @@ void main() {
 
   test('a restore that could not be sent takes the others back later, but '
       'not what was read since', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.add('/a', at: 100, favorite: true);
     phone.add('/b', at: 100, favorite: true);
     await phone.sync();
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     await tablet.sync();
     final backup = phone.db.chapters.where().findAllSync();
     phone.read('/a', 2, at: today - 3000);
@@ -969,10 +898,10 @@ void main() {
   });
 
   test('reading on takes nothing back of what was changed elsewhere', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.add('/a', at: 100, favorite: true);
     await phone.sync();
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     await tablet.sync();
     tablet.categorise('Reading', tablet.title('/a').id!, at: today);
     tablet.change('/a', (m) => m.name = 'Named there', at: today);
@@ -996,9 +925,9 @@ void main() {
   });
 
   test('titles two devices put in categories apart are in both', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     phone.categorise('Reading', phone.add('/a', at: 100, favorite: true));
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     tablet.categorise('Later', tablet.add('/a', at: 200, favorite: true));
     for (final each in [phone, tablet, phone]) {
       expect(await each.sync(), isTrue);
@@ -1010,11 +939,11 @@ void main() {
   });
 
   test('titles made one take their chapters along on every device', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     final kept = phone.add('/a', at: 100, favorite: true, readUpTo: 1);
     final other = phone.add('/b', at: 100, favorite: true, readUpTo: 2);
     await phone.sync();
-    final tablet = await device(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     await tablet.sync();
 
     isar = phone.db;
@@ -1027,18 +956,18 @@ void main() {
   });
 
   test('the days read on two devices add up, and nothing twice', () async {
-    final phone = await device(settingsAt: 100);
-    final tablet = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
+    final tablet = await devices.add(settingsAt: 100);
     final title = phone.db.mangas.getSync(
       phone.add('/series', at: 100, favorite: true),
     )!;
 
-    Future<void> read(_Device device, int seconds) {
+    Future<void> read(SyncDevice device, int seconds) {
       isar = device.db;
       return readingDayRepository.add(title, seconds: seconds);
     }
 
-    List<(int, bool)> days(_Device device) => [
+    List<(int, bool)> days(SyncDevice device) => [
       for (final row in device.db.readingDays.where().findAllSync())
         (row.seconds, row.own),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
@@ -1060,7 +989,7 @@ void main() {
   });
 
   test('paired again with the same host, a device sends all it has', () async {
-    final phone = await device(settingsAt: 100);
+    final phone = await devices.add(settingsAt: 100);
     await phone.prefs.useHost('https://10.0.0.2:53319', 'F');
     await phone.prefs.setSynced(since: 900, lastSync: 900, uploadedFrom: 800);
 
@@ -1072,204 +1001,5 @@ void main() {
     await phone.prefs.useHost('https://10.0.0.3:53319', 'OTHER');
     prefs = phone.db.syncPreferences.getSync(1)!;
     expect((prefs.since, prefs.lastSync), (0, null));
-  });
-}
-
-class _Device {
-  _Device(this.db, this.container);
-
-  final Isar db;
-  final ProviderContainer container;
-
-  Future<bool> sync({bool download = false, bool upload = false}) {
-    isar = db;
-    return container
-        .read(syncServerProvider(syncId: 1).notifier)
-        .startSync(null, true, download: download, upload: upload);
-  }
-
-  Future<void> page(void Function(BookReaderOptions o) change) async {
-    isar = db;
-    container.read(bookReaderOptionsProvider.notifier)
-      ..set(change)
-      ..persist();
-    await settingsRepository.update((_) {});
-  }
-
-  BookReaderOptions options() {
-    isar = db;
-    return container.read(bookReaderOptionsProvider);
-  }
-
-  SyncPreference get stored => db.syncPreferences.getSync(1)!;
-
-  Synching get prefs {
-    isar = db;
-    return container.read(synchingProvider(syncId: 1).notifier);
-  }
-
-  int add(
-    String link, {
-    required int at,
-    required bool favorite,
-    int chapters = 3,
-    int readUpTo = 0,
-    String lang = 'en',
-  }) => db.writeTxnSync(() {
-    final manga = Manga(
-      source: 'Demo',
-      author: '',
-      artist: '',
-      genre: const [],
-      imageUrl: '',
-      lang: lang,
-      link: link,
-      name: link,
-      status: Status.ongoing,
-      description: '',
-      sourceId: null,
-      favorite: favorite,
-    );
-    final id = db.mangas.putSync(
-      manga
-        ..clientId = generateClientId()
-        ..updatedAt = at,
-    );
-    for (var i = 1; i <= chapters; i++) {
-      db.chapters.putSync(
-        Chapter(
-            mangaId: id,
-            name: 'Chapter $i',
-            url: '$link/$i',
-            isRead: i <= readUpTo,
-            lastPageRead: i <= readUpTo ? '1' : '',
-            updatedAt: at,
-          )
-          ..clientId = generateClientId()
-          ..manga.value = manga,
-      );
-    }
-    return id;
-  });
-
-  void addBook(
-    String link, {
-    required int at,
-    required bool favorite,
-    int readUpTo = 0,
-  }) => db.writeTxnSync(() {
-    final manga =
-        Manga(
-            source: 'local',
-            author: '',
-            artist: '',
-            genre: const [],
-            imageUrl: '',
-            lang: '',
-            link: link,
-            name: link.split('/').last,
-            status: Status.unknown,
-            description: '',
-            sourceId: null,
-            isLocalArchive: true,
-            itemType: ItemType.novel,
-            favorite: favorite,
-          )
-          ..clientId = generateClientId()
-          ..updatedAt = at;
-    final id = db.mangas.putSync(manga);
-    for (final volume in [1, 2]) {
-      for (var i = 1; i <= 3; i++) {
-        final read = volume == 2 && i <= readUpTo;
-        db.chapters.putSync(
-          Chapter(
-              mangaId: id,
-              name: 'Section $i',
-              url: 'item$i',
-              archivePath: '$link/Vol $volume.epub',
-              isRead: read,
-              lastPageRead: read ? '1' : '',
-              updatedAt: at,
-            )
-            ..clientId = generateClientId()
-            ..manga.value = manga,
-        );
-      }
-    }
-  });
-
-  Future<void> clear() async {
-    isar = db;
-    await mangaRepository.wipeMangas(db.mangas.where().findAllSync());
-    for (final category in db.categorys.where().findAllSync()) {
-      await categoryRepository.remove(category);
-    }
-    await vocabularyRepository.delete(db.vocabularyWords.where().findAllSync());
-  }
-
-  void save(String word, {required int at}) => db.writeTxnSync(
-    () => db.vocabularyWords.putSync(
-      VocabularyWord(word: word, createdAt: at, updatedAt: at)
-        ..clientId = generateClientId(),
-    ),
-  );
-
-  Manga title(String link) =>
-      db.mangas.filter().linkEqualTo(link).findFirstSync()!;
-
-  int? id(String link) => title(link).clientId;
-
-  void change(String link, void Function(Manga m) edit, {required int at}) {
-    final row = title(link);
-    edit(row);
-    db.writeTxnSync(() => db.mangas.putSync(row..updatedAt = at));
-  }
-
-  void read(String link, int last, {required int at}) => db.writeTxnSync(() {
-    final rows = db.chapters.where().mangaIdEqualToAnyIsRead(title(link).id);
-    db.chapters.putAllSync([
-      for (final (i, c) in rows.findAllSync().indexed)
-        if (i < last)
-          c
-            ..isRead = true
-            ..lastPageRead = '1'
-            ..updatedAt = at,
-    ]);
-  });
-
-  void categorise(String name, int title, {int at = 100}) =>
-      db.writeTxnSync(() {
-        final id = db.categorys.putSync(
-          Category(name: name, forItemType: ItemType.manga)
-            ..clientId = generateClientId()
-            ..updatedAt = at,
-        );
-        db.mangas.putSync(db.mangas.getSync(title)!..categories = [id]);
-      });
-
-  Map<String, int> library() => {
-    for (final m in db.mangas.filter().favoriteEqualTo(true).findAllSync())
-      m.link!: db.chapters.where().mangaIdIsReadEqualTo(m.id, true).countSync(),
-  };
-
-  List<String?> languages() =>
-      [for (final m in db.mangas.where().findAllSync()) m.lang]..sort();
-
-  Set<String?> inCategory(String name) {
-    final id = db.categorys.filter().nameEqualTo(name).findFirstSync()!.id;
-    return {
-      for (final m in db.mangas.where().findAllSync())
-        if (m.categories?.contains(id) ?? false) m.link,
-    };
-  }
-
-  Settings get settings => db.settings.getSync(227)!;
-
-  int? get colour => settings.flexSchemeColorIndex;
-
-  void set(void Function(Settings s) change) => db.writeTxnSync(() {
-    final changed = settings;
-    change(changed);
-    db.settings.putSync(changed);
   });
 }

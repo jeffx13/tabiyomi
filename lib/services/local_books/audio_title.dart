@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:collection/collection.dart' show compareNatural;
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/local_books/audio_tags.dart';
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
@@ -53,6 +52,6 @@ List<AudioFile> listeningOrder(Iterable<AudioFile> files) {
       final track = a.tags.track!.compareTo(b.tags.track!);
       if (track != 0) return track;
     }
-    return compareNatural(a.path.toLowerCase(), b.path.toLowerCase());
+    return compareFileNames(a.path, b.path);
   });
 }

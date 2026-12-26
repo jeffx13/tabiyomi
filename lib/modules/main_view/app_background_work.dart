@@ -71,8 +71,7 @@ class AppBackgroundWork {
   }
 
   void runDownloads() {
-    _container.invalidate(processDownloadsProvider);
-    _container.read(processDownloadsProvider);
+    if (!_closed) restartQueue(_container);
   }
 
   void _initNotification() {

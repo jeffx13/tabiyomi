@@ -6,6 +6,7 @@ import 'package:mangayomi/eval/javascript/epub_cache.dart';
 import 'package:mangayomi/eval/javascript/js_common.dart';
 import 'package:flutter_qjs/quickjs/ffi.dart';
 import 'package:http/http.dart' as http;
+import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/src/rust/api/epub.dart';
 import 'package:path/path.dart' as p;
 import 'package:js_packer/js_packer.dart';
@@ -70,7 +71,8 @@ class JsUtils {
               return data['result']?.toString() ?? '';
             }
             return '';
-          });
+          })
+          .whenComplete(sourceAnswered);
     });
     runtime.onMessage('createHlsProxyUrl', (dynamic args) async {
       final url = args[0]?.toString() ?? '';

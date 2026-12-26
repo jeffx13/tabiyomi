@@ -76,26 +76,29 @@ class AppLocalizationsTr extends AppLocalizations {
   String get last_update_check => 'Son Güncelleme Kontrolü';
 
   @override
-  String delete_last_entries_warning(
-    num count,
-    Object entryType,
-    Object entryTypePlural,
-  ) {
+  String delete_all_chapters_warning(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'Bu içeriğin kütüphanedeki her şeyini siliyorsunuz ($entryTypePlural: $count).',
-      one: 'Bu içeriğin kütüphanedeki tek $entryType öğesini siliyorsunuz.',
+      other: 'This deletes all $count chapters',
+      one: 'This deletes the title\'s only chapter',
     );
-    return '$_temp0\nBu işlem içeriği de kütüphanenizden kaldıracaktır.\n\nNot: Dosyaların kendisi silinmeyecek.';
+    return '$_temp0 and removes the title from your library. The files stay.';
+  }
+
+  @override
+  String delete_all_episodes_warning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This deletes all $count episodes',
+      one: 'This deletes the title\'s only episode',
+    );
+    return '$_temp0 and removes the title from your library. The files stay.';
   }
 
   @override
   String get chapter => 'bölüm';
-
-  @override
-  String get episode => 'bölüm';
 
   @override
   String get unread_count => 'Okunmamış Sayısı';
@@ -451,7 +454,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String migrate_yours_read(int count, int place) {
+  String migrate_yours_read(int count, String place) {
     return 'Sizde: $count, okunan son yer: $place.';
   }
 
@@ -464,6 +467,11 @@ class AppLocalizationsTr extends AppLocalizations {
       one: 'Kaynağı değiştirmek eski başlığın indirmelerini siler.',
     );
     return '$_temp0';
+  }
+
+  @override
+  String migrate_loses_read(String chapters) {
+    return 'Your progress in $chapters not listed there will be lost.';
   }
 
   @override
@@ -962,6 +970,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get completed => 'Tamamlandı';
 
   @override
+  String get tracker_status_completed => 'Tamamlandı';
+
+  @override
   String get ongoing => 'Devam Ediyor';
 
   @override
@@ -1214,7 +1225,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String finished(Object char) {
+  String subtitle_saved(Object char) {
     return 'Bitmiş $char';
   }
 
@@ -1263,6 +1274,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get waiting_for_network => 'Ağ bekleniyor';
+
+  @override
+  String get waiting_for_sync => 'Waiting for the sync to finish';
 
   @override
   String get downloads_wait_for_network =>
@@ -1516,9 +1530,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get sync_when_info => 'Uygulamayı açarken, çıkarken ve dönerken';
-
-  @override
-  String get sync_auto_off => 'Kapalı';
 
   @override
   String get sync_auto_5_minutes => 'Her 5 dakikada bir';
@@ -2223,12 +2234,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get all_episodes => 'Tüm bölümler';
 
   @override
-  String get cover_saved => 'Kapak kaydedildi';
-
-  @override
-  String get cover_save_failed => 'Kapak kaydedilemedi';
-
-  @override
   String get cover_share_failed => 'Kapak paylaşılamadı';
 
   @override
@@ -2567,10 +2572,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'İndirmeler yalnızca Wi-Fi ile sınırlıdır';
 
   @override
-  String get android_proxy_server =>
-      'Android Proxy Sunucusu (M-Extension-Server)';
-
-  @override
   String get get_sync_server => 'Senkronizasyon Sunucusunu buradan alın';
 
   @override
@@ -2631,9 +2632,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get genre_search_source => 'Kaynakta göz at';
 
   @override
-  String get source_not_added => 'Kaynak kurulu değil';
-
-  @override
   String get chapter_has_no_text => 'Bu bölümde metin yok.';
 
   @override
@@ -2650,6 +2648,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get subtitle_hearing => 'işitme engelliler için';
+
+  @override
+  String get subtitle_on_page => 'opens the site\'s page';
 
   @override
   String get subtitle_first_line => 'Birinci satır';
@@ -3650,9 +3651,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get nav_layout_right_and_left => 'Sağ ve Sol';
 
   @override
-  String get nav_layout_disabled => 'Devre dışı';
-
-  @override
   String get color_enhancements => 'Renk İyileştirmeleri';
 
   @override
@@ -3700,14 +3698,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get entries => 'İçerikler';
 
   @override
-  String get android_proxy_server_mihon => 'Android Proxy Sunucusu (Mihon)';
+  String get extension_server => 'Android Proxy Sunucusu (Mihon)';
 
   @override
-  String get android_proxy_server_mihon_description =>
+  String get extension_server_subtitle =>
       'Mihon uzantılarını kullanmak için gereken proxy sunucusunu indirin ve yapılandırın';
-
-  @override
-  String get mihon_proxy_server => 'Mihon proxy sunucusu';
 
   @override
   String get extension_server_intro_with_jre =>
@@ -3751,7 +3746,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get latest_version => 'Son sürüm';
 
   @override
-  String get set_proxy_address => 'Proxy adresini ayarla';
+  String get extension_server_address => 'Proxy adresini ayarla';
 
   @override
   String get no_newer_proxy_server_release_available =>
@@ -3836,9 +3831,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get read_less => 'Daha az';
 
   @override
-  String get tts => 'Metinden Sese';
-
-  @override
   String get tts_speed => 'Hız';
 
   @override
@@ -3885,17 +3877,17 @@ class AppLocalizationsTr extends AppLocalizations {
   String get story_who => 'Bu kim?';
 
   @override
-  String story_up_to_chapter(String chapter) {
-    return '$chapter. bölüme kadar';
-  }
-
-  @override
-  String story_first_seen(String chapter) {
-    return 'ilk kez $chapter. bölümde';
-  }
-
-  @override
   String get story_up_to_page => 'Bu sayfaya kadar';
+
+  @override
+  String story_up_to(String chapter) {
+    return 'Up to “$chapter”';
+  }
+
+  @override
+  String story_first_seen_in(String chapter) {
+    return 'first seen in “$chapter”';
+  }
 
   @override
   String story_last_read(int weeks) {
@@ -4171,9 +4163,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get reader_hide_threshold_lowest => 'En uzun (47 px)';
 
   @override
-  String get error_no_pages_available => 'Hata: kullanılabilir sayfa yok';
-
-  @override
   String get app_ui_scale => 'Metin boyutu';
 
   @override
@@ -4358,7 +4347,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get replace_summary_title => 'Kütüphaneniz değiştirilmeye hazır';
 
   @override
-  String replace_summary_message(Object currentCount, Object backupCount) {
+  String replace_summary_message(num currentCount, num backupCount) {
     return 'Bu işlem mevcut kütüphanenizin tamamını ($currentCount seri) siler ve yerine bu yedekteki $backupCount seriyi koyar. Yalnızca geri alma ile döndürülebilir.';
   }
 
@@ -4366,7 +4355,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get replace_summary_confirm => 'Değiştir';
 
   @override
-  String replace_result_message(Object count) {
+  String replace_result_message(num count) {
     return 'Kütüphaneniz yedekteki $count seri ile değiştirildi.';
   }
 
@@ -4392,8 +4381,8 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String import_summary_message(
-    Object newSeries,
-    Object updatedSeries,
+    num newSeries,
+    num updatedSeries,
     num newChapters,
   ) {
     String _temp0 = intl.Intl.pluralLogic(
@@ -4443,8 +4432,8 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String import_result_message(
-    Object newSeries,
-    Object updatedSeries,
+    num newSeries,
+    num updatedSeries,
     num newChapters,
   ) {
     String _temp0 = intl.Intl.pluralLogic(
@@ -4516,7 +4505,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String delete_source_confirm_message(
-    Object mangaCount,
+    num mangaCount,
     num chapterCount,
     num historyCount,
     num updateCount,
@@ -4544,7 +4533,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String delete_source_confirm_message_episodes(
-    Object mangaCount,
+    num mangaCount,
     num chapterCount,
     num historyCount,
     num updateCount,
@@ -4583,7 +4572,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get delete_source_button => 'Sil';
 
   @override
-  String delete_source_result_message(Object mangaCount, Object sourceName) {
+  String delete_source_result_message(num mangaCount, Object sourceName) {
     return '$sourceName kaynağından $mangaCount içerik silindi.';
   }
 
@@ -4631,20 +4620,20 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String merge_manga_preview_message(
-    Object totalChapters,
-    Object duplicateChapters,
-    Object keptChapters,
-    Object duplicateTracks,
+    num totalChapters,
+    num duplicateChapters,
+    num keptChapters,
+    num duplicateTracks,
   ) {
     return 'Diğer kayıtlarda $totalChapters bölüm bulundu. $duplicateChapters tanesi yinelenen olduğu için atılacak (okuma ilerlemesi olan kopya kalır); $keptChapters tanesi eklenecek. $duplicateTracks yinelenen takip bağlantısı da atılacak.';
   }
 
   @override
   String merge_manga_preview_message_episodes(
-    Object totalChapters,
-    Object duplicateChapters,
-    Object keptChapters,
-    Object duplicateTracks,
+    num totalChapters,
+    num duplicateChapters,
+    num keptChapters,
+    num duplicateTracks,
   ) {
     return 'Diğer kayıtlarda $totalChapters bölüm bulundu. $duplicateChapters tanesi yinelenen olduğu için atılacak (izleme ilerlemesi olan kopya kalır); $keptChapters tanesi eklenecek. $duplicateTracks yinelenen takip bağlantısı da atılacak.';
   }
@@ -4688,10 +4677,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get error_cause_certificate => 'Kaynakla güvenli bağlantı kurulamadı.';
 
   @override
-  String get error_cause_nested_write =>
-      'Bir veritabanı yazma işlemi başka bir yazma işleminin içinde çalıştı. Bu bir uygulama hatası, sizin yaptığınız bir şeyden kaynaklanmıyor.';
-
-  @override
   String get error_cause_database => 'Veritabanı bir işlemi reddetti.';
 
   @override
@@ -4707,7 +4692,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Uygulamanın istediği bir şey bu platformda desteklenmiyor.';
 
   @override
-  String get error_cause_assumption =>
+  String get error_cause_app_bug =>
       'Uygulama bir şeyin var olduğunu varsaydı ama yoktu. Bu bir uygulama hatası.';
 
   @override
@@ -4828,7 +4813,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get onboarding_skip => 'Şimdilik atla';
 
   @override
-  String get onboarding_continue => 'Devam et';
+  String get go_on => 'Devam et';
 
   @override
   String get onboarding_later =>
@@ -5155,9 +5140,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get chapter_swipe_download => 'İndir';
-
-  @override
-  String get chapter_swipe_disabled => 'Devre dışı';
 
   @override
   String get update_errors => 'Güncelleme hataları';
@@ -5884,9 +5866,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get sort_descending => 'Azalan';
 
   @override
-  String get not_downloaded => 'İndirilmedi';
-
-  @override
   String n_tracked(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -6083,6 +6062,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get autoplay_next_file_info => 'Sesli kitaplarda';
+
+  @override
+  String get play_from_start => 'Play from the start';
 
   @override
   String get next_file => 'Sonraki dosya';
@@ -6561,6 +6543,11 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String release_weekly(String day) {
     return 'her $day';
+  }
+
+  @override
+  String release_weekdays(String days) {
+    return '$days';
   }
 
   @override
@@ -7179,6 +7166,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Depoları yeniden okumak için aşağı çekin.';
 
   @override
+  String get mihon_not_on_ios =>
+      'These are Mihon extensions, which don\'t run on iPhone and iPad.';
+
+  @override
   String get check_for_extension_updates_subtitle =>
       'Uygulama açılınca depoları okur. Şimdi okumak için Uzantılar sekmesinde aşağı çekin.';
 
@@ -7486,6 +7477,11 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String book_chapter_short(String number) {
     return 'Böl. $number';
+  }
+
+  @override
+  String book_chapter_numbered(int number) {
+    return 'Bölüm $number';
   }
 
   @override
@@ -9809,7 +9805,24 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String source_check_working(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sources work',
+      one: '1 source works',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get source_problem_empty => 'Yanıtta içerik yok';
+
+  @override
+  String get source_lists_no_chapters => 'The source lists no chapters now';
+
+  @override
+  String get source_lists_no_episodes => 'The source lists no episodes now';
 
   @override
   String get source_problem_browser => 'Tarayıcıda doğrulama gerekiyor';
@@ -10870,6 +10883,13 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get files_elsewhere_advice =>
+      'Its files are on another device. Add them here, and it opens.';
+
+  @override
+  String get local_elsewhere_badge => 'Not here';
+
+  @override
   String get cannot_open_title => 'Açılamıyor';
 
   @override
@@ -11289,7 +11309,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'Emin değil: süresi $theirs, bu video $ours';
+    return 'Süresi $theirs, bu video $ours';
   }
 
   @override
@@ -11298,6 +11318,16 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return 'Emin değil: $name adıyla bulundu';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show var, ama bu bölüm yok';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'Bu videonun süresi $length';
   }
 
   @override

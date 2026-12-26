@@ -107,7 +107,7 @@ Future<String?> _dictionaryMenu(
     pill,
     changes: lookup.changed,
     () => [
-      for (final id in lookup.ids)
+      for (final id in names.keys)
         switch (lookup.answers[id]) {
           null => LookupChoice(id, names[id]!, busy: true, on: id == on()),
           final a => LookupChoice(

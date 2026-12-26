@@ -59,9 +59,22 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
 
   late final ProviderContainer _container;
 
+  late final AppLifecycleListener _leaving;
+
+  bool get _updatesShown =>
+      _part == ActivityPart.updates &&
+      (widget.pushed ||
+          isUpdatesLocation(ref.read(routerCurrentLocationStateProvider)));
+
   @override
   void initState() {
     super.initState();
+    _leaving = AppLifecycleListener(
+      onHide: () {
+        if (!_updatesShown) return;
+        ref.read(updatesLastSeenStateProvider.notifier).markSeen();
+      },
+    );
     _container = ProviderScope.containerOf(context, listen: false);
     _position = KindPagerPosition((
       kind: ref.read(activityKindProvider),
@@ -88,13 +101,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _openAskedKind();
-      if (_part == ActivityPart.updates &&
-          (widget.pushed ||
-              isUpdatesLocation(
-                ref.read(routerCurrentLocationStateProvider),
-              ))) {
-        _arrive();
-      }
+      if (_updatesShown) _arrive();
     });
   }
 
@@ -106,6 +113,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
 
   @override
   void dispose() {
+    _leaving.dispose();
     updatesKindAsked.removeListener(_openAskedKind);
     _position.dispose();
     for (final search in _searches.values) {

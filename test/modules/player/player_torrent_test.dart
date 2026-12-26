@@ -3,10 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar_community/isar.dart';
 import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/player/anime_player_view.dart';
@@ -15,18 +13,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
+import '../../support/test_db.dart';
 
 void main() {
-  setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    final overrides = HttpOverrides.current;
-    HttpOverrides.global = null;
-    try {
-      await Isar.initializeIsarCore(download: true);
-    } finally {
-      HttpOverrides.global = overrides;
-    }
-  });
+  setUp(openTestDb);
 
   testWidgets('a torrent left while it loads is removed once it is there', (
     tester,
@@ -48,11 +38,6 @@ void main() {
       request.response.close();
     });
 
-    isar = Isar.openSync(
-      [MangaSchema, ChapterSchema, SettingsSchema, HistorySchema],
-      directory: directory.path,
-      name: 'player_torrent',
-    );
     final episode = Chapter(id: 1, mangaId: 1, name: 'Episode 1', url: '/1');
     isar.writeTxnSync(() {
       isar.settings.putSync(Settings()..btServerPort = server.port);
@@ -97,9 +82,7 @@ void main() {
     expect(removed, [hash]);
     // The answer arrives in real time, then the connection idles on fake time
     for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await aMoment(tester);
       await tester.pump();
     }
     await tester.pump(const Duration(seconds: 20));

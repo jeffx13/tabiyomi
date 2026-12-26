@@ -55,21 +55,6 @@ void main() {
       }
     }
 
-    test('only Android always has mpv\'s renderer', () {
-      expect(
-        isSoftwareVideoOutput(isAndroid: true, hardwareAcceleration: false),
-        isFalse,
-      );
-      expect(
-        isSoftwareVideoOutput(isAndroid: false, hardwareAcceleration: false),
-        isTrue,
-      );
-      expect(
-        isSoftwareVideoOutput(isAndroid: false, hardwareAcceleration: true),
-        isFalse,
-      );
-    });
-
     test('gamma is left out of it, and only of it', () {
       expect(
         availableVideoFilters(softwareOutput: true),

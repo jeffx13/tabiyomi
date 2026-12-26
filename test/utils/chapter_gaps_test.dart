@@ -126,6 +126,12 @@ void main() {
     test('a new season starts its numbering over', () {
       expect(between('Season 1 Episode 12', 'Season 2 Episode 1'), isEmpty);
       expect(between('Season 1 Episode 12', 'Season 2 Episode 15'), isEmpty);
+      expect(
+        between('Season 2 Episode 3', 'Season 2 Episode 5', [
+          'Season 1 Episode 4',
+        ]),
+        [(first: 4, last: 4)],
+      );
     });
   });
 

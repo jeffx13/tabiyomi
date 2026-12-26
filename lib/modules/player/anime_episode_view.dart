@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
 import 'package:go_router/go_router.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:mangayomi/modules/player/widgets/other_sources.dart';
 import 'package:mangayomi/modules/player/widgets/picture_panel.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
@@ -20,6 +19,8 @@ import 'package:mangayomi/modules/player/utils/player_lifecycle.dart';
 import 'package:mangayomi/modules/player/utils/player_lock.dart';
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
+import 'package:mangayomi/modules/player/utils/server_choice.dart';
+import 'package:mangayomi/modules/player/widgets/pin_window_button.dart';
 import 'package:mangayomi/modules/player/utils/videos_ahead.dart';
 import 'package:mangayomi/modules/player/widgets/player_levels.dart';
 import 'package:mangayomi/modules/player/widgets/sound_page.dart';
@@ -35,6 +36,7 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/services/now_playing.dart';
+import 'package:mangayomi/services/same_chapter.dart';
 import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/services/torrent_server.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
@@ -78,6 +80,8 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
 
   late bool _listLoading = episode.manga.value?.neverLoaded ?? false;
 
+  bool _askingElsewhere = false;
+
   int? _heightCap;
 
   @override
@@ -95,21 +99,12 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
   }
 
   Future<void> _readHeightCap() async {
-    final cap = settingsRepository.current.mobileDataHeight ?? 0;
-    if (cap == 0) {
+    if ((settingsRepository.current.mobileDataHeight ?? 0) == 0) {
       _heightCap = 0;
       return;
     }
-    var mobile = false;
-    try {
-      final links = await Connectivity().checkConnectivity();
-      mobile =
-          links.contains(ConnectivityResult.mobile) &&
-          !links.contains(ConnectivityResult.wifi) &&
-          !links.contains(ConnectivityResult.ethernet);
-    } catch (_) {
-    }
-    if (mounted) setState(() => _heightCap = mobile ? cap : 0);
+    final cap = await mobileHeightCap();
+    if (mounted) setState(() => _heightCap = cap);
   }
 
   void _fromElsewhere() {
@@ -128,14 +123,10 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
             null) {
       return;
     }
-    Chapter? listed() => sameEpisode(
-      episode,
-      manga.name ?? '',
-      copy.name ?? '',
-      chapterRepository.getAllByMangaId(other),
-    );
+    Chapter? listed() =>
+        Listing.of(copy).same(episode, Listing.of(manga)).firstOrNull;
     if (listed() case final found?) return _playFrom(found);
-    _listLoading = true;
+    _askingElsewhere = true;
     unawaited(() async {
       try {
         await ref
@@ -153,7 +144,7 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
       if (!mounted) return;
       setState(() {
         if (listed() case final found?) _playFrom(found);
-        _listLoading = false;
+        _askingElsewhere = false;
       });
     }());
   }
@@ -253,7 +244,9 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
       // Listeners may not rebuild during dispose
       scheduleMicrotask(() {
         playerSleep.set(null);
-        if (!kept) playerLocked.value = false;
+        if (kept) return;
+        playerLocked.value = false;
+        unpinWindow();
       });
     }
     if (_continuing && !_playerBuilt && !switching && !isDesktop) {
@@ -385,6 +378,7 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
 
   @override
   Widget build(BuildContext context) {
+    if (_askingElsewhere) return _buildLoading();
     final defaultSubtitleLang = ref.watch(defaultSubtitleLangStateProvider);
     final serversData = ref.watch(getVideoListProvider(episode: episode));
     final coming = ref.read(getVideoListProvider(episode: episode).future);

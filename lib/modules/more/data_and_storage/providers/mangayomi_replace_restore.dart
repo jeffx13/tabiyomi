@@ -53,6 +53,7 @@ void replaceWithBackupRows(
   // Only replace what the file holds, or a partial backup wipes the rest
   final previous = mangaRepository.getAll();
   final previousTitles = {for (final m in previous) m.id!: _titleKey(m)};
+  final downloadsHere = DownloadsHere();
   final previousEpisodes = {
     for (final id in SeriesPicks.addedEpisodes)
       id: chapterRepository.findByIdSync(id)?.url,
@@ -77,7 +78,8 @@ void replaceWithBackupRows(
       if (bound == null) continue;
       m
         ..sourceId = bound.id
-        ..source = bound.name;
+        ..source = bound.name
+        ..lang = bound.lang ?? m.lang;
     }
     mangaRepository.clearSync();
     mangaRepository.putAllSync(manga);
@@ -116,6 +118,8 @@ void replaceWithBackupRows(
       download.chapter.saveSync();
     }
   }
+
+  if (manga != null) downloadsHere.putBack();
 
   if (ownHistory != null) {
     historyRepository.clearSync();

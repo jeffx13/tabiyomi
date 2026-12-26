@@ -27,7 +27,7 @@ class SourceNotInstalled implements Exception {
   const SourceNotInstalled();
 
   @override
-  String toString() => localizedMessage((l) => l.source_not_added);
+  String toString() => localizedMessage((l) => l.source_not_installed);
 }
 
 class GetChapterPagesModel {
@@ -217,12 +217,13 @@ Future<GetChapterPagesModel> getChapterPages(
         final pageCount = pageUrls.isNotEmpty
             ? pageUrls.length
             : pageFiles.length;
+        final kept = path == null || pageFiles.length >= pageCount
+            ? const <String, File>{}
+            : await filesByName(path);
         for (var i = 0; i < pageCount; i++) {
           final file = i < pageFiles.length
               ? pageFiles[i]
-              : path == null
-              ? null
-              : await findDownloadedPageFileAsync(path, i);
+              : pageFileAmong(kept, i);
           chapterModel.localImagePaths.add(file?.path);
           isLocaleList.add(file != null);
         }

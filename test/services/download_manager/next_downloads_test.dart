@@ -98,7 +98,7 @@ void main() {
   });
 
   group('selectDownloadAhead', () {
-    test('the next unread chapters after a downloaded one', () {
+    test('what is missing of the next unread after a downloaded one', () {
       final chapters = episodes(watched: 3);
       expect(
         selectDownloadAhead(
@@ -107,7 +107,7 @@ void main() {
           count: 3,
           downloads: [queued(4, completed: true), queued(6)],
         ).map((chapter) => chapter.id),
-        [5, 7, 8],
+        [5, 7],
       );
     });
 

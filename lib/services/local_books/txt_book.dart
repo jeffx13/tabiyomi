@@ -200,16 +200,13 @@ String? _person(String? name) {
 
 (String, String) txtDetails(String fileName, List<String> head) {
   var title = '';
-  String? author;
+  String? author, guess;
   final named = RegExp(r'《([^》]+)》(.*)').firstMatch(fileName);
   if (named != null) {
     title = named[1]!.trim();
     final rest = named[2]!.trim();
-    author = _person(
-      _labelledAuthor.firstMatch(rest)?[1] ??
-          _bracketed.firstMatch(rest)?[1] ??
-          rest,
-    );
+    author = _person(_labelledAuthor.firstMatch(rest)?[1]);
+    guess = _person(_bracketed.firstMatch(rest)?[1] ?? rest);
   } else if (_labelledAuthor.firstMatch(fileName) case final m?) {
     author = _person(m[1]);
     title = fileName.substring(0, m.start).trim();
@@ -230,7 +227,7 @@ String? _person(String? name) {
           '';
     }
   }
-  return (title.isEmpty ? fileName : title, author ?? inText ?? '');
+  return (title.isEmpty ? fileName : title, author ?? inText ?? guess ?? '');
 }
 
 String _language(List<String> lines) {

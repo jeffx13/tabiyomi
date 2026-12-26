@@ -3,9 +3,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/local_books/open_messages.dart';
 import 'package:mangayomi/services/local_books/open_rules.dart';
+
+import '../../support/test_paths.dart';
 
 void main() {
   const documents =
@@ -36,6 +39,19 @@ void main() {
       );
     },
   );
+
+  test('a copy the app keeps is found after its storage has moved', () async {
+    useTestFolders();
+    final storage = (await StorageProvider().getDefaultDirectory())!;
+    final kept = File('${storage.path}/imports/5/Episode 1.mp4')
+      ..createSync(recursive: true);
+    expect(
+      File(await resolveLocalArchivePath('$documents/imports/5/Episode 1.mp4'))
+          .absolute
+          .uri,
+      kept.absolute.uri,
+    );
+  });
 
   test('a file in the folder is stored under the folder', () {
     expect(

@@ -36,6 +36,7 @@ import 'package:path/path.dart' as p;
 
 import '../support/test_db.dart';
 import '../support/test_paths.dart';
+import '../support/titles.dart';
 
 void main() {
   setUpAll(() => HttpOverrides.global = null);
@@ -192,19 +193,12 @@ Future<void> _checkDownload(
         ..downloadLocation = directory.path
         ..saveAsCBZArchive = true,
     );
-    final manga = Manga(
+    final manga = testManga(
       id: 1,
       name: 'Fixture',
       source: 'test',
       sourceId: 1,
-      lang: 'en',
-      favorite: true,
-      genre: [],
-      author: '',
-      artist: '',
-      description: '',
       link: '/work',
-      status: Status.ongoing,
       imageUrl: stalledCover ? 'http://127.0.0.1:${server.port}/cover' : '',
     );
     db.mangas.putSync(manga);
@@ -400,19 +394,14 @@ Future<(Isar, ProviderContainer, Chapter, Directory)> _novel(
         sourceCode: 'none',
       ),
     );
-    final manga = Manga(
+    final manga = testManga(
       id: 1,
       name: 'Fixture',
       source: 'test',
       sourceId: 1,
-      lang: 'en',
-      itemType: ItemType.novel,
-      genre: [],
-      author: '',
-      artist: '',
-      description: '',
       link: '/work',
-      status: Status.ongoing,
+      itemType: ItemType.novel,
+      favorite: false,
       imageUrl: '',
     );
     db.mangas.putSync(manga);

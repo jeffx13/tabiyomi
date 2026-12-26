@@ -55,6 +55,7 @@ import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 import '../../support/test_paths.dart';
+import '../../support/titles.dart';
 
 final _animatedGif = base64Decode(
   'R0lGODlhAQABAIAAAAAAAP///yH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAQAB'
@@ -116,19 +117,12 @@ void main() {
     List<String>? translated,
     bool unreachable = false,
   }) async {
-    final manga = Manga(
-      id: id,
+    final manga = testManga(
+      id: id ?? Isar.autoIncrement,
       source: 'src',
-      author: null,
-      artist: null,
-      genre: [],
-      imageUrl: null,
-      lang: 'en',
-      link: null,
-      name: 'Series',
-      status: Status.unknown,
-      description: null,
       sourceId: 1,
+      status: Status.unknown,
+      favorite: false,
       isLocalArchive: true,
     );
     late Chapter chapter;
@@ -242,9 +236,7 @@ void main() {
 
   Future<void> written(WidgetTester tester) async {
     for (var i = 0; i < 8; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await aMoment(tester);
       await tester.pump();
       var done = false;
       unawaited(dbWriteQueue.run(() => done = true));
@@ -259,9 +251,7 @@ void main() {
     // The write queue outlives the test, end it on the real clock
     await tester.runAsync(() async => unawaited(dbWriteQueue.run(() {})));
     await tester.pump();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 20)),
-    );
+    await aMoment(tester);
     await unmountAndClose(tester, isar);
   }
 
@@ -457,7 +447,7 @@ void main() {
   testWidgets('"Use the default" turns the open reader to it at once', (
     tester,
   ) async {
-    await open(tester, height: 20, picked: ReaderMode.ltr);
+    await open(tester, height: 20, picked: ReaderMode.ltr, knownStrip: true);
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(PageView), findsOneWidget);
     await tapAt(tester, middle);
@@ -527,12 +517,7 @@ void main() {
       leftAt: 0.5,
       scrolling: true,
     );
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await pumpFrames(tester, 10, step: const Duration(milliseconds: 50));
     final strip = tester.widget<ImageViewWebtoon>(
       find.byType(ImageViewWebtoon),
     );
@@ -548,12 +533,7 @@ void main() {
       knownStrip: true,
       leftAt: 0.5,
     );
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await pumpFrames(tester, 10, step: const Duration(milliseconds: 50));
     final scroll = tester
         .widget<ImageViewWebtoon>(find.byType(ImageViewWebtoon))
         .scrollController;
@@ -980,18 +960,11 @@ void main() {
     List<String>? names,
     PageMode? pageMode,
   }) async {
-    final manga = Manga(
+    final manga = testManga(
       source: 'src',
-      author: null,
-      artist: null,
-      genre: [],
-      imageUrl: null,
-      lang: 'en',
-      link: null,
-      name: 'Series',
-      status: Status.unknown,
-      description: null,
       sourceId: 1,
+      status: Status.unknown,
+      favorite: false,
       isLocalArchive: true,
     );
     final ids = <int>[];
@@ -1335,18 +1308,11 @@ void main() {
       'and after its page on the site', (tester) async {
     var asked = 0;
     isar.writeTxnSync(() {
-      final manga = Manga(
+      final manga = testManga(
         source: 'src',
-        author: null,
-        artist: null,
-        genre: [],
-        imageUrl: null,
-        lang: 'en',
-        link: null,
-        name: 'Series',
-        status: Status.unknown,
-        description: null,
         sourceId: 1,
+        status: Status.unknown,
+        favorite: false,
       );
       isar.mangas.putSync(manga);
       final chapter = Chapter(mangaId: manga.id, name: 'Chapter 1', url: '/1')
@@ -1561,12 +1527,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Translate the page'));
     await pumpUntil(tester, () => asked.isNotEmpty, what: 'the translation');
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    await pumpFrames(tester, 10);
     expect(asked, ['Top foot']);
     await close(tester);
   });
@@ -1618,18 +1579,11 @@ void main() {
       'next one', (tester) async {
     late List<int> ids;
     isar.writeTxnSync(() {
-      final manga = Manga(
+      final manga = testManga(
         source: 'src',
-        author: null,
-        artist: null,
-        genre: [],
-        imageUrl: null,
-        lang: 'en',
-        link: null,
-        name: 'Series',
-        status: Status.unknown,
-        description: null,
         sourceId: 1,
+        status: Status.unknown,
+        favorite: false,
       );
       isar.mangas.putSync(manga);
       ids = [
@@ -1683,7 +1637,7 @@ void main() {
         () => find.text('reader $then').evaluate().isNotEmpty,
       );
       await tester.pumpWidget(const SizedBox());
-      ReaderChapterNavigation.consume();
+      expect(ReaderChapterNavigation.isNavigatingToChapter, isFalse);
     }
 
     await failed(ids[3], 'Read from B', ids[2]);

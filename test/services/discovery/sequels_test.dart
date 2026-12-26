@@ -7,9 +7,9 @@ import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/services/discovery/fetch_watch_order.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 
 import '../../support/test_db.dart';
+import '../../support/web_answers.dart';
 
 void main() {
   late final Isar db;
@@ -21,9 +21,6 @@ void main() {
         TrackPreference(syncId: 2, username: '7', displayName: 'onanilist'),
       ]),
     );
-  });
-  tearDownAll(() async {
-    MClient.rhttpPool.clear();
   });
 
   Map<String, Object?> sequel(String id, String of) => {
@@ -47,15 +44,7 @@ void main() {
   var reshaped = false;
   var asked = '';
   Future<List<String>> sequelsOf(Track track) {
-    MClient.rhttpPool.clear();
-    MClient.rhttpPool[(
-      'dart',
-      false,
-      MClient.defaultRequestTimeout,
-      MClient.defaultConnectTimeout,
-      true,
-      null,
-    )] = MockClient((request) async {
+    answerWeb((request) async {
       asked = request.body;
       if (down) return http.Response('<html>', 503);
       if (reshaped) return http.Response('{"data":[{"id":2}]}', 200);

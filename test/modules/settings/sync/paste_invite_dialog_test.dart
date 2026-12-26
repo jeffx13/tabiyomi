@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/l10n/generated/app_localizations_en.dart';
 import 'package:mangayomi/modules/settings/sync/device_sync/join_host.dart';
 import 'package:mangayomi/modules/settings/sync/device_sync/pairing_scanner_screen.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
@@ -46,9 +47,14 @@ void main() {
   ) async {
     await openDialog(tester);
     await tester.enterText(find.byType(TextField), 'https://example.com');
+    await tester.pump();
     await tester.tap(find.text('Pair'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
+    expect(
+      find.text(AppLocalizationsEn().device_sync_link_invalid),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 

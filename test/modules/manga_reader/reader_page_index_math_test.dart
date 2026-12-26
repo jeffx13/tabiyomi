@@ -160,57 +160,6 @@ void main() {
       expect(math.currentIndexLabel(3), '3-4');
     });
 
-    test('Multiple wide pages in sequence are each isolated', () {
-      final pages = [
-        makePage(ch1, 0, 0, width: 2000, height: 1200),
-        makePage(ch1, 1, 1, width: 1900, height: 1200),
-        makePage(ch1, 2, 2, width: 800, height: 1200),
-      ];
-
-      final spreads = ReaderPageIndexMath.buildSpreads(pages);
-      expect(spreads.length, 3);
-      expect(spreads[0], const DoublePageSpread(0));
-      expect(spreads[1], const DoublePageSpread(1));
-      expect(spreads[2], const DoublePageSpread(2));
-    });
-
-    test(
-      'Continuous chapter mode toggle preserves active page in chapter 2',
-      () {
-        final pages = [
-          makePage(ch1, 0, 0),
-          makePage(ch1, 1, 1),
-          makePage(ch1, 2, 2),
-          makePage(ch1, 3, 3),
-          makeTransition(ch1, ch2, 4),
-          makePage(ch2, 5, 0),
-          makePage(ch2, 6, 1),
-          makePage(ch2, 7, 2),
-          makePage(ch2, 8, 3),
-        ];
-
-        final mathDouble = ReaderPageIndexMath(
-          isDoublePageActive: true,
-          singleFirst: false,
-          pages: pages,
-        );
-
-        const int actualCh2Index = 6;
-        final ch2Page = pages[actualCh2Index];
-        expect(ch2Page.chapter?.id, ch2.id);
-        expect(ch2Page.index, 1);
-
-        final targetSpread = mathDouble.actualToPageViewIndex(actualCh2Index);
-        expect(targetSpread, 3);
-        expect(mathDouble.spreads[targetSpread].firstIndex, 5);
-        expect(mathDouble.spreads[targetSpread].secondIndex, 6);
-
-        final actualFromSpread = mathDouble.pageViewToActualIndex(targetSpread);
-        expect(actualFromSpread, 5);
-        expect(pages[actualFromSpread].chapter?.id, ch2.id);
-      },
-    );
-
     test('the last page on a spread is its second page, or the lone one', () {
       final pages = [
         makePage(ch1, 0, 0),
@@ -230,6 +179,73 @@ void main() {
       expect(math(true).lastActualIndexOnSpread(3), 3);
       expect(math(false).lastActualIndexOnSpread(0), 0);
     });
+  });
+
+  group('the page counter', () {
+    final ch1 = Chapter(id: 101, mangaId: 1, name: 'Chapter 1');
+    final ch2 = Chapter(id: 102, mangaId: 1, name: 'Chapter 2');
+    List<UChapDataPreload> pagesOf(Chapter ch, int count, {int? wideAt}) => [
+      for (var i = 0; i < count; i++)
+        UChapDataPreload(ch, null, null, null, i, null, i)
+          ..loadedWidth = i == wideAt ? 2000 : 1000
+          ..loadedHeight = 1400,
+    ];
+    List<UChapDataPreload> twoChapters(int first, int second, {int? wideAt}) =>
+        [
+          ...pagesOf(ch1, first, wideAt: wideAt),
+          UChapDataPreload.transition(
+            currentChapter: ch1,
+            nextChapter: ch2,
+            mangaName: 'Manga',
+            pageIndex: 0,
+          ),
+          ...pagesOf(ch2, second),
+        ];
+
+    for (final (name, pages, double, page, chapter, label) in [
+      (
+        'the next chapter pairs from its own first page',
+        twoChapters(5, 8),
+        true,
+        5,
+        102,
+        '5-6',
+      ),
+      (
+        'its first page is in its first spread',
+        twoChapters(5, 8),
+        true,
+        0,
+        102,
+        '1-2',
+      ),
+      (
+        'a wide page before it does not shift it',
+        twoChapters(6, 6, wideAt: 2),
+        true,
+        2,
+        102,
+        '3-4',
+      ),
+      ('single pages keep their number', pagesOf(ch1, 4), false, 2, 101, '3'),
+      (
+        'a page not loaded falls back to its number',
+        pagesOf(ch1, 4),
+        true,
+        9,
+        999,
+        '10',
+      ),
+    ]) {
+      test(name, () {
+        final math = ReaderPageIndexMath(
+          isDoublePageActive: double,
+          singleFirst: false,
+          pages: pages,
+        );
+        expect(math.chapterPageLabel(page, chapter), label);
+      });
+    }
   });
 
   group('one chapter of pages not yet measured', () {

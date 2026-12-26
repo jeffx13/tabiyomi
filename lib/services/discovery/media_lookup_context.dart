@@ -21,6 +21,7 @@ final class MediaLookupContext {
     Manga manga, {
     Track? track,
     Iterable<Track> tracks = const [],
+    int? anilistId,
     int? year,
     MediaKind? kind,
     String? chapterName,
@@ -59,11 +60,22 @@ final class MediaLookupContext {
                     _chapterKind(sourceName, chapterName) ??
                     MediaKind.unknown),
       catalog: catalog,
-      anilistId: anilistTrack?.mediaId ?? manga.idsOnTrackers[2],
+      anilistId: anilistId ?? anilistTrack?.mediaId ?? manga.idsOnTrackers[2],
       tmdbId: sourceIdentity?.id,
       traktId: traktIdentity?.id,
     );
   }
+
+  MediaLookupContext on(int anilistId, String? title) => MediaLookupContext(
+    title: title ?? this.title,
+    itemType: itemType,
+    year: year,
+    kind: kind,
+    catalog: catalog,
+    anilistId: anilistId,
+    tmdbId: tmdbId,
+    traktId: traktId,
+  );
 
   final String title;
   final ItemType itemType;

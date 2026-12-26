@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' show Response;
-import 'package:http/testing.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/main.dart';
@@ -17,10 +16,10 @@ import 'package:mangayomi/services/extension_update.dart';
 import 'package:mangayomi/services/fetch_item_sources.dart';
 import 'package:mangayomi/services/extension_install.dart';
 import 'package:mangayomi/services/fetch_sources_list.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../support/test_db.dart';
+import '../support/web_answers.dart';
 
 final _origin = Repo(name: 'Origin', jsonUrl: 'https://origin.test/index.json');
 final _fork = Repo(name: 'Fork', jsonUrl: 'https://fork.test/index.json');
@@ -226,22 +225,13 @@ void main() {
 
     test('code served without a charset is read as UTF-8', () async {
       const code = '// 中文源\nclass DefaultExtension extends MProvider {}';
-      MClient.rhttpPool.clear();
-      MClient.rhttpPool[(
-        'dart',
-        false,
-        MClient.defaultRequestTimeout,
-        MClient.defaultConnectTimeout,
-        true,
-        null,
-      )] = MockClient(
+      answerWeb(
         (_) async => Response.bytes(
           utf8.encode(code),
           200,
           headers: {'content-type': 'text/plain'},
         ),
       );
-      addTearDown(MClient.rhttpPool.clear);
       final listing = _installed(repo: _origin)
         ..sourceCodeLanguage = SourceCodeLanguage.javascript
         ..sourceCodeUrl = 'https://origin.test/source.js';
@@ -319,7 +309,7 @@ void main() {
             androidProxyServer: '',
             itemType: ItemType.manga,
           ),
-          throwsA(anything),
+          throwsA(predicate((e) => '$e'.contains('400'), 'names the answer')),
         );
         expect(stored().versionLast, '1.1.0');
         expect(stored().updateRepo, _origin);
@@ -365,22 +355,13 @@ void main() {
 
     List<String> serve(Map<String, String> answers) {
       final asked = <String>[];
-      MClient.rhttpPool.clear();
-      MClient.rhttpPool[(
-        'dart',
-        false,
-        MClient.defaultRequestTimeout,
-        MClient.defaultConnectTimeout,
-        true,
-        null,
-      )] = MockClient((request) async {
+      answerWeb((request) async {
         asked.add(request.url.path);
         final body = answers[request.url.path];
         return body == null
             ? Response('not here', 404)
             : Response.bytes(utf8.encode(body), 200);
       });
-      addTearDown(MClient.rhttpPool.clear);
       return asked;
     }
 
@@ -437,6 +418,34 @@ void main() {
       isar.writeTxnSync(() => isar.sources.putSync(stored()..isAdded = true));
       await recordRepoSources([listed('1.2.0')], _origin, ItemType.manga);
       expect(stored().version, '1.1.0');
+    });
+
+    test('one listed later in a language switched off stays off', () async {
+      final here = [
+        listed('1.0.0')
+          ..lang = 'en'
+          ..isActive = true,
+        listed('1.0.0')
+          ..id = 2
+          ..lang = 'fr'
+          ..isActive = false,
+      ];
+      isar.writeTxnSync(() => isar.sources.putAllSync(here));
+      Source later(int id, String lang) => listed('1.0.0')
+        ..id = id
+        ..lang = lang;
+      await recordRepoSources(
+        [later(3, 'EN'), later(4, 'FR'), later(5, 'de')],
+        _origin,
+        ItemType.manga,
+        repos: [_origin],
+      );
+      expect(
+        [
+          for (final id in [3, 4, 5]) isar.sources.getSync(id)!.isActive,
+        ],
+        [true, false, true],
+      );
     });
 
     test('the last source of a kind the repository drops is gone', () async {

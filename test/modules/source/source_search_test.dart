@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/interface.dart';
 import 'package:mangayomi/eval/lib.dart';
@@ -22,7 +21,6 @@ import 'package:mangayomi/modules/source/manga_home_screen.dart';
 import 'package:mangayomi/providers/tracker_links.dart';
 import 'package:mangayomi/services/get_latest_updates.dart';
 import 'package:mangayomi/services/get_popular.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
 import 'package:mangayomi/services/search.dart';
 import 'package:mangayomi/services/source_failure.dart';
@@ -36,6 +34,7 @@ import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 import '../../support/test_paths.dart';
+import '../../support/web_answers.dart';
 
 class _Service implements ExtensionService {
   static var textFilters = <String>[];
@@ -83,14 +82,7 @@ void main() {
     createExtensionService = getExtensionService;
   });
 
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 6; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-  }
+  Future<void> settle(WidgetTester tester) => pumpFrames(tester, 6);
 
   MPages page(List<String> names, {bool more = false}) => MPages(
     list: [for (final name in names) MManga(name: name, link: '/$name')],
@@ -189,18 +181,10 @@ void main() {
   testWidgets('filters learned late leave a search for words as it is', (
     tester,
   ) async {
-    MClient.rhttpPool[(
-      'dart',
-      false,
-      MClient.defaultRequestTimeout,
-      MClient.defaultConnectTimeout,
-      true,
-      null,
-    )] = MockClient(
+    answerWeb(
       (_) async =>
           http.Response('[{"name":"Sort","values":["New"],"state":0}]', 200),
     );
-    addTearDown(MClient.rhttpPool.clear);
     final mihon = Source(
       id: 1,
       name: 'Demo',
@@ -509,15 +493,9 @@ void main() {
   testWidgets('a search asks only for the covers near sight', (tester) async {
     useTestFolders();
     final asksCovers = <String>{};
-    final client = MClient.createRhttpClient;
-    MClient.createRhttpClient = (_) => MockClient((request) async {
+    answerWeb((request) async {
       asksCovers.add(request.url.path);
       return http.Response('', 404);
-    });
-    MClient.rhttpPool.clear();
-    addTearDown(() {
-      MClient.createRhttpClient = client;
-      MClient.rhttpPool.clear();
     });
     await show(
       tester,

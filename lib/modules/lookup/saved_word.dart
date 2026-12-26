@@ -53,8 +53,9 @@ class CardWord extends ChangeNotifier {
 
   Future<VocabularyWord?> keep(AppLocalizations l10n) async {
     if (saved == null) unawaited(toggle(l10n, quiet: true));
-    await _saving;
+    // Read now, the card may show another word after the await
     final word = saved;
+    await _saving;
     return word == null
         ? null
         : vocabularyRepository.find(word.word, word.sentence);

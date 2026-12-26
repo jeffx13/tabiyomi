@@ -93,13 +93,16 @@ class LibraryBadgeWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isLocalArchive = entry.isLocalArchive ?? false;
     final hasLocal = showLocal && isLocalArchive;
-    final missing =
-        isLocalArchive &&
-        ref.watch(
-          localScanReportStateProvider.select(
-            (report) => report.missingIds.contains(entry.id),
-          ),
-        );
+    final (missing, elsewhere) = !isLocalArchive
+        ? (false, false)
+        : ref.watch(
+            localScanReportStateProvider.select(
+              (report) => (
+                report.missingIds.contains(entry.id),
+                report.elsewhereIds.contains(entry.id),
+              ),
+            ),
+          );
 
     final away =
         isLocalArchive &&
@@ -145,6 +148,8 @@ class LibraryBadgeWidget extends ConsumerWidget {
             label: context.l10n.book_in_storage_badge,
             icon: Symbols.cloud_rounded,
           )
+        else if (elsewhere)
+          EntryBadgeChip(label: context.l10n.local_elsewhere_badge)
         else if (missing)
           EntryBadgeChip(
             label: context.l10n.local_missing_badge,

@@ -39,13 +39,16 @@ Future<void> _pump(
   WidgetTester tester,
   Manga manga, {
   Set<int> missing = const {7},
+  Set<int> elsewhere = const {},
   Set<int> away = const {},
 }) => tester.pumpWidget(
   ProviderScope(
     overrides: [
       booksAwayProvider.overrideWithValue(away),
       localScanReportStateProvider.overrideWith(
-        () => _Report(LocalScanReport(missingIds: missing)),
+        () => _Report(
+          LocalScanReport(missingIds: missing, elsewhereIds: elsewhere),
+        ),
       ),
     ],
     child: testApp(
@@ -69,6 +72,14 @@ void main() {
   ) async {
     await _pump(tester, _book(inLibrary: false));
     expect(find.textContaining('“Books”'), findsOneWidget);
+    expect(find.text('Remove from library'), findsNothing);
+  });
+
+  testWidgets('a title that never was on this device is not called gone', (
+    tester,
+  ) async {
+    await _pump(tester, _book(inLibrary: true), elsewhere: const {7});
+    expect(find.textContaining('Not on this device'), findsOneWidget);
     expect(find.text('Remove from library'), findsNothing);
   });
 

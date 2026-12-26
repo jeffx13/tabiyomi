@@ -304,13 +304,12 @@ var extention = new DefaultExtension();
         quiet: _quiet,
         check: (evaluated) => _throwIfError(evaluated, what ?? call, call),
       );
+    } on JSError catch (e) {
+      throw _failure(what ?? call, e.message, call);
     } on TimeoutException {
-      throw Exception(
-        jsExtensionErrorMessage(
-          sourceName: source.name ?? 'unknown',
-          whileDoing: what ?? call,
-          reported: 'no answer after ${_quiet.inMinutes} minutes',
-        ),
+      throw _failure(
+        what ?? call,
+        'no answer after ${_quiet.inMinutes} minutes',
       );
     }
     _throwIfError(promised, what ?? call, call);
@@ -319,22 +318,28 @@ var extention = new DefaultExtension();
 
   static const _quiet = Duration(minutes: 3);
 
-  Future<T> _extensionCallAsync<T>(String call, [String? what]) async =>
-      jsonDecode(await _stringCall(call, what: what)) as T;
+  Future<T> _extensionCallAsync<T>(String call, String what) async {
+    final answer = jsonDecode(await _stringCall(call, what: what));
+    if (answer == null) throw _failure(what, 'it returned nothing', call);
+    return answer as T;
+  }
 
   void _throwIfError(JsEvalResult result, String what, [String? call]) {
-    if (!result.isError) return;
+    if (result.isError) throw _failure(what, result.stringResult, call);
+  }
+
+  Exception _failure(String what, String reported, [String? call]) {
     if (call != null && call != what) {
       Logger.add(
         LoggerLevel.warning,
-        'Extension "${source.name}" failed in $call: ${result.stringResult}',
+        'Extension "${source.name}" failed in $call: $reported',
       );
     }
-    throw Exception(
+    return Exception(
       jsExtensionErrorMessage(
         sourceName: source.name ?? 'unknown',
         whileDoing: what,
-        reported: result.stringResult,
+        reported: reported,
       ),
     );
   }

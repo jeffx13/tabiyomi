@@ -292,10 +292,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang cmake ninja-build pkg-config \
             libgtk-3-dev liblzma-dev libmpv-dev libwebkit2gtk-4.1-dev libsecret-1-dev \
-            libjsoncpp-dev libasound2-dev libpulse-dev libjpeg-dev libpng-dev libavif-dev libwebp-dev \
+            libasound2-dev libpulse-dev libjpeg-dev libpng-dev libavif-dev libwebp-dev \
             rpm file
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/linuxdeploy" \
-            https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage
+          echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  $RUNNER_TEMP/linuxdeploy" | sha256sum -c
           chmod +x "$RUNNER_TEMP/linuxdeploy"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 

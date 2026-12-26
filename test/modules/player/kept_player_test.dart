@@ -26,6 +26,7 @@ import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/utils/plays_on.dart';
 import 'package:mangayomi/utils/sleep_timer.dart';
 
+import '../../support/lock_screen.dart';
 import '../../support/player_page.dart';
 import '../../support/test_app.dart';
 
@@ -70,21 +71,11 @@ Future<PlayerPage> _book(
 
 const _lockScreen = MethodChannel('com.kodjodevf.mangayomi.now_playing');
 
-Future<void> _press(WidgetTester tester, String command) =>
-    tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-      _lockScreen.name,
-      _lockScreen.codec.encodeMethodCall(
-        MethodCall('command', {'name': command}),
-      ),
-      (_) {},
-    );
-
 final _player = find.byType(AnimeStreamPage);
 Finder _inBar(Finder what) =>
     find.descendant(of: find.byType(ListeningBar), matching: what);
 
 void main() {
-  setUpAll(initPlayerPageTests);
   tearDown(() => playsOn.value = null);
 
   testWidgets('a chapter tapped on the title page plays from there, in a new '
@@ -105,7 +96,7 @@ void main() {
     page.mpv.plays(const Duration(minutes: 3));
     await page.settle();
     await page.leave();
-    await _press(tester, 'pause');
+    await pressLockScreen(tester.binding.defaultBinaryMessenger, 'pause');
     await page.settle();
     tappedPlace = (1, const Duration(minutes: 7));
     unawaited(page.router.push('/animePlayerView', extra: 1));
@@ -279,7 +270,7 @@ void main() {
     page.mpv.ends();
     await page.until(() => playsOn.value == null);
     expect(told, contains('clear'));
-    await _press(tester, 'play');
+    await pressLockScreen(tester.binding.defaultBinaryMessenger, 'play');
     await page.settle();
     expect(page.mpv.state.playing, isFalse);
     await page.back();
@@ -299,7 +290,7 @@ void main() {
       await page.settle();
       page.mpv.ends();
       await page.settle();
-      await _press(tester, 'play');
+      await pressLockScreen(tester.binding.defaultBinaryMessenger, 'play');
       await page.settle();
       expect(page.mpv.state.playing, isFalse);
       expect(page.mpv.opened, hasLength(1));

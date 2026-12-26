@@ -17,6 +17,19 @@ ItemType? typeOf({
 );
 
 void main() {
+  test("a file's name without what says its kind", () {
+    for (final (path, name) in const [
+      ('/books/Vol. 1.TXT', 'Vol. 1'),
+      (r'C:\comics\Dr. Stone 01.cbr', 'Dr. Stone 01'),
+      ('Show - 01.m2ts', 'Show - 01'),
+      ('Show.mkv.torrent', 'Show'),
+      ('Dr. Stone', 'Dr. Stone'),
+    ]) {
+      expect(nameWithoutEnding(path), name);
+    }
+    expect(typeOfFile('a.3gp'), ItemType.anime);
+  });
+
   test('episodes beside a Fonts.zip are an anime', () {
     expect(typeOf(videos: true, archives: true), ItemType.anime);
   });

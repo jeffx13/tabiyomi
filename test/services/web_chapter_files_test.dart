@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -7,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/services/web_chapter_files.dart';
 import 'package:mangayomi/services/web_chapter_html.dart';
+
+import '../support/no_waits.dart';
 
 final _png = Uint8List.fromList([
   0x89,
@@ -122,13 +123,7 @@ void main() {
       required bool offline,
     }) {
       final fetch = pictureFetcher(get, offline: () async => offline);
-      return (url) => runZoned(
-        () => fetch(url),
-        zoneSpecification: ZoneSpecification(
-          createTimer: (self, parent, zone, _, f) =>
-              parent.createTimer(zone, Duration.zero, f),
-        ),
-      );
+      return (url) => withoutWaits(() => fetch(url));
     }
 
     test('are asked for again, until one was asked for in vain', () async {

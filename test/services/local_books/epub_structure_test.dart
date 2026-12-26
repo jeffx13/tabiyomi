@@ -4,6 +4,7 @@ import 'package:archive/archive.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/core/navigation/app_navigator.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/services/local_books/epub_structure.dart';
 
 import '../../support/test_app.dart';
@@ -41,6 +42,9 @@ void main() {
         navigatorKey: navigatorKey,
       ),
     );
-    expect('${const EpubError(EpubFault.noPackage)}', '缺少包文档');
+    expect(
+      '${const EpubError(EpubFault.noPackage)}',
+      lookupAppLocalizations(const Locale('zh')).book_no_package,
+    );
   });
 }

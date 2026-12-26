@@ -3,18 +3,15 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/listed_season.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/oauth.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/modules/title/widgets/tracker_widget.dart';
 import 'package:mangayomi/modules/title/widgets/tracking_menu.dart';
 import 'package:mangayomi/providers/tracker_sync.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -22,6 +19,8 @@ import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 import '../../support/titles.dart';
+import '../../support/trackers.dart';
+import '../../support/web_answers.dart';
 
 void main() {
   late Isar db;
@@ -99,33 +98,13 @@ void main() {
         db.chapters.putSync(episode);
         episode.manga.saveSync();
       }
-      db.trackPreferences.putSync(
-        TrackPreference(
-          syncId: 2,
-          username: '7',
-          oAuth: jsonEncode(
-            OAuth(
-              accessToken: 't',
-              expiresIn: DateTime(2100).millisecondsSinceEpoch,
-            ).toJson(),
-          ),
-        ),
-      );
+      signIn(db, 2, username: '7');
       db.tracks.putAllSync([
         for (final (i, season) in manga.listedSeasons.indexed)
           seasonRow(manga, season, i, 2),
       ]);
     });
-    MClient.rhttpPool.clear();
-    addTearDown(MClient.rhttpPool.clear);
-    MClient.rhttpPool[(
-      'dart',
-      false,
-      MClient.defaultRequestTimeout,
-      MClient.defaultConnectTimeout,
-      true,
-      null,
-    )] = MockClient(
+    answerWeb(
       (_) async => http.Response(
         jsonEncode({
           'data': {

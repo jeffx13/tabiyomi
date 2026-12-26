@@ -7,6 +7,9 @@ import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/services/local_books/local_folder_providers.dart';
 import 'package:mangayomi/services/local_books/local_page_rules.dart';
 
+Source localSource(ItemType type) =>
+    Source(name: 'local', lang: '', itemType: type);
+
 bool isLocalSource(Source source) =>
     source.name == 'local' && source.lang == '';
 

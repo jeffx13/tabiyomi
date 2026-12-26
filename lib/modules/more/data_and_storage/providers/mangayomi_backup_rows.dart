@@ -16,8 +16,12 @@ import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/restore_rules.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
-import 'package:mangayomi/repositories/source_repository.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/sync_preference_repository.dart';
+import 'package:mangayomi/utils/client_id.dart';
+import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
 class BackupRows {
@@ -107,20 +111,82 @@ Map<int, int> addBackupCategories(
     final existing = existingCategories.firstWhereOrNull(
       (c) => c.name == category.name && c.forItemType == category.forItemType,
     );
-    if (decisions[category.name] == false) continue;
     if (existing != null) {
+      if (decisions[category.name] == false) continue;
       if (oldId != null) here[oldId] = existing.id!;
       continue;
     }
-    category.id = null;
-    category.updatedAt = dated ?? category.updatedAt;
+    category
+      ..id = null
+      ..clientId = freeClientId(
+        category.clientId,
+        categoryRepository.getByClientId,
+      )
+      ..updatedAt = dated ?? category.updatedAt;
     categoryRepository.putSync(category);
     if (oldId != null) here[oldId] = category.id!;
   }
   return here;
 }
 
-Source? decidedSource(Manga manga, Map<String, int> decisions) {
-  final id = decisions[manga.source ?? "Unknown"];
-  return id == null ? null : sourceRepository.getById(id);
+int? freeClientId(int? id, Object? Function(int id) here) =>
+    id == null || here(id) == null ? id : generateClientId();
+
+Future<void> forgetDownloadsWithoutFiles(Iterable<Download> downloads) async {
+  final missing = <int>[];
+  for (final download in downloads) {
+    if (!(download.isDownload ?? false)) continue;
+    final chapter = download.chapter.value;
+    if (chapter?.manga.value?.isLocalArchive ?? false) continue;
+    if (chapter == null || !await chapter.hasDownloadedFiles()) {
+      missing.add(download.id!);
+    }
+  }
+  if (missing.isNotEmpty) await downloadRepository.deleteAll(missing);
+}
+
+/// Keeps downloaded titles the backup lacks, outside the library
+class DownloadsHere {
+  DownloadsHere() {
+    for (final download in downloadRepository.getCompleted()) {
+      final chapter = chapterRepository.findByIdSync(download.id!);
+      final manga = chapter?.mangaId == null
+          ? null
+          : mangaRepository.findById(chapter!.mangaId!);
+      if (manga == null || manga.isLocalArchive == true) continue;
+      if ((mangaIdentity(manga), chapter!.url) case (
+        final title?,
+        final url?,
+      )) {
+        _byTitle.putIfAbsent(title, () => {})[url] = download;
+      }
+    }
+  }
+
+  final _byTitle = <String, Map<String, Download>>{};
+
+  List<Download> putBack() {
+    if (_byTitle.isEmpty) return const [];
+    final there = {for (final row in downloadRepository.getAll()) row.id};
+    final back = <Download>[];
+    for (final manga in mangaRepository.getAll()) {
+      final downloads = _byTitle[mangaIdentity(manga)];
+      if (downloads == null) continue;
+      for (final chapter in chapterRepository.getAllByMangaId(manga.id)) {
+        final download = downloads[chapter.url];
+        if (download == null || there.contains(chapter.id)) continue;
+        if (download.namedById == true && download.id != chapter.id) continue;
+        back.add(
+          Download.fromJson(download.toJson())
+            ..id = chapter.id
+            ..chapter.value = chapter,
+        );
+      }
+    }
+    downloadRepository.putAllSync(back);
+    for (final row in back) {
+      row.chapter.saveSync();
+    }
+    return back;
+  }
 }

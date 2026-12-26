@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:mangayomi/modules/main_view/nav_groups.dart';
+import 'package:mangayomi/services/local_books/local_titles.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
@@ -29,12 +32,6 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:shiori/shiori.dart';
-
-const _libraryRoutes = {
-  ItemType.manga: '/MangaLibrary',
-  ItemType.anime: '/AnimeLibrary',
-  ItemType.novel: '/NovelLibrary',
-};
 
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});
@@ -80,8 +77,8 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
   Set<ItemType> _shownLibraries() {
     final hidden = ref.read(hideItemsStateProvider);
     final shown = {
-      for (final MapEntry(:key, :value) in _libraryRoutes.entries)
-        if (!hidden.contains(value)) key,
+      for (final type in ItemType.values)
+        if (!hidden.contains(libraryRouteFor(type))) type,
     };
     return shown.isEmpty ? {...ItemType.values} : shown;
   }
@@ -191,7 +188,7 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
 
   void _carryOn() {
     if (_hasAnyRepo) {
-      ref.read(onboardingCompletedStateProvider.notifier).complete();
+      _leave();
     } else {
       setState(() {
         _forward = true;
@@ -217,11 +214,11 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
 
   void _applyLibraries() {
     final hidden = ref.read(hideItemsStateProvider).toSet();
-    for (final entry in _libraryRoutes.entries) {
-      if (_libraries.contains(entry.key)) {
-        hidden.remove(entry.value);
+    for (final type in ItemType.values) {
+      if (_libraries.contains(type)) {
+        hidden.remove(libraryRouteFor(type));
       } else {
-        hidden.add(entry.value);
+        hidden.add(libraryRouteFor(type));
       }
     }
     ref.read(hideItemsStateProvider.notifier).set(hidden.toList());
@@ -244,9 +241,10 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
       if (!mounted) return;
       setState(() {
         _added = info.repo;
-        _addedKinds.addAll(info.kinds);
+        if (info.runsHere) _addedKinds.addAll(info.kinds);
         _controller.clear();
       });
+      if (!info.runsHere) botToast(l10n.mihon_not_on_ios);
     } catch (e, stack) {
       recordError(e, stack: stack, source: 'onboarding repository');
       setState(() => _error = l10n.onboarding_repo_failed);
@@ -267,25 +265,36 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
           ),
         );
       }
-      if (mounted) {
-        ref.read(onboardingCompletedStateProvider.notifier).complete();
-      }
-      return;
     }
-    final landing = _chosen.where(_addedKinds.contains).firstOrNull;
-    if (landing == null) {
-      ref.read(onboardingCompletedStateProvider.notifier).complete();
-      return;
+    if (mounted) _leave();
+  }
+
+  void _leave() {
+    ItemType? first(bool Function(ItemType type) has) =>
+        _chosen.where(has).firstOrNull;
+    final router = ref.read(routerProvider);
+    final VoidCallback? open;
+    if (first(_addedKinds.contains) case final type? when !_cameBack) {
+      final tab = ref.read(browseInitialTabProvider.notifier);
+      open = () {
+        tab.request(BrowseTab(type, BrowseTabKind.extensions));
+        router.go('/browse');
+      };
+    } else if (first(mangaRepository.hasFavoritesOfType) case final type?) {
+      open = () => router.go(libraryRouteFor(type));
+    } else if (first((t) => mangaRepository.getLocalByItemType(t).isNotEmpty)
+        case final type?) {
+      open = () => router
+        ..go('/browse')
+        ..push('/mangaHome', extra: (localSource(type), false));
+    } else {
+      open = null;
     }
-    ref
-        .read(browseInitialTabProvider.notifier)
-        .request(BrowseTab(landing, BrowseTabKind.extensions));
-    ref.read(routerProvider).go('/browse');
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        ref.read(onboardingCompletedStateProvider.notifier).complete();
-      }
-    });
+    ref.read(onboardingCompletedStateProvider.notifier).complete();
+    // The router can't open a page until the app is up
+    if (open != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => open!());
+    }
   }
 
   @override
@@ -447,7 +456,7 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
 
   String _leaveLabel(AppLocalizations l10n) =>
       _step == _Step.repository && (_added != null || _hasAddedLocalFolder)
-      ? l10n.onboarding_continue
+      ? l10n.go_on
       : l10n.onboarding_skip;
 
   Widget _stepBody(AppLocalizations l10n, double listHeight) => switch (_step) {

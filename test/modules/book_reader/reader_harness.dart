@@ -27,6 +27,7 @@ import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 import '../../support/test_paths.dart';
+import '../../support/titles.dart';
 
 class FakeReaderPlatform extends InAppWebViewPlatform {
   FakePage? page;
@@ -189,26 +190,28 @@ Future<void> close(WidgetTester tester) async {
 
 Future<void> Function()? refreshed;
 
-Future<FakePage> open(WidgetTester tester, int id, {String? options}) async {
+Future<FakePage> open(
+  WidgetTester tester,
+  int id, {
+  String? options,
+  bool incognito = false,
+}) async {
   await tester.runAsync(() async {
     dir = testFolder();
     db = await openTestDb();
-    final manga = Manga(
-      source: 'Demo',
-      author: '',
-      artist: '',
-      genre: const [],
-      imageUrl: null,
-      lang: 'en',
-      link: '/novel',
+    final manga = testManga(
+      id: 1,
       name: 'Novel',
-      status: Status.ongoing,
-      description: '',
-      sourceId: null,
       itemType: ItemType.novel,
-    )..id = 1;
+      link: '/novel',
+      favorite: false,
+    );
     await db.writeTxn(() async {
-      await db.settings.put(Settings()..bookReaderOptions = options);
+      await db.settings.put(
+        Settings()
+          ..bookReaderOptions = options
+          ..incognitoMode = incognito,
+      );
       await db.mangas.put(manga);
       for (var i = 1; i <= 3; i++) {
         final row =
@@ -272,8 +275,9 @@ Future<FakePage> openAndShow(
   WidgetTester tester,
   int id, {
   String? options,
+  bool incognito = false,
 }) async {
-  final page = await open(tester, id, options: options);
+  final page = await open(tester, id, options: options, incognito: incognito);
   page.picture = curlPicture;
   page.send('ready');
   await settle(tester);
@@ -299,6 +303,8 @@ void journey(String name, Future<void> Function(WidgetTester) steps) =>
 
 FakeEngine voice(WidgetTester tester) {
   final engine = FakeEngine();
+  final was = NovelTtsService.instance;
+  addTearDown(() => NovelTtsService.instance = was);
   NovelTtsService.instance = NovelTtsService(engine: engine);
   const playing = MethodChannel('com.kodjodevf.mangayomi.now_playing');
   final messenger = tester.binding.defaultBinaryMessenger;

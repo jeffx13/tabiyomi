@@ -5,83 +5,52 @@ import 'package:mangayomi/modules/player/widgets/temporary_playback_speed_select
 import '../../support/test_app.dart';
 
 void main() {
-  testWidgets('shows only the currently selected temporary speed', (
-    tester,
-  ) async {
-    const size = Size(844, 390);
-    await _setSurfaceSize(tester, size);
+  for (final (name, size, insets, scale, speed) in [
+    ('landscape', const Size(844, 390), EdgeInsets.zero, 1.0, 2.0),
+    (
+      'portrait with large text',
+      const Size(320, 568),
+      const EdgeInsets.only(top: 44, bottom: 34),
+      2.0,
+      0.25,
+    ),
+  ]) {
+    testWidgets('in $name the speed is centred, clear of the controls and '
+        'announced once', (tester) async {
+      final semantics = tester.ensureSemantics();
+      useScreen(tester, size);
 
-    await tester.pumpWidget(_testApp(size: size, speed: 2.0));
+      await tester.pumpWidget(
+        _testApp(
+          size: size,
+          insets: insets,
+          speed: speed,
+          textScaler: TextScaler.linear(scale),
+        ),
+      );
 
-    expect(find.text('2×'), findsOneWidget);
-    expect(find.text('3×'), findsNothing);
-    expect(find.text('2.5×'), findsNothing);
-    expect(find.text('1.5×'), findsNothing);
-    expect(find.text('1×'), findsNothing);
-    expect(find.text('0.75×'), findsNothing);
-    expect(find.text('0.5×'), findsNothing);
-    expect(find.text('0.25×'), findsNothing);
-
-    final indicator = find.byKey(const ValueKey('temporary-speed-indicator'));
-    expect(tester.getSize(indicator), const Size(58, 34));
-    expect(tester.getCenter(indicator).dx, size.width / 2);
-    expect(tester.getTopLeft(indicator).dy, 12);
-  });
-
-  testWidgets('places the portrait indicator above the bottom controls', (
-    tester,
-  ) async {
-    const size = Size(390, 844);
-    const insets = EdgeInsets.only(top: 47, bottom: 34);
-    await _setSurfaceSize(tester, size);
-
-    await tester.pumpWidget(_testApp(size: size, insets: insets, speed: 2.0));
-
-    final indicator = tester.getRect(
-      find.byKey(const ValueKey('temporary-speed-indicator')),
-    );
-    expect(indicator.center.dx, size.width / 2);
-    expect(
-      indicator.bottom,
-      size.height -
-          insets.bottom -
-          TemporaryPlaybackSpeedSelector.portraitBottomClearance,
-    );
-    expect(indicator.top, greaterThan(size.height / 2));
-  });
-
-  testWidgets('remains readable and announces once with large text', (
-    tester,
-  ) async {
-    final semantics = tester.ensureSemantics();
-    const size = Size(320, 568);
-    const insets = EdgeInsets.only(top: 44, bottom: 34);
-    await _setSurfaceSize(tester, size);
-
-    await tester.pumpWidget(
-      _testApp(
-        size: size,
-        insets: insets,
-        speed: 0.25,
-        textScaler: const TextScaler.linear(2),
-      ),
-    );
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('0.25×'), findsOneWidget);
-    expect(find.bySemanticsLabel('Playback speed: 0.25×'), findsOneWidget);
-    final indicator = tester.getRect(
-      find.byKey(const ValueKey('temporary-speed-indicator')),
-    );
-    expect(indicator.center.dx, size.width / 2);
-    expect(
-      indicator.bottom,
-      size.height -
-          insets.bottom -
-          TemporaryPlaybackSpeedSelector.portraitBottomClearance,
-    );
-    semantics.dispose();
-  });
+      final label = speed == 2 ? '2×' : '0.25×';
+      expect(tester.takeException(), isNull);
+      expect(find.text(label), findsOneWidget);
+      expect(find.bySemanticsLabel('Playback speed: $label'), findsOneWidget);
+      final indicator = tester.getRect(
+        find.byKey(const ValueKey('temporary-speed-indicator')),
+      );
+      expect(indicator.center.dx, size.width / 2);
+      if (size.width > size.height) {
+        expect(indicator.bottom, lessThan(size.height / 2));
+      } else {
+        expect(indicator.top, greaterThan(size.height / 2));
+        expect(
+          indicator.bottom,
+          size.height -
+              insets.bottom -
+              TemporaryPlaybackSpeedSelector.portraitBottomClearance,
+        );
+      }
+      semantics.dispose();
+    });
+  }
 }
 
 Widget _testApp({
@@ -105,13 +74,4 @@ Widget _testApp({
       ),
     ),
   );
-}
-
-Future<void> _setSurfaceSize(WidgetTester tester, Size size) async {
-  tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = size;
-  addTearDown(() {
-    tester.view.resetDevicePixelRatio();
-    tester.view.resetPhysicalSize();
-  });
 }

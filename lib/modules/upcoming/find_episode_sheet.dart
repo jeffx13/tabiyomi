@@ -116,7 +116,7 @@ class _FindEpisodeState extends ConsumerState<_FindEpisode> {
     });
     try {
       if (_source == null) {
-        throw localizedMessage((l) => l.source_not_added);
+        throw localizedMessage((l) => l.source_not_installed);
       }
       final chapter = await _episodeOf(_manga.id!);
       if (mounted) _own = chapter;

@@ -87,7 +87,7 @@ Future<void> readAudioRows(
   final files = {for (final f in found) f.virtualPath: f};
   for (final AudioFile(:path) in order) {
     if (!takeBookCover(
-      hasCover: manga.customCoverImage != null,
+      hasCover: manga.hasOwnCover,
       coverStamp: manga.coverStamp,
       file: path,
     )) {

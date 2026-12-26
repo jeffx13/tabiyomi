@@ -236,14 +236,18 @@ File? findDownloadedPageFile(Directory directory, int index) {
   return null;
 }
 
-Future<File?> findDownloadedPageFileAsync(
-  Directory directory,
-  int index,
-) async {
+Future<Map<String, File>> filesByName(Directory directory) async {
+  if (!await directory.exists()) return const {};
+  return {
+    await for (final file in directory.list())
+      if (file is File) p.basename(file.path): file,
+  };
+}
+
+File? pageFileAmong(Map<String, File> files, int index) {
   final base = padIndex(index);
   for (final ext in knownPageImageExtensions) {
-    final file = File(p.join(directory.path, '$base$ext'));
-    if (await file.exists()) return file;
+    if (files['$base$ext'] case final file?) return file;
   }
   return null;
 }

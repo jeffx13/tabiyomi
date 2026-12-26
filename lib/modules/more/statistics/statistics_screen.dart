@@ -136,7 +136,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
           ),
           _buildStatisticColumn(
             value: "${stats.completedItems}",
-            label: l10n.completed,
+            label: l10n.tracker_status_completed,
             icon: Symbols.local_library_rounded,
           ),
           _buildStatisticColumn(

@@ -2,11 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:mangayomi/modules/lookup/chinese_dictionaries.dart';
 import 'package:mangayomi/modules/lookup/dictionary.dart';
-import 'package:mangayomi/modules/lookup/lookup_http.dart';
 
+import '../../support/lookup_client.dart';
 import 'dictionary_fixtures.dart';
 
 void main() {
@@ -43,38 +42,36 @@ void main() {
     expect(short['baike']!.blurb, startsWith('T恤衫'));
   });
 
-  test(
-    "MoeDict is asked in traditional characters and answers in the word's",
-    () {
-      final asked = <String>[];
-      Future<String> script(String text, {required bool traditional}) async =>
-          traditional
-          ? text.replaceAll('东厂', '東廠')
-          : text.replaceAll('東廠', '东厂').replaceAll('專', '专');
-      return http.runWithClient(
-        () async {
-          expect(lookupClient, isA<MockClient>());
-          final entry = (await moedict('东厂', script))!;
-          expect(asked, ['/a/東廠.json']);
-          expect(entry.reading, 'dōng chǎng');
-          expect(entry.senses.single.part, '名词');
-          expect(entry.senses.single.definition, startsWith('明朝時，专由宦官'));
-          expect(entry.senses.single.example, '《明史》：「东厂之設。」');
-          expect(entry.english, ['Eastern Depot']);
-          final kept = (await moedict('東廠', script))!;
-          expect(kept.senses.single.example, contains('東廠'));
-        },
-        () => MockClient((r) async {
-          asked.add(Uri.decodeFull(r.url.path));
-          return http.Response(
-            jsonEncode(dongChang),
-            200,
-            headers: {'content-type': 'application/json; charset=utf-8'},
-          );
-        }),
+  group('MoeDict', () {
+    final asked = <String>[];
+    useLookupClient((r) {
+      asked.add(Uri.decodeFull(r.url.path));
+      return http.Response(
+        jsonEncode(dongChang),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
       );
-    },
-  );
+    });
+
+    test(
+      "is asked in traditional characters and answers in the word's",
+      () async {
+        Future<String> script(String text, {required bool traditional}) async =>
+            traditional
+            ? text.replaceAll('东厂', '東廠')
+            : text.replaceAll('東廠', '东厂').replaceAll('專', '专');
+        final entry = (await moedict('东厂', script))!;
+        expect(asked, ['/a/東廠.json']);
+        expect(entry.reading, 'dōng chǎng');
+        expect(entry.senses.single.part, '名词');
+        expect(entry.senses.single.definition, startsWith('明朝時，专由宦官'));
+        expect(entry.senses.single.example, '《明史》：「东厂之設。」');
+        expect(entry.english, ['Eastern Depot']);
+        final kept = (await moedict('東廠', script))!;
+        expect(kept.senses.single.example, contains('東廠'));
+      },
+    );
+  });
 
   test('a word in Chinese characters is Chinese but in a Japanese book', () {
     for (final lang in ['zh', 'zh-TW', '', 'en', 'chi']) {

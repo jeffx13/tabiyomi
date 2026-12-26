@@ -85,7 +85,7 @@ mixin AnimeEpisodeMixin
         sourcePicks.quality,
         server: sourcePicks.heldServer,
       ),
-      widget.heightCap,
+      heightCap,
     );
     if (HlsProxyService.instance.looksForAds(video.url)) {
       unawaited(HlsProxyService.instance.hasAds(video.url, video.headers));
@@ -100,6 +100,7 @@ mixin AnimeEpisodeMixin
     bool replace = false,
   }) async {
     final opening = ++_openings;
+    _overFrom = null;
     final start = _start = from ?? placeInFile;
     record.reached = _fromStart = false;
     var address = prefs.videoTrack!.id;
@@ -158,8 +159,12 @@ mixin AnimeEpisodeMixin
 
   final endsIn = ValueNotifier<int?>(null);
 
+  Duration? _overFrom;
+
   void onPlayerPosition(Duration at) {
     if (_looking) return;
+    if (_overFrom case final from? when at >= from) return;
+    _overFrom = null;
     if (cast.active) return initializeDefaultSubtitleAndAudioTracks();
     _followPlace(at);
     final left = _followTo(at) - at;
@@ -196,6 +201,7 @@ mixin AnimeEpisodeMixin
   void endEpisode() {
     final length = total.value ?? Duration.zero;
     if (hasNextEpisode && goesOn) {
+      _overFrom = position.value;
       position.value = length;
       unawaited(onCompleted(true));
     } else {
@@ -316,7 +322,10 @@ mixin AnimeEpisodeMixin
 
   @override
   bool get stallExpected =>
-      _offScreen || cast.active || isLocal || tempPosition.value != null;
+      _offScreen && !switchesServers ||
+      cast.active ||
+      isLocal ||
+      tempPosition.value != null;
 
   (Chapter, bool)? _episodeWhenBack;
 
@@ -367,7 +376,7 @@ mixin AnimeEpisodeMixin
     final length = total.value ?? Duration.zero;
     if (videosAhead.askedForNext ||
         length <= Duration.zero ||
-        !player.state.playing ||
+        !(cast.active ? cast.playing : player.state.playing) ||
         left > const Duration(minutes: 3) &&
             player.state.buffer < length - const Duration(seconds: 2) ||
         widget.isTorrent ||
@@ -403,6 +412,7 @@ mixin AnimeEpisodeMixin
         player.state.completed == ended;
     try {
       final (videos, isLocal, torrents, _) = await source.read();
+      heightCap = await mobileHeightCap();
       if (!wanted()) return;
       final closed =
           wasInPip && !pip.active && !WidgetsBinding.instance.framesEnabled;
@@ -529,7 +539,7 @@ mixin AnimeEpisodeMixin
     AppLogger.log('[player] on to another file in the same player');
 
     await openMedia(video.value!, from: start, replace: true);
-    unawaited(PendingDownloadDeletions.flush());
+    unawaited(PendingDownloadDeletions.flush(open: next));
     if (!mounted) return;
     // Must run after the player drops the old duration and tracks
     followSearches(again: true);

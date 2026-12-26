@@ -16,7 +16,7 @@ final class LibraryDisplayTypeStateProvider
     extends $NotifierProvider<LibraryDisplayTypeState, DisplayType> {
   LibraryDisplayTypeStateProvider._({
     required LibraryDisplayTypeStateFamily super.from,
-    required ({ItemType itemType, Settings settings}) super.argument,
+    required ItemType super.argument,
   }) : super(
          retry: null,
          name: r'libraryDisplayTypeStateProvider',
@@ -32,7 +32,7 @@ final class LibraryDisplayTypeStateProvider
   String toString() {
     return r'libraryDisplayTypeStateProvider'
         ''
-        '$argument';
+        '($argument)';
   }
 
   @$internal
@@ -60,7 +60,7 @@ final class LibraryDisplayTypeStateProvider
 }
 
 String _$libraryDisplayTypeStateHash() =>
-    r'e2e427075b5b5f4de8cd138ed159b48fc00926e8';
+    r'4bc2ccd6ea323cd9f273a5cacd36e49d439d7f12';
 
 final class LibraryDisplayTypeStateFamily extends $Family
     with
@@ -69,7 +69,7 @@ final class LibraryDisplayTypeStateFamily extends $Family
           DisplayType,
           DisplayType,
           DisplayType,
-          ({ItemType itemType, Settings settings})
+          ItemType
         > {
   LibraryDisplayTypeStateFamily._()
     : super(
@@ -80,24 +80,18 @@ final class LibraryDisplayTypeStateFamily extends $Family
         isAutoDispose: true,
       );
 
-  LibraryDisplayTypeStateProvider call({
-    required ItemType itemType,
-    required Settings settings,
-  }) => LibraryDisplayTypeStateProvider._(
-    argument: (itemType: itemType, settings: settings),
-    from: this,
-  );
+  LibraryDisplayTypeStateProvider call({required ItemType itemType}) =>
+      LibraryDisplayTypeStateProvider._(argument: itemType, from: this);
 
   @override
   String toString() => r'libraryDisplayTypeStateProvider';
 }
 
 abstract class _$LibraryDisplayTypeState extends $Notifier<DisplayType> {
-  late final _$args = ref.$arg as ({ItemType itemType, Settings settings});
-  ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
+  late final _$args = ref.$arg as ItemType;
+  ItemType get itemType => _$args;
 
-  DisplayType build({required ItemType itemType, required Settings settings});
+  DisplayType build({required ItemType itemType});
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -110,10 +104,7 @@ abstract class _$LibraryDisplayTypeState extends $Notifier<DisplayType> {
               Object?,
               Object?
             >;
-    return element.handleCreate(
-      ref,
-      () => build(itemType: _$args.itemType, settings: _$args.settings),
-    );
+    return element.handleCreate(ref, () => build(itemType: _$args));
   }
 }
 
@@ -576,8 +567,7 @@ final class LibrarySwitchStateProvider
     extends $NotifierProvider<LibrarySwitchState, bool> {
   LibrarySwitchStateProvider._({
     required LibrarySwitchStateFamily super.from,
-    required ({ItemType itemType, Settings settings, LibrarySwitch which})
-    super.argument,
+    required ({ItemType itemType, LibrarySwitch which}) super.argument,
   }) : super(
          retry: null,
          name: r'librarySwitchStateProvider',
@@ -620,7 +610,7 @@ final class LibrarySwitchStateProvider
 }
 
 String _$librarySwitchStateHash() =>
-    r'14fe19e464e21b0262650daa953f6fb12cf573c2';
+    r'6baac8b3386ba370b6f17011e3d991f43e0f83a1';
 
 final class LibrarySwitchStateFamily extends $Family
     with
@@ -629,7 +619,7 @@ final class LibrarySwitchStateFamily extends $Family
           bool,
           bool,
           bool,
-          ({ItemType itemType, Settings settings, LibrarySwitch which})
+          ({ItemType itemType, LibrarySwitch which})
         > {
   LibrarySwitchStateFamily._()
     : super(
@@ -642,10 +632,9 @@ final class LibrarySwitchStateFamily extends $Family
 
   LibrarySwitchStateProvider call({
     required ItemType itemType,
-    required Settings settings,
     required LibrarySwitch which,
   }) => LibrarySwitchStateProvider._(
-    argument: (itemType: itemType, settings: settings, which: which),
+    argument: (itemType: itemType, which: which),
     from: this,
   );
 
@@ -654,17 +643,11 @@ final class LibrarySwitchStateFamily extends $Family
 }
 
 abstract class _$LibrarySwitchState extends $Notifier<bool> {
-  late final _$args =
-      ref.$arg as ({ItemType itemType, Settings settings, LibrarySwitch which});
+  late final _$args = ref.$arg as ({ItemType itemType, LibrarySwitch which});
   ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
   LibrarySwitch get which => _$args.which;
 
-  bool build({
-    required ItemType itemType,
-    required Settings settings,
-    required LibrarySwitch which,
-  });
+  bool build({required ItemType itemType, required LibrarySwitch which});
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -679,11 +662,7 @@ abstract class _$LibrarySwitchState extends $Notifier<bool> {
             >;
     return element.handleCreate(
       ref,
-      () => build(
-        itemType: _$args.itemType,
-        settings: _$args.settings,
-        which: _$args.which,
-      ),
+      () => build(itemType: _$args.itemType, which: _$args.which),
     );
   }
 }
@@ -695,7 +674,7 @@ final class SortLibraryMangaStateProvider
     extends $NotifierProvider<SortLibraryMangaState, SortLibraryManga> {
   SortLibraryMangaStateProvider._({
     required SortLibraryMangaStateFamily super.from,
-    required ({ItemType itemType, Settings settings}) super.argument,
+    required ItemType super.argument,
   }) : super(
          retry: null,
          name: r'sortLibraryMangaStateProvider',
@@ -711,7 +690,7 @@ final class SortLibraryMangaStateProvider
   String toString() {
     return r'sortLibraryMangaStateProvider'
         ''
-        '$argument';
+        '($argument)';
   }
 
   @$internal
@@ -738,7 +717,7 @@ final class SortLibraryMangaStateProvider
 }
 
 String _$sortLibraryMangaStateHash() =>
-    r'3f9ad71c0f673156484e1c8afdea9654d275ace6';
+    r'8a720594dc34053d5070861c01b7e28dd2a51122';
 
 final class SortLibraryMangaStateFamily extends $Family
     with
@@ -747,7 +726,7 @@ final class SortLibraryMangaStateFamily extends $Family
           SortLibraryManga,
           SortLibraryManga,
           SortLibraryManga,
-          ({ItemType itemType, Settings settings})
+          ItemType
         > {
   SortLibraryMangaStateFamily._()
     : super(
@@ -758,27 +737,18 @@ final class SortLibraryMangaStateFamily extends $Family
         isAutoDispose: true,
       );
 
-  SortLibraryMangaStateProvider call({
-    required ItemType itemType,
-    required Settings settings,
-  }) => SortLibraryMangaStateProvider._(
-    argument: (itemType: itemType, settings: settings),
-    from: this,
-  );
+  SortLibraryMangaStateProvider call({required ItemType itemType}) =>
+      SortLibraryMangaStateProvider._(argument: itemType, from: this);
 
   @override
   String toString() => r'sortLibraryMangaStateProvider';
 }
 
 abstract class _$SortLibraryMangaState extends $Notifier<SortLibraryManga> {
-  late final _$args = ref.$arg as ({ItemType itemType, Settings settings});
-  ItemType get itemType => _$args.itemType;
-  Settings get settings => _$args.settings;
+  late final _$args = ref.$arg as ItemType;
+  ItemType get itemType => _$args;
 
-  SortLibraryManga build({
-    required ItemType itemType,
-    required Settings settings,
-  });
+  SortLibraryManga build({required ItemType itemType});
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -791,10 +761,7 @@ abstract class _$SortLibraryMangaState extends $Notifier<SortLibraryManga> {
               Object?,
               Object?
             >;
-    return element.handleCreate(
-      ref,
-      () => build(itemType: _$args.itemType, settings: _$args.settings),
-    );
+    return element.handleCreate(ref, () => build(itemType: _$args));
   }
 }
 

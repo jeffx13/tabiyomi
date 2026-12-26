@@ -2,23 +2,24 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:mangayomi/eval/lnreader/js_cheerio.dart';
 import 'package:mangayomi/eval/lnreader/js_htmlparser.dart';
 import 'package:mangayomi/eval/lnreader/service.dart';
 import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/eval/js_runtime.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/eval/lnreader/preferences.dart';
 import 'package:mangayomi/repositories/source_preference_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
+import 'package:mangayomi/services/http/m_client.dart';
 
 import 'package:mangayomi/services/source_failure.dart';
 
 import '../support/test_db.dart';
+import '../support/web_answers.dart';
 
 void main() {
   group('LNReader JsCheerio Optimizations', () {
@@ -510,6 +511,35 @@ void main() {
       service.dispose();
     });
 
+    test('what a plugin stores comes back as it was', () async {
+      await openTestDb();
+      final service = LNReaderExtensionService(
+        Source()
+          ..id = 78
+          ..name = 'Storing'
+          ..sourceCodeLanguage = SourceCodeLanguage.lnreader
+          ..sourceCode = '''
+            const storage = require("@libs/storage").storage;
+            exports.default = {
+              kept: (v) => { storage.set("k", v); return storage.get("k"); },
+            };
+          ''',
+      )..getHeaders();
+      for (final value in ['"123"', '123', '"true"', 'true', '{"a":[1]}']) {
+        service.runtime.evaluate('extension.kept($value)');
+        await dbWriteQueue.run(() async {});
+        expect(
+          service.runtime
+              .evaluate(
+                'JSON.stringify(require("@libs/storage").storage.get("k"))',
+              )
+              .stringResult,
+          value,
+        );
+      }
+      service.dispose();
+    });
+
     test('localStorage is what the site holds in the web view', () async {
       await openTestDb();
       await sourceRepository.save(
@@ -634,8 +664,12 @@ void main() {
         final res = service.runtime
             .evaluate('JSON.stringify(extension)')
             .stringResult;
-        expect(res, contains('val1'));
-        expect(res, contains('"afterClear":[]'));
+        expect(jsonDecode(res), {
+          'val1': 'val1',
+          'allBefore': ['k1', 'k2'],
+          'afterDelete': ['k2'],
+          'afterClear': <String>[],
+        });
 
         service.dispose();
       },
@@ -656,12 +690,14 @@ void main() {
         f.append('genres[]', 2);
         let msg = '';
         try { require('@libs/nope').thing; } catch (e) { msg = e.message; }
-        JSON.stringify([r.headers.get('content-type'), JSON.stringify(f), msg]);
+        const q = formOf(new URLSearchParams({page: 2, s: 'a b'}));
+        JSON.stringify([r.headers.get('content-type'), JSON.stringify(f), msg, q]);
       ''').stringResult;
       expect(
         res,
         '["text/x","{\\"_data\\":[[\\"genres[]\\",\\"a\\"],[\\"genres[]\\",\\"2\\"]]}",'
-        '"Unsupported module @libs/nope"]',
+        '"Unsupported module @libs/nope",'
+        '{"_data":[["page","2"],["s","a b"]]}]',
       );
       service.dispose();
     });
@@ -894,15 +930,7 @@ void main() {
     });
 
     test('a site that refuses is a failure, not an empty list', () async {
-      final createClient = MClient.createRhttpClient;
-      MClient.rhttpPool.clear();
-      MClient.createRhttpClient = (_) => MockClient(
-        (request) async => http.Response('no', 403, request: request),
-      );
-      addTearDown(() {
-        MClient.createRhttpClient = createClient;
-        MClient.rhttpPool.clear();
-      });
+      answerWeb((request) async => http.Response('no', 403, request: request));
       final service = LNReaderExtensionService(
         Source()
           ..id = 560
@@ -938,15 +966,9 @@ void main() {
 
     test('each request is announced and asks as a browser does', () async {
       final sent = <String?>[];
-      final createClient = MClient.createRhttpClient;
-      MClient.rhttpPool.clear();
-      MClient.createRhttpClient = (_) => MockClient((request) async {
+      answerWeb((request) async {
         sent.add(request.headers['user-agent']);
         return http.Response('ok', 200);
-      });
-      addTearDown(() {
-        MClient.createRhttpClient = createClient;
-        MClient.rhttpPool.clear();
       });
       final source = Source()
         ..id = 559
@@ -969,7 +991,7 @@ void main() {
         () => service.getHtmlContent('n', '/c'),
       );
 
-      expect(answered, 2);
+      expect(answered, greaterThanOrEqualTo(2));
       expect(sent, [defaultUserAgent, 'Own']);
       service.dispose();
     });

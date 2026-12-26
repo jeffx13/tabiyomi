@@ -4,21 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
-import 'package:mangayomi/models/oauth.dart';
-import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/models/tracker_library_cache.dart';
 import 'package:mangayomi/modules/tracker_library/tracker_library_screen.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
+import '../../support/trackers.dart';
+import '../../support/web_answers.dart';
 
 void main() {
   late Isar db;
@@ -28,14 +27,7 @@ void main() {
     db = await openTestDb();
   });
 
-  Future<void> answers(WidgetTester tester) async {
-    for (var i = 0; i < 40; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-  }
+  Future<void> answers(WidgetTester tester) => pumpFrames(tester, 40);
 
   testWidgets('signed out, tracking says so and leads to the sign-in', (
     tester,
@@ -77,14 +69,7 @@ void main() {
     tester,
   ) async {
     var offline = false;
-    MClient.rhttpPool[(
-      'dart',
-      false,
-      MClient.defaultRequestTimeout,
-      MClient.defaultConnectTimeout,
-      true,
-      null,
-    )] = MockClient((request) async {
+    answerWeb((request) async {
       if (offline) throw http.ClientException('offline');
       final own = request.url.path.contains('@me');
       return http.Response(
@@ -100,20 +85,8 @@ void main() {
         200,
       );
     });
-    addTearDown(MClient.rhttpPool.clear);
     db.writeTxnSync(() {
-      db.trackPreferences.putSync(
-        TrackPreference(
-          syncId: 1,
-          username: 'me',
-          oAuth: jsonEncode(
-            OAuth(
-              accessToken: 't',
-              expiresIn: DateTime(2100).millisecondsSinceEpoch,
-            ).toJson(),
-          ),
-        ),
-      );
+      signIn(db, 1, username: 'me');
       db.trackerLibraryCaches.putSync(
         TrackerLibraryCache()
           ..key = '1-anime-Continue watching'

@@ -3,18 +3,23 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
 import 'package:mangayomi/models/skip_times.dart';
+import 'package:mangayomi/modules/player/find_subtitles/subtitle_providers.dart';
 import 'package:mangayomi/modules/player/mixins/anime_track_selection_mixin.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
 import 'package:mangayomi/services/aniskip.dart';
 import 'package:mangayomi/services/discovery/discovery_media.dart';
+import 'package:mangayomi/services/marked_times.dart';
 import 'package:mangayomi/services/skip_show.dart';
+import 'package:mangayomi/services/subtitles/cinemeta.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
 enum SkipLookup { off, searching, done, noShow, failed }
 
 typedef SkipReport = ({SkipLookup state, List<SkipSpan> found, String? show});
+
+typedef SkipChoice = ({DiscoveryMedia? anime, CinemetaTitle? series});
 
 mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
     on riv.ConsumerState<T>, AnimeTrackSelectionMixin<T> {
@@ -32,7 +37,6 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
   int _lookup = 0;
 
   bool _answered = false;
-  SkipShow? _askedAbout;
   late final riv.ProviderSubscription<bool> _aniSkip;
   late final riv.ProviderSubscription<bool> _automatic;
 
@@ -84,11 +88,15 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
   Future<void> lookUpSkips() async {
     final lookup = ++_lookup;
     bool current() => mounted && lookup == _lookup;
-    void report(SkipLookup state, [List<SkipSpan> found = const []]) {
+    void report(
+      SkipLookup state, {
+      List<SkipSpan> found = const [],
+      String? show,
+    }) {
       if (!current()) return;
       _found = found;
       _answered = state != SkipLookup.searching;
-      skipReport.value = (state: state, found: found, show: _askedAbout?.title);
+      skipReport.value = (state: state, found: found, show: show);
       _placeSkips();
     }
 
@@ -103,25 +111,23 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
         _answered = true;
         _placeSkips();
       });
-      final (show, number) = await skipLookupOf(
+      final (show, times) = await skipTimesOf(
         trackEpisode,
         webInfo: ref.read(webEpisodeInfoStateProvider),
         picked: seriesPicks.show,
         found: seriesPicks.foundShow,
+        series: seriesPicks.series,
+        aniSkip: (malId, number) => skipTimes(malId, number, length),
+        marked: () => markedTimes(length),
       );
-      if (!current()) return;
-      _askedAbout = show;
       if (show == null) return report(SkipLookup.noShow);
-      report(
-        SkipLookup.done,
-        number == null ? const [] : await skipTimes(show.malId, number, length),
-      );
+      report(SkipLookup.done, found: times, show: show);
     } on StateError {
     } catch (error, stack) {
       recordError(
         error,
         stack: stack,
-        source: 'aniskip',
+        source: 'skip_times',
         level: LogLevel.warning,
       );
       report(SkipLookup.failed);
@@ -141,6 +147,13 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
     length,
     keptIn: await skipTimesDirectory(),
   );
+
+  @protected
+  Future<(SkipSeries?, List<SkipSpan>)> markedTimes(Duration length) async =>
+      MarkedTimes(
+        ref.read(subtitleNetProvider),
+        keptIn: await skipTimesDirectory(),
+      ).of(trackEpisode, length, picked: seriesPicks.series);
 
   Future<Duration> _length() async {
     final known = skipTotal.value ?? Duration.zero;
@@ -218,8 +231,21 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
 
   void keepEnding() => _guide.keep(SkipPart.ending);
 
-  void pickSkipShow(DiscoveryMedia picked) {
-    seriesPicks.show = (malId: picked.idMal!, title: picked.title);
+  void pickSkipShow(SkipChoice picked) {
+    switch (picked) {
+      case (anime: final anime?, series: _):
+        seriesPicks.show = (malId: anime.idMal!, title: anime.title);
+      case (anime: _, series: final series?):
+        seriesPicks.series = (
+          imdb: series.imdb,
+          title: series.label,
+          film: series.film,
+        );
+        unawaited(lookUpSkips());
+        return;
+      case _:
+        return;
+    }
     unawaited(lookUpSkips());
     if (trackEpisode.mangaId case final id?) {
       unawaited(ref.read(showInfoProvider(id).notifier).refresh());

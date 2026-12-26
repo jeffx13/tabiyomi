@@ -6,12 +6,14 @@ void main() {
     bool setUp = true,
     bool reachable = true,
     bool there = true,
+    bool wasHere = true,
     bool offloaded = false,
     DownloadResult? download,
   }) => localFileProblem(
     folderSetUp: setUp,
     folderReachable: reachable,
     fileThere: there,
+    wasHere: wasHere,
     offloaded: offloaded,
     download: download,
   );
@@ -42,6 +44,10 @@ void main() {
         problem(there: false, download: DownloadResult.failed),
         LocalFileProblem.missing,
       );
+    });
+
+    test('a file that never was here is not called gone', () {
+      expect(problem(there: false, wasHere: false), LocalFileProblem.elsewhere);
     });
 
     test('a file iCloud keeps off the device is not missing', () {

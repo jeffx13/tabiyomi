@@ -12,8 +12,10 @@ import 'package:mangayomi/services/keep_awake.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
+import '../../support/titles.dart';
 
 Future<Isar> open(WidgetTester tester) async {
   late Isar isar;
@@ -32,20 +34,14 @@ Future<Isar> open(WidgetTester tester) async {
   useScreen(tester, const Size(1000, 600));
   await tester.runAsync(() async {
     final db = isar = await openTestDb();
-    final manga = Manga(
-      source: 'Demo',
-      author: '',
-      artist: '',
-      genre: const [],
-      imageUrl: null,
-      lang: 'en',
-      link: '/title',
+    final manga = testManga(
+      id: 1,
       name: 'Title',
-      status: Status.ongoing,
-      description: '',
-      sourceId: 1,
       itemType: ItemType.novel,
-    )..id = 1;
+      link: '/title',
+      sourceId: 1,
+      favorite: false,
+    );
     await db.writeTxn(() async {
       await db.mangas.put(manga);
       for (final id in [2, 1]) {
@@ -108,16 +104,19 @@ void main() {
     final isar = await open(tester);
     String? saved() => isar.chapters.getSync(1)!.lastPageRead;
     final before = saved();
+    isar.writeTxnSync(
+      () =>
+          isar.chapters.putSync(isar.chapters.getSync(1)!..isBookmarked = true),
+    );
     tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position
         .jumpTo(200);
     await tester.pump(const Duration(seconds: 5));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
+    await aMoment(tester);
     await tester.pumpAndSettle();
     expect(saved(), isNot(before));
+    expect(isar.chapters.getSync(1)!.isBookmarked, isTrue);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();

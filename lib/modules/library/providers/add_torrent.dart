@@ -6,6 +6,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/default_category.dart';
 import 'package:mangayomi/services/local_books/local_archive.dart'
     show fillTitle, keepImported;
+import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:mangayomi/services/local_books/scan_rules.dart' show isStoredId;
 import 'package:mangayomi/services/torrent_server.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -15,7 +16,6 @@ part 'add_torrent.g.dart';
 Future addTorrentFromUrlOrFromFile(
   Ref ref,
   Manga? mManga, {
-  required bool init,
   String? url,
 }) async {
   List<PlatformFile>? files;
@@ -46,7 +46,9 @@ Future addTorrentFromUrlOrFromFile(
           imageUrl: '',
           lang: '',
           link: '',
-          name: url != null ? torrentName : _getName(files!.first.path!),
+          name: url != null
+              ? torrentName
+              : nameWithoutEnding(files!.first.path!),
           dateAdded: dateNow,
           lastUpdate: dateNow,
           status: Status.unknown,
@@ -59,7 +61,6 @@ Future addTorrentFromUrlOrFromFile(
     if (mManga == null) putInLibrary(manga);
 
     if (url != null) {
-      manga.customCoverImage = null;
       await mangaRepository.writeTransaction(() {
         mangaRepository.putSync(manga);
         final chapters = Chapter(
@@ -74,11 +75,7 @@ Future addTorrentFromUrlOrFromFile(
     } else {
       await fillTitle(manga, () async {
         for (var file in files!.reversed) {
-          String name = _getName(file.path!);
-
-          if (init) {
-            manga.customCoverImage = null;
-          }
+          String name = nameWithoutEnding(file.path!);
 
           if (!isStoredId(manga.id)) await mangaRepository.save(manga);
           final path = await keepImported(file.path!, manga.id!);
@@ -98,16 +95,4 @@ Future addTorrentFromUrlOrFromFile(
     }
   }
   return "";
-}
-
-String _getName(String path) {
-  return path
-      .split('/')
-      .last
-      .split("\\")
-      .last
-      .replaceAll(
-        RegExp(r'\.(mp4|mov|avi|flv|wmv|mpeg|mkv|cbz|zip|cbt|tar|torrent)'),
-        '',
-      );
 }

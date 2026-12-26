@@ -29,7 +29,9 @@ String countOfChapters(AppLocalizations l10n, ItemType kind, int count) =>
 
 String numberedChapter(Manga manga, double number, AppLocalizations l10n) {
   final whole = number.toInt();
-  final words = manga.itemType == ItemType.anime && !isAudioTitle(manga)
+  final words = isAudioTitle(manga)
+      ? l10n.book_chapter_numbered(whole)
+      : manga.itemType == ItemType.anime
       ? l10n.watch_order_episode(whole)
       : l10n.chapter_numbered(whole);
   return number == whole ? words : words.replaceFirst('$whole', '$number');

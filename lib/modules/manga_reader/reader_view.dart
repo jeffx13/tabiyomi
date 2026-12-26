@@ -49,6 +49,7 @@ import 'package:mangayomi/services/reader/decoded_image_budget.dart';
 import 'package:mangayomi/utils/connectivity.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/system_ui.dart';
+import 'package:shiori/shiori.dart';
 
 class MangaChapterPageGallery extends ConsumerStatefulWidget {
   const MangaChapterPageGallery({
@@ -121,6 +122,7 @@ class _MangaChapterPageGalleryState
     zoom: zoom,
     words: words,
     vsync: this,
+    pace: () => ShioriMotion.of(context, ShioriMotion.standard),
   );
   late final PageCounter counter = PageCounter(at, views, place);
   late final ReaderChapterSwitch chapters = ReaderChapterSwitch(at, place);
@@ -301,7 +303,8 @@ class _MangaChapterPageGalleryState
       unawaited(discordRpc?.endReaderSession(discordReaderSession));
     }
     if (!switching) ReaderController.forgetFinished();
-    unawaited(PendingDownloadDeletions.flush());
+    // After the last save, it may mark this chapter read
+    if (!switching) unawaited(PendingDownloadDeletions.flush());
     unawaited(at.loaded.dispose());
     at.controller.keepAliveLink?.close();
     super.dispose();

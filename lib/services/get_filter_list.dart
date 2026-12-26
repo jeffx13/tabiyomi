@@ -21,6 +21,7 @@ List<dynamic> getFilterList({required Source source}) {
 }
 
 Future<bool> refreshFilterList(Source source, String androidProxyServer) async {
+  if (source.sourceCodeLanguage == SourceCodeLanguage.aidoku) return true;
   if (source.sourceCodeLanguage != SourceCodeLanguage.mihon) return false;
   try {
     final filters = await fetchFilterListDalvik(

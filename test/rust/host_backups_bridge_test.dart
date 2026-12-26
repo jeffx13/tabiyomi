@@ -1,4 +1,3 @@
-// ignore_for_file: depend_on_referenced_packages
 import 'dart:async';
 import 'dart:io';
 
@@ -17,32 +16,11 @@ import 'package:mangayomi/services/sync_host/sync_secrets.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi/src/rust/frb_generated.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../support/pump_until.dart';
+import '../support/secret_store.dart';
 import '../support/test_db.dart';
 import '../support/test_paths.dart';
-
-class _MemoryStore implements SecretStore {
-  final values = <String, String>{};
-
-  @override
-  Future<String?> read(String key) async => values[key];
-
-  @override
-  Future<void> write(String key, String value) async => values[key] = value;
-
-  @override
-  Future<void> delete(String key) async => values.remove(key);
-}
-
-class _Paths extends PathProviderPlatform {
-  _Paths(this.path);
-  final String path;
-
-  @override
-  Future<String?> getApplicationDocumentsPath() async => path;
-}
 
 void main() {
   final library = File(switch (Platform.operatingSystem) {
@@ -64,15 +42,13 @@ void main() {
 
   test('a sync with a paired host copies the newest backup to it', () async {
     FlutterSecureStorage.setMockInitialValues({});
-    final dir = testFolder();
-    addTearDown(() => dir.deleteSync(recursive: true));
-    PathProviderPlatform.instance = _Paths(dir.path);
+    final dir = useTestFolders();
 
     final shelf = BackupShelf(Directory('${dir.path}/host'));
     final kept = Completer<void>();
     final host = await SyncHostService.start(
       engine: SyncEngine(MemorySyncStore()),
-      secrets: SyncSecrets(_MemoryStore()..values['sync_host_port'] = '0'),
+      secrets: SyncSecrets(MemorySecretStore()..values['sync_host_port'] = '0'),
       approve: (_) async => true,
       backups: shelf,
       onBackupsChanged: kept.complete,

@@ -17,7 +17,22 @@ Future<void> pumpUntil(
     if (DateTime.now().isAfter(deadline)) {
       throw TestFailure('Waited $timeout for $what');
     }
-    await tester.runAsync(() => Future<void>.delayed(step));
+    await aMoment(tester);
+    await tester.pump(step);
+  }
+}
+
+Future<void> aMoment(WidgetTester tester) => tester.runAsync(
+  () => Future<void>.delayed(const Duration(milliseconds: 1)),
+);
+
+Future<void> pumpFrames(
+  WidgetTester tester,
+  int times, {
+  Duration step = const Duration(milliseconds: 100),
+}) async {
+  for (var i = 0; i < times; i++) {
+    await aMoment(tester);
     await tester.pump(step);
   }
 }
@@ -26,7 +41,7 @@ Future<void> waitUntil(
   bool Function() done, {
   String what = 'the condition',
   Duration timeout = const Duration(seconds: 10),
-  Duration step = const Duration(milliseconds: 5),
+  Duration step = const Duration(milliseconds: 1),
 }) async {
   final deadline = DateTime.now().add(timeout);
   while (!done()) {

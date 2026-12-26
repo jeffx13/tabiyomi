@@ -19,6 +19,7 @@ class SourceCheckResult {
     this.problem,
     this.status,
     this.detail,
+    this.check,
   });
 
   final SourceProblem? problem;
@@ -27,6 +28,8 @@ class SourceCheckResult {
   final Duration took;
 
   final String? detail;
+
+  final String? check;
 
   static const slowAfter = Duration(seconds: 5);
 
@@ -37,6 +40,7 @@ class SourceCheckResult {
     'problem': ?problem?.name,
     'status': ?status,
     'detail': ?detail,
+    'check': ?check,
   };
 
   factory SourceCheckResult.fromJson(Map<String, dynamic> json) =>
@@ -45,6 +49,7 @@ class SourceCheckResult {
         problem: SourceProblem.values.asNameMap()[json['problem']],
         status: json['status'] as int?,
         detail: json['detail'] as String?,
+        check: json['check'] as String?,
       );
 }
 
@@ -91,6 +96,9 @@ class SourceCheck extends ChangeNotifier {
   Set<int> get asking => _asking;
   final _asking = <int>{};
 
+  List<int> get order => _order;
+  List<int> _order = const [];
+
   int get total => _total;
   int _total = 0;
 
@@ -119,6 +127,11 @@ class SourceCheck extends ChangeNotifier {
   Future<void> start(List<Source> sources) async {
     if (_running || sources.isEmpty) return;
     final run = ++_run;
+    final inOrder = [
+      ...sources.where((s) => _results[s.id]?.problem != null),
+      ...sources.where((s) => _results[s.id]?.problem == null),
+    ];
+    _order = [for (final source in inOrder) source.id!];
     _loaded = true;
     _running = true;
     _lastRun = DateTime.now();
@@ -126,7 +139,7 @@ class SourceCheck extends ChangeNotifier {
     _asking.clear();
     _total = sources.length;
     notifyListeners();
-    final waiting = Queue.of(sources);
+    final waiting = Queue.of(inOrder);
     Future<void> worker() async {
       while (run == _run && _running && waiting.isNotEmpty) {
         final source = waiting.removeFirst();
@@ -149,7 +162,8 @@ class SourceCheck extends ChangeNotifier {
   }
 
   Future<void> again(Source source) async {
-    if (_running || !_asking.add(source.id!)) return;
+    if (_running && !_results.containsKey(source.id)) return;
+    if (!_asking.add(source.id!)) return;
     notifyListeners();
     final run = _run;
     final result = await _check(source);
@@ -186,6 +200,7 @@ class SourceCheck extends ChangeNotifier {
         took: watch.elapsed,
         problem: listed ? null : sourceProblem(null, log),
         status: listed ? null : log.status,
+        check: listed ? null : log.check,
       );
     } catch (e) {
       return SourceCheckResult(
@@ -193,6 +208,7 @@ class SourceCheck extends ChangeNotifier {
         problem: sourceProblem(e, log),
         status: log.status,
         detail: errorToastMessage(e),
+        check: log.check,
       );
     }
   }

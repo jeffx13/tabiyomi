@@ -7,6 +7,7 @@ final class AudioSession {
   var spokenAudioOn = false
   var videoOn = false
   var soundOn = false
+  var playing = false
   var volumeKeysOn = false
   private var sessionBefore: (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)?
   private let audioSessionQueue = DispatchQueue(label: "com.kodjodevf.mangayomi.audio_session")
@@ -39,7 +40,7 @@ final class AudioSession {
       }
       try? session.setActive(true)
     }
-    guard endingDuck else {
+    guard endingDuck, !(video && playing) else {
       audioSessionQueue.sync(execute: configure)
       return
     }

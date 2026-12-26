@@ -36,6 +36,8 @@ class AiringStore extends ChangeNotifier {
 
   SkipShow? Function(int mangaId) pickOf = (_) => null;
 
+  SkipSeries? Function(int mangaId) seriesOf = (_) => null;
+
   SkipShow? Function(int mangaId) foundOf = (_) => null;
   void Function(int mangaId, SkipShow show) keepFound = (_, _) {};
 
@@ -46,6 +48,9 @@ class AiringStore extends ChangeNotifier {
 
   Future<File> _file() async =>
       File(p.join((await _directory()).path, 'airing_times.json'));
+
+  @visibleForTesting
+  void forget() => _kept = null;
 
   Future<void> load() async {
     if (_kept != null) return;

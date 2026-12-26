@@ -46,6 +46,15 @@ Future<List<String>> models(AiConfig c) async => [
   for (final m in (await aiModels(c)).models) m.id,
 ];
 
+void _holdServer() {
+  final held = Completer<void>();
+  hold = held.future;
+  addTearDown(() {
+    held.complete();
+    hold = null;
+  });
+}
+
 void main() {
   setUpAll(() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -385,8 +394,7 @@ void main() {
   });
 
   test('a model without its whole answer in time is given up', () async {
-    final held = Completer<void>();
-    hold = held.future;
+    _holdServer();
     final time = Stopwatch()..start();
     final came = await check(at('zai'), [
       'a',
@@ -394,20 +402,15 @@ void main() {
     ], within: const Duration(milliseconds: 80));
     expect(came, {'a': 'timeout', 'b': 'timeout'});
     expect(time.elapsedMilliseconds, inInclusiveRange(80, 5000));
-    held.complete();
-    hold = null;
   });
 
   test('a stopped check ends what it was asking', () async {
-    final held = Completer<void>();
-    hold = held.future;
+    _holdServer();
     final stop = Completer<void>();
     final came = check(at('zai'), ['a', 'b'], stop: stop.future);
     await waitUntil(() => asked.length == 2, what: 'both to be asked');
     stop.complete();
     expect(await came, {'a': 'stopped', 'b': 'stopped'});
-    held.complete();
-    hold = null;
   });
 
   test('a known effort is not asked in vain', () {

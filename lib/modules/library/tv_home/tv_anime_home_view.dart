@@ -6,14 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/modules/history/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/utils/item_type_filters.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
 import 'package:mangayomi/providers/category_providers.dart';
-import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/library/tv_home/widgets/tv_home_top_bar.dart';
@@ -23,9 +22,7 @@ import 'package:mangayomi/modules/library/tv_home/widgets/tv_category_pills.dart
 import 'package:mangayomi/modules/library/tv_home/widgets/tv_empty_home.dart';
 
 class TvAnimeHomeView extends ConsumerStatefulWidget {
-  const TvAnimeHomeView({super.key, required this.settings});
-
-  final Settings settings;
+  const TvAnimeHomeView({super.key});
 
   @override
   ConsumerState<TvAnimeHomeView> createState() => _TvAnimeHomeViewState();
@@ -129,7 +126,6 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
 
           if (allAnime.isEmpty) return const TvEmptyHome();
 
-          final settings = widget.settings;
           final entries =
               ref
                   .watch(
@@ -176,7 +172,7 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
                 ..sort((a, b) => (b.lastRead ?? 0).compareTo(a.lastRead ?? 0));
           final unread = updatedIds.isEmpty
               ? const <int, int>{}
-              : chapterRepository.unreadByTitle();
+              : ref.watch(chapterCountsProvider).unread;
           final newEpisodes =
               entries
                   .where(
@@ -383,7 +379,6 @@ class _TvAnimeHomeViewState extends ConsumerState<TvAnimeHomeView> {
                   node: _scopeTopbar,
                   child: TvHomeTopBar(
                     controller: _searchController,
-                    settings: settings,
                     entries: visible,
                     onChanged: (v) => setState(() => _query = v),
                   ),

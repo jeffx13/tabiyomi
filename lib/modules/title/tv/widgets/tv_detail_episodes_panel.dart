@@ -16,6 +16,7 @@ class TvDetailEpisodesPanel extends StatefulWidget {
     required this.heading,
     required this.title,
     required this.episodes,
+    required this.ascending,
     required this.resumeId,
     required this.loading,
     required this.onExitLeft,
@@ -28,6 +29,8 @@ class TvDetailEpisodesPanel extends StatefulWidget {
 
   final String title;
   final List<Chapter> episodes;
+
+  final bool ascending;
   final int? resumeId;
   final bool loading;
   final VoidCallback onExitLeft;
@@ -57,7 +60,11 @@ class _TvDetailEpisodesPanelState extends State<TvDetailEpisodesPanel> {
     final episodes = widget.episodes;
     final loading = widget.loading;
     final accent = context.shiori.color.accentInk;
-    final ranges = chapterRanges(widget.title, episodes, ascending: true);
+    final ranges = chapterRanges(
+      widget.title,
+      episodes,
+      ascending: widget.ascending,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

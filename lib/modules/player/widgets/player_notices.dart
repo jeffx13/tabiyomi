@@ -13,6 +13,7 @@ import 'package:mangayomi/modules/player/mixins/anime_stall_mixin.dart';
 import 'package:mangayomi/modules/player/providers/auto_play_next_provider.dart';
 import 'package:mangayomi/modules/player/utils/player_lock.dart';
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
+import 'package:mangayomi/modules/player/widgets/over_video.dart';
 import 'package:mangayomi/modules/player/widgets/playback_failure_card.dart';
 import 'package:mangayomi/modules/player/widgets/skip_pill.dart';
 import 'package:mangayomi/modules/player/widgets/stall_card.dart';
@@ -71,15 +72,18 @@ class SkipOfferPill extends riv.ConsumerWidget {
       final l10n = context.l10n;
       final seconds = ref.read(aniSkipTimeoutLengthStateProvider);
       if (offer.value case final span?) {
-        return SkipPill(
+        return OverVideo(
           key: ValueKey(span),
-          label: switch (span.part) {
-            SkipPart.opening => l10n.skip_opening,
-            SkipPart.ending => l10n.skip_ending,
-            SkipPart.recap => l10n.skip_recap,
-          },
-          seconds: seconds,
-          onTap: () => onSkip(span),
+          waits: true,
+          child: SkipPill(
+            label: switch (span.part) {
+              SkipPart.opening => l10n.skip_opening,
+              SkipPart.ending => l10n.skip_ending,
+              SkipPart.recap => l10n.skip_recap,
+            },
+            seconds: seconds,
+            onTap: () => onSkip(span),
+          ),
         );
       }
       if (undo.value case final skip?) {
@@ -88,12 +92,15 @@ class SkipOfferPill extends riv.ConsumerWidget {
           SkipPart.ending => l10n.ending_skipped,
           SkipPart.recap => l10n.recap_skipped,
         };
-        return SkipPill(
+        return OverVideo(
           key: ValueKey(skip),
-          label: '$skipped · ${l10n.undo}',
-          seconds: seconds,
-          onTap: onUndo,
-          onTimeout: () => undo.value = null,
+          waits: true,
+          child: SkipPill(
+            label: '$skipped · ${l10n.undo}',
+            seconds: seconds,
+            onTap: onUndo,
+            onTimeout: () => undo.value = null,
+          ),
         );
       }
       return const SizedBox.shrink();
@@ -136,7 +143,12 @@ class UpNextOffer extends riv.ConsumerWidget {
               valueListenable: endsIn,
               builder: (context, seconds, _) => seconds == null
                   ? const SizedBox.shrink()
-                  : riv.Consumer(builder: (_, ref, _) => _card(ref, seconds)),
+                  : OverVideo(
+                      waits: true,
+                      child: riv.Consumer(
+                        builder: (_, ref, _) => _card(ref, seconds),
+                      ),
+                    ),
             ),
     );
   }

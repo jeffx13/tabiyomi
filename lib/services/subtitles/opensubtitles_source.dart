@@ -11,8 +11,8 @@ class OpenSubtitlesSource extends SubtitleSource {
 
   @override
   Future<List<SubtitleHit>> find(SubtitleAsk ask) async {
-    final imdb = (await ask.ids).imdb;
-    if (imdb == null) return const [];
+    final (:imdb, names: _, :trouble) = await ask.ids;
+    if (imdb == null) return trouble == null ? const [] : throw trouble;
     final q = ask.episode;
     final number = q.episode ?? 1;
     final paths = q.film

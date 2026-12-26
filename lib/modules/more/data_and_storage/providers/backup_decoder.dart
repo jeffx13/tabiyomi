@@ -73,12 +73,14 @@ Future<Map<String, dynamic>> decodeMangayomiBackup(
       wasIncorrect: wasIncorrect,
       holdsSecrets: entry.lock != null,
     );
-    if (entered == null) {
-      throw Exception(l10n.password_required_to_restore);
-    }
+    if (entered == null) throw const RestoreCancelled();
     passwordToTry = entered;
     wasIncorrect = true;
   }
+}
+
+class RestoreCancelled implements Exception {
+  const RestoreCancelled();
 }
 
 Future<({BackupLock? lock, bool aes})> _entryOffTheUi(String path) =>

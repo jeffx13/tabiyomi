@@ -5,6 +5,7 @@ import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/migration/models/mass_migration_models.dart';
+import 'package:mangayomi/modules/migration/services/mass_migration_service.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/services/get_detail.dart';
@@ -99,12 +100,12 @@ Future<MassMigrationResolvedItem> _resolveMatchedPreview({
         source: destinationSource,
       ).future,
     );
-    return MassMigrationResolvedItem(
-      sourceItem: manga,
-      searchResult: searchResult,
-      selectedCandidate: selectedCandidate,
-      destinationPreview: preview,
-      shouldMigrate: searchResult.selectedScore >= massMigrationPreselectScore,
+    return resolvedTo(
+      manga,
+      searchResult,
+      picked: selectedCandidate,
+      preview: preview,
+      source: destinationSource,
     );
   } catch (error) {
     return MassMigrationResolvedItem(
@@ -114,6 +115,30 @@ Future<MassMigrationResolvedItem> _resolveMatchedPreview({
       errorMessage: failureInWords(error),
     );
   }
+}
+
+MassMigrationResolvedItem resolvedTo(
+  Manga manga,
+  MassMigrationSearchResult searchResult, {
+  required MManga picked,
+  required MManga preview,
+  required Source source,
+  bool elsewhere = false,
+  bool byHand = false,
+}) {
+  final lost = leftBehind(manga, source, preview);
+  return MassMigrationResolvedItem(
+    sourceItem: manga,
+    searchResult: searchResult,
+    destination: elsewhere ? source : null,
+    selectedCandidate: picked,
+    destinationPreview: preview,
+    lost: lost,
+  ).ticked(
+    byHand ||
+        searchResult.selectedScore >= massMigrationPreselectScore &&
+            !lost.place,
+  );
 }
 
 List<String?> massMigrationTrackTitles(Manga manga) => [

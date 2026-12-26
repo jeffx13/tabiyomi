@@ -20,7 +20,6 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/services/get_detail.dart';
-import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/toast.dart';
@@ -228,15 +227,17 @@ Future<bool> _migrateExistingToThisSource(
     );
     return false;
   }
-  final lost = marksLeftBehind(oldManga, destinationSource, preview);
-  if (lost > 0 &&
+  final losses = lossesInWords(
+    l10n,
+    oldManga.itemType,
+    leftBehind(oldManga, destinationSource, preview),
+  );
+  if (losses.isNotEmpty &&
       (!navigator.mounted ||
           !await showShioriConfirm(
             navigator.context,
             title: newManga.name ?? '',
-            message: l10n.migrate_loses_marks(
-              countOfChapters(l10n, oldManga.itemType, lost),
-            ),
+            message: losses.join('\n'),
             confirmLabel: l10n.migrate,
             cancelLabel: l10n.cancel,
             destructive: true,

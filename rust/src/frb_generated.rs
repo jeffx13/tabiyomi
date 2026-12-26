@@ -43,7 +43,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -473470002;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1326146011;
 
 // Section: executor
 
@@ -1649,6 +1649,38 @@ fn wire__crate__api__aidoku_wasm__aidoku_chapter_default_impl(
         },
     )
 }
+fn wire__crate__api__aidoku_wasm__aidoku_filter_default_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "aidoku_filter_default",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::aidoku_wasm::AidokuFilter::default())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__aidoku_wasm__aidoku_manga_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2905,14 +2937,30 @@ impl SseDecode for crate::api::aidoku_wasm::AidokuFilter {
         let mut var_id = <String>::sse_decode(deserializer);
         let mut var_title = <Option<String>>::sse_decode(deserializer);
         let mut var_kind = <String>::sse_decode(deserializer);
+        let mut var_text = <Option<String>>::sse_decode(deserializer);
         let mut var_options = <Vec<String>>::sse_decode(deserializer);
-        let mut var_defaultValue = <Option<String>>::sse_decode(deserializer);
+        let mut var_ids = <Option<Vec<String>>>::sse_decode(deserializer);
+        let mut var_canExclude = <bool>::sse_decode(deserializer);
+        let mut var_selected = <Option<String>>::sse_decode(deserializer);
+        let mut var_included = <Option<Vec<String>>>::sse_decode(deserializer);
+        let mut var_excluded = <Option<Vec<String>>>::sse_decode(deserializer);
+        let mut var_sortIndex = <Option<i32>>::sse_decode(deserializer);
+        let mut var_sortAscending = <bool>::sse_decode(deserializer);
+        let mut var_checked = <Option<bool>>::sse_decode(deserializer);
         return crate::api::aidoku_wasm::AidokuFilter {
             id: var_id,
             title: var_title,
             kind: var_kind,
+            text: var_text,
             options: var_options,
-            default_value: var_defaultValue,
+            ids: var_ids,
+            can_exclude: var_canExclude,
+            selected: var_selected,
+            included: var_included,
+            excluded: var_excluded,
+            sort_index: var_sortIndex,
+            sort_ascending: var_sortAscending,
+            checked: var_checked,
         };
     }
 }
@@ -3604,11 +3652,33 @@ impl SseDecode for Option<crate::api::aidoku_wasm::AidokuListing> {
     }
 }
 
+impl SseDecode for Option<bool> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<bool>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<f32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<f32>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<i32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<i32>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -3978,44 +4048,50 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        30 => wire__crate__api__aidoku_wasm__aidoku_manga_default_impl(
+        30 => wire__crate__api__aidoku_wasm__aidoku_filter_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        31 => wire__crate__api__aidoku_wasm__aidoku_manga_page_default_impl(
+        31 => wire__crate__api__aidoku_wasm__aidoku_manga_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        32 => wire__crate__api__aidoku_wasm__aidoku_net_response_default_impl(
+        32 => wire__crate__api__aidoku_wasm__aidoku_manga_page_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        33 => wire__crate__api__aidoku_wasm__aidoku_source_features_default_impl(
+        33 => wire__crate__api__aidoku_wasm__aidoku_net_response_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        39 => wire__crate__api__rar__extract_rar_metadata_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__rar__extract_rar_pages_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__rar__extract_rar_subtitles_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__epub__get_chapter_content_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__epub__parse_epub_from_bytes_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__epub__parse_epub_from_path_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__rhttp__http__send_request_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__aidoku_wasm__set_aidoku_default_setting_impl(
+        34 => wire__crate__api__aidoku_wasm__aidoku_source_features_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        49 => wire__crate__api__sync_host__sync_generate_identity_impl(
+        40 => wire__crate__api__rar__extract_rar_metadata_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__rar__extract_rar_pages_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__rar__extract_rar_subtitles_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__epub__get_chapter_content_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__epub__parse_epub_from_bytes_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__epub__parse_epub_from_path_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__rhttp__http__send_request_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__aidoku_wasm__set_aidoku_default_setting_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        50 => wire__crate__api__sync_host__sync_generate_identity_impl(
             port,
             ptr,
             rust_vec_len,
@@ -4041,13 +4117,13 @@ fn pde_ffi_dispatcher_sync_impl(
         22 => wire__crate__api__sync_host__SyncHost_respond_impl(ptr, rust_vec_len, data_len),
         23 => wire__crate__api__sync_host__SyncHost_revoke_peer_impl(ptr, rust_vec_len, data_len),
         26 => wire__crate__api__sync_host__SyncPeerClient_new_impl(ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__rhttp__http__cancel_request_impl(ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__rhttp__client__close_client_impl(ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__rhttp__client__create_client_impl(ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__rhttp__client__dns_of_addresses_impl(ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__rhttp__client__dns_of_resolver_impl(ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__rhttp__http__new_cancel_token_impl(ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__sync_host__sync_fingerprint_of_certificate_impl(
+        35 => wire__crate__api__rhttp__http__cancel_request_impl(ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__rhttp__client__close_client_impl(ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__rhttp__client__create_client_impl(ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__rhttp__client__dns_of_addresses_impl(ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__rhttp__client__dns_of_resolver_impl(ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__rhttp__http__new_cancel_token_impl(ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__sync_host__sync_fingerprint_of_certificate_impl(
             ptr,
             rust_vec_len,
             data_len,
@@ -4206,8 +4282,16 @@ impl flutter_rust_bridge::IntoDart for crate::api::aidoku_wasm::AidokuFilter {
             self.id.into_into_dart().into_dart(),
             self.title.into_into_dart().into_dart(),
             self.kind.into_into_dart().into_dart(),
+            self.text.into_into_dart().into_dart(),
             self.options.into_into_dart().into_dart(),
-            self.default_value.into_into_dart().into_dart(),
+            self.ids.into_into_dart().into_dart(),
+            self.can_exclude.into_into_dart().into_dart(),
+            self.selected.into_into_dart().into_dart(),
+            self.included.into_into_dart().into_dart(),
+            self.excluded.into_into_dart().into_dart(),
+            self.sort_index.into_into_dart().into_dart(),
+            self.sort_ascending.into_into_dart().into_dart(),
+            self.checked.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5121,8 +5205,16 @@ impl SseEncode for crate::api::aidoku_wasm::AidokuFilter {
         <String>::sse_encode(self.id, serializer);
         <Option<String>>::sse_encode(self.title, serializer);
         <String>::sse_encode(self.kind, serializer);
+        <Option<String>>::sse_encode(self.text, serializer);
         <Vec<String>>::sse_encode(self.options, serializer);
-        <Option<String>>::sse_encode(self.default_value, serializer);
+        <Option<Vec<String>>>::sse_encode(self.ids, serializer);
+        <bool>::sse_encode(self.can_exclude, serializer);
+        <Option<String>>::sse_encode(self.selected, serializer);
+        <Option<Vec<String>>>::sse_encode(self.included, serializer);
+        <Option<Vec<String>>>::sse_encode(self.excluded, serializer);
+        <Option<i32>>::sse_encode(self.sort_index, serializer);
+        <bool>::sse_encode(self.sort_ascending, serializer);
+        <Option<bool>>::sse_encode(self.checked, serializer);
     }
 }
 
@@ -5641,12 +5733,32 @@ impl SseEncode for Option<crate::api::aidoku_wasm::AidokuListing> {
     }
 }
 
+impl SseEncode for Option<bool> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <bool>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<f32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <f32>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<i32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <i32>::sse_encode(value, serializer);
         }
     }
 }

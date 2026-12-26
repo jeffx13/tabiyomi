@@ -17,7 +17,6 @@ import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/repositories/sync_preference_repository.dart';
 import 'package:mangayomi/repositories/reading_day_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 
 class MangayomiRestoreService {
@@ -70,16 +69,7 @@ class MangayomiRestoreService {
     });
     _takePicks(rows, titleIds);
     if (!merge && rows.manga != null) {
-      final missing = <int>[];
-      for (final download in downloadRepository.getAll()) {
-        if (!(download.isDownload ?? false)) continue;
-        final chapter = download.chapter.value;
-        if (chapter?.manga.value?.isLocalArchive ?? false) continue;
-        if (chapter == null || !await chapter.hasDownloadedFiles()) {
-          missing.add(download.id!);
-        }
-      }
-      if (missing.isNotEmpty) await downloadRepository.deleteAll(missing);
+      await forgetDownloadsWithoutFiles(downloadRepository.getAll());
     }
     invalidateCommonRestoreState(
       ref,

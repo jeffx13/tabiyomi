@@ -66,11 +66,13 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
 
   final Set<String> _failedVideoUrls = {};
 
+  bool pausedWhileCovered = false;
+
   int get heightCap;
 
   bool get stallIsTorrent;
 
-  bool get _switchesServers =>
+  bool get switchesServers =>
       (settingsRepository.currentOrNull?.autoServer ?? false) &&
       !isLocalForTracks &&
       !stallIsTorrent;
@@ -78,7 +80,7 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
   final Set<String> leftServers = {};
 
   bool goOnByItself(String? current) {
-    if (!_switchesServers) return false;
+    if (!switchesServers) return false;
     if (current != null) leftServers.add(serverOf(current));
     final next = otherServer(
       trackVideos,
@@ -261,7 +263,7 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
   void _showFailure(VideoPrefs failed, String reason) {
     final track = failed.videoTrack!;
     _failedVideoUrls.add(track.id);
-    if (_switchesServers) {
+    if (switchesServers) {
       unawaited(_switchOrShow(failed, reason));
     } else {
       _show(failed, reason);
@@ -372,7 +374,10 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
     if (quality.isLocal && isLocalForTracks) {
       trackPlayer.setVideoTrack(quality.videoTrack!);
     } else {
-      final play = trackPlayer.state.playing || playbackFailure.value != null;
+      final play =
+          trackPlayer.state.playing ||
+          pausedWhileCovered ||
+          playbackFailure.value != null;
       final video = trackVideos
           .where((v) => v.url == quality.videoTrack?.id)
           .firstOrNull;
@@ -385,6 +390,7 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
 
   void _playInstead(VideoPrefs prefs, {vid.Video? video, bool play = true}) {
     if (!mounted) return;
+    _reloading = false;
     if (video != null) _handOverTracks(video);
     final kept = sourcePicks.quality;
     selectedVideoPrefs.value = prefs;

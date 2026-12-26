@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/skip_times.dart';
+import 'package:mangayomi/modules/player/find_subtitles/subtitle_providers.dart';
 import 'package:mangayomi/modules/player/mixins/anime_skip_mixin.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/modules/player/widgets/settings/number_wheel.dart';
@@ -11,9 +12,9 @@ import 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
-import 'package:mangayomi/services/discovery/discovery_media.dart';
 import 'package:mangayomi/services/discovery/show_search.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
+import 'package:mangayomi/services/subtitles/cinemeta.dart';
 import 'package:mangayomi/utils/duration_text.dart';
 import 'package:shiori/shiori.dart';
 
@@ -46,7 +47,7 @@ class SkipSectionWidget extends ConsumerWidget {
   final ValueListenable<SkipReport> report;
   final ValueListenable<Duration> position;
   final ValueListenable<Duration?> total;
-  final ValueChanged<DiscoveryMedia> onShow;
+  final ValueChanged<SkipChoice> onShow;
 
   final VoidCallback onPickOpeningLength;
 
@@ -176,11 +177,16 @@ class SkipSectionWidget extends ConsumerWidget {
                 title: l10n.aniskip_show,
                 value: report.value.show ?? l10n.search,
                 onTap: () async {
-                  final show = await showShioriSheet<DiscoveryMedia>(
+                  final show = await showShioriSheet<SkipChoice>(
                     context,
                     title: l10n.aniskip_show,
                     scrollable: false,
-                    builder: (_) => _ShowSearch(title),
+                    builder: (_) => _ShowSearch(
+                      title,
+                      film:
+                          (total.value ?? Duration.zero) >
+                          const Duration(minutes: 70),
+                    ),
                   );
                   if (show != null) onShow(show);
                 },
@@ -246,16 +252,18 @@ class SkipSectionWidget extends ConsumerWidget {
             if (picks.skipEnding) ...[
               ShioriSettingRow(
                 title: l10n.skip_intro_length,
-                value: _time(picks.endingLength),
+                value: _time(picks.endingLength - picks.endingTail),
                 onTap: () async {
                   final length = await pickTime(
                     context,
                     title: l10n.skip_intro_length,
-                    value: picks.endingLength,
+                    value: picks.endingLength - picks.endingTail,
                     from: 0,
                     to: 1800,
                   );
-                  if (length != null) picks.endingLength = length;
+                  if (length != null) {
+                    picks.endingLength = length + picks.endingTail;
+                  }
                 },
               ),
               if (picks.endingTail > 0)
@@ -270,7 +278,10 @@ class SkipSectionWidget extends ConsumerWidget {
                       from: 0,
                       to: 1800,
                     );
-                    if (tail != null) picks.endingTail = tail;
+                    if (tail == null) return;
+                    picks
+                      ..endingLength += tail - picks.endingTail
+                      ..endingTail = tail;
                   },
                 ),
             ],
@@ -331,24 +342,56 @@ class _Marks extends StatelessWidget {
   );
 }
 
-class _ShowSearch extends StatefulWidget {
-  const _ShowSearch(this.title);
+class _ShowSearch extends ConsumerStatefulWidget {
+  const _ShowSearch(this.title, {required this.film});
 
   final String title;
 
+  final bool film;
+
   @override
-  State<_ShowSearch> createState() => _ShowSearchState();
+  ConsumerState<_ShowSearch> createState() => _ShowSearchState();
 }
 
-class _ShowSearchState extends State<_ShowSearch> {
+class _ShowSearchState extends ConsumerState<_ShowSearch> {
   late final _query = TextEditingController(text: widget.title);
-  late Future<List<DiscoveryMedia>> _shows = searchShows(widget.title);
+  late var _shows = _found(widget.title);
+
+  Future<List<SkipChoice>> _found(String query) async {
+    Object? trouble;
+    Future<List<SkipChoice>> from<T>(
+      Future<List<T>> found,
+      SkipChoice Function(T show) choice,
+    ) async {
+      try {
+        return [for (final show in await found) choice(show)];
+      } catch (error) {
+        trouble = error;
+        return const [];
+      }
+    }
+
+    final cinemeta = Cinemeta(ref.read(subtitleNetProvider));
+    final [anime, series, films] = await Future.wait([
+      from(searchShows(query), (show) => (anime: show, series: null)),
+      for (final film in const [false, true])
+        from(
+          cinemeta.search(query, film: film),
+          (show) => (anime: null, series: show),
+        ),
+    ]);
+    final found = widget.film
+        ? [...films, ...anime, ...series]
+        : [...anime, ...series, ...films];
+    if (found.isEmpty && trouble != null) throw trouble!;
+    return found;
+  }
 
   void _search() {
     final query = _query.text.trim();
     if (query.isEmpty) return;
     setState(() {
-      _shows = searchShows(query);
+      _shows = _found(query);
     });
   }
 
@@ -413,22 +456,29 @@ class _ShowSearchState extends State<_ShowSearch> {
     );
   }
 
-  Widget _show(BuildContext context, DiscoveryMedia show) => ShioriListRow(
-    title: show.title,
-    titleMaxLines: 2,
-    subtitle: [
-      if (show.native != show.title) ?show.native,
-      if (show.seasonYear != null) '${show.seasonYear}',
-    ].join(' · '),
-    leading: ShioriThumbnail(
-      height: context.shiori.scaled(64),
-      child: show.coverImage == null
-          ? Icon(Symbols.movie_rounded, color: context.shiori.color.fgMuted)
-          : Image(
-              image: CustomExtendedNetworkImageProvider(show.coverImage!),
-              fit: BoxFit.cover,
-            ),
-    ),
-    onTap: () => Navigator.pop(context, show),
-  );
+  Widget _show(BuildContext context, SkipChoice show) {
+    final (:anime, :series) = show;
+    final cover = anime?.coverImage ?? series?.poster;
+    return ShioriListRow(
+      title: anime?.title ?? series!.name,
+      titleMaxLines: 2,
+      subtitle: [
+        if (anime != null) context.l10n.anime,
+        if (anime?.native != anime?.title) ?anime?.native,
+        if (anime?.seasonYear case final year?) '$year',
+        if (series?.film ?? false) context.l10n.format_movie,
+        ?series?.years,
+      ].join(' · '),
+      leading: ShioriThumbnail(
+        height: context.shiori.scaled(64),
+        child: cover == null
+            ? Icon(Symbols.movie_rounded, color: context.shiori.color.fgMuted)
+            : Image(
+                image: CustomExtendedNetworkImageProvider(cover),
+                fit: BoxFit.cover,
+              ),
+      ),
+      onTap: () => Navigator.pop(context, show),
+    );
+  }
 }

@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -252,7 +253,9 @@ class ChapterFilterResultState extends _$ChapterFilterResultState {
     final bookmarkedFilterType = ref.watch(
       chapterFilterBookmarkedStateProvider(mangaId: manga.id!),
     );
-    final scanlators = ref.watch(scanlatorsFilterStateProvider(manga));
+    final scanlators = ref.watch(
+      scanlatorsFilterStateProvider(mangaId: manga.id!),
+    );
     return downloadFilterType == 0 &&
         unreadFilterType == 0 &&
         bookmarkedFilterType == 0 &&
@@ -263,46 +266,31 @@ class ChapterFilterResultState extends _$ChapterFilterResultState {
 @riverpod
 class ScanlatorsFilterState extends _$ScanlatorsFilterState {
   @override
-  (List<String>, List<String>) build(Manga manga) {
-    final chapters = ref
-        .watch(getChaptersStreamProvider(mangaId: manga.id!))
-        .asData
-        ?.value;
-    final available = _getScanlators(chapters ?? manga.chapters.toList());
-    final hidden = (_getFilterScanlator() ?? [])
-        .where(available.contains)
-        .toList();
-    return (available, hidden);
-  }
-
-  List<String> _getScanlators(List<Chapter> chapters) => {
-    for (final chapter in chapters)
-      if (chapter.scanlator?.isNotEmpty ?? false) chapter.scanlator!,
-  }.toList();
-
-  void set(List<String> filterScanlators) {
-    final settings = settingsRepository.current;
-    var value = FilterScanlator()
-      ..scanlators = filterScanlators
-      ..mangaId = manga.id;
-    List<FilterScanlator>? filterScanlatorList = [];
-    for (var filterScanlator in settings.filterScanlatorList ?? []) {
-      if (filterScanlator.mangaId != manga.id) {
-        filterScanlatorList.add(filterScanlator);
-      }
-    }
-    filterScanlatorList.add(value);
-    settingsRepository.update(
-      (s) => s.filterScanlatorList = filterScanlatorList,
+  (List<String>, List<String>) build({required int mangaId}) {
+    ref.watch(chapterChangesProvider(mangaId: mangaId));
+    final available = chapterRepository.scanlatorsOf(mangaId).toList();
+    final kept = settingsRepository.current.filterScanlatorList
+        ?.firstWhereOrNull((filter) => filter.mangaId == mangaId);
+    return (
+      available,
+      [
+        for (final group in kept?.scanlators ?? const <String>[])
+          if (available.contains(group)) group,
+      ],
     );
-    state = (state.$1, filterScanlators);
   }
 
-  List<String>? _getFilterScanlator() {
-    final scanlators = settingsRepository.current.filterScanlatorList ?? [];
-    final filter = scanlators
-        .where((element) => element.mangaId == manga.id)
-        .toList();
-    return filter.isEmpty ? null : filter.first.scanlators;
+  void set(List<String> hidden) {
+    settingsRepository.update(
+      (s) => s.filterScanlatorList = [
+        for (final filter in s.filterScanlatorList ?? const [])
+          if (filter.mangaId != mangaId) filter,
+        FilterScanlator()
+          ..scanlators = hidden
+          ..mangaId = mangaId,
+      ],
+    );
+    // The write is still queued, don't read it back
+    state = (state.$1, hidden);
   }
 }

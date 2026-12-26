@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:extended_image/extended_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
@@ -14,6 +13,7 @@ import 'package:mangayomi/modules/title/add_to_library.dart';
 import 'package:mangayomi/modules/widgets/global_search_result_card.dart';
 import 'package:mangayomi/modules/widgets/in_library_badge.dart';
 import 'package:mangayomi/services/get_detail.dart';
+import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -246,9 +246,9 @@ void main() {
     }
 
     await show('Gintama°');
-    expect(find.byType(ExtendedImage), findsOneWidget);
+    expect(find.byType(RetriedCover), findsOneWidget);
     await show('Gintama');
-    expect(find.byType(ExtendedImage), findsNothing);
+    expect(find.byType(RetriedCover), findsNothing);
     await unmountAndClose(tester, db);
   });
 }

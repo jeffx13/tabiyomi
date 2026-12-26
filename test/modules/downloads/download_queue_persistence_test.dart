@@ -20,6 +20,8 @@ import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 import '../../support/titles.dart';
 
+import 'package:mangayomi/services/download_manager/download_queue_order.dart';
+
 void main() {
   late Isar database;
 
@@ -80,6 +82,26 @@ void main() {
     expect(started.toSet(), {1, 316});
     expect(downloadRepository.getAll(), hasLength(2));
     expect(await downloadRepository.getPendingStarted(), hasLength(2));
+  });
+
+  test('one that waits its turn goes first once it is asked for', () async {
+    final chapters = [
+      for (var i = 1; i <= 3; i++) Chapter(id: i, mangaId: 1, name: 'Part $i'),
+    ];
+    database.writeTxnSync(() {
+      database.settings.putSync(Settings());
+      database.chapters.putAllSync(chapters);
+    });
+    await downloadRepository.enqueueAll(chapters, byItself: true);
+    scheduleDownloads([1, 2, 3]);
+    addTearDown(() => [1, 2, 3].forEach(unscheduleDownload));
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    await startDownload(container, chapters[2]);
+    final queue = DownloadQueueOrder.sorted(downloadRepository.getAll());
+    expect([for (final record in queue) record.id], [3, 1, 2]);
+    expect([for (final record in queue) record.byItself], [false, true, true]);
   });
 
   test('a long queue makes only the downloads that get a turn', () async {

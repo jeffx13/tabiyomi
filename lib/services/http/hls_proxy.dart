@@ -108,12 +108,28 @@ class HlsProxyService {
       separate = hasSeparateSound(body);
       (base, body) = await read(Uri.parse(variant.url));
     }
-    final cleaned = await withoutHlsAds(
+    return await _withoutAds(
+          body,
+          base,
+          head: separate ? null : (segment) => _head(headers, url, segment),
+        ) !=
+        body;
+  }
+
+  final _cleaned = <(Uri, String), Future<String>>{};
+
+  Future<String> _withoutAds(
+    String body,
+    Uri base, {
+    required Future<List<int>?> Function(Uri segment)? head,
+  }) {
+    final cleaned = _cleaned[(base, body)] ??= withoutHlsAds(
       body,
       base,
-      head: separate ? null : (segment) => _head(headers, url, segment),
+      head: head,
     );
-    return cleaned != body;
+    if (_cleaned.length > 4) _cleaned.remove(_cleaned.keys.first);
+    return cleaned;
   }
 
   Future<String> createUrl(
@@ -434,13 +450,13 @@ class HlsProxyService {
     if (hasSeparateSound(body)) session.separateSound = true;
     if ((settingsRepository.currentOrNull?.skipStreamAds ?? true) &&
         body.contains('#EXT-X-ENDLIST')) {
-      body = await (session.cleaned[(base, body)] ??= withoutHlsAds(
+      body = await _withoutAds(
         body,
         base,
         head: session.separateSound
             ? null
             : (segment) => _head(session.headers, session.top!, segment),
-      ));
+      );
     }
     var rewritten = rewriteHlsPlaylist(
       body,
@@ -587,8 +603,6 @@ class _HlsProxySession {
   final offered = <String>{};
 
   bool separateSound = false;
-
-  final cleaned = <(Uri, String), Future<String>>{};
 
   final Uri? top;
   final ContentType? contentType;

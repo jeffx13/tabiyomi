@@ -1,5 +1,3 @@
-// ignore_for_file: depend_on_referenced_packages
-
 import 'dart:io';
 
 import 'package:archive/archive.dart';
@@ -7,14 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image;
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/main.dart' as app;
 import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/default_category.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
@@ -24,72 +20,12 @@ import 'package:mangayomi/services/local_books/local_folder_providers.dart';
 import 'package:mangayomi/services/local_books/local_titles.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
+import '../../support/epub.dart';
+import '../../support/picked_files.dart';
+import '../../support/test_db.dart';
+import '../../support/test_paths.dart';
 import 'audio_files.dart';
-
-class _Paths extends PathProviderPlatform {
-  _Paths(this.root);
-  final String root;
-  @override
-  Future<String?> getApplicationDocumentsPath() async => p.join(root, 'docs');
-  @override
-  Future<String?> getTemporaryPath() async => p.join(root, 'tmp');
-  @override
-  Future<String?> getApplicationSupportPath() async => p.join(root, 'support');
-  @override
-  Future<String?> getApplicationCachePath() async => p.join(root, 'cache');
-}
-
-File writeEpub(
-  String path,
-  String title, {
-  List<int> chapters = const [1, 2],
-  List<int>? listed,
-}) {
-  final archive = Archive()
-    ..addFile(ArchiveFile.string('mimetype', 'application/epub+zip'))
-    ..addFile(
-      ArchiveFile.string('META-INF/container.xml', '''
-<?xml version="1.0"?>
-<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
-<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>
-</container>'''),
-    )
-    ..addFile(
-      ArchiveFile.string('OEBPS/content.opf', '''
-<?xml version="1.0" encoding="UTF-8"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
-<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-<dc:identifier id="id">$title</dc:identifier><dc:title>$title</dc:title><dc:language>en</dc:language>
-</metadata>
-<manifest>
-<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
-${chapters.map((i) => '<item id="c$i" href="c$i.xhtml" media-type="application/xhtml+xml"/>').join()}
-</manifest>
-<spine>${chapters.map((i) => '<itemref idref="c$i"/>').join()}</spine>
-</package>'''),
-    )
-    ..addFile(
-      ArchiveFile.string('OEBPS/nav.xhtml', '''
-<?xml version="1.0" encoding="UTF-8"?>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head>
-<body><nav epub:type="toc"><ol>
-${(listed ?? chapters).map((i) => '<li><a href="c$i.xhtml">Chapter $i</a></li>').join()}
-</ol></nav></body></html>'''),
-    );
-  for (final i in chapters) {
-    archive.addFile(
-      ArchiveFile.string('OEBPS/c$i.xhtml', '''
-<?xml version="1.0" encoding="UTF-8"?>
-<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter $i</title></head>
-<body><h1>Chapter $i</h1><p>Text of chapter $i.</p></body></html>'''),
-    );
-  }
-  return File(path)
-    ..createSync(recursive: true)
-    ..writeAsBytesSync(ZipEncoder().encode(archive));
-}
 
 File writeCbz(String path, List<int> page) => File(path)
   ..createSync(recursive: true)
@@ -104,25 +40,13 @@ void main() {
   late Ref ref;
   final refProvider = Provider<Ref>((ref) => ref);
 
-  setUpAll(() async {
-    await Isar.initializeIsarCore(download: true);
-  });
-
   setUp(() async {
-    root = Directory.systemTemp.createTempSync('local-scan-');
-    PathProviderPlatform.instance = _Paths(root.path);
-    final dbDir = Directory(p.join(root.path, 'db'))..createSync();
-    db = await StorageProvider().initDB(dbDir.path);
-    app.isar = db;
+    root = useTestFolders();
+    db = await openTestDb();
     container = ProviderContainer();
+    addTearDown(container.dispose);
     container.listen(localFoldersStateProvider, (_, _) {});
     ref = container.read(refProvider);
-  });
-
-  tearDown(() async {
-    container.dispose();
-    await db.close(deleteFromDisk: true);
-    root.deleteSync(recursive: true);
   });
 
   String addFolder(String dir) {
@@ -368,6 +292,53 @@ void main() {
     expect(chaptersOf(kept), hasLength(2), reason: 'the book is read into it');
   });
 
+  test('a title that came by sync is told from one whose files went', () async {
+    addFolder('Shelf');
+    final book = writeEpub(p.join(root.path, 'Shelf', 'Dune.epub'), 'Dune');
+    await scanLocalFolders(ref);
+    final here = added(titles().single);
+    final synced = added(secondRow(here)..link = 'Shelf/Emma.epub');
+    db.writeTxnSync(() => db.mangas.putAllSync([here, synced]));
+    book.deleteSync();
+
+    await scanLocalFolders(ref);
+
+    final report = container.read(localScanReportStateProvider);
+    expect(report.missingIds, {here.id, synced.id});
+    expect(report.elsewhereIds, {synced.id});
+  });
+
+  test('a name given in the app stays when the book, or the details.json '
+      'beside it, is read again', () async {
+    addFolder('Shelf');
+    final path = p.join(root.path, 'Shelf', 'file_01.epub');
+    writeEpub(path, 'Dune');
+    final details = File(p.join(root.path, 'Shelf', 'Series', 'details.json'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('{"title": "Emma", "author": "Jane Austen"}');
+    writeEpub(p.join(root.path, 'Shelf', 'Series', '1.epub'), 'Volume 1');
+    await scanLocalFolders(ref);
+    final byName = {for (final m in titles()) m.name: m};
+    expect(byName.keys, unorderedEquals(['Dune', 'Emma']));
+    final [dune, emma] = [byName['Dune']!, byName['Emma']!];
+    db.writeTxnSync(
+      () => db.mangas.putAllSync([
+        for (final m in [dune, emma]) added(m..name = 'Mine'),
+      ]),
+    );
+
+    writeEpub(path, 'Dune', chapters: const [1, 2, 3]);
+    await scanLocalFolders(ref);
+    expect(titles().map((m) => m.name), ['Mine', 'Mine']);
+    expect(chaptersOf(dune), hasLength(3));
+
+    details
+      ..writeAsStringSync('{"title": "Emma, annotated"}')
+      ..setLastModifiedSync(DateTime.now().add(const Duration(minutes: 1)));
+    await scanLocalFolders(ref);
+    expect(db.mangas.getSync(emma.id!)!.name, 'Emma, annotated');
+  });
+
   test('a second row someone read stays, off the Local page', () async {
     addFolder('Shelf');
     writeEpub(p.join(root.path, 'Shelf', 'Dune.epub'), 'Dune');
@@ -592,6 +563,77 @@ void main() {
     expect(inOrder(byName['Tagged']!), ['Zebra', 'Apple', 'Outro', 'Encore']);
     expect(inOrder(byName['Untagged']!), ['Part 1', 'Part 2', 'Part 10']);
     expect(titles(), hasLength(3));
+  });
+
+  test('a file taken out of a title leaves no chapter behind, unless it was '
+      'heard', () async {
+    addFolder('Audio');
+    final files = [
+      for (var i = 1; i <= 4; i++) writeMp3('Audio/Voyage/Part $i.mp3'),
+    ];
+    await scanLocalFolders(ref);
+    final voyage = titles().single;
+    final heard = chaptersOf(voyage).singleWhere((c) => c.name == 'Part 2');
+    db.writeTxnSync(() => db.chapters.putSync(heard..isRead = true));
+
+    files[1].deleteSync();
+    files[2].deleteSync();
+    await scanLocalFolders(ref);
+
+    expect(inOrder(voyage), ['Part 1', 'Part 2', 'Part 4']);
+  });
+
+  test('files added to a title go beside its others', () async {
+    addFolder('Audio');
+    writeMp3('Audio/Voyage/Part 1.mp3');
+    await scanLocalFolders(ref);
+    final voyage = titles().single;
+    final picked = writeMp3('tmp/Part 2.mp3');
+
+    final result = await container.read(
+      importArchivesFromFileProvider(
+        voyage,
+        itemType: voyage.itemType,
+        picked: [PickedTestFile(picked.path)],
+      ).future,
+    );
+
+    expect(result.titles.map((m) => m.id), [voyage.id]);
+    expect(inOrder(voyage), ['Part 1', 'Part 2']);
+    expect(
+      File(p.join(root.path, 'Audio', 'Voyage', 'Part 2.mp3')).existsSync(),
+      isTrue,
+    );
+  });
+
+  test('volumes named as a title of another kind get a folder of their own, '
+      'and one that cannot be read is named', () async {
+    File volume(int n) =>
+        File(p.join(root.path, 'tmp', 'Opened', '$n', 'Saga $n.cbz'));
+    final novel = await importIntoBooksFolder(ref, [
+      for (final n in [1, 2])
+        writeEpub(
+          p.join(root.path, 'tmp', 'Opened', '$n', 'Saga $n.epub'),
+          'Saga $n',
+        ).path,
+    ], series: 'Saga');
+    for (final n in [1, 2, 3]) {
+      writeCbz(volume(n).path, [n]);
+    }
+    volume(2).writeAsBytesSync([1, 2, 3]);
+
+    final comic = await importIntoBooksFolder(ref, [
+      for (final n in [1, 2, 3]) volume(n).path,
+    ], series: 'Saga');
+
+    expect(comic.unreadable, ['Saga 2.cbz']);
+    expect(comic.titles.single.id, isNot(novel.titles.single.id));
+    expect(comic.titles.single.itemType, ItemType.manga);
+    expect(
+      chaptersOf(comic.titles.single).map((c) => c.name),
+      unorderedEquals(['Saga 1', 'Saga 3']),
+    );
+    expect(chaptersOf(novel.titles.single), hasLength(4));
   });
 
   List<int> picture(int red, int blue) => image.encodePng(

@@ -28,6 +28,7 @@ List<Override> _overrides([Locale? device]) => [
     (ref) async => (
       repo: Repo(name: 'Test repo', jsonUrl: _goodUrl),
       kinds: {ItemType.manga, ItemType.anime},
+      runsHere: true,
     ),
   ),
   localFoldersStateProvider.overrideWith(_StubLocalFolders.new),
@@ -336,31 +337,28 @@ void main() {
   });
 
   group('motion', () {
-    Future<int> framesToChangeStep(
-      WidgetTester tester, {
-      required bool disableAnimations,
-    }) async {
-      await pump(tester, disableAnimations: disableAnimations);
+    Future<void> next(WidgetTester tester, {required bool still}) async {
+      await pump(tester, disableAnimations: still);
       await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
-      final frames = await tester.pumpAndSettle();
-      expect(find.text('Add a source'), findsOneWidget);
-      return frames;
+      await tester.pump();
     }
 
     testWidgets('a step change is animated', (tester) async {
-      expect(
-        await framesToChangeStep(tester, disableAnimations: false),
-        greaterThanOrEqualTo(5),
-      );
+      await next(tester, still: false);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Welcome to Tabiyomi'), findsOneWidget);
+      expect(find.text('Add a source'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome to Tabiyomi'), findsNothing);
     });
 
     testWidgets('and is not when the platform asks for stillness', (
       tester,
     ) async {
-      expect(
-        await framesToChangeStep(tester, disableAnimations: true),
-        lessThan(5),
-      );
+      await next(tester, still: true);
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(find.text('Welcome to Tabiyomi'), findsNothing);
+      expect(find.text('Add a source'), findsOneWidget);
     });
   });
 
@@ -475,8 +473,21 @@ void main() {
       ) async {
         await pump(tester, brightness: brightness);
         final c = tester.element(find.byType(FilterChip).first).shiori.color;
-        final label = tester.element(find.text('Manga'));
-        expect(DefaultTextStyle.of(label).style.color, c.fg);
+        final chip = find.widgetWithText(FilterChip, 'Manga');
+        final ink = tester.widget<Ink>(
+          find.descendant(of: chip, matching: find.byType(Ink)),
+        );
+        final fill = Color.alphaBlend(
+          (ink.decoration! as ShapeDecoration).color!,
+          c.ink0,
+        );
+        final words = DefaultTextStyle.of(tester.element(find.text('Manga')))
+            .style
+            .color!;
+        expect(
+          ShioriColors.contrast(Color.alphaBlend(words, fill), fill),
+          greaterThanOrEqualTo(4.5),
+        );
       });
     }
   });

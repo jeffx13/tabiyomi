@@ -17,12 +17,34 @@ bool countsAllSeasons(Track track) =>
 typedef _Listed = ({int first, int last, int from});
 
 class TitleSeasons {
-  TitleSeasons.of(this._manga, {List<ListedSeason>? listed}) : _given = listed {
-    if (_manga.itemType != ItemType.anime) return;
+  TitleSeasons.of(this._manga, {List<ListedSeason>? listed}) : _given = listed;
+
+  late final ({
+    Map<int, ({_Listed listed, int before})> seasons,
+    _Listed whole,
+    int unmarked,
+  })
+  _counted = _count();
+
+  Map<int, ({_Listed listed, int before})> get _seasons => _counted.seasons;
+
+  _Listed get _whole => _counted.whole;
+
+  ({
+    Map<int, ({_Listed listed, int before})> seasons,
+    _Listed whole,
+    int unmarked,
+  })
+  _count() {
+    var whole = (first: 1, last: 0, from: 0);
+    var unmarked = 0;
+    if (_manga.itemType != ItemType.anime) {
+      return (seasons: const {}, whole: whole, unmarked: unmarked);
+    }
     final ranges = <int, (int first, int last)>{};
     for (final chapter in chapters) {
       if (chapter.isExtra ?? false) continue;
-      final (season, number) = _read(chapter);
+      final (season, number) = _named(chapter);
       if (season == _special || number == null || number < 1) continue;
       final at = number.toInt();
       final (first, last) = ranges[season] ?? (at, at);
@@ -30,34 +52,36 @@ class TitleSeasons {
     }
     final marked = ranges.keys.where((season) => season > 0).toList()..sort();
     if (marked.isNotEmpty && marked.first > 1 && ranges.containsKey(0)) {
-      _unmarked = 1;
+      unmarked = 1;
       ranges[1] = ranges[0]!;
       marked.insert(0, 1);
     }
     if (marked.length < 2) {
       for (final (first, last) in ranges.values) {
-        _whole = _whole.last == 0
+        whole = whole.last == 0
             ? (first: first, last: last, from: 0)
             : (
-                first: min(first, _whole.first),
-                last: max(last, _whole.last),
+                first: min(first, whole.first),
+                last: max(last, whole.last),
                 from: 0,
               );
       }
-      return;
+      return (seasons: const {}, whole: whole, unmarked: unmarked);
     }
+    final seasons = <int, ({_Listed listed, int before})>{};
     var before = 0, lastNumber = 0;
     for (final season in marked) {
       final (first, last) = ranges[season]!;
       final from = first > lastNumber ? lastNumber : 0;
-      _seasons[season] = (
+      seasons[season] = (
         listed: (first: first, last: last, from: from),
         before: before,
       );
       before += last - from;
       lastNumber = last;
     }
-    _whole = (first: ranges[marked.first]!.$1, last: before, from: 0);
+    whole = (first: ranges[marked.first]!.$1, last: before, from: 0);
+    return (seasons: seasons, whole: whole, unmarked: unmarked);
   }
 
   final Manga _manga;
@@ -67,13 +91,7 @@ class TitleSeasons {
     _manga.id!,
   );
 
-  final _seasons = <int, ({_Listed listed, int before})>{};
-
-  _Listed _whole = (first: 1, last: 0, from: 0);
-
   static const _special = -1;
-
-  int _unmarked = 0;
 
   Iterable<int> get all => _seasons.keys;
 
@@ -120,6 +138,13 @@ class TitleSeasons {
     return any;
   }
 
+  late final Set<int?> _unnumbered = () {
+    final rows = chapters.where((chapter) => !(chapter.isExtra ?? false));
+    return rows.any((chapter) => _named(chapter).$2 != null)
+        ? const <int?>{}
+        : {for (final chapter in rows) chapter.id};
+  }();
+
   double? numberOn(Track row, Chapter chapter) {
     if (listedFor(row) case final entry?) {
       final number = through(chapter);
@@ -128,6 +153,14 @@ class TitleSeasons {
           : number - entry.begins + 1;
     }
     if (chapter.isExtra ?? false) return null;
+    final total = row.totalChapter ?? 0;
+    if (_unnumbered.contains(chapter.id) &&
+        (total == 1 ||
+            total == 0 &&
+                _unnumbered.length == 1 &&
+                _manga.itemType == ItemType.anime)) {
+      return 1;
+    }
     var (season, number) = _read(chapter);
     if (number == null || number <= 0) return null;
     final counted = _seasons[season];
@@ -140,7 +173,7 @@ class TitleSeasons {
     } else if ((row.season ?? all.first) != season) {
       return null;
     }
-    return number - _start(_listedOn(row), row.totalChapter ?? 0);
+    return number - _start(_listedOn(row), total);
   }
 
   int recount(Track row, int read, int total) {
@@ -167,6 +200,11 @@ class TitleSeasons {
       .toInt();
 
   (int, double?) _read(Chapter chapter) {
+    final (season, number) = _named(chapter);
+    return (season == 0 ? _counted.unmarked : season, number);
+  }
+
+  (int, double?) _named(Chapter chapter) {
     final (season, number) = _recognition.seasonAndNumberOf(
       _manga.name ?? '',
       chapter,
@@ -176,6 +214,6 @@ class TitleSeasons {
       _manga.name ?? '',
       chapter.name ?? '',
     );
-    return (special ? _special : _unmarked, number);
+    return (special ? _special : 0, number);
   }
 }

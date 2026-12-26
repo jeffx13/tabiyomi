@@ -45,10 +45,18 @@ class SyncServer extends _$SyncServer {
 
   Future<void>? _running;
 
+  bool get busy =>
+      _running != null && ref.read(syncProgressProvider(syncId: syncId)).active;
+
+  Future<void> settled() async {
+    while (busy) {
+      await _running;
+    }
+  }
+
   Future<void> alone(Future<void> Function() change) async {
     final progress = ref.read(syncProgressProvider(syncId: syncId).notifier);
-    while (ref.read(syncProgressProvider(syncId: syncId)).active &&
-        _running != null) {
+    while (busy) {
       await _running;
     }
     final over = Completer<void>();
@@ -97,6 +105,10 @@ class SyncServer extends _$SyncServer {
     bool bypassRestoreGuard = false,
   }) async {
     if (!ref.mounted) return false;
+    while (busy) {
+      await _running;
+      if (!ref.mounted) return false;
+    }
     // A sync during a restore would pull the old state back
     if (!bypassRestoreGuard && ref.read(restoreSyncGuardProvider)) {
       if (!silent && l10n != null) {

@@ -15,6 +15,8 @@ class MemoryStorage implements SyncStorage {
 
   StorageRefused? Function(String path)? refuse;
 
+  void Function(String path)? onRead;
+
   var _clock = DateTime(2026);
   final _written = <String, DateTime>{};
 
@@ -46,6 +48,7 @@ class MemoryStorage implements SyncStorage {
   @override
   Future<Uint8List> read(String path) async {
     _ask('read $path');
+    onRead?.call(path);
     return files[path] ??
         (throw const StorageRefused(StorageProblem.notFound, 404));
   }

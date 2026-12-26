@@ -1,3 +1,4 @@
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shiori/shiori.dart';
@@ -273,12 +274,17 @@ class _ChannelSlider extends StatelessWidget {
             ),
             child: SizedBox(
               height: tokens.density.minTarget,
-              child: Slider(
-                value: value,
-                min: min,
-                max: max,
-                semanticFormatterCallback: spoken,
-                onChanged: onChanged,
+              child: MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  navigationMode: isTv ? NavigationMode.directional : null,
+                ),
+                child: Slider(
+                  value: value,
+                  min: min,
+                  max: max,
+                  semanticFormatterCallback: spoken,
+                  onChanged: onChanged,
+                ),
               ),
             ),
           ),

@@ -25,18 +25,6 @@ import 'package:mangayomi/utils/riverpod.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:path/path.dart' as p;
 
-const _videoExtensions = [
-  'mp4',
-  'mkv',
-  'webm',
-  'm4v',
-  'mov',
-  'avi',
-  'flv',
-  'wmv',
-  'mpeg',
-];
-
 Future<void> pickAndOpenFiles(
   BuildContext context,
   WidgetRef ref, {
@@ -52,11 +40,11 @@ Future<void> pickAndOpenFiles(
       // Android has no type for backup files, so allow bin too
       if (isAndroid) 'bin',
     ],
-    ..._videoExtensions,
+    ...videoExtensions,
   ];
   final List<OpenedFile> files;
   if (isIOS || isAndroid && videosOnly) {
-    files = await OpenedFiles.pick(extensions, inPlace: _videoExtensions);
+    files = await OpenedFiles.pick(extensions, inPlace: videoExtensions);
   } else {
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
@@ -166,7 +154,7 @@ Future<void> openFiles(
     final path = file.path;
     if (path == null) {
       failed(file.name, file.error ?? '', '${file.name}: ${file.error}');
-    } else if (isVideoFile(file.name)) {
+    } else if (path.startsWith('content:') || isVideoFile(file.name)) {
       videos.add(file);
     } else if (isBackupFile(path)) {
       backups.add(path);

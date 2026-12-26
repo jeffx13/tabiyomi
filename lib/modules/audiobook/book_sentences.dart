@@ -1,6 +1,7 @@
 import 'dart:isolate';
 
 import 'package:mangayomi/modules/book_reader/section_text.dart';
+import 'package:mangayomi/modules/lookup/wiktionary.dart';
 import 'package:mangayomi/modules/read_aloud/sentences.dart';
 import 'package:mangayomi/services/book_voice/line_up.dart';
 import 'package:mangayomi/services/local_books/epub_structure.dart';
@@ -67,9 +68,15 @@ ReadBook? _read(String path) {
   final (:traditional, :simplified) = scriptsIn(sample);
   return (
     sentences: sentences,
-    language: language.isEmpty ? _languageOf(sample) : language,
+    language: _listenedLanguage(language, sample),
     traditional: traditional > simplified,
   );
+}
+
+String _listenedLanguage(String declared, String text) {
+  final language = bookLanguage(declared);
+  if (language.isEmpty) return _languageOf(text);
+  return language == baseLanguage(declared) ? declared : language;
 }
 
 String _languageOf(String text) => RegExp(r'[\u3040-\u30ff]').hasMatch(text)

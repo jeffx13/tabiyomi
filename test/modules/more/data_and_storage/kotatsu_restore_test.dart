@@ -3,11 +3,8 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:bot_toast/bot_toast.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
@@ -28,60 +25,20 @@ import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
-import 'package:mangayomi/router/router.dart';
-import 'package:mangayomi/services/local_books/file_scanner.dart';
-import 'package:mangayomi/services/sync_host/sync_host_providers.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../support/pump_until.dart';
+import '../../../support/restore_shell.dart';
 import '../../../support/test_db.dart';
 import '../../../support/test_paths.dart';
 
-class _NoRouterLocation extends RouterCurrentLocationState {
-  @override
-  String? build() => null;
-
-  @override
-  void refresh() {}
-}
-
-Future<(BuildContext, WidgetRef)> _pumpShell(
-  WidgetTester tester, {
-  SyncEngine? host,
-}) async {
-  late BuildContext ctx;
-  late WidgetRef widgetRef;
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        routerCurrentLocationStateProvider.overrideWith(_NoRouterLocation.new),
-        localScanProvider.overrideWithValue(
-          ({bool asked = false}) async => const [],
-        ),
-        if (host != null)
-          syncHostEngineProvider.overrideWith((ref) async => host),
-      ],
-      child: MaterialApp(
-        builder: BotToastInit(),
-        navigatorObservers: [BotToastNavigatorObserver()],
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Consumer(
-          builder: (context, ref, _) {
-            ctx = context;
-            widgetRef = ref;
-            return const SizedBox();
-          },
-        ),
-      ),
-    ),
-  );
-  return (ctx, widgetRef);
-}
-
-String _writeBackup(Directory directory) {
+String _writeBackup(
+  Directory directory, {
+  List<Map<String, String>> tags = const [
+    {'title': 'Action'},
+  ],
+}) {
   final path = '${directory.path}/of_a_fork_2026-11-27.zip';
   final archive = Archive()
     ..addFile(
@@ -116,9 +73,7 @@ String _writeBackup(Directory directory) {
               'author': 'Author A',
               'cover_url': 'https://example.com/cover.jpg',
               'state': 'FINISHED',
-              'tags': [
-                {'title': 'Action'},
-              ],
+              'tags': tags,
             },
           },
         ]),
@@ -137,6 +92,45 @@ void main() {
     await isar.writeTxn(() async {
       await isar.settings.put(Settings());
     });
+  });
+
+  testWidgets('a restore that fails after clearing puts the library back', (
+    tester,
+  ) async {
+    isar.writeTxnSync(
+      () => isar.mangas.putSync(
+        Manga(
+          source: 'OldSrc',
+          author: '',
+          artist: '',
+          genre: const [],
+          imageUrl: '',
+          lang: 'en',
+          link: '/old',
+          name: 'Old Manga',
+          status: Status.unknown,
+          description: '',
+          sourceId: 1,
+          favorite: true,
+        ),
+      ),
+    );
+    final (ctx, ref) = await pumpRestoreShell(tester);
+
+    Object? failure;
+    await tester.runAsync(() async {
+      final path = _writeBackup(directory, tags: [{}]);
+      try {
+        await ref.read(
+          doRestoreProvider(path: path, context: ctx, merge: false).future,
+        );
+      } catch (e) {
+        failure = e;
+      }
+    });
+
+    expect(failure, isNotNull);
+    expect(mangaRepository.getAll().map((m) => m.name), ['Old Manga']);
   });
 
   testWidgets(
@@ -241,7 +235,7 @@ void main() {
         );
       });
 
-      final (ctx, ref) = await _pumpShell(tester);
+      final (ctx, ref) = await pumpRestoreShell(tester);
       await tester.runAsync(() async {
         final path = _writeBackup(directory);
         await ref.read(
@@ -321,7 +315,7 @@ void main() {
         ),
       );
     });
-    final (ctx, ref) = await _pumpShell(tester, host: host);
+    final (ctx, ref) = await pumpRestoreShell(tester, host: host);
     bool watched() =>
         ((host.handle({})['chapters'] as List).single as Map)['isRead'] as bool;
 

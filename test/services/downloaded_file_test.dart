@@ -1,25 +1,17 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mangayomi/services/downloaded_file.dart';
 
+import '../support/test_paths.dart';
+
 void main() {
   late Directory dir;
 
-  setUp(() {
-    dir = Directory.systemTemp.createTempSync('downloaded_file');
-    TestWidgetsFlutterBinding.ensureInitialized();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (_) async => dir.path,
-        );
-  });
-  tearDown(() => dir.deleteSync(recursive: true));
+  setUp(() => dir = useTestFolders());
 
   Future<void> download(DownloadedFile file, List<int> body) =>
       http.runWithClient(

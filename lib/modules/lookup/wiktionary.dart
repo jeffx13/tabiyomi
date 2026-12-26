@@ -41,7 +41,7 @@ String bookLanguage(String lang) {
     'ita' => 'it',
     'rus' => 'ru',
     'por' => 'pt',
-    'und' => '',
+    'und' || 'mul' => '',
     _ => base,
   };
 }

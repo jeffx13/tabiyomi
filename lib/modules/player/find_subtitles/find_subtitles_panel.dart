@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/player/lines/word_at.dart';
 import 'package:mangayomi/modules/player/find_subtitles/subtitle_keys_rows.dart';
@@ -20,6 +21,7 @@ import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/services/http/service_net.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/subtitles/cinemeta.dart';
+import 'package:mangayomi/services/subtitles/subhd_source.dart';
 import 'package:mangayomi/services/subtitles/subtitle_options.dart';
 import 'package:mangayomi/services/subtitles/subtitle_search.dart';
 import 'package:mangayomi/services/subtitles/subtitle_source.dart';
@@ -41,7 +43,6 @@ String subtitleLanguageName(BuildContext context, String code) =>
     switch (code) {
       'zh-Hans' => '简体中文',
       'zh-Hant' => '繁體中文',
-      '?' => '',
       _ => languageName(context, code),
     };
 
@@ -138,6 +139,7 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
       imdb: imdb,
       options: _options,
     )..addListener(_redraw);
+    search.openPage = _openPage;
     setState(() {
       _search = search;
       _page = _Page.files;
@@ -145,6 +147,26 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
       _error = null;
     });
     unawaited(search.search());
+  }
+
+  void _searchAgain(SubtitleSearch search) =>
+      _open(search.episode, playing: search.playing, imdb: search.imdb);
+
+  Future<Uri?> _openPage(SubtitleHit hit) async {
+    final player = widget.player;
+    final playing = player.state.playing;
+    if (playing) await player.pause();
+    if (!mounted) return null;
+    final given = await context.push<Object>(
+      '/mangawebview',
+      extra: {
+        'url': '${hit.url}',
+        'title': hit.source.label,
+        'take': SubhdSource.script,
+      },
+    );
+    if (playing) unawaited(player.play());
+    return given is String ? Uri.tryParse(given) : null;
   }
 
   Future<void> _run(Future<void> Function(bool Function() current) load) async {
@@ -253,8 +275,15 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
   static String _label(SubtitleHit hit) => '${hit.source.label} · ${hit.name}';
 
   bool _onFirst(SubtitleHit hit) =>
-      widget.player.state.track.subtitle.title == _label(hit);
-  bool _onSecond(SubtitleHit hit) => widget.lines.second?.title == _label(hit);
+      switch (widget.player.state.track.subtitle) {
+        SubtitleTrack(:final title, :final language) =>
+          title == _label(hit) && language == hit.language,
+      };
+  bool _onSecond(SubtitleHit hit) => switch (widget.lines.second) {
+    null => false,
+    (:final title, :final language, id: _, file: _, codec: _, external: _) =>
+      title == _label(hit) && language == hit.language,
+  };
 
   Future<void> _put(SubtitleHit hit, int line) async {
     final search = _search!;
@@ -264,17 +293,18 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
       _tapped = hit;
       _line = line;
     });
+    final FindSubtitlesPanel(:lines, :onFirst) = widget;
     final file = await search.take(hit, second: line == 2);
-    if (!mounted || _tapped != hit || _line != line) return;
-    setState(() => _tapped = null);
-    if (file == null) return;
-    widget.lines.known[file.title] = file.lines;
+    if (_tapped != hit || _line != line) return;
+    if (mounted) setState(() => _tapped = null);
+    if (file == null || lines.episode != widget.episode.id) return;
+    lines.files[file.path] = file.lines;
     final track = SubtitleTrack.uri(
       file.path,
       title: file.title,
       language: file.language,
     );
-    await (line == 2 ? widget.lines.addSecond(track) : widget.onFirst(track));
+    await (line == 2 ? lines.addSecond(track) : onFirst(track));
   }
 
   Future<void> _download(SubtitleHit hit) async {
@@ -294,7 +324,7 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
       final directory = local
           ? '${(await storage.getMangaChapterDirectory(chapter, mangaMainDirectory: Directory(path.dirname(archive))))!.path}_subtitles'
           : (await downloadedSubtitlesDirectory(chapter)).path;
-      final name = file.language == '?' ? 'Subtitle' : file.language;
+      final name = file.language;
       final extension = path.extension(file.path);
       var target = File(path.join(directory, '$name$extension'));
       for (var n = 2; await target.exists(); n++) {
@@ -303,7 +333,7 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
       await target.parent.create(recursive: true);
       await File(file.path).copy(target.path);
       if (mounted) {
-        botToast(context.l10n.finished(path.basename(target.path)));
+        botToast(context.l10n.subtitle_saved(path.basename(target.path)));
       }
     } catch (e) {
       AppLogger.log(
@@ -321,7 +351,7 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
     final search = _search;
     if (search == null) return setState(() {});
     final page = _page;
-    _open(search.episode, imdb: search.imdb);
+    _searchAgain(search);
     if (page == _Page.languages) setState(() => _page = page);
   }
 
@@ -417,9 +447,11 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
         },
         onBack: _page == root
             ? null
-            : () => _page == _Page.files && widget.second
-                  ? setState(() => _page = _Page.second)
-                  : _back(),
+            : () {
+                if (_page != _Page.files || !widget.second) return _back();
+                setState(() => _page = _Page.second);
+                unawaited(_readTracks());
+              },
         body: switch (_page) {
           _Page.files => _files(),
           _Page.titles => _listOf(_titles, _titleRow),
@@ -635,7 +667,7 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
     children: [
       if (failed > 0 && !working)
         TextButton(
-          onPressed: () => _open(search.episode, imdb: search.imdb),
+          onPressed: () => _searchAgain(search),
           child: Text(context.l10n.retry),
         ),
       _byItself(),
@@ -830,10 +862,12 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
     final about = [
       if (fits) l10n.subtitle_fits,
       hit.source.label,
+      hit.note,
       hit.format.toUpperCase(),
       if (length != null)
         '${length ~/ 60000}:${(length ~/ 1000 % 60).toString().padLeft(2, '0')}',
       if (hit.hearingImpaired) l10n.subtitle_hearing,
+      if (hit.onPage) l10n.subtitle_on_page,
     ].where((s) => s.isNotEmpty).join(' · ');
     final problem = switch (hit.problem) {
       SubtitleProblem.broken => l10n.subtitle_broken,

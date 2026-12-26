@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +13,7 @@ import 'package:mangayomi/utils/platform_utils.dart';
 
 import '../../support/shots.dart';
 import '../../support/test_app.dart';
+import '../../support/test_paths.dart';
 
 class _Options extends BookReaderOptionsNotifier {
   @override
@@ -28,19 +27,14 @@ class _Options extends BookReaderOptionsNotifier {
 }
 
 void main() {
-  final dir = Directory.systemTemp.createTempSync('novel_reader_screen');
   setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (_) async => dir.path,
-        );
+    TestWidgetsFlutterBinding.ensureInitialized();
+    useTestFolders();
     // A font future cached under one test's clock never completes in another
     for (final font in chineseFonts) {
       await font.file?.file;
     }
   });
-  tearDownAll(() => dir.deleteSync(recursive: true));
   setUp(() => debugPlatformOverride = TargetPlatform.iOS);
   tearDown(() => debugPlatformOverride = null);
 

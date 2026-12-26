@@ -13,7 +13,6 @@ import '../../support/shots.dart';
 import '../../support/test_app.dart';
 
 void main() {
-  setUpAll(initPlayerPageTests);
   setUp(() => BookVoice.instance.directory = null);
 
   testWidgets("the book's text follows the voice and leads it, and a place "

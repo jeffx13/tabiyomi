@@ -7,11 +7,11 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/services/book_voice/book_voice.dart';
 import 'package:mangayomi/utils/chapter_marks.dart';
+import 'package:mangayomi/modules/title/providers/isar_providers.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
-import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/services/reader/chapter_progress.dart';
@@ -22,10 +22,6 @@ import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:shiori/shiori.dart';
 
 export 'package:mangayomi/services/reader/next_chapter.dart';
-
-final titleHistoryProvider = StreamProvider.autoDispose.family<void, int>(
-  (ref, mangaId) => historyRepository.watchLazyByMangaId(mangaId),
-);
 
 ({Chapter chapter, bool again})? namedChapterOf(
   Manga manga,
@@ -77,7 +73,7 @@ class ReadActionButton extends ConsumerWidget {
   );
 
   Widget _build(BuildContext context, WidgetRef ref) {
-    if (manga.id case final id?) ref.watch(titleHistoryProvider(id));
+    if (manga.id case final id?) ref.watch(historyChangesProvider(mangaId: id));
     final chapters = withoutTrailers(manga.chapters);
     final l10n = context.l10n;
     Widget padded(Widget child) => Padding(

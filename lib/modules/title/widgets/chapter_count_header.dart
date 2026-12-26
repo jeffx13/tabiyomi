@@ -64,17 +64,20 @@ class ChapterCountHeader extends ConsumerWidget {
       return;
     }
     try {
-      final splitChapters = manga.itemType == ItemType.novel
-          ? await showSplitChaptersDialog(context)
-          : true;
+      final ask =
+          manga.itemType == ItemType.novel &&
+          await folderOfTitle(manga) == null;
+      if (!context.mounted) return;
+      final splitChapters = ask ? await showSplitChaptersDialog(context) : true;
       if (!context.mounted || splitChapters == null) return;
-      await ref.read(
+      final result = await ref.read(
         importArchivesFromFileProvider(
           itemType: manga.itemType,
           manga,
           splitChapters: splitChapters,
         ).future,
       );
+      reportImport(result);
     } catch (e, stack) {
       toastError(e, stack: stack, source: 'add chapters');
     }

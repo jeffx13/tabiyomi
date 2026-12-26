@@ -76,9 +76,20 @@ void main() {
   double top(WidgetTester tester, String text) =>
       tester.getTopLeft(find.text(text)).dy;
 
+  Finder cell(WidgetTester tester, DateTime date) {
+    final full = MaterialLocalizations.of(
+      tester.element(find.byType(UpcomingTab)),
+    ).formatFullDate(date);
+    return find.byWidgetPredicate(
+      (w) => w is Semantics && (w.properties.label?.startsWith(full) ?? false),
+    );
+  }
+
   final weekly = [for (var week = 14; week >= 0; week--) 4 + 7 * week];
 
   testWidgets('a double episode is named whole', (tester) async {
+    airingStore.forget();
+    addTearDown(airingStore.forget);
     final folder = useTestFolders();
     final tomorrow = dateOfDay(today + 1, 9 * 60).millisecondsSinceEpoch;
     File('${folder.path}/cache/airing_times.json')
@@ -198,7 +209,7 @@ void main() {
     await show(tester);
     await tester.tap(find.byIcon(Symbols.expand_more_rounded));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('${now.day}').first);
+    await tester.tap(cell(tester, now));
     await tester.pumpAndSettle();
     expect(find.text('Daily'), findsNWidgets(2));
     await unmountAndClose(tester, db);
@@ -228,7 +239,7 @@ void main() {
       await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.text('${came.day}').first);
+    await tester.tap(cell(tester, came));
     await tester.pumpAndSettle();
     expect(find.text('Chapter 15'), findsOneWidget);
 

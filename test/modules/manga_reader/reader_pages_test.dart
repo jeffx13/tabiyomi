@@ -3,8 +3,8 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/manga_reader/managers/chapter_preload_manager.dart';
-import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/modules/manga_reader/utils/reader_page_index_math.dart';
+import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
 
 final ch1 = Chapter(id: 101, mangaId: 1, name: 'Chapter 1', url: '/c1');
@@ -41,54 +41,7 @@ Image _picture() {
   return recorder.endRecording().toImageSync(1, 1);
 }
 
-ReaderPageIndexMath doublePage(List<UChapDataPreload> pages) =>
-    ReaderPageIndexMath(
-      isDoublePageActive: true,
-      singleFirst: false,
-      pages: pages,
-    );
-
 void main() {
-  group('page counter in double-page mode', () {
-    test('a page of the next chapter is labelled from its own spread', () {
-      final pages = [
-        ...chapterPages(ch1, 5),
-        transition(),
-        ...chapterPages(ch2, 8),
-      ];
-
-      final math = doublePage(pages);
-
-      expect(math.chapterPageLabel(5, ch2.id), '5-6');
-      expect(math.chapterPageLabel(0, ch2.id), '1-2');
-    });
-
-    test('a wide page earlier in the list does not shift the next chapter', () {
-      final pages = [
-        ...chapterPages(ch1, 6, wideAt: 2),
-        transition(),
-        ...chapterPages(ch2, 6),
-      ];
-
-      expect(doublePage(pages).chapterPageLabel(2, ch2.id), '3-4');
-    });
-
-    test('single-page mode shows the page number as is', () {
-      final pages = chapterPages(ch1, 4);
-      final math = ReaderPageIndexMath(
-        isDoublePageActive: false,
-        singleFirst: false,
-        pages: pages,
-      );
-
-      expect(math.chapterPageLabel(2, ch1.id), '3');
-    });
-
-    test('a page that is not loaded falls back to its number', () {
-      expect(doublePage(chapterPages(ch1, 4)).chapterPageLabel(9, 999), '10');
-    });
-  });
-
   group('the end of a chapter in a strip', () {
     final pages = [
       ...chapterPages(ch1, 3),

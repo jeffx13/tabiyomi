@@ -18,19 +18,24 @@ void main() {
       );
     });
 
-    test(
-      'a home directory becomes a tilde, taking the account name with it',
-      () {
+    test('a file keeps its kind and loses where it is, title and account', () {
+      for (final path in [
+        "/storage/emulated/0/Tabiyomi/Source (EN)/Don't Look, Secret/1.cbz",
+        '/var/mobile/Containers/Data/Application/ID/local/Secret (2).cbz',
+        '/Users/somebody/Documents/Secret/1.cbz',
+        r"D:\Manga\Source (EN)\The Heroes' Secret\1.cbz",
+        r'C:\Users\somebody\Secret\1.cbz',
+      ]) {
         expect(
-          redact('FileSystemException: /Users/somebody/Tabiyomi/logs.txt'),
-          contains('~/Tabiyomi/logs.txt'),
+          redact("Cannot open file, path = '$path' (OS Error: No, errno = 2)"),
+          "Cannot open file, path = '~.cbz' (OS Error: No, errno = 2)",
         );
         expect(
-          redact(r'at C:\Users\somebody\AppData\file.dart'),
-          isNot(contains('somebody')),
+          redact('Cannot open $path\nand more'),
+          'Cannot open ~.cbz\nand more',
         );
-      },
-    );
+      }
+    });
 
     test('anything credential-shaped is removed, not just masked in part', () {
       final out = redact(
@@ -50,17 +55,6 @@ void main() {
       expect(out, isNot(contains('cf_clearance')));
       expect(out, isNot(contains('pass')));
       expect(out, contains('https://example.test/...'));
-    });
-
-    test('paths in app storage and on any drive go, titles with them', () {
-      for (final path in [
-        '/storage/emulated/0/Tabiyomi/downloads/Secret Title/1.cbz',
-        '/var/mobile/Containers/Data/Application/ID/Documents/local/Secret Title.epub',
-      ]) {
-        final out = redact('FileSystemException: Cannot open $path');
-        expect(out, isNot(contains('Secret')), reason: path);
-      }
-      expect(redact(r'D:\Users\somebody\x.epub'), isNot(contains('somebody')));
     });
 
     test('an ordinary message is left alone', () {
@@ -217,182 +211,29 @@ void main() {
       );
       expect(File(p.join(fresh.path, 'crash_reports.json')).existsSync(), true);
     });
-  });
-
-  group('an expected failure', () {
-    setUp(CrashReports.resetForTest);
-    tearDown(CrashReports.resetForTest);
-
-    test('is recognised from what the app actually reports', () {
-      expect(
-        isExpectedFailure('Bad state: Failed to load https://manhwaz.com/...'),
-        true,
-      );
-      expect(
-        isExpectedFailure(
-          'Bad state: Failed to load https://cdn.jsdelivr.net/...',
-        ),
-        true,
-      );
-      expect(
-        isExpectedFailure("SocketException: Failed host lookup: 'x.test'"),
-        true,
-      );
-      expect(
-        isExpectedFailure('No such host is known (mangapill.comhttps)'),
-        true,
-      );
-      expect(
-        isExpectedFailure('Bad state: Failed to load data:image/gif;base64,x'),
-        true,
-      );
-    });
-
-    test(
-      'source challenges and HTTP responses stay out of the app tracker',
-      () {
-        expect(isExpectedFailure('Cloudflare challenge did not pass'), true);
-        expect(isExpectedFailure('Request failed\nstatusCode: 403'), true);
-        expect(
-          isExpectedFailure('Request failed\nHTTP status code = 500'),
-          true,
-        );
-      },
-    );
-
-    test('the Rust http stack failing is the same network failure', () {
-      expect(
-        isExpectedFailure(
-          RhttpException('Request failed', 'hyper::Error(Io)', Uri()),
-        ),
-        true,
-      );
-    });
-
-    test('and what a failed download decodes to afterwards', () {
-      expect(isExpectedFailure('Exception: Could not decompress image.'), true);
-      expect(isExpectedFailure('Exception: Invalid image data'), true);
-    });
-
-    test('an app bug is not one of them', () {
-      expect(
-        isExpectedFailure(
-          "Runtime Error: Undefined property or method 'toList'",
-        ),
-        false,
-      );
-      expect(
-        isExpectedFailure('Null check operator used on a null value'),
-        false,
-      );
-      expect(
-        isExpectedFailure('PanicException(Expect rustls-platform-verifier)'),
-        false,
-      );
-    });
 
     test('is kept, but does not interrupt the reader', () async {
-      final directory = Directory.systemTemp.createTempSync('expected');
-      addTearDown(() => directory.deleteSync(recursive: true));
-      await CrashReports.init(directory);
-
       CrashReports.record(
         source: 'FlutterError',
         error: 'Bad state: Failed to load https://example.test/...',
       );
 
       expect(CrashReports.reports, hasLength(1), reason: 'still recorded');
+      expect(CrashReports.count.value, 0);
     });
 
     test(
       'an extension failure is kept without becoming an unseen app bug',
       () async {
-        final directory = Directory.systemTemp.createTempSync('extension');
-        addTearDown(() => directory.deleteSync(recursive: true));
-        await CrashReports.init(directory);
-
         CrashReports.record(
           source: 'updateMangaDetail',
           error: 'FormatException: malformed source payload',
         );
 
         expect(CrashReports.reports, hasLength(1));
+        expect(CrashReports.count.value, 0);
       },
     );
-  });
-
-  group('an extension failure', () {
-    test('is told apart from an app bug', () {
-      expect(
-        isExtensionFailure(
-          "Runtime Error: Undefined property or method 'toList' on bi<qOb, dynamic>.",
-        ),
-        true,
-      );
-      expect(
-        isExtensionFailure(
-          "Native error during bridged method call 'forEach' on List",
-        ),
-        true,
-      );
-    });
-
-    test('a Mihon extension failing is one too', () {
-      expect(
-        isExtensionFailure(
-          "Field 'largeImage' is required for type with serial name "
-          "'eu.kanade.tachiyomi.extension.en.atsumaru.MangaDto', but it was "
-          "missing at path: \$.mangaPage",
-        ),
-        true,
-      );
-    });
-
-    test('and an LNReader plugin returning nothing usable', () {
-      expect(
-        isExtensionFailure(
-          'Exception: The source returned a novel with no path, so it cannot '
-          'be opened. This is the extension rather than Tabiyomi.',
-        ),
-        true,
-      );
-    });
-
-    test('uses the recorder source when the exception text is generic', () {
-      expect(
-        isExtensionFailure(
-          'FormatException: Scheme not starting with alphabetic character',
-          source: 'updateMangaDetail',
-        ),
-        true,
-      );
-    });
-
-    test('recognises interpreter frames caught by a global handler', () {
-      expect(
-        isExtensionFailure(
-          'Bad state: no element',
-          source: 'FlutterError',
-          stack: '#0 package:mangayomi/eval/javascript/service.dart:10',
-        ),
-        true,
-      );
-    });
-
-    test('an app bug is not one', () {
-      expect(
-        isExtensionFailure('Null check operator used on a null value'),
-        false,
-      );
-      expect(
-        isExtensionFailure('PanicException(Expect rustls-platform-verifier)'),
-        false,
-      );
-      expect(
-        isExtensionFailure('Bad state: Failed to load https://a.test/...'),
-        false,
-      );
-    });
   });
 
   test('the count follows what is recorded and cleared', () {
@@ -403,133 +244,75 @@ void main() {
     expect(CrashReports.count.value, 0);
   });
 
-  group('a reportable failure', () {
-    test('must be an app failure rather than network or extension noise', () {
+  group('a failure', () {
+    test('is the app\'s, an extension\'s or from outside, and only the app\'s '
+        'can be reported', () {
+      for (final (source, error, scope) in [
+        for (final error in [
+          'IsarError: An async write transaction is already in progress',
+          'Null check operator used on a null value',
+          'PanicException(Expect rustls-platform-verifier)',
+        ])
+          ('FlutterError', error, CrashReportScope.app),
+        (
+          'runZonedGuarded',
+          'Null check operator used on a null value',
+          CrashReportScope.app,
+        ),
+        for (final error in [
+          'Bad state: Failed to load https://manhwaz.com/...',
+          'Bad state: Failed to load data:image/gif;base64,x',
+          "SocketException: Failed host lookup: 'x.test'",
+          'No such host is known (mangapill.comhttps)',
+          'Cloudflare challenge did not pass',
+          'Request failed\nstatusCode: 403',
+          'Request failed\nHTTP status code = 500',
+          '${RhttpException('Request failed', 'hyper::Error(Io)', Uri())}',
+          'RhttpException: Connection error, uri=https://a.example',
+          'Exception: Could not decompress image.',
+          'Exception: Invalid image data',
+        ])
+          ('FlutterError', error, CrashReportScope.external),
+        for (final error in [
+          "Runtime Error: Undefined property or method 'toList' on bi<qOb>.",
+          "Native error during bridged method call 'forEach' on List",
+          "Field 'largeImage' is required for type with serial name 'eu.kanade.tachiyomi.extension.en.atsumaru.MangaDto', but it was missing at path: \$.mangaPage",
+          'Exception: The source returned a novel with no path, so it cannot be opened. This is the extension rather than Tabiyomi.',
+        ])
+          ('FlutterError', error, CrashReportScope.extension),
+        for (final error in [
+          'FormatException: Scheme not starting with alphabetic character',
+          'Source response failed\nstatusCode: 500',
+          'No such host is known (mangapill.comhttps)\nstatusCode: 500',
+        ])
+          ('updateMangaDetail', error, CrashReportScope.extension),
+      ]) {
+        final report = CrashReport(
+          time: DateTime.utc(2026),
+          source: source,
+          error: error,
+        );
+        final reason = '$source: $error';
+
+        expect(crashReportScope(report), scope, reason: reason);
+        expect(
+          isReportableFailure(report),
+          scope == CrashReportScope.app,
+          reason: reason,
+        );
+      }
+    });
+
+    test('from the interpreter is told by its frames', () {
       expect(
-        isReportableFailure(
-          CrashReport(
-            time: DateTime.utc(2026),
-            source: 'FlutterError',
-            error: 'Null check operator used on a null value',
-          ),
+        isExtensionFailure(
+          'Bad state: no element',
+          source: 'FlutterError',
+          stack: '#0 package:mangayomi/eval/javascript/service.dart:10',
         ),
         true,
       );
-      expect(
-        isReportableFailure(
-          CrashReport(
-            time: DateTime.utc(2026),
-            source: 'FlutterError',
-            error: 'Bad state: Failed to load https://cdn.jsdelivr.net/...',
-          ),
-        ),
-        false,
-      );
-      expect(
-        isReportableFailure(
-          CrashReport(
-            time: DateTime.utc(2026),
-            source: 'updateMangaDetail',
-            error: 'FormatException: malformed source payload',
-          ),
-        ),
-        false,
-      );
     });
-
-    test('extension context wins over a generic HTTP classification', () {
-      final report = CrashReport(
-        time: DateTime.utc(2026),
-        source: 'updateMangaDetail',
-        error: 'Source response failed\nstatusCode: 500',
-      );
-
-      expect(crashReportScope(report), CrashReportScope.extension);
-    });
-  });
-
-  group('recent tracker regressions', () {
-    final cases =
-        <({int issue, String source, String error, CrashReportScope scope})>[
-          (
-            issue: 966,
-            source: 'FlutterError',
-            error:
-                'IsarError: An async write transaction is already in progress',
-            scope: CrashReportScope.app,
-          ),
-          (
-            issue: 964,
-            source: 'runZonedGuarded',
-            error: 'Null check operator used on a null value',
-            scope: CrashReportScope.app,
-          ),
-          (
-            issue: 963,
-            source: 'updateMangaDetail',
-            error:
-                'No such host is known (mangapill.comhttps)\nstatusCode: 500',
-            scope: CrashReportScope.extension,
-          ),
-          (
-            issue: 962,
-            source: 'updateMangaDetail',
-            error: "Runtime Error: Undefined property or method 'toList'",
-            scope: CrashReportScope.extension,
-          ),
-          (
-            issue: 961,
-            source: 'updateMangaDetail',
-            error: 'FormatException: Scheme not starting with alphabetic character',
-            scope: CrashReportScope.extension,
-          ),
-          (
-            issue: 960,
-            source: 'FlutterError',
-            error: 'Bad state: Failed to load https://raw.githubusercontent.com/...',
-            scope: CrashReportScope.external,
-          ),
-          (
-            issue: 953,
-            source: 'FlutterError',
-            error: 'Bad state: Failed to load data:image/gif;base64,x',
-            scope: CrashReportScope.external,
-          ),
-          (
-            issue: 935,
-            source: 'updateMangaDetail',
-            error: "Field 'largeImage' is required for type with serial name",
-            scope: CrashReportScope.extension,
-          ),
-          (
-            issue: 933,
-            source: 'FlutterError',
-            error: 'RhttpException: Connection error, uri=https://a.example',
-            scope: CrashReportScope.external,
-          ),
-          (
-            issue: 927,
-            source: 'FlutterError',
-            error: 'Exception: Could not decompress image.',
-            scope: CrashReportScope.external,
-          ),
-        ];
-
-    for (final sample in cases) {
-      test('#${sample.issue} is ${sample.scope.name}', () {
-        final report = CrashReport(
-          time: DateTime.utc(2026),
-          source: sample.source,
-          error: sample.error,
-        );
-
-        expect(crashReportScope(report), sample.scope);
-        expect(
-          isReportableFailure(report),
-          sample.scope == CrashReportScope.app,
-        );
-      });
-    }
   });
 
   group('reporting the same fault twice', () {
@@ -622,12 +405,6 @@ void main() {
       expect(url.queryParameters['actual-behavior'], contains('RangeError'));
       expect(url.queryParameters['actual-behavior'], contains('Likely cause'));
       expect(url.queryParameters['other-details'], contains('#0 somewhere'));
-    });
-
-    test('is a link, so nothing is sent by building it', () {
-      final url = buildIssueUrl(report, appVersion: '0.8.8', device: 'Pixel 5');
-      expect(url.scheme, 'https');
-      expect(url.queryParameters.keys, contains('actual-behavior'));
     });
 
     test('refuses to build links for external and extension failures', () {

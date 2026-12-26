@@ -21,12 +21,15 @@ class LinuxWebView {
     required this.onNavigation,
     required this.onUrl,
     required this.onClosed,
+    required this.onGiven,
   });
 
   final void Function(WebviewNavigationState state) onNavigation;
   final void Function(String url) onUrl;
 
   final VoidCallback onClosed;
+
+  final void Function(String value) onGiven;
 
   Webview? _window;
   Timer? _cookieTimer;
@@ -36,6 +39,7 @@ class LinuxWebView {
     String url, {
     required String title,
     required Size size,
+    String? script,
   }) async {
     final window = await WebviewWindow.create(
       configuration: CreateConfiguration(
@@ -54,10 +58,13 @@ class LinuxWebView {
     _window = window;
     final navigation = window.navigationState;
     navigation.addListener(() => onNavigation(navigation.value));
-    _cookieTimer = Timer.periodic(
-      const Duration(seconds: 1),
-      (_) => _takeCookies(),
-    );
+    if (script != null) {
+      await window.addScriptToExecuteOnDocumentCreated(script);
+    }
+    _cookieTimer = Timer.periodic(const Duration(seconds: 1), (_) async {
+      await _takeCookies();
+      if (script != null) await _takeGiven();
+    });
     _window!
       ..launch(url)
       ..onClose.whenComplete(() {
@@ -65,6 +72,13 @@ class LinuxWebView {
         _cookieTimer?.cancel();
         onClosed();
       });
+  }
+
+  Future<void> _takeGiven() async {
+    if (_closed) return;
+    final said = await _window!.evaluateJavaScript("window.given ?? ''");
+    final given = unquoteJsString(said as String? ?? '');
+    if (given.isNotEmpty && !_closed) onGiven(given);
   }
 
   Future<void> _takeCookies() async {

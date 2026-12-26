@@ -27,7 +27,7 @@ class _CoverThemeState extends ConsumerState<CoverTheme> {
 
   void _follow(Manga manga) {
     final custom = manga.customCoverImage;
-    final url = manga.customCoverFromTracker ?? manga.imageUrl ?? '';
+    final url = manga.coverUrl;
     if (custom == null && url.isEmpty) {
       _cover = _color = null;
       return;

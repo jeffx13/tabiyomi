@@ -34,4 +34,59 @@ void main() {
     await tester.pump();
     expect(seen, [1, 4, 5, 6]);
   });
+
+  testWidgets('what changed while nobody looked is read once', (tester) async {
+    final changes = StreamController<void>();
+    var reads = 0;
+    final seen = <int>[];
+    final looking = rereading(
+      changes.stream,
+      () async => ++reads,
+    ).listen(seen.add);
+    changes.add(null);
+    await tester.pump();
+    expect(seen, [1]);
+
+    looking.pause();
+    for (var i = 0; i < 300; i++) {
+      changes.add(null);
+    }
+    await tester.pump();
+    expect(reads, 1);
+    looking.resume();
+    await tester.pump();
+    expect(seen, [1, 2]);
+    unawaited(looking.cancel());
+    unawaited(changes.close());
+  });
+
+  testWidgets('a change during a read, or within the pace, is read after it', (
+    tester,
+  ) async {
+    final changes = StreamController<void>();
+    final answers = <Completer<int>>[];
+    final seen = <int>[];
+    rereading(
+      changes.stream,
+      () => (answers..add(Completer())).last.future,
+      pace: const Duration(milliseconds: 500),
+    ).listen(seen.add);
+    changes.add(null);
+    await tester.pump();
+    changes
+      ..add(null)
+      ..add(null);
+    await tester.pump();
+    expect(answers, hasLength(1));
+    answers.single.complete(1);
+    await tester.pump(const Duration(milliseconds: 499));
+    expect(seen, [1]);
+    expect(answers, hasLength(1));
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(answers, hasLength(2));
+    answers.last.complete(2);
+    await changes.close();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(seen, [1, 2]);
+  });
 }

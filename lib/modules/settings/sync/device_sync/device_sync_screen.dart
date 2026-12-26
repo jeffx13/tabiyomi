@@ -301,7 +301,7 @@ class _DeviceSyncScreenState extends ConsumerState<DeviceSyncScreen> {
       if (!ref.read(syncHostControllerProvider).running) return;
       await synching.setHostEnabled(true);
       if (prefs.server != SyncPreference.thisDeviceHost) {
-        await synching.useThisDeviceAsHost();
+        await server.alone(synching.useThisDeviceAsHost);
       }
       await synching.setSyncOn(true);
       // Sync now, or the first paired device gets nothing

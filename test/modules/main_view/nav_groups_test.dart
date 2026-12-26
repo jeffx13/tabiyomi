@@ -106,13 +106,7 @@ void main() {
         NavGroup.activity,
       );
       expect(destinationOf('/browse', visible), isNull);
+      expect(NavGroup.of('/browse'), isNull);
     });
-  });
-
-  test('every library route belongs to the library group', () {
-    for (final route in NavGroup.members[NavGroup.library]!) {
-      expect(NavGroup.of(route), NavGroup.library);
-    }
-    expect(NavGroup.of('/browse'), isNull);
   });
 }

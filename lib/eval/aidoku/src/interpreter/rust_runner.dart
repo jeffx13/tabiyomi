@@ -8,9 +8,15 @@ import '../../aidoku_ext_dart.dart';
 import 'js_manager.dart';
 
 class AidokuRustRunner implements AidokuRunner {
-  AidokuRustRunner._(this._rustSource, this._features, this._jsManager);
+  AidokuRustRunner._(
+    this._rustSource,
+    this._features,
+    this._jsManager,
+    this._turns,
+  );
 
   final rust.AidokuSource _rustSource;
+  final _Turns _turns;
   final SourceFeatures _features;
   final AidokuJsManager _jsManager;
 
@@ -55,10 +61,12 @@ class AidokuRustRunner implements AidokuRunner {
       'create: instantiating native Rust WASM module for "$sourceKey" (${bytes.length} bytes)...',
     );
     final jsManager = AidokuJsManager(cookieHosts: cookieHosts);
+    final turns = _Turns();
     final rustSource = await rust.AidokuSource.create(
       wasmBytes: bytes,
       sourceKey: sourceKey,
-      requestHandler: requestHandler,
+      requestHandler: (request) =>
+          turns.asker.run(() => requestHandler(request)),
       printHandler: (msg) {
         if (parseDefaultSet(msg) case (final key, final value)) {
           try {
@@ -99,7 +107,7 @@ class AidokuRustRunner implements AidokuRunner {
       'RustRunner',
       'create: initialized native Rust source "$sourceKey"',
     );
-    return AidokuRustRunner._(rustSource, sourceFeatures, jsManager);
+    return AidokuRustRunner._(rustSource, sourceFeatures, jsManager, turns);
   }
 
   @override
@@ -113,10 +121,12 @@ class AidokuRustRunner implements AidokuRunner {
       'getSearchMangaList: query="$query", page=$page, filters=${filters.length}',
     );
     final rustFilters = filters.map(_toAidokuFilterValue).toList();
-    final res = await _rustSource.searchMangaList(
-      query: query,
-      page: page,
-      filters: rustFilters,
+    final res = await _turns.take(
+      () => _rustSource.searchMangaList(
+        query: query,
+        page: page,
+        filters: rustFilters,
+      ),
     );
     return _mapMangaPage(res);
   }
@@ -132,10 +142,12 @@ class AidokuRustRunner implements AidokuRunner {
       'getMangaUpdate: manga="${manga.title}" (key: ${manga.key}), details=$needsDetails, chapters=$needsChapters',
     );
     final rustManga = _toAidokuManga(manga);
-    final res = await _rustSource.getMangaUpdate(
-      manga: rustManga,
-      needsDetails: needsDetails,
-      needsChapters: needsChapters,
+    final res = await _turns.take(
+      () => _rustSource.getMangaUpdate(
+        manga: rustManga,
+        needsDetails: needsDetails,
+        needsChapters: needsChapters,
+      ),
     );
     return _mapManga(res);
   }
@@ -148,9 +160,8 @@ class AidokuRustRunner implements AidokuRunner {
     );
     final rustManga = _toAidokuManga(manga);
     final rustChapter = _toAidokuChapter(chapter);
-    final pages = await _rustSource.getPageList(
-      manga: rustManga,
-      chapter: rustChapter,
+    final pages = await _turns.take(
+      () => _rustSource.getPageList(manga: rustManga, chapter: rustChapter),
     );
     return pages.map(_mapPage).toList();
   }
@@ -161,10 +172,12 @@ class AidokuRustRunner implements AidokuRunner {
       'RustRunner',
       'getMangaList: listing="${listing.name}" (id: ${listing.id}), page=$page',
     );
-    final res = await _rustSource.getMangaList(
-      listingId: listing.id,
-      listingName: listing.name,
-      page: page,
+    final res = await _turns.take(
+      () => _rustSource.getMangaList(
+        listingId: listing.id,
+        listingName: listing.name,
+        page: page,
+      ),
     );
     return _mapMangaPage(res);
   }
@@ -177,9 +190,8 @@ class AidokuRustRunner implements AidokuRunner {
     if (!features.providesImageRequests) return null;
     AidokuLogger.log('RustRunner', 'getImageRequest: url="$url"');
     final ctxEntries = context?.entries.map((e) => (e.key, e.value)).toList();
-    final res = await _rustSource.getImageRequest(
-      url: url,
-      context: ctxEntries,
+    final res = await _turns.take(
+      () => _rustSource.getImageRequest(url: url, context: ctxEntries),
     );
     if (res == null) return null;
     return ImageRequestResult(
@@ -192,14 +204,14 @@ class AidokuRustRunner implements AidokuRunner {
   @override
   Future<List<Filter>> getSearchFilters() async {
     AidokuLogger.log('RustRunner', 'getSearchFilters: fetching filters');
-    final filters = await _rustSource.getFilters();
+    final filters = await _turns.take(_rustSource.getFilters);
     return filters.map(_mapFilter).toList();
   }
 
   @override
   Future<List<Listing>> getListings() async {
     AidokuLogger.log('RustRunner', 'getListings: fetching listings');
-    final listings = await _rustSource.getListings();
+    final listings = await _turns.take(_rustSource.getListings);
     return listings.map(_mapListing).toList();
   }
 
@@ -347,26 +359,64 @@ class AidokuRustRunner implements AidokuRunner {
     switch (f.kind) {
       case 'select':
         config = FilterTypeSelect(
-          SelectFilter(options: f.options, defaultValue: f.defaultValue),
+          SelectFilter(
+            options: f.options,
+            ids: f.ids,
+            defaultValue: f.selected,
+          ),
         );
         break;
       case 'multi-select':
-        config = FilterTypeMultiSelect(MultiSelectFilter(options: f.options));
+        config = FilterTypeMultiSelect(
+          MultiSelectFilter(
+            canExclude: f.canExclude,
+            options: f.options,
+            ids: f.ids,
+            defaultIncluded: f.included,
+            defaultExcluded: f.excluded,
+          ),
+        );
         break;
       case 'sort':
-        config = FilterTypeSort(options: f.options);
+        config = FilterTypeSort(
+          options: f.options,
+          defaultValue: switch (f.sortIndex) {
+            final index? => SortDefault(
+              index: index,
+              ascending: f.sortAscending,
+            ),
+            null => null,
+          },
+        );
         break;
       case 'check':
         config = FilterTypeCheck(
-          defaultValue: f.defaultValue == 'true' || f.defaultValue == '1',
+          name: f.text,
+          canExclude: f.canExclude,
+          defaultValue: f.checked,
         );
         break;
       case 'text':
         config = FilterTypeText();
         break;
       default:
-        config = FilterTypeNote(f.title ?? '');
+        config = FilterTypeNote(f.text ?? f.title ?? '');
     }
     return Filter(id: f.id, title: f.title, config: config);
+  }
+}
+
+class _Turns {
+  Zone asker = Zone.current;
+  Future<void> _last = Future.value();
+
+  Future<T> take<T>(Future<T> Function() call) {
+    final zone = Zone.current;
+    final turn = _last.then((_) {
+      asker = zone;
+      return call();
+    });
+    _last = turn.then((_) {}, onError: (_) {});
+    return turn;
   }
 }

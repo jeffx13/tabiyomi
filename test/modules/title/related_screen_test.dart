@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/listed_season.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
@@ -14,12 +15,13 @@ import 'package:mangayomi/modules/title/widgets/related_screen.dart';
 import 'package:mangayomi/services/discovery/anilist_limit.dart';
 import 'package:mangayomi/services/discovery/search_target.dart';
 import 'package:mangayomi/services/discovery/service_availability.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
+import '../../support/web_answers.dart';
 
 Map<String, Object?> _media(
   int id,
@@ -120,37 +122,6 @@ void main() {
 
     var recommendationsDown = true;
     final client = MockClient((request) async {
-      if (request.url.host == 'kitsu.app') {
-        if (request.url.path.endsWith('/media-relationships')) {
-          return _json({
-            'data': [
-              {
-                'attributes': {'role': 'adaptation'},
-                'relationships': {
-                  'destination': {
-                    'data': {'type': 'manga', 'id': '5'},
-                  },
-                },
-              },
-            ],
-            'included': [
-              {
-                'type': 'manga',
-                'id': '5',
-                'attributes': {'canonicalTitle': 'Frieren'},
-              },
-            ],
-          });
-        }
-        final entry = {
-          'id': '1',
-          'type': 'anime',
-          'attributes': {'canonicalTitle': 'Frieren'},
-        };
-        return _json({
-          'data': request.url.path.endsWith('/1') ? entry : [entry],
-        });
-      }
       final body = jsonDecode(request.body) as Map;
       final id = (body['variables'] as Map)['id'];
       if ('${body['query']}'.contains('recommendations(')) {
@@ -176,7 +147,14 @@ void main() {
       final (self, relations) = switch (id) {
         100 => (
           season1,
-          [_edge('SEQUEL', season2), _edge('SIDE_STORY', movie)],
+          [
+            _edge('SEQUEL', season2),
+            _edge('SIDE_STORY', movie),
+            _edge(
+              'ADAPTATION',
+              _media(5, 'Frieren', type: 'MANGA', format: 'MANGA'),
+            ),
+          ],
         ),
         _ => (season2, [_edge('PREQUEL', season1)]),
       };
@@ -192,14 +170,7 @@ void main() {
 
     useScreen(tester, const Size(400, 1600));
 
-    Future<void> settle() async {
-      for (var i = 0; i < 20; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 5)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
+    Future<void> settle() => pumpFrames(tester, 20);
 
     Object? opened;
     final router = GoRouter(
@@ -225,7 +196,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('IN ORDER'), findsOneWidget);
-      expect(find.text('28 episodes · 2 seen'), findsOneWidget);
+      expect(find.text('28 episodes · 2 watched'), findsOneWidget);
       expect(find.text('You are here'), findsOneWidget);
       expect(find.byIcon(Symbols.add_rounded), findsOneWidget);
       expect(find.text('THE SAME STORY'), findsOneWidget);
@@ -287,17 +258,7 @@ void main() {
       ]);
     });
     final site = Completer<http.Response>();
-    MClient.rhttpPool[(
-      'dart',
-      false,
-      MClient.defaultRequestTimeout,
-      MClient.defaultConnectTimeout,
-      true,
-      null,
-    )] = MockClient(
-      (_) => site.future,
-    );
-    addTearDown(MClient.rhttpPool.clear);
+    answerWeb((_) => site.future);
     final client = MockClient((request) async {
       if (request.url.host == 'kitsu.app') return _json({'data': []});
       final body = jsonDecode(request.body) as Map;
@@ -315,14 +276,7 @@ void main() {
         },
       });
     });
-    Future<void> settle() async {
-      for (var i = 0; i < 20; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 5)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
+    Future<void> settle() => pumpFrames(tester, 20);
 
     await http.runWithClient(() async {
       await tester.pumpWidget(
@@ -363,4 +317,77 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await settle();
   }, timeout: const Timeout(Duration(minutes: 1)));
+
+  testWidgets('a title of several seasons stands at the one being watched, and '
+      'each counts its own episodes', (tester) async {
+    db.writeTxnSync(() {
+      db.mangas.clearSync();
+      db.chapters.clearSync();
+      db.tracks.clearSync();
+      title(1, '葬送的芙莉莲');
+      db.mangas.putSync(
+        db.mangas.getSync(1)!
+          ..seasons = ListedSeason.encode(const [
+            ListedSeason(aniListId: 100, name: '', season: 1, begins: 1),
+            ListedSeason(aniListId: 101, name: '', season: 2, begins: 29),
+          ]),
+      );
+      for (var i = 1; i <= 38; i++) {
+        db.chapters.putSync(
+          Chapter(mangaId: 1, name: '第$i集', isRead: i <= 30)
+            ..manga.value = db.mangas.getSync(1),
+        );
+      }
+      for (final id in [100, 101]) {
+        db.tracks.putSync(
+          Track(
+            mangaId: 1,
+            syncId: 2,
+            mediaId: id,
+            itemType: ItemType.anime,
+            status: TrackStatus.watching,
+          ),
+        );
+      }
+    });
+    final third = _media(103, 'Frieren 3rd Season', episodes: 10, year: 2028);
+    final client = MockClient((request) async {
+      final id = ((jsonDecode(request.body) as Map)['variables'] as Map)['id'];
+      final (self, relations) = switch (id) {
+        100 => (season1, [_edge('SEQUEL', season2)]),
+        101 => (season2, [_edge('PREQUEL', season1), _edge('SEQUEL', third)]),
+        _ => (third, [_edge('PREQUEL', season2)]),
+      };
+      return _json({
+        'data': {
+          'Media': {
+            ...self,
+            'relations': {'edges': relations},
+            'recommendations': {'nodes': []},
+          },
+        },
+      });
+    });
+    useScreen(tester, const Size(400, 1600));
+
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        testApp(
+          const RelatedScreen(mangaId: 1),
+          theme: testTheme(brightness: Brightness.dark),
+        ),
+      );
+      await pumpFrames(tester, 20);
+      final here = tester.getCenter(find.text('You are here')).dy;
+      final row = tester.getRect(
+        find.widgetWithText(ShioriListRow, 'Frieren 2nd Season'),
+      );
+      expect(here, inInclusiveRange(row.top, row.bottom));
+      expect(find.text('28 episodes · watched'), findsOneWidget);
+      expect(find.text('10 episodes · 2 watched'), findsOneWidget);
+      expect(find.byIcon(Symbols.check_rounded), findsOneWidget);
+    }, () => client);
+    await tester.pumpWidget(const SizedBox());
+    await pumpFrames(tester, 20);
+  });
 }

@@ -1,5 +1,3 @@
-// ignore_for_file: depend_on_referenced_packages
-
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
@@ -21,6 +19,7 @@ import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/models/tracker_ids.dart';
 import 'package:mangayomi/models/update.dart';
+import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/services/get_detail.dart';
@@ -35,24 +34,14 @@ import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/reg_exp_matcher.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../support/test_db.dart';
 import '../support/test_paths.dart';
-
-class _FixturePaths extends PathProviderPlatform {
-  _FixturePaths(this.path);
-  final String path;
-  @override
-  Future<String?> getApplicationDocumentsPath() async => path;
-  @override
-  Future<String?> getTemporaryPath() async => p.join(path, 'tmp');
-  @override
-  Future<String?> getApplicationCachePath() async => p.join(path, 'cache');
-}
+import '../support/titles.dart';
 
 final _image = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAI0lEQVR4nGP8//8/AymAiSTVDKMaiANMRKqDg1ENxACSQwkAVW0DHeN02ZEAAAAASUVORK5CYII=',
@@ -109,11 +98,8 @@ MManga _catalog() => MManga(
 void main() {
   late Directory directory;
   late Isar db;
-  late PathProviderPlatform previousPaths;
   setUp(() async {
-    directory = testFolder();
-    previousPaths = PathProviderPlatform.instance;
-    PathProviderPlatform.instance = _FixturePaths(directory.path);
+    directory = useTestFolders();
     ChapterCache().customCacheDir = Directory(p.join(directory.path, 'cache'));
     db = await openTestDb();
     db.writeTxnSync(() {
@@ -121,22 +107,14 @@ void main() {
       db.sources.putSync(
         Source(id: 1, name: 'Fixture', lang: 'en', isAdded: true),
       );
-      final manga = Manga(
+      final manga = testManga(
         id: 1,
         name: 'Fixture',
         sourceId: 1,
         source: 'Fixture',
-        lang: 'en',
         link: '/work',
-        author: '',
-        artist: '',
-        genre: [],
         imageUrl: '',
-        status: Status.ongoing,
-        description: '',
-        favorite: true,
-        lastUpdate: 1,
-      );
+      )..lastUpdate = 1;
       db.mangas.putSync(manga);
       final chapter = Chapter(
         id: 10,
@@ -155,7 +133,6 @@ void main() {
     await dbWriteQueue.run(() {});
 
     ChapterCache().customCacheDir = null;
-    PathProviderPlatform.instance = previousPaths;
   });
 
   test(
@@ -265,6 +242,39 @@ void main() {
     );
 
     expect(db.tracks.countSync(), 0);
+  });
+
+  test('an empty answer for a title with chapters is a failure, not a '
+      'refresh', () async {
+    db.writeTxnSync(
+      () => db.mangas.putSync(db.mangas.getSync(1)!..lastUpdate = null),
+    );
+    final container = ProviderContainer(
+      retry: (_, _) => null,
+      overrides: [
+        getDetailProvider.overrideWith((ref, args) async => MManga()),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final asking = updateMangaDetailProvider(
+      mangaId: 1,
+      isInit: false,
+      showToast: false,
+    );
+    container.listen(asking, (_, _) {});
+    await expectLater(
+      container.read(asking.future),
+      throwsA(
+        isA<SourceFailure>().having(
+          (e) => e.problem,
+          'problem',
+          SourceProblem.empty,
+        ),
+      ),
+    );
+    expect(db.mangas.getSync(1)!.neverLoaded, isTrue);
+    expect(db.chapters.countSync(), 1);
   });
 
   test('a title another device sent loads the rest on opening', () async {
@@ -1181,7 +1191,7 @@ void main() {
     expect(db.updates.countSync(), 1);
   });
 
-  test('what a site words anew at every visit is no edit to sync', () async {
+  test('what a site words anew is no edit to sync', () async {
     var visit = 0;
     final container = ProviderContainer(
       overrides: [
@@ -1191,9 +1201,11 @@ void main() {
             name: 'Fixture',
             link: '/work',
             imageUrl: 'https://cdn$visit.example/cover.jpg?key=$visit',
+            description: 'Read by $visit',
             chapters: [
               MChapter(
                 name: 'Chapter 1',
+                description: 'Read by $visit',
                 url: '/chapter/1',
                 dateUpload: '${visit * Duration.millisecondsPerDay}',
                 thumbnailUrl: 'https://cdn$visit.example/1.jpg',
@@ -1218,6 +1230,10 @@ void main() {
 
     final title = db.mangas.getSync(1)!, chapter = db.chapters.getSync(10)!;
     expect((title.updatedAt, chapter.updatedAt), (5, 5));
+    expect(
+      (title.description, chapter.description),
+      ('Read by 2', 'Read by 2'),
+    );
     expect(title.imageUrl, contains('cdn2'));
     expect(
       (chapter.dateUpload, chapter.thumbnailUrl),

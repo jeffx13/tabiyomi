@@ -180,29 +180,56 @@ class AidokuDeepLink {
           listing == other.listing;
 }
 
-/// The filter definitions the app's `FilterList` renders.
+/// A filter a source builds itself, as `filters.json` would tell it.
 class AidokuFilter {
   final String id;
   final String? title;
   final String kind;
+  final String? text;
   final List<String> options;
-  final String? defaultValue;
+  final List<String>? ids;
+  final bool canExclude;
+  final String? selected;
+  final List<String>? included;
+  final List<String>? excluded;
+  final int? sortIndex;
+  final bool sortAscending;
+  final bool? checked;
 
   const AidokuFilter({
     required this.id,
     this.title,
     required this.kind,
+    this.text,
     required this.options,
-    this.defaultValue,
+    this.ids,
+    required this.canExclude,
+    this.selected,
+    this.included,
+    this.excluded,
+    this.sortIndex,
+    required this.sortAscending,
+    this.checked,
   });
+
+  static Future<AidokuFilter> default_() =>
+      RustLib.instance.api.crateApiAidokuWasmAidokuFilterDefault();
 
   @override
   int get hashCode =>
       id.hashCode ^
       title.hashCode ^
       kind.hashCode ^
+      text.hashCode ^
       options.hashCode ^
-      defaultValue.hashCode;
+      ids.hashCode ^
+      canExclude.hashCode ^
+      selected.hashCode ^
+      included.hashCode ^
+      excluded.hashCode ^
+      sortIndex.hashCode ^
+      sortAscending.hashCode ^
+      checked.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -212,8 +239,16 @@ class AidokuFilter {
           id == other.id &&
           title == other.title &&
           kind == other.kind &&
+          text == other.text &&
           options == other.options &&
-          defaultValue == other.defaultValue;
+          ids == other.ids &&
+          canExclude == other.canExclude &&
+          selected == other.selected &&
+          included == other.included &&
+          excluded == other.excluded &&
+          sortIndex == other.sortIndex &&
+          sortAscending == other.sortAscending &&
+          checked == other.checked;
 }
 
 @freezed

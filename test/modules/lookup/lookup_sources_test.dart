@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/lookup/ask_services.dart';
 import 'package:mangayomi/modules/lookup/dictionary.dart';
@@ -14,12 +13,12 @@ import 'package:mangayomi/modules/lookup/lookup_dictionary_view.dart';
 import 'package:mangayomi/modules/lookup/lookup_sources.dart';
 import 'package:mangayomi/modules/lookup/word_lookup.dart';
 import 'package:mangayomi/modules/lookup/lookup_translate.dart';
-import 'package:mangayomi/modules/lookup/lookup_http.dart';
 import 'package:mangayomi/modules/lookup/offline_dictionary.dart';
 import 'package:mangayomi/modules/lookup/translations.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
+import '../../support/lookup_client.dart';
 import '../../support/shots.dart';
 import 'dictionary_fixtures.dart';
 
@@ -42,15 +41,9 @@ void main() {
           (_) async => dir.path,
         );
     FlutterSecureStorage.setMockInitialValues({});
-    http.runWithClient(
-      () => lookupClient,
-      () => MockClient((r) async => answer(r)),
-    );
   });
-  tearDownAll(() {
-    lookupClient.close();
-    dir.deleteSync(recursive: true);
-  });
+  tearDownAll(() => dir.deleteSync(recursive: true));
+  useLookupClient((r) => answer(r));
 
   test('marks stay with the word they belong to', () {
     for (final word in ['हिन्दी', 'สวัสดี', 'كِتَابٌ', 'cafe\u0301']) {

@@ -7,7 +7,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mangayomi/services/episode_query.dart';
 import 'package:mangayomi/services/http/service_net.dart';
-import 'package:mangayomi/services/series_memory.dart';
 import 'package:mangayomi/services/subtitles/opensubtitles_source.dart';
 import 'package:mangayomi/services/subtitles/subtitle_lines.dart';
 import 'package:mangayomi/services/subtitles/subtitle_names.dart';
@@ -16,6 +15,8 @@ import 'package:mangayomi/services/subtitles/subtitle_search.dart';
 import 'package:mangayomi/services/subtitles/subtitle_source.dart';
 import 'package:mangayomi/services/subtitles/subtitle_text.dart';
 import 'package:mangayomi/services/subtitles/xunlei_source.dart';
+
+import '../support/series_memory.dart';
 
 String _srt(String text) =>
     [for (var i = 10; i < 30; i++) '$i\n00:00:$i,000 --> 00:00:$i,900\n$text\n']
@@ -64,6 +65,17 @@ ServiceNet _net() => ServiceNet(
   }),
 );
 
+class _Rows extends SubtitleSource {
+  _Rows(this.rows);
+  final List<SubtitleHit> rows;
+
+  @override
+  SubtitleSourceId get id => SubtitleSourceId.gestdown;
+
+  @override
+  Future<List<SubtitleHit>> find(SubtitleAsk ask) async => rows;
+}
+
 class _Names extends SubtitleSource {
   List<String> names = const [];
 
@@ -83,10 +95,7 @@ void main() {
 
   setUp(() {
     cache = Directory.systemTemp.createTempSync('subtitles_test');
-    memory.clear();
-    SeriesMemory.read = (series, kind) => memory['$series $kind'];
-    SeriesMemory.write = (series, kind, value) =>
-        memory['$series $kind'] = value!;
+    useSeriesMemory(memory);
   });
   tearDown(() => cache.deleteSync(recursive: true));
 
@@ -256,6 +265,94 @@ void main() {
     expect(at(asking(playing.shifted(0, season: 2))), (2, 3));
   });
 
+  test('a film picked for the only episode of a source stays a film', () async {
+    const playing = EpisodeQuery(names: ['Show'], episode: 1, seriesId: 1);
+    memory['1 subtitles'] = {
+      'season': 1,
+      'imdb': 'tt9',
+      'title': 'Show',
+      'film': true,
+    };
+    final next = SubtitleSearch(
+      episode: playing,
+      languages: const ['en'],
+      sources: const [],
+      net: _net(),
+      options: const SubtitleOptions(),
+    );
+    expect((next.episode.film, next.episode.episode), (true, null));
+  });
+
+  test('the second line goes on with the release picked for it', () async {
+    memory['1 subtitles'] = {
+      'season': 1,
+      'language': 'en',
+      'source': 'gestdown',
+      'pattern': originPattern('[One] Show 04.srt'),
+      'second': {
+        'language': 'zh-Hans',
+        'source': 'gestdown',
+        'pattern': originPattern('[Two] Show 04.srt'),
+      },
+    };
+    final net = _net();
+    final search = SubtitleSearch(
+      episode: const EpisodeQuery(names: ['Show'], episode: 5, seriesId: 1),
+      languages: const ['zh-Hans', 'en'],
+      sources: [
+        _Rows([
+          for (final release in ['One', 'Two'])
+            for (final language in ['en', 'zh-Hans'])
+              SubtitleHit(
+                source: SubtitleSourceId.gestdown,
+                language: language,
+                name: '[$release] Show 05.srt',
+                url: Uri.parse('https://files.example/$release/$language'),
+              ),
+        ]),
+      ],
+      net: net,
+      cache: () async => cache,
+      options: const SubtitleOptions(),
+    );
+    expect((await search.auto(second: true))!.hit.name, contains('Two'));
+  });
+
+  test('a title that could not be looked up is looked up again', () async {
+    var down = true;
+    final net = ServiceNet(
+      client: MockClient((request) async {
+        final uri = request.url;
+        if (uri.path.contains('/catalog/')) {
+          if (down) return http.Response('busy', 503);
+          return http.Response(
+            '{"metas": [{"id": "tt1", "name": "Show", "type": "series"}]}',
+            200,
+          );
+        }
+        return http.Response(
+          '{"subtitles": [{"id": "1", "url": "https://files.example/1", '
+          '"lang": "eng", "subtitleFileName": "Show.S01E05.srt"}]}',
+          200,
+        );
+      }),
+    );
+    final found = SubtitleSearch(
+      episode: const EpisodeQuery(names: ['Show'], episode: 5, seriesId: 1),
+      languages: const ['en'],
+      sources: [OpenSubtitlesSource(net)],
+      net: net,
+      cache: () async => cache,
+      options: const SubtitleOptions(),
+    );
+    await found.search();
+    expect(found.sources.single.state, SubtitleSourceState.failed);
+    down = false;
+    await found.retry(SubtitleSourceId.openSubtitles);
+    expect(found.sources.single.state, SubtitleSourceState.done);
+    expect(found.hits.single.name, 'Show.S01E05.srt');
+  });
+
   test('only an answer without the episode counts as one it lacks', () async {
     var down = true;
     SubtitleSearch found() {
@@ -304,7 +401,9 @@ void main() {
         ..addFile(ArchiveFile.string('a/x.srt', _srt('a')))
         ..addFile(ArchiveFile.string('readme.txt', 'no')),
     );
-    expect((await subtitleFilesIn(zip, 'x.zip')).map((f) => f.name), ['x.srt']);
+    expect((await subtitleFilesIn(zip, 'x.zip')).map((f) => f.name), [
+      'a/x.srt',
+    ]);
     expect(await subtitleFilesIn([0x37, 0x7A, 0xBC, 0xAF, 0], 'x.7z'), isEmpty);
   });
 

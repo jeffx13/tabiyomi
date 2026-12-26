@@ -79,6 +79,12 @@ void main() {
       expect((back.skipEnding, back.endingLength), (true, 100));
       expect(back.show, (malId: 52991, title: 'Frieren'));
       expect((back.speed, back.subDelayMs, back.subSpeed), (1.25, 300, 1.04));
+
+      back.series = (imdb: 'tt13539646', title: 'Earth II', film: true);
+      final other = await reload(3);
+      expect(other.show, isNull);
+      expect(other.series, (imdb: 'tt13539646', title: 'Earth II', film: true));
+      expect(other.choices['show'], containsPair('imdb', 'tt13539646'));
     });
 
     test('what a search found by itself stays when choices arrive', () async {
@@ -134,7 +140,7 @@ void main() {
       );
       final back = await reload(3);
       final added = back.addedSubtitle(12)!;
-      expect(added.id, endsWith('12.vtt'));
+      expect(added.id, matches(r'12-\w+\.vtt$'));
       expect(File(added.id).readAsStringSync(), 'WEBVTT');
       expect((added.title, back.addedSubtitle(13)), ('English', null));
 
@@ -236,6 +242,7 @@ void main() {
         of('Kwik 720p Dub 0.9 Mbps', server: 'vid'),
         'Vid 720p Dub about 3% missing',
       );
+      expect(of('Kwik 480p Dub'), 'Kwik 720p Dub 0.9 Mbps');
     });
   });
 

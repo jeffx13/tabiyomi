@@ -77,7 +77,7 @@ void main() {
     expect(find.text('Invalid URL format'), findsOneWidget);
     await type(_url);
     expect(canAdd(), isFalse);
-    expect(find.text('Repository already exists!'), findsOneWidget);
+    expect(find.text('This repository is already added'), findsOneWidget);
     await type('https://example.com/index.json');
     expect(canAdd(), isTrue);
   });

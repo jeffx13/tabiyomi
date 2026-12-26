@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/services/crash_report.dart';
+import 'package:mangayomi/services/http/doh/doh_providers.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/constant.dart';
 
@@ -35,15 +36,25 @@ class ServiceFailure implements Exception {
 
 /// Routers can fail DNS for a site for minutes, retry resolves elsewhere
 class ServiceNet {
-  ServiceNet({http.Client? client, this.limit = const Duration(seconds: 8)})
-    : _given = client;
+  ServiceNet({
+    http.Client? client,
+    this._elsewhere,
+    this.limit = const Duration(seconds: 8),
+  }) : _given = client;
 
-  final http.Client? _given;
+  final http.Client? _given, _elsewhere;
   final Duration limit;
 
-  http.Client get _client =>
+  static final _unfound = <String>{};
+
+  http.Client _clientFor({required bool unfound}) =>
+      (unfound ? _elsewhere : null) ??
       _given ??
-      MClient.httpClient(dnsSettings: MClient.dnsOf(MClient.dohProvider));
+      MClient.httpClient(
+        dnsSettings: MClient.dnsOf(
+          MClient.dohProvider ?? (unfound ? DoHProviders.cloudflare : null),
+        ),
+      );
 
   Future<http.Response> send(
     Uri uri, {
@@ -65,10 +76,13 @@ class ServiceNet {
             request.body = jsonEncode(body);
           }
         }
-        return await _client
+        final elsewhere = attempt > 0 || _unfound.contains(uri.host);
+        final answer = await _clientFor(unfound: elsewhere)
             .send(request)
             .then(http.Response.fromStream)
             .timeout(within ?? limit);
+        if (elsewhere) _unfound.add(uri.host);
+        return answer;
       } catch (e) {
         final failure = ServiceFailure.of(e);
         if (attempt > 0 || failure.trouble != ServiceTrouble.unreachable) {
@@ -104,6 +118,9 @@ class ServiceNet {
     }, 'HTTP ${answer.statusCode} from ${uri.host}');
   }
 
+  Future<String> text(Uri uri, {Duration? within}) async =>
+      utf8.decode(await bytes(uri, within: within), allowMalformed: true);
+
   Future<dynamic> json(
     Uri uri, {
     String method = 'GET',
@@ -130,7 +147,6 @@ class ServiceNet {
   Future<void> warm(String host) async {
     try {
       await send(Uri.https(host, '/'), method: 'HEAD');
-    } on ServiceFailure {
-    }
+    } on ServiceFailure catch (_) {}
   }
 }

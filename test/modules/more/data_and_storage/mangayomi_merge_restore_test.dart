@@ -5,70 +5,32 @@ import 'package:archive/archive.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/generated/app_localizations_en.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/release_plan.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/restore.dart';
+import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
-import 'package:mangayomi/router/router.dart';
-import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../support/restore_shell.dart';
 import '../../../support/test_db.dart';
 import '../../../support/test_paths.dart';
-
-class _NoRouterLocation extends RouterCurrentLocationState {
-  @override
-  String? build() => null;
-
-  @override
-  void refresh() {}
-}
-
-Future<(BuildContext, WidgetRef)> _pumpShell(WidgetTester tester) async {
-  late BuildContext ctx;
-  late WidgetRef widgetRef;
-  await tester.pumpWidget(
-    ProviderScope(
-      retry: (_, _) => null,
-      overrides: [
-        routerCurrentLocationStateProvider.overrideWith(_NoRouterLocation.new),
-        localScanProvider.overrideWithValue(
-          ({bool asked = false}) async => const [],
-        ),
-      ],
-      child: MaterialApp(
-        builder: BotToastInit(),
-        navigatorObservers: [BotToastNavigatorObserver()],
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Consumer(
-          builder: (context, ref, _) {
-            ctx = context;
-            widgetRef = ref;
-            return const SizedBox();
-          },
-        ),
-      ),
-    ),
-  );
-  return (ctx, widgetRef);
-}
 
 Manga _manga({String name = 'Series', String link = '/series'}) => Manga(
   source: 'src',
@@ -101,6 +63,7 @@ void main() {
     BuildContext ctx,
     Map<String, dynamic> payload, {
     Map<String, bool> categoryDecisions = const {},
+    Map<String, int> sourceDecisions = const {},
   }) async {
     await tester.runAsync(() async {
       backupIndex++;
@@ -119,6 +82,7 @@ void main() {
           context: ctx,
           merge: true,
           categoryDecisions: categoryDecisions,
+          sourceDecisions: sourceDecisions,
         ).future,
       );
     });
@@ -129,7 +93,7 @@ void main() {
   testWidgets('a backup of an unknown version is refused in words', (
     tester,
   ) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await mergeBackup(tester, ref, ctx, {'version': '3'});
     expect(tester.takeException(), AppLocalizationsEn().backup_unrecognized);
   });
@@ -162,7 +126,7 @@ void main() {
             ),
           ),
         );
-        final (ctx, ref) = await _pumpShell(tester);
+        final (ctx, ref) = await pumpRestoreShell(tester);
         final since = DateTime.now().millisecondsSinceEpoch;
         await mergeBackup(tester, ref, ctx, {
           'version': '2',
@@ -203,7 +167,7 @@ void main() {
     isar.writeTxnSync(
       () => isar.mangas.putSync(_manga(name: 'Here', link: '/here')..id = 5),
     );
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await mergeBackup(tester, ref, ctx, {
       'version': '2',
       'manga': [
@@ -220,7 +184,7 @@ void main() {
   });
 
   testWidgets("a word's later review stays through a restore", (tester) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     VocabularyWord quay(
       int updatedAt, {
       int? reviewedAt,
@@ -276,7 +240,7 @@ void main() {
         existingChapter.manga.saveSync();
       });
 
-      final (ctx, ref) = await _pumpShell(tester);
+      final (ctx, ref) = await pumpRestoreShell(tester);
       final backupManga = _manga()..id = 900;
       final backupCh1 = Chapter(
         id: 901,
@@ -366,7 +330,7 @@ void main() {
         ch2.manga.saveSync();
       });
 
-      final (ctx, ref) = await _pumpShell(tester);
+      final (ctx, ref) = await pumpRestoreShell(tester);
       final backupManga = _manga(name: 'Local', link: '/local')..id = 500;
       final backupCh1 = Chapter(
         id: 501,
@@ -461,7 +425,7 @@ void main() {
         existingHistory.chapter.saveSync();
       });
 
-      final (ctx, ref) = await _pumpShell(tester);
+      final (ctx, ref) = await pumpRestoreShell(tester);
       final backupManga = _manga()..id = 700;
       final backupCh1 = Chapter(
         id: 701,
@@ -564,7 +528,7 @@ void main() {
         existingHistory.chapter.saveSync();
       });
 
-      final (ctx, ref) = await _pumpShell(tester);
+      final (ctx, ref) = await pumpRestoreShell(tester);
       final backupManga = _manga()..id = 710;
       final backupCh1 = Chapter(
         id: 711,
@@ -636,7 +600,7 @@ void main() {
         existingUpdate.chapter.saveSync();
       });
 
-      final (ctx, ref) = await _pumpShell(tester);
+      final (ctx, ref) = await pumpRestoreShell(tester);
       final backupManga = _manga()..id = 800;
       final backupCh1 = Chapter(
         id: 801,
@@ -709,7 +673,7 @@ void main() {
       );
     });
 
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await mergeBackup(tester, ref, ctx, {
       'version': '2',
       'manga': [(_manga()..id = 900).toJson()],
@@ -737,7 +701,7 @@ void main() {
       );
     });
 
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await mergeBackup(
       tester,
       ref,
@@ -764,10 +728,30 @@ void main() {
     expect(mangaRepository.getAll().single.categories, isEmpty);
   });
 
+  testWidgets('a category renamed since the backup stays what other devices '
+      'know it as', (tester) async {
+    Category category(String name) =>
+        Category(id: 5, name: name, forItemType: ItemType.manga)..clientId = 77;
+    isar.writeTxnSync(() => isar.categorys.putSync(category('Later')));
+
+    final (ctx, ref) = await pumpRestoreShell(tester);
+    await mergeBackup(tester, ref, ctx, {
+      'version': '2',
+      'categories': [category('Reading').toJson()],
+    });
+
+    final ids = {
+      for (final c in categoryRepository.getAll()) c.name: c.clientId,
+    };
+    expect(ids.keys, unorderedEquals(['Later', 'Reading']));
+    expect(ids['Later'], 77);
+    expect(ids['Reading'], isNot(77));
+  });
+
   testWidgets('merge restore keeps a title outside the library out of it', (
     tester,
   ) async {
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await mergeBackup(tester, ref, ctx, {
       'version': '2',
       'manga': [
@@ -815,7 +799,7 @@ void main() {
       }
     });
 
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await mergeBackup(tester, ref, ctx, {
       'version': '2',
       'manga': [(localBook('Books/Series')..id = 900).toJson()],
@@ -855,7 +839,7 @@ void main() {
       );
     });
 
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await mergeBackup(tester, ref, ctx, {
       'version': '2',
       'manga': [
@@ -881,7 +865,7 @@ void main() {
       );
     });
 
-    final (ctx, ref) = await _pumpShell(tester);
+    final (ctx, ref) = await pumpRestoreShell(tester);
     await mergeBackup(tester, ref, ctx, {
       'version': '2',
       'manga': [
@@ -895,5 +879,100 @@ void main() {
 
     final manga = mangaRepository.getAll().single;
     expect((manga.favorite, manga.dateAdded), (true, 700));
+  });
+
+  void installed(int id, String name, String lang) => isar.writeTxnSync(
+    () => isar.sources.putSync(
+      Source(id: id, name: name, lang: lang, isAdded: true),
+    ),
+  );
+
+  testWidgets('a merge binds a title to the source of its language, and finds '
+      'one given a stand-in again', (tester) async {
+    installed(1, 'src', 'en');
+    installed(2, 'src', 'zh');
+    installed(3, 'Other', 'en');
+    final (ctx, ref) = await pumpRestoreShell(tester);
+    Map<String, dynamic> file() => {
+      'version': '2',
+      'manga': [
+        (_manga(name: 'Chinese', link: '/zh')
+              ..id = 900
+              ..lang = 'zh')
+            .toJson(),
+        (_manga(name: 'Moved', link: '/moved')
+              ..id = 901
+              ..source = 'Gone')
+            .toJson(),
+      ],
+    };
+    for (var times = 0; times < 2; times++) {
+      await mergeBackup(tester, ref, ctx, file(), sourceDecisions: {'Gone': 3});
+    }
+    expect(
+      {
+        for (final m in mangaRepository.getAll())
+          m.name: (m.source, m.sourceId),
+      },
+      {'Chinese': ('src', 2), 'Moved': ('Other', 3)},
+    );
+    expect(mangaRepository.getAll(), hasLength(2));
+    final preview = previewMangayomiBackup(
+      file(),
+      sourceDecisions: const {'Gone': 3},
+    );
+    expect((preview.newSeriesCount, preview.updatedSeriesCount), (0, 2));
+  });
+
+  testWidgets('a merge fills in what a title lacks here, and adds one whose '
+      'source was changed since as another', (tester) async {
+    isar.writeTxnSync(() {
+      isar.mangas.putAllSync([
+        _manga()
+          ..id = 10
+          ..clientId = 1
+          ..lastRead = 1000,
+        _manga(name: 'Moved', link: '/new')
+          ..id = 11
+          ..clientId = 2,
+      ]);
+    });
+    final (ctx, ref) = await pumpRestoreShell(tester);
+    final days = const ReleasePlan({5}).encode();
+    await mergeBackup(tester, ref, ctx, {
+      'version': '2',
+      'manga': [
+        (_manga()
+              ..id = 900
+              ..clientId = 1
+              ..lastRead = 2000
+              ..releasePlan = days)
+            .toJson(),
+        (_manga(name: 'Moved', link: '/old')
+              ..id = 901
+              ..clientId = 2)
+            .toJson(),
+      ],
+    });
+
+    final series = mangaRepository.findById(10)!;
+    expect((series.lastRead, series.releasePlan), (2000, days));
+    final moved = mangaRepository.getAll().where((m) => m.name == 'Moved');
+    expect({for (final m in moved) m.link}, {'/new', '/old'});
+    expect({for (final m in moved) m.clientId}, hasLength(2));
+  });
+
+  test('a backup counts its library, not what was only opened', () {
+    final preview = previewMangayomiBackup({
+      'manga': [
+        (_manga()..id = 1).toJson(),
+        (_manga(link: '/opened')
+              ..id = 2
+              ..favorite = false)
+            .toJson(),
+      ],
+    });
+    expect(preview.newSeriesCount, 1);
+    expect(preview.titlesByType, {ItemType.manga: 1});
   });
 }

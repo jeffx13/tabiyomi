@@ -19,18 +19,8 @@ import 'package:mangayomi/services/sync_host/sync_secrets.dart';
 import 'package:mangayomi/src/rust/api/sync_host.dart';
 import 'package:mangayomi/src/rust/frb_generated.dart';
 
-class _MemoryStore implements SecretStore {
-  final values = <String, String>{};
-
-  @override
-  Future<String?> read(String key) async => values[key];
-
-  @override
-  Future<void> write(String key, String value) async => values[key] = value;
-
-  @override
-  Future<void> delete(String key) async => values.remove(key);
-}
+import '../support/pump_until.dart';
+import '../support/secret_store.dart';
 
 void main() {
   final library = File(switch (Platform.operatingSystem) {
@@ -67,7 +57,9 @@ void main() {
   Future<(SyncHostService, SyncSecrets)> startHost(
     Future<bool> Function(PairingRequest) approve,
   ) async {
-    final secrets = SyncSecrets(_MemoryStore()..values['sync_host_port'] = '0');
+    final secrets = SyncSecrets(
+      MemorySecretStore()..values['sync_host_port'] = '0',
+    );
     final service = await SyncHostService.start(
       engine: SyncEngine(IsarSyncStore(db)),
       secrets: secrets,
@@ -85,7 +77,9 @@ void main() {
 
   test('a status probe does not count as a sync on the host', () async {
     var synced = 0;
-    final secrets = SyncSecrets(_MemoryStore()..values['sync_host_port'] = '0');
+    final secrets = SyncSecrets(
+      MemorySecretStore()..values['sync_host_port'] = '0',
+    );
     final host = await SyncHostService.start(
       engine: SyncEngine(IsarSyncStore(db)),
       secrets: secrets,
@@ -95,7 +89,7 @@ void main() {
     );
     addTearDown(host.stop);
 
-    final deviceSecrets = SyncSecrets(_MemoryStore());
+    final deviceSecrets = SyncSecrets(MemorySecretStore());
     final invite = onLoopback(host, await host.openPairing());
     final paired = await pairWithHost(invite, secrets: deviceSecrets);
     expect(paired.name, 'PC');
@@ -123,7 +117,7 @@ void main() {
     });
     addTearDown(host.stop);
 
-    final deviceSecrets = SyncSecrets(_MemoryStore());
+    final deviceSecrets = SyncSecrets(MemorySecretStore());
     await expectLater(
       SyncPeerClient(
         identity: await deviceSecrets.identity(),
@@ -210,7 +204,7 @@ void main() {
 
     final result = await pairWithHost(
       invite,
-      secrets: SyncSecrets(_MemoryStore()),
+      secrets: SyncSecrets(MemorySecretStore()),
       deviceName: 'Stranger',
     );
     expect(result.outcome, PeerPairingOutcome.refused);
@@ -221,7 +215,7 @@ void main() {
     final (host, _) = await startHost((_) async => true);
     addTearDown(host.stop);
     final invite = onLoopback(host, await host.openPairing());
-    final device = SyncSecrets(_MemoryStore());
+    final device = SyncSecrets(MemorySecretStore());
 
     final wrongCode = await pairWithHost(
       PairingInvite(
@@ -258,7 +252,7 @@ void main() {
     var asked = 0;
     final host = await SyncHostService.start(
       engine: SyncEngine(IsarSyncStore(db)),
-      secrets: SyncSecrets(_MemoryStore()..values['sync_host_port'] = '0'),
+      secrets: SyncSecrets(MemorySecretStore()..values['sync_host_port'] = '0'),
       approve: (_) async {
         asked++;
         return true;
@@ -267,7 +261,7 @@ void main() {
     );
     addTearDown(host.stop);
     final invite = onLoopback(host, await host.openPairing());
-    final device = SyncSecrets(_MemoryStore());
+    final device = SyncSecrets(MemorySecretStore());
     Future<PeerPairingOutcome> pair(String code) async => (await pairWithHost(
       PairingInvite(
         addresses: invite.addresses,
@@ -289,7 +283,8 @@ void main() {
   test('a taken port moves the host for this run only', () async {
     final other = await ServerSocket.bind('0.0.0.0', 0);
     addTearDown(other.close);
-    final store = _MemoryStore()..values['sync_host_port'] = '${other.port}';
+    final store = MemorySecretStore()
+      ..values['sync_host_port'] = '${other.port}';
     final host = await SyncHostService.start(
       engine: SyncEngine(IsarSyncStore(db)),
       secrets: SyncSecrets(store),
@@ -308,7 +303,7 @@ void main() {
   }, skip: skip);
 
   test('a host restarted keeps its identity and its paired devices', () async {
-    final store = _MemoryStore()..values['sync_host_port'] = '0';
+    final store = MemorySecretStore()..values['sync_host_port'] = '0';
     final secrets = SyncSecrets(store);
     final first = await SyncHostService.start(
       engine: SyncEngine(IsarSyncStore(db)),
@@ -316,7 +311,7 @@ void main() {
       approve: (_) async => true,
     );
     final invite = onLoopback(first, await first.openPairing());
-    final device = SyncSecrets(_MemoryStore());
+    final device = SyncSecrets(MemorySecretStore());
     await pairWithHost(invite, secrets: device, deviceName: 'Phone');
     await first.stop();
 
@@ -378,12 +373,10 @@ void main() {
         fingerprint: invite.fingerprint,
         code: invite.code,
       ),
-      secrets: SyncSecrets(_MemoryStore()),
+      secrets: SyncSecrets(MemorySecretStore()),
       deviceName: 'Phone',
     );
-    while (state().pending == null) {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
+    await waitUntil(() => state().pending != null, what: 'the request to pair');
     state().pending!.answer(true);
     expect((await pairing).outcome, PeerPairingOutcome.paired);
     await host.stop();
@@ -394,12 +387,7 @@ void main() {
     await tester.runAsync(host.start);
     var opened = false;
     unawaited(host.openPairing().then((_) => opened = true));
-    while (!opened) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump();
-    }
+    await pumpUntil(tester, () => opened, what: 'the invite');
     expect(container.read(syncHostControllerProvider).inviteExpired, isFalse);
     await tester.pump(SyncHostService.pairingWindow);
     expect(container.read(syncHostControllerProvider).inviteExpired, isTrue);

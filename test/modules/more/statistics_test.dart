@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
+import 'package:mangayomi/l10n/generated/app_localizations_en.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
@@ -61,6 +62,7 @@ void main() {
         if (!downloaded) continue;
         db.downloads.putSync(
           Download(
+            id: chapter.id,
             succeeded: 1,
             failed: 0,
             total: 1,
@@ -75,23 +77,24 @@ void main() {
   testWidgets("the figures are the library's, the total time everything's", (
     tester,
   ) async {
-    title(
-      'Finished',
-      favorite: true,
-      status: Status.completed,
-      chapters: 2,
-      read: 2,
-      seconds: 360,
-    );
-    title(
-      'Going',
-      favorite: true,
-      chapters: 5,
-      read: 1,
-      seconds: 240,
-      downloaded: true,
-    );
-    title('Tried', favorite: false, chapters: 4, read: 4, seconds: 3000);
+    for (final (name, read, seconds, downloaded) in [
+      ('A', 4, 300, true),
+      ('B', 4, 300, true),
+      ('C', 2, 300, true),
+      ('D', 0, 300, false),
+      ('E', 0, 300, false),
+    ]) {
+      title(
+        name,
+        favorite: true,
+        status: read == 4 ? Status.completed : Status.ongoing,
+        chapters: name.compareTo('D') < 0 ? 4 : 3,
+        read: read,
+        seconds: seconds,
+        downloaded: downloaded,
+      );
+    }
+    title('Tried', favorite: false, chapters: 4, read: 4, seconds: 2100);
     useScreen(tester, const Size(600, 2000));
     await tester.pumpWidget(
       ProviderScope(child: testApp(const StatisticsScreen())),
@@ -99,14 +102,33 @@ void main() {
     await tester.tap(find.text('Manga'));
     await pumpUntil(tester, () => find.text('1 h').evaluate().isNotEmpty);
 
-    const figures = {
-      '2': 1, '1': 2, '50%': 1,
-      '7': 1, '3': 1, '4': 1,
-      '3.5': 1, '43%': 1,
-      '1 h': 1, '5 min': 1,
-    };
-    for (final MapEntry(key: figure, value: times) in figures.entries) {
-      expect(find.text(figure), findsNWidgets(times), reason: figure);
+    List<String?> beside(String label, Type box) => [
+      for (final text in tester.widgetList<Text>(
+        find.descendant(
+          of: find
+              .ancestor(of: find.text(label).first, matching: find.byType(box))
+              .first,
+          matching: find.byType(Text),
+        ),
+      ))
+        if (text.data != label) text.data,
+    ];
+
+    final l10n = AppLocalizationsEn();
+    for (final (label, figure) in [
+      (l10n.in_library, '5'),
+      (l10n.tracker_status_completed, '2'),
+      (l10n.completion_rate, '40%'),
+      (l10n.total, '18'),
+      (l10n.read_count, '10'),
+      (l10n.unread, '8'),
+      (l10n.downloaded, '3'),
+    ]) {
+      expect(beside(label, Column), contains(figure), reason: label);
     }
+    expect(beside(l10n.read_percentage, Row), ['56%']);
+    expect(find.text('3.6'), findsOneWidget);
+    expect(find.text('1 h'), findsOneWidget);
+    expect(find.text('5 min'), findsOneWidget);
   });
 }

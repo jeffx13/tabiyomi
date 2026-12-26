@@ -3,24 +3,15 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/release_plan.dart';
 import 'package:mangayomi/services/new_chapters/turns.dart';
 
+import '../../support/titles.dart';
+
 final _now = DateTime(2026, 6, 15, 12).millisecondsSinceEpoch;
 const _hour = Duration.millisecondsPerHour;
 const _day = Duration.millisecondsPerDay;
 
-Manga _manga(String name, {Status status = Status.ongoing}) => Manga(
-  name: name,
-  source: 'A',
-  author: '',
-  artist: '',
-  genre: const [],
-  imageUrl: '',
-  lang: 'en',
-  link: '/$name',
-  status: status,
-  description: '',
-  sourceId: null,
-  lastUpdate: 1,
-);
+Manga _manga(String name, {Status status = Status.ongoing}) =>
+    testManga(name: name, source: 'A', favorite: false, status: status)
+      ..lastUpdate = 1;
 
 void main() {
   int due(Manga manga, {required int ago, int? later, bool opened = true}) =>

@@ -58,7 +58,6 @@ Future<void> _fetchInto(WidgetRef ref, UChapDataPreload page, File file) async {
     isPage: true,
     stallLimit: const Duration(seconds: 30),
     headers: {
-      ...?link.headers,
       ...ref.read(
         headersProvider(
           source: manga.source!,
@@ -66,6 +65,7 @@ Future<void> _fetchInto(WidgetRef ref, UChapDataPreload page, File file) async {
           sourceId: manga.sourceId,
         ),
       ),
+      ...?link.headers,
     },
   ).getNetworkImageData();
   final codec = await ui.instantiateImageCodec(bytes!);

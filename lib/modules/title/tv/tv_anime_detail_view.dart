@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:mangayomi/modules/title/add_to_library.dart';
+import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,7 +20,6 @@ import 'package:mangayomi/modules/title/tv/widgets/tv_detail_episodes_panel.dart
 import 'package:mangayomi/modules/title/tv/widgets/tv_detail_left_info.dart';
 import 'package:mangayomi/modules/title/tv/widgets/tv_detail_top_bar.dart';
 import 'package:mangayomi/modules/title/widgets/tracking_menu.dart';
-import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -26,7 +27,6 @@ import 'package:mangayomi/providers/show_info_provider.dart';
 import 'package:mangayomi/providers/tracker_links.dart';
 import 'package:mangayomi/services/trackers/source_links.dart';
 import 'package:mangayomi/services/library_removal.dart';
-import 'package:mangayomi/services/default_category.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/services/sourceless_titles.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -53,6 +53,8 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
   final _rootFocus = FocusNode(debugLabel: 'tvDetailRoot');
   final _topBarFocus = FocusNode(debugLabel: 'tvDetailTopBar');
   int _lastAction = 0;
+
+  int? _linksAt = -1;
   bool _refreshing = false;
   bool _installing = false;
 
@@ -125,14 +127,12 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
 
   @override
   Widget build(BuildContext context) {
-    final chaptersAsync = ref.watch(
-      getChaptersStreamProvider(mangaId: manga.id!),
-    );
-    final hasLive = chaptersAsync.asData != null;
-    try {
+    final change = ref.watch(chapterChangesProvider(mangaId: manga.id!)).value;
+    if (change != _linksAt) {
+      _linksAt = change;
       manga.chapters.loadSync();
-    } catch (_) {}
-    final episodes = manga.getFilteredChapters();
+    }
+    final episodes = manga.getSortedFilteredChapters();
     final resume =
         resumeTargetFor(
           manga,
@@ -246,8 +246,15 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
                               heading: length,
                               title: manga.name ?? '',
                               episodes: episodes,
+                              ascending: ref
+                                  .watch(
+                                    sortChapterStateProvider(
+                                      mangaId: manga.id!,
+                                    ),
+                                  )
+                                  .reverse!,
                               resumeId: resume?.id,
-                              loading: !hasLive && episodes.isEmpty,
+                              loading: _refreshing && episodes.isEmpty,
                               onExitLeft: () =>
                                   _actionFocus[_lastAction].requestFocus(),
                               filler: ref
@@ -279,17 +286,15 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
     );
   }
 
-  void _toggleLibrary() {
+  Future<void> _toggleLibrary() async {
     final model = manga;
     if (model.favorite ?? false) {
       unawaited(removeTitles([model]));
       if (model.isImported && context.canPop()) context.pop();
       return;
     }
-    putInLibrary(model);
-    mangaRepository.save(model);
-    _linkFound(model);
-    setState(() {});
+    await addToLibraryFlow(context, ref, model);
+    if (mounted) setState(() {});
   }
 
   Future<void> _setCategories() async {
@@ -337,7 +342,7 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
     context.push(
       '/mangawebview',
       extra: {
-        'url': '${source.baseUrl}${manga.link!.getUrlWithoutDomain}',
+        'url': manga.link!.atSite(source.baseUrl),
         'sourceId': source.id.toString(),
         'title': manga.name!,
       },

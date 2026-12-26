@@ -67,7 +67,7 @@ String? _note(String id) => encodeAnnotations([
 ]);
 
 void main() {
-  setUpAll(openTestDb);
+  setUp(openTestDb);
 
   testWidgets('a title browsed at its new source is not left there twice', (
     tester,

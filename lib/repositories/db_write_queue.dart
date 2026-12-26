@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:async/async.dart' show StreamGroup;
 import 'package:isar_community/isar.dart';
+import 'package:mangayomi/utils/stream_throttle.dart';
 
 class DbWriteQueue {
   Future<void>? _last;
@@ -27,10 +28,12 @@ class DbWriteQueue {
 final dbWriteQueue = DbWriteQueue();
 
 extension LiveQuery<OBJ, R> on QueryBuilder<OBJ, R, QQueryOperations> {
-  Stream<List<R>> live() {
+  Stream<List<R>> live({Duration pace = Duration.zero}) {
     final query = build();
-    return dbWriteQueue
-        .heard(query.watchLazy(fireImmediately: true))
-        .asyncMap((_) => query.findAll());
+    return rereading(
+      dbWriteQueue.heard(query.watchLazy(fireImmediately: true)),
+      query.findAll,
+      pace: pace,
+    );
   }
 }

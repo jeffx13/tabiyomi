@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
+import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -19,14 +21,9 @@ List<ShioriToastAction> showExtensionsActions(
   BuildContext context,
   Set<ItemType> kinds,
 ) {
-  const libraries = {
-    ItemType.manga: '/MangaLibrary',
-    ItemType.anime: '/AnimeLibrary',
-    ItemType.novel: '/NovelLibrary',
-  };
   final hidden = ref.read(hideItemsStateProvider);
   final kind = ItemType.values
-      .where((t) => kinds.contains(t) && !hidden.contains(libraries[t]))
+      .where((t) => kinds.contains(t) && !hidden.contains(libraryRouteFor(t)))
       .firstOrNull;
   if (kind == null) return const [];
   final tab = ref.read(browseInitialTabProvider.notifier);
@@ -38,6 +35,9 @@ List<ShioriToastAction> showExtensionsActions(
     }),
   ];
 }
+
+String repoAddedWords(AppLocalizations l10n, {required bool runHere}) =>
+    [l10n.repo_added, if (!runHere) l10n.mihon_not_on_ios].join('\n');
 
 Future<void> showAddRepoDialog(BuildContext page, WidgetRef ref) =>
     showDialog<void>(
@@ -99,8 +99,10 @@ class _AddRepositoryDialogState extends State<_AddRepositoryDialog> {
       final isNew = await addRepository(ref, info);
       if (!page.mounted || !mounted) return;
       botToast(
-        isNew ? l10n.repo_added : l10n.repo_already_exists,
-        actions: isNew
+        isNew
+            ? repoAddedWords(l10n, runHere: info.runsHere)
+            : l10n.repo_already_exists,
+        actions: isNew && info.runsHere
             ? showExtensionsActions(ref, context, info.kinds)
             : const [],
       );

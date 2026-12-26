@@ -4,13 +4,13 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
+import 'package:mangayomi/modules/player/widgets/pin_window_button.dart';
 import 'package:mangayomi/modules/player/widgets/player_title.dart';
 import 'package:mangayomi/modules/player/mixins/anime_playback_failure_mixin.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/player/mixins/anime_mpv_bridge_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_player_settings_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_track_selection_mixin.dart';
-import 'package:mangayomi/modules/player/utils/always_on_top.dart';
 import 'package:mangayomi/modules/player/utils/player_shortcuts.dart';
 import 'package:mangayomi/modules/player/utils/player_labels.dart';
 import 'package:mangayomi/modules/player/utils/seek_clamp.dart';
@@ -39,7 +39,6 @@ import 'package:shiori/shiori.dart';
 mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
     on
         riv.ConsumerState<T>,
-        AlwaysOnTopStateMixin<T>,
         AnimeMpvBridgeMixin<T>,
         AnimeTrackSelectionMixin<T>,
         AnimePlaybackFailureMixin<T>,
@@ -60,14 +59,12 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
   VoidCallback get controlsOpenTvSettingsPanel;
   Widget castButton();
 
-  bool _playAfterOverlay = false;
-
   void pauseWhileOpen(bool closed) {
     if (!closed || ReaderChapterNavigation.isNavigatingToChapter) {
-      _playAfterOverlay = mpvBridgePlayer.state.playing;
+      pausedWhileCovered = mpvBridgePlayer.state.playing;
       mpvBridgePlayer.pause();
-    } else if (_playAfterOverlay) {
-      _playAfterOverlay = false;
+    } else if (pausedWhileCovered) {
+      pausedWhileCovered = false;
       mpvBridgePlayer.play();
     }
   }
@@ -377,16 +374,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
         wideActions: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (supportsAlwaysOnTop)
-              IconButton(
-                tooltip: context.l10n.always_on_top,
-                icon: const Icon(
-                  fill: 1,
-                  Symbols.push_pin_rounded,
-                  color: Colors.white,
-                ),
-                onPressed: toggleAlwaysOnTop,
-              ),
+            if (isDesktop) const PinWindowButton(),
             if (isMobile && !isTv && controlsHasPicture) pipButton(),
             if (!sound) episodesButton(),
             castButton(),

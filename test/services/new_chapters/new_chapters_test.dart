@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -272,6 +273,31 @@ void main() {
     await round();
     expect(asked.where((link) => link == '/1'), hasLength(1));
     expect(posted, isEmpty);
+  });
+
+  test('a look that gets no answer is no check, and is made again where '
+      'leaving the app cut it off', () async {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    add([
+      _title(1)
+        ..releasePlan = const ReleasePlan({1, 2, 3, 4, 5, 6, 7}).encode()
+        ..lastUpdate = DateTime.now()
+            .subtract(const Duration(days: 2))
+            .millisecondsSinceEpoch,
+    ]);
+    answer = Completer();
+    final look = lookForDue(sources(), links: [ConnectivityResult.wifi]);
+    await waitUntil(() => asked.isNotEmpty, what: 'the title to be asked for');
+    binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    answer!.completeError('connection closed');
+    await look;
+    await dbWriteQueue.run(() {});
+    expect(asked, ['/1', '/1']);
+    expect(settingsRepository.current.libraryCheckedAt, isNull);
   });
 
   test('opening the app has the days to come asked for', () async {

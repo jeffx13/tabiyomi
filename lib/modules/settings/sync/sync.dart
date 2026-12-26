@@ -59,7 +59,7 @@ class _SyncSettingsState extends ConsumerState<SyncSettings> {
             ? ref.watch(syncHostControllerProvider.select((s) => s.devices))
             : const [];
         final frequencies = [
-          ShioriChoice(0, l10n.sync_auto_off),
+          ShioriChoice(0, l10n.off),
           ShioriChoice(300, l10n.sync_auto_5_minutes),
           ShioriChoice(600, l10n.sync_auto_10_minutes),
           ShioriChoice(1800, l10n.sync_auto_30_minutes),

@@ -31,6 +31,7 @@ final repoSourceCountsProvider =
           }
 
           for (final source in sources) {
+            if (!sourceRunsHere(source)) continue;
             count(source.repo?.jsonUrl, sources: 1);
             if (hasUpdate(source)) {
               count((source.updateRepo ?? source.repo)?.jsonUrl, updates: 1);

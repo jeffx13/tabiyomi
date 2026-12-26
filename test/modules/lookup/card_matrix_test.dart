@@ -55,11 +55,6 @@ void main() {
     return keys;
   }
 
-  Future<void> close(WidgetTester tester) async {
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 70));
-  }
-
   testWidgets('every word can be read on every page color', (tester) async {
     const words = ['plane', 'took', 'off', 'an', 'hour', 'late'];
     final frames = [
@@ -114,7 +109,7 @@ void main() {
         expect(unreadable(inFrame(rows)), isEmpty, reason: frames[i].name);
       }
     }
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('no word is too long and no text too large for it', (
@@ -163,7 +158,7 @@ void main() {
         expect(frame.contains(button.bottomRight), isTrue, reason: shot.name);
       }
     }
-    await close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   test('a word wider than its line breaks between syllables', () {

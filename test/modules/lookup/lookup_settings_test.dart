@@ -7,14 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/lookup/ask_services.dart';
 import 'package:mangayomi/modules/lookup/ask_settings.dart';
 import 'package:mangayomi/modules/lookup/book_lookup_settings.dart';
 import 'package:mangayomi/modules/lookup/dictionaries_screen.dart';
 import 'package:mangayomi/modules/lookup/translator_sheet.dart';
-import 'package:mangayomi/modules/lookup/lookup_http.dart';
 import 'package:mangayomi/modules/lookup/lookup_sources.dart';
 import 'package:mangayomi/modules/lookup/lookup_keys.dart';
 import 'package:mangayomi/modules/lookup/model_ratings.dart';
@@ -28,26 +26,12 @@ import 'package:shiori/shiori.dart';
 
 import '../../support/platform.dart';
 import '../../support/contrast.dart';
+import '../../support/lookup_client.dart';
 import '../../support/shots.dart';
 import '../../support/test_app.dart';
-import 'card_frames.dart' show advance;
+import 'card_frames.dart' show TestOptions, advance, closeCard;
 
 const _phone = Size(393, 852);
-
-class _Options extends BookReaderOptionsNotifier {
-  _Options(this.first);
-  final BookReaderOptions first;
-
-  @override
-  BookReaderOptions build() => first;
-
-  @override
-  void set(void Function(BookReaderOptions o) change) {
-    final next = state.copy();
-    change(next);
-    state = next;
-  }
-}
 
 var _device = 'available';
 
@@ -144,7 +128,7 @@ Widget _app(
 }) => ProviderScope(
   overrides: [
     bookReaderOptionsProvider.overrideWith(
-      () => _Options(options ?? BookReaderOptions()),
+      () => TestOptions(options ?? BookReaderOptions()),
     ),
   ],
   child: shotApp(home, density: density),
@@ -195,11 +179,6 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _close(WidgetTester tester) async {
-  await tester.pumpWidget(const SizedBox());
-  await tester.pump(const Duration(seconds: 70));
-}
-
 void _view(WidgetTester tester, [Size size = _phone]) {
   useScreen(tester, size);
 }
@@ -230,8 +209,8 @@ void main() {
         );
     await OfflineDictionaryFiles.english.dictionary;
     await OfflineDictionaryFiles.chinese.dictionary;
-    http.runWithClient(() => lookupClient, () => MockClient(_answer));
   });
+  useLookupClient(_answer);
 
   testWidgets('the lists of how good models are are asked once a week', (
     tester,
@@ -376,7 +355,7 @@ void main() {
       third,
       'bing',
     ]);
-    await _close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('a tap switches who answers, and each service has its page', (
@@ -418,7 +397,7 @@ void main() {
     expect(_options(tester).askService, 'groq');
     expect(find.text('Use Groq'), findsNothing);
     expect(_sent, isEmpty);
-    await _close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('only a phone with a model offers it as the stand-in', (
@@ -430,11 +409,11 @@ void main() {
     await _tap(tester, find.text(title));
     expect(_options(tester).askDeviceStandIn, isFalse);
     await _save(tester, 'stand-in-off');
-    await _close(tester);
+    await closeCard(tester);
     _device = 'device';
     await _show(tester, _app(_under(showAskSettings)));
     expect(find.text(title), findsNothing);
-    await _close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('a key pasted is stored and tested by itself', (tester) async {
@@ -463,7 +442,7 @@ void main() {
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       'gsk_abcdefgh4f2a',
     );
-    await _close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('a failed test says why, and a typed model is taken as it is', (
@@ -491,7 +470,7 @@ void main() {
     expect(_options(tester).askModels, {'openai': 'my-own-model'});
     expect(_sent.length, asked + 2);
     expect(_sent.last.body, contains('my-own-model'));
-    await _close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('models are told apart by a check, and stay so', (tester) async {
@@ -650,7 +629,7 @@ void main() {
     await _tap(tester, find.byTooltip('Time limit for an answer'));
     await _save(tester, 'models-time');
     _hold!.complete();
-    await _close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('a key goes to no server but its own', (tester) async {
@@ -687,7 +666,7 @@ void main() {
     expect(sent(), ('three.test', 'Bearer key-of-three'));
     await address('four.test/v1');
     expect(sent(), ('four.test', null));
-    await _close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('what was typed is kept when the page is left', (tester) async {
@@ -706,7 +685,7 @@ void main() {
     expect(LookupKeys.get(LookupKeys.ask('groq')), 'typed-key');
     expect(_options(tester).askComputerUrl, '10.0.0.2:11434');
     expect(_options(tester).askService, 'groq');
-    await _close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('the keyboard never covers the field typed in', (tester) async {
@@ -725,7 +704,7 @@ void main() {
         lessThanOrEqualTo(_phone.height - 336),
       );
       tester.view.resetViewInsets();
-      await _close(tester);
+      await closeCard(tester);
     }
   }, variant: onIPhone);
 
@@ -757,7 +736,7 @@ void main() {
     expect(_options(tester).askService, 'groq');
     expect(_options(tester).askModels, {'groq': 'other'});
     expect(find.text('${'•' * 10}1234'), findsOneWidget);
-    await _close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('OVHcloud counts once it is used', (tester) async {
@@ -770,7 +749,7 @@ void main() {
     await _tap(tester, find.text('Remove OVHcloud'));
     expect(_options(tester).askService, '');
     expect(_options(tester).askAdded, isEmpty);
-    await _close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('own questions are added, moved, switched off and deleted', (
@@ -818,7 +797,7 @@ void main() {
     await _tap(tester, find.byTooltip('Delete'));
     expect(_options(tester).askQuestions, hasLength(4));
     expect(_options(tester).askQuestionsOff, isEmpty);
-    await _close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('Back leads to the overview, then closes the sheet', (
@@ -845,12 +824,12 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(BottomSheet), findsNothing);
-      await _close(tester);
+      await closeCard(tester);
     }
     await _show(tester, _app(_under((c) => showAskSettings(c, service: ''))));
     expect(tester.takeException(), isNull);
     expect(find.text('Who answers'.toUpperCase()), findsOneWidget);
-    await _close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   testWidgets('in Settings the pages are pushed', (tester) async {
@@ -866,7 +845,7 @@ void main() {
     await _tap(tester, find.text('My computer'));
     expect(find.widgetWithText(AppBar, 'My computer'), findsOneWidget);
     expect(find.byType(TextField), findsNWidgets(2));
-    await _close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 
   for (final (name, size, scale, density, platform) in [
@@ -909,7 +888,7 @@ void main() {
         );
         await _toEnd(tester);
         expect(tester.takeException(), isNull);
-        await _close(tester);
+        await closeCard(tester);
       }
 
       await check(showAskSettings);
@@ -957,7 +936,7 @@ void main() {
         expect(find.text(then), findsOneWidget);
         expect(tester.takeException(), isNull);
         await _save(tester, row);
-        await _close(tester);
+        await closeCard(tester);
       }
 
       await _show(
@@ -970,7 +949,7 @@ void main() {
       );
       await _toEnd(tester);
       expect(tester.takeException(), isNull);
-      await _close(tester);
+      await closeCard(tester);
     }, variant: AppPlatformVariant(platform));
   }
 
@@ -996,7 +975,7 @@ void main() {
       );
       await _save(tester, 'dark-$name');
       expect(unreadable(find.byType(BottomSheet).last), isEmpty, reason: name);
-      await _close(tester);
+      await closeCard(tester);
     }
 
     await check('overview', showAskSettings);
@@ -1006,6 +985,6 @@ void main() {
     await _show(tester, _app(_under((c) => openDictionaries(c), page: night)));
     await _save(tester, 'dark-dictionaries');
     expect(unreadable(find.byType(DictionariesScreen)), isEmpty);
-    await _close(tester);
+    await closeCard(tester);
   }, variant: onIPhone);
 }

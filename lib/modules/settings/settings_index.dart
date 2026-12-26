@@ -23,7 +23,6 @@ import 'package:mangayomi/providers/tint_surfaces_state_provider.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/screen_brightness.dart';
-import 'package:mangayomi/providers/date_format_state_provider.dart';
 import 'package:mangayomi/services/new_chapters/notification_channel.dart';
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -274,16 +273,6 @@ List<SettingsEntry> _library() {
       (l) => l.auto_library_update_wifi_only,
       group: updates,
       words: 'wi-fi wifi cellular data 流量 蜂窝 モバイル 데이터',
-      needs: [
-        SettingsNeed.on(
-          (l) => l.auto_library_update,
-          (ref) =>
-              ref.watch(autoLibraryUpdateIntervalStateProvider) > 0 ||
-              (NewChapterNotifications.isSupported &&
-                  (ref.watch(settingsStreamProvider).value?.notifyNewChapters ??
-                      false)),
-        ),
-      ],
     ),
     row(
       (l) => l.library_update_restrictions,
@@ -1285,20 +1274,13 @@ List<SettingsEntry> _sources() {
     row((l) => l.clear_all_sources, group: cleanup, words: '删除 清空'),
     if (!isAndroid && mihonRuntimeAvailable) ...[
       row(
-        (l) => l.android_proxy_server_mihon,
+        (l) => l.extension_server,
         group: extensions,
-        words: 'mihon tachiyomi java apk',
-      ),
-      SettingsEntry(
-        page,
-        (l) => l.mihon_proxy_server,
-        group: (l) => l.mihon_proxy_server,
-        route: server,
-        isGroup: true,
+        words: 'mihon tachiyomi java apk proxy 代理',
       ),
       row((l) => l.install_location, route: server),
       row((l) => l.detect_files_in_selected_folder, route: server),
-      row((l) => l.set_proxy_address, route: server, words: 'proxy 代理'),
+      row((l) => l.extension_server_address, route: server, words: 'proxy 代理'),
     ],
   ];
 }

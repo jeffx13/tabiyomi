@@ -1,17 +1,16 @@
-import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/book_reader/book_curl.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
+import '../../support/pump_until.dart';
+import '../../support/shots.dart' hide settle;
 import '../../support/test_app.dart';
 
 const phone = Size(393, 852);
-final shots = Platform.environment['SHOTS'];
 
 const _dickens =
     'Mr. Pickwick had been up since dawn, and the morning was one of those '
@@ -151,14 +150,8 @@ class _WebView {
       curl.turnPage(forward: forward, rtl: false);
 }
 
-Future<void> _settle(WidgetTester tester, {int times = 30}) async {
-  for (var i = 0; i < times; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 2)),
-    );
-    await tester.pump(const Duration(milliseconds: 32));
-  }
-}
+Future<void> _settle(WidgetTester tester, {int times = 30}) =>
+    pumpFrames(tester, times, step: const Duration(milliseconds: 32));
 
 Future<_WebView> _open(
   WidgetTester tester, {
@@ -178,17 +171,6 @@ bool _drawing(_WebView view) => find
     .descendant(of: find.byKey(view.key), matching: find.byType(CustomPaint))
     .evaluate()
     .isNotEmpty;
-
-Future<void> _save(WidgetTester tester, Key key, String path) async {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
-  await tester.runAsync(() async {
-    final image = await boundary.toImage(pixelRatio: 1.5);
-    final png = await image.toByteData(format: ui.ImageByteFormat.png);
-    File(path)
-      ..parent.createSync(recursive: true)
-      ..writeAsBytesSync(png!.buffer.asUint8List());
-  });
-}
 
 typedef Frame = ({
   String name,
@@ -278,25 +260,14 @@ void main() {
   testWidgets('the curl draws from a drag\'s first move, turning nothing', (
     tester,
   ) async {
-    if (File(r'C:\Windows\Fonts\georgia.ttf').existsSync()) {
-      final serif = FontLoader('Serif')
-        ..addFont(
-          Future.value(
-            ByteData.sublistView(
-              File(r'C:\Windows\Fonts\georgia.ttf').readAsBytesSync(),
-            ),
-          ),
-        );
-      await tester.runAsync(serif.load);
-    }
-    const gap = 16.0;
+    if (shots != null) await tester.runAsync(loadShotFonts);
     const across = 6;
     final rows = (frames.length / across).ceil();
     useScreen(
       tester,
       Size(
-        across * (phone.width + gap) + gap,
-        rows * (phone.height + gap) + gap,
+        across * (phone.width + shotGap) + shotGap,
+        rows * (phone.height + shotLabel + shotGap) + shotGap,
       ),
     );
 
@@ -307,29 +278,17 @@ void main() {
     final shotKeys = [for (final f in frames) ValueKey('shot-${f.name}')];
     const sheet = ValueKey('sheet');
     await tester.pumpWidget(
-      MaterialApp(
-        debugShowCheckedModeBanner: false,
-        home: RepaintBoundary(
-          key: sheet,
-          child: ColoredBox(
-            color: const Color(0xFF8E8E93),
-            child: Padding(
-              padding: const EdgeInsets.all(gap / 2),
-              child: Wrap(
-                children: [
-                  for (final (i, f) in frames.indexed)
-                    Padding(
-                      padding: const EdgeInsets.all(gap / 2),
-                      child: RepaintBoundary(
-                        key: shotKeys[i],
-                        child: views[i].widget(dark: f.dark),
-                      ),
-                    ),
-                ],
+      shotApp(
+        shotGrid(sheet, [
+          for (final (i, f) in frames.indexed)
+            (
+              f.name,
+              RepaintBoundary(
+                key: shotKeys[i],
+                child: views[i].widget(dark: f.dark),
               ),
             ),
-          ),
-        ),
+        ]),
       ),
     );
     for (final view in views) {
@@ -348,9 +307,9 @@ void main() {
     }
     if (shots case final dir?) {
       for (final (i, f) in frames.indexed) {
-        await _save(tester, shotKeys[i], '$dir/curl-${f.name}.png');
+        await saveShot(tester, shotKeys[i], '$dir/curl-${f.name}.png');
       }
-      await _save(tester, sheet, '$dir/curl.png');
+      await saveShot(tester, sheet, '$dir/curl.png');
     }
 
     for (final (i, f) in frames.indexed) {

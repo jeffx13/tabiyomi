@@ -70,7 +70,7 @@ mixin AnimePlayerSessionMixin on riv.ConsumerState<AnimeStreamPage> {
 
   String? get serverQuality;
 
-  int get heightCap => widget.heightCap;
+  late int heightCap = widget.heightCap;
 
   vid.Video get firstVideo {
     if (isLocal) return videos.first;
@@ -80,7 +80,7 @@ mixin AnimePlayerSessionMixin on riv.ConsumerState<AnimeStreamPage> {
       server: sourcePicks.heldServer,
     );
     return serverQuality == null
-        ? videoWithin(videos, chosen, widget.heightCap)
+        ? videoWithin(videos, chosen, heightCap)
         : chosen;
   }
 

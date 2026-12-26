@@ -18,6 +18,16 @@ void main() {
       expect(arrangeLocalTitles(rows), [4, 3, 2, 1]);
     });
 
+    test('a Chinese name is ordered and found by its pinyin', () {
+      final books = [
+        row(1, '三体', 'local/1'),
+        row(2, '活着', 'local/2'),
+        row(3, 'Kokoro', 'local/3'),
+      ];
+      expect(arrangeLocalTitles(books), [2, 3, 1]);
+      expect(arrangeLocalTitles(books, query: 'santi'), [1]);
+    });
+
     test('Latest puts the newest file first, ties by name', () {
       expect(arrangeLocalTitles(rows, latest: true), [2, 4, 3, 1]);
     });

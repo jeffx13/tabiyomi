@@ -156,6 +156,35 @@ test('a tap on a fixed-layout page counts where it is on the screen', async (pag
     assert.deepEqual([r.middle, r.right, r.picture], [['chrome'], ['edgeTap'], ['chrome']])
 })
 
+test('a fixed-layout page turns by a swipe, locked too, and keeps one bookmark', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const at = t.at()
+        await reader.open({ url: '/book/fixed.epub' })
+        await t.until(() => t.since(at, 'opened')[0], 'the book')
+        await t.until(() => t.contents().find(c => c.index === 0), 'the page')
+        const { renderer } = t.view()
+        const swipe = async (from, to) => {
+            const { doc } = t.contents().find(c => c.index === renderer.index)
+            const touch = x => new Touch({ identifier: 1, target: doc.body, clientX: x, clientY: 200 })
+            const send = (type, touches, x) => doc.dispatchEvent(new TouchEvent(type, {
+                bubbles: true, touches, changedTouches: [touch(x)],
+            }))
+            send('touchstart', [touch(from)], from)
+            send('touchend', [], to)
+            await t.sleep(400)
+            return renderer.index
+        }
+        const marked = () => t.since(at, 'annotation').map(m => m.op)
+        reader.toggleBookmark()
+        reader.toggleBookmark()
+        const ops = marked()
+        const next = await swipe(500, 200)
+        reader.setOptions({ locked: true })
+        return { ops, next, tapped: await swipe(200, 205), back: await swipe(200, 500) }
+    })
+    assert.deepEqual(r, { ops: ['add', 'delete'], next: 1, tapped: 1, back: 0 })
+})
+
 test("a web chapter's link to its own note stays in that chapter", async (page, assert) => {
     const r = await page.evaluate(async () => {
         globalThis.__answer = m => m.type === 'section'

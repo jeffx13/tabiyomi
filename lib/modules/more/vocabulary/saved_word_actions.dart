@@ -48,7 +48,7 @@ Future<void> addToAnki(
   BuildContext context,
   WidgetRef ref,
   VocabularyWord w, {
-  Future<Uint8List?> Function()? picture,
+  Future<Uint8List?>? picture,
 }) => sendCard(
   w,
   ref.read(bookReaderOptionsProvider),
@@ -60,7 +60,7 @@ Future<void> sendCard(
   VocabularyWord w,
   BookReaderOptions o,
   AppLocalizations l10n, {
-  Future<Uint8List?> Function()? picture,
+  Future<Uint8List?>? picture,
 }) async {
   final target = ankiTargets(o);
   Future<AnkiMedia> media(VocabularyWord w) =>

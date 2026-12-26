@@ -1,3 +1,5 @@
+// Never back up sync identity or peers, two devices would become one
+import 'package:mangayomi/services/backup_password_storage.dart';
 import 'package:mangayomi/services/sync/storage/drive_sign_in.dart';
 import 'package:mangayomi/services/sync/storage/storage_sign_in.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
@@ -66,6 +68,7 @@ class BackupSecrets {
     }
     final speech = await AzureSpeechSettings.load();
     return BackupSecrets(
+      backupPassword: await keychain<String?>(BackupPasswordStorage.get),
       trackers: trackRepository.getAllPreferences(),
       cookies: settingsRepository.currentOrNull?.cookiesList ?? const [],
       keys: {
@@ -215,7 +218,7 @@ class BackupSecrets {
               !(hasSpeech && name == _speechRegion))
             name: value,
       },
-      backupPassword: backupPassword,
+      backupPassword: device.backupPassword == null ? backupPassword : null,
     );
   }
 
@@ -234,16 +237,7 @@ class BackupSecrets {
       );
     }
     for (final MapEntry(key: name, :value) in keys.entries) {
-      if (_storageSignIns.contains(name)) {
-        await deviceOnlySecureStorage.write(key: name, value: value);
-      } else if (name.startsWith(LookupKeys.prefix)) {
-        if (!await LookupKeys.set(name, value)) kept = false;
-      } else if (SubtitleKeys.sources
-              .where((s) => SubtitleKeys.nameOf(s) == name)
-              .firstOrNull
-          case final source?) {
-        if (!await SubtitleKeys.write(source, value)) kept = false;
-      }
+      if (!await writeKey(name, value)) kept = false;
     }
     if (keys.containsKey(_speechKey) || keys.containsKey(_speechRegion)) {
       final now = await AzureSpeechSettings.load();
@@ -256,5 +250,21 @@ class BackupSecrets {
       if (!saved) kept = false;
     }
     return kept;
+  }
+
+  static Future<bool> writeKey(String name, String? value) async {
+    if (_storageSignIns.contains(name)) {
+      await (value == null
+          ? deviceOnlySecureStorage.delete(key: name)
+          : deviceOnlySecureStorage.write(key: name, value: value));
+      return true;
+    }
+    if (name.startsWith(LookupKeys.prefix)) {
+      return LookupKeys.set(name, value ?? '');
+    }
+    final source = SubtitleKeys.sources
+        .where((s) => SubtitleKeys.nameOf(s) == name)
+        .firstOrNull;
+    return source == null || await SubtitleKeys.write(source, value ?? '');
   }
 }

@@ -14,6 +14,7 @@ import 'package:mangayomi/modules/activity/activity_screen.dart';
 import 'package:mangayomi/modules/activity/activity_selection.dart';
 import 'package:mangayomi/modules/history/history_feed.dart';
 import 'package:mangayomi/modules/history/history_tab.dart';
+import 'package:mangayomi/modules/history/providers/isar_providers.dart';
 import 'package:mangayomi/modules/main_view/current_kind.dart';
 import 'package:mangayomi/modules/main_view/widgets/kind_titles.dart';
 import 'package:mangayomi/modules/updates/updates_tab.dart';
@@ -127,6 +128,32 @@ void main() {
         ], incognito: false);
     expect(tapped(begun).name, 'Chapter 2');
     expect(tapped(fresh).name, 'Chapter 5');
+    await db.close(deleteFromDisk: true);
+  });
+
+  test('a search that finds no title finds no update', () async {
+    db.writeTxnSync(() {
+      final manga = testManga(id: 1, name: 'Series 1');
+      db.mangas.putSync(manga);
+      _chapters(db, manga, 1, 1);
+      db.updates.putSync(
+        Update(mangaId: 1, chapterName: 'Chapter 1', date: '100')
+          ..chapter.value = db.chapters.getSync(1001),
+      );
+    });
+    final container = ProviderContainer();
+    Future<List<Update>> found(String search) {
+      final updates = getAllUpdateStreamProvider(
+        itemType: ItemType.manga,
+        search: search,
+      );
+      container.listen(updates, (_, _) {});
+      return container.read(updates.future);
+    }
+
+    expect(await found('series'), hasLength(1));
+    expect(await found('chapter'), isEmpty);
+    container.dispose();
     await db.close(deleteFromDisk: true);
   });
 
@@ -288,6 +315,41 @@ void main() {
     await unmountAndClose(tester, db);
   });
 
+  testWidgets('a finished line leads on once a new chapter came', (
+    tester,
+  ) async {
+    final manga = testManga(id: 1, name: 'Series');
+    db.writeTxnSync(() {
+      db.mangas.putSync(manga);
+      _chapters(db, manga, 1, 1, unread: 2);
+      _read(db, manga, 1, 0);
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        child: testApp(
+          const Scaffold(
+            body: HistoryTab(itemType: ItemType.manga, query: ''),
+          ),
+        ),
+      ),
+    );
+    await pumpUntil(
+      tester,
+      () => find.textContaining('Chapter 1').evaluate().isNotEmpty,
+      what: 'the line',
+    );
+    db.writeTxnSync(() {
+      _chapters(db, manga, 2, 2, unread: 2);
+      db.mangas.putSync(manga..lastUpdate = 1);
+    });
+    await pumpUntil(
+      tester,
+      () => find.text('Chapter 1, next: Chapter 2').evaluate().isNotEmpty,
+      what: 'the new chapter',
+    );
+    await unmountAndClose(tester, db);
+  });
+
   testWidgets('marking a held finished line marks the chapter it names', (
     tester,
   ) async {
@@ -322,7 +384,7 @@ void main() {
       what: 'chapter 1 unread',
     );
     expect(db.chapters.getSync(1002)!.isRead, isFalse);
-    await tester.pump(const Duration(seconds: 10));
+    await tester.pump(const Duration(seconds: 12));
     await unmountAndClose(tester, db);
   });
 

@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
+import '../../support/titles.dart';
 
 class _NoCrop extends CropBordersState {
   @override
@@ -33,18 +34,12 @@ void main() {
     useScreen(tester, const Size(360, 780));
     final calls = <String>[];
     void call(String what) => calls.add(what);
-    final manga = Manga(
-      source: 'src',
-      author: null,
-      artist: null,
-      genre: const [],
-      imageUrl: null,
-      lang: 'en',
-      link: null,
+    final manga = testManga(
       name: 'Pluto',
-      status: Status.unknown,
-      description: null,
+      source: 'src',
       sourceId: 1,
+      status: Status.unknown,
+      favorite: false,
     );
     await tester.pumpWidget(
       ProviderScope(

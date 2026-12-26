@@ -8,7 +8,8 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/more/vocabulary/anki.dart';
 import 'package:mangayomi/modules/more/vocabulary/anki_send.dart';
-import 'package:mangayomi/repositories/vocabulary_repository.dart';
+
+import '../../support/vocabulary.dart';
 
 const _target = (
   deck: 'Default',
@@ -17,16 +18,6 @@ const _target = (
   back: 'Back',
   profile: '',
 );
-
-class _Words extends VocabularyRepository {
-  _Words(this.words);
-  final List<VocabularyWord> words;
-
-  @override
-  VocabularyWord? byId(int id) => words.where((w) => w.id == id).firstOrNull;
-  @override
-  Future<void> save(VocabularyWord word) async {}
-}
 
 void main() {
   testWidgets('each return notes the card and opens the next', (tester) async {
@@ -42,9 +33,7 @@ void main() {
       for (final (i, text) in ['quay', 'mill', 'weir'].indexed)
         VocabularyWord(id: i + 1, word: text),
     ];
-    final before = vocabularyRepository;
-    vocabularyRepository = _Words(words);
-    addTearDown(() => vocabularyRepository = before);
+    useWords(FakeWords(words));
     await tester.pumpWidget(
       MaterialApp(builder: BotToastInit(), home: const SizedBox()),
     );

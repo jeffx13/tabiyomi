@@ -126,6 +126,7 @@ class LibraryUpdateNotifier extends Notifier<bool> {
     void Function(int done, int failed, int total)? onProgress,
     void Function(Manga? next)? onEntryDone,
     void Function(String check, Manga manga)? onCheck,
+    void Function()? onLateDownloads,
   }) async {
     final stop = _stop;
     final asked = mangaList.length;
@@ -198,10 +199,12 @@ class LibraryUpdateNotifier extends Notifier<bool> {
           newTitles++;
         }
         if (downloads) {
-          queued += (await downloadRepository.enqueueAll(
+          final added = await downloadRepository.enqueueAll(
             found,
             byItself: true,
-          )).length;
+          );
+          queued += added.length;
+          if (stop.isCompleted && added.isNotEmpty) onLateDownloads?.call();
         }
       } catch (e) {
         if (stop.isCompleted || await cutOff() || stop.isCompleted) return;
@@ -273,6 +276,7 @@ class LibraryUpdateNotifier extends Notifier<bool> {
 
   Future<LibraryUpdateResult?> autoUpdateIfDue({
     void Function(String check, Manga manga)? onCheck,
+    void Function()? onLateDownloads,
   }) async {
     if (!ref.read(appUnlockedStateProvider)) return null;
 
@@ -336,6 +340,7 @@ class LibraryUpdateNotifier extends Notifier<bool> {
         itemtype: "Library",
         wholeLibrary: true,
         onCheck: onCheck,
+        onLateDownloads: onLateDownloads,
         onEntryDone: (next) {
           if (next == null || ++sinceSaved < 10) return;
           sinceSaved = 0;
@@ -349,7 +354,7 @@ class LibraryUpdateNotifier extends Notifier<bool> {
           (s) => s.autoLibraryUpdateCursor = next - 1,
         );
       } else {
-        await _finishScheduledRun();
+        await _finishScheduledRun(whole: !result.stopped);
       }
       ref
           .read(updateErrorsProvider.notifier)
@@ -364,11 +369,12 @@ class LibraryUpdateNotifier extends Notifier<bool> {
     }
   }
 
-  Future<void> _finishScheduledRun() => settingsRepository.update((s) {
-    s.lastAutoLibraryUpdate = DateTime.now().millisecondsSinceEpoch;
-    noteLibraryChecked(s, ItemType.values);
-    s.autoLibraryUpdateCursor = null;
-  });
+  Future<void> _finishScheduledRun({bool whole = true}) =>
+      settingsRepository.update((s) {
+        s.lastAutoLibraryUpdate = DateTime.now().millisecondsSinceEpoch;
+        if (whole) noteLibraryChecked(s, ItemType.values);
+        s.autoLibraryUpdateCursor = null;
+      });
 }
 
 void noteLibraryChecked(Settings settings, Iterable<ItemType> kinds) {

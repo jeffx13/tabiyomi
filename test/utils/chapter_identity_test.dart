@@ -36,10 +36,9 @@ void main() {
     });
 
     test('de-duplication within one season still works', () {
-      expect(
-        identity('Clevatess', 'Staffel 1 Folge 3'),
-        identity('Clevatess', 'Staffel 1 Folge 3'),
-      );
+      final german = identity('Clevatess', 'Staffel 1 Folge 3');
+      expect(german, isNotNull);
+      expect(identity('Clevatess', 'Season 1 Episode 3'), german);
     });
   });
 
@@ -137,6 +136,11 @@ void main() {
       ('S01E01-E02', 1, 2.0),
       ('Episode 1-2', 0, 2.0),
       ('Chapter 40-41', 0, 41.0),
+      ('Chapter 40 - 41', 0, 41.0),
+      ('第1 - 2集', 0, 2.0),
+      ('Episode 1 - 100 Years of Solitude', 0, 1.0),
+      ('S01E03 - 24 Hours', 1, 3.0),
+      ('Chapter 12 - 13 Years Later', 0, 12.0),
       ('第1-2話', 0, 1.2),
       ('Chapter 5-8', 0, 5.8),
       ('Chapter 12-5', 0, 12.5),
@@ -233,10 +237,9 @@ void main() {
         identity('One Piece', 'Chapter 12', 'A'),
         isNot(identity('One Piece', 'Chapter 12', 'B')),
       );
-      expect(
-        identity('One Piece', 'Chapter 12'),
-        identity('One Piece', 'Chapter 12'),
-      );
+      final chapter = identity('One Piece', 'Chapter 12');
+      expect(chapter, isNotNull);
+      expect(identity('One Piece', 'Ch.12'), chapter);
     });
   });
 }

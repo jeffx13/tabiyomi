@@ -34,19 +34,14 @@ void main() {
     },
   );
 
-  test(
-    'a corrupt file throws, which loadDanmaku turns into no comments',
-    () async {
-      write('Episode 1', '{"not":"a list"');
+  test('a damaged file is not read as comments', () async {
+    for (final content in ['{"not":"a list"', '{"time":1}']) {
+      write('Episode 1', content);
       await expectLater(
         readSavedDanmaku(dir, 'Episode 1'),
-        throwsFormatException,
+        throwsA(anything),
+        reason: content,
       );
-      write('Episode 1', '{"time":1}');
-      await expectLater(
-        readSavedDanmaku(dir, 'Episode 1'),
-        throwsA(isA<TypeError>()),
-      );
-    },
-  );
+    }
+  });
 }

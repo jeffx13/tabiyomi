@@ -24,18 +24,28 @@ Future<bool> confirmExtensionUpdate(BuildContext context, Source source) async {
   );
 }
 
-Future<void> fetchExtension(WidgetRef ref, Source source) async {
-  try {
-    final provider = fetchItemSourcesListProvider(
-      id: source.id,
-      reFresh: true,
-      itemType: source.itemType,
-    );
-    ref.invalidate(provider);
-    await ref.read(provider.future);
-  } catch (e, stack) {
-    toastError(e, stack: stack, source: 'extension install');
-  }
+final extensionsInstalling = ValueNotifier<Map<int, Future<void>>>(const {});
+
+Future<void> fetchExtension(WidgetRef ref, Source source) {
+  final id = source.id!;
+  if (extensionsInstalling.value[id] case final running?) return running;
+  final running = Future.microtask(() async {
+    try {
+      final provider = fetchItemSourcesListProvider(
+        id: id,
+        reFresh: true,
+        itemType: source.itemType,
+      );
+      ref.invalidate(provider);
+      await ref.read(provider.future);
+    } catch (e, stack) {
+      toastError(e, stack: stack, source: 'extension install');
+    } finally {
+      extensionsInstalling.value = {...extensionsInstalling.value}..remove(id);
+    }
+  });
+  extensionsInstalling.value = {...extensionsInstalling.value, id: running};
+  return running;
 }
 
 Future<bool> updateSource(

@@ -24,7 +24,9 @@ class ChapterQuickFilters extends ConsumerWidget {
     final unread = chapterFilterUnreadStateProvider(mangaId: id);
     final downloaded = chapterFilterDownloadedStateProvider(mangaId: id);
     final bookmarked = chapterFilterBookmarkedStateProvider(mangaId: id);
-    final (groups, hidden) = ref.watch(scanlatorsFilterStateProvider(manga));
+    final (groups, hidden) = ref.watch(
+      scanlatorsFilterStateProvider(mangaId: manga.id!),
+    );
     final chapters = [
       for (final c in manga.chapters)
         if (!hidden.contains(c.scanlator)) c,
@@ -153,7 +155,9 @@ class ChapterQuickFilters extends ConsumerWidget {
     List<String> hidden,
   ) async {
     final l10n = context.l10n;
-    final filter = ref.read(scanlatorsFilterStateProvider(manga).notifier);
+    final filter = ref.read(
+      scanlatorsFilterStateProvider(mangaId: manga.id!).notifier,
+    );
     final shown = await showShioriMultiChoice<String>(
       context,
       title: l10n.filter_scanlator_groups,

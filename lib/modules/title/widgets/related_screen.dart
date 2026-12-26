@@ -61,10 +61,7 @@ class _RelatedScreenState extends State<RelatedScreen> {
   late final List<Track> _tracks = trackRepository.getAllByMangaId(
     widget.mangaId,
   );
-  late final MediaLookupContext _media = MediaLookupContext.fromManga(
-    _manga!,
-    tracks: _tracks,
-  );
+  late final Future<MediaLookupContext> _media = subjectOf(_manga!, _tracks);
 
   final _planner = WesternWatchOrderPlanner();
   final _resolver = MediaCatalogResolver();
@@ -89,13 +86,13 @@ class _RelatedScreenState extends State<RelatedScreen> {
   void _loadOrder() => _load(_order, () async {
     final run = _order.run;
     final plan = await fetchWatchOrderForMedia(
-      _media,
+      await _media,
       selectedSourceKey: _source,
       planner: _planner,
       catalogResolver: _resolver,
     );
     final listed = sequelTrack(_tracks);
-    if (plan == null || listed == null || _media.itemType != ItemType.anime) {
+    if (plan == null || listed == null || _manga!.itemType != ItemType.anime) {
       return plan;
     }
     if (mounted && run == _order.run && _isOrder(plan)) {
@@ -109,11 +106,11 @@ class _RelatedScreenState extends State<RelatedScreen> {
   });
 
   void _loadSame() =>
-      _load(_same, () => fetchRelatedTitles(_media.title, _media.itemType));
+      _load(_same, () async => fetchRelatedTitles(await _media));
 
   void _loadLike() => _load(
     _like,
-    () => getRecommendations(_media, catalogResolver: _resolver),
+    () async => getRecommendations(await _media, catalogResolver: _resolver),
   );
 
   Future<void> _load<T>(_Part<T> part, Future<T> Function() ask) async {
@@ -167,7 +164,7 @@ class _RelatedScreenState extends State<RelatedScreen> {
   List<RelatedTitle> get _otherForms => [
     for (final related in _same.value ?? const <RelatedTitle>[])
       if (!((_order.loading || _hasOrder) &&
-          related.itemType == _media.itemType &&
+          related.itemType == _manga!.itemType &&
           _ofTheOrder.contains(related.relation)))
         related,
   ];
@@ -295,7 +292,7 @@ class _RelatedScreenState extends State<RelatedScreen> {
       if (plan.source.kind != WatchOrderSourceKind.animeReleaseOrder)
         WatchOrderSourceSelector(
           plan: plan,
-          title: _media.title,
+          title: _manga!.name ?? '',
           onChosen: (key) {
             _source = key;
             _retry(_loadOrder);
@@ -306,7 +303,7 @@ class _RelatedScreenState extends State<RelatedScreen> {
         WatchOrderRow(
           key: ValueKey(item.key),
           item: item,
-          fromType: _media.itemType,
+          fromType: _manga!.itemType,
           fromId: widget.mangaId,
           fromKey: _currentRow,
           library: library,
@@ -338,7 +335,7 @@ class _RelatedScreenState extends State<RelatedScreen> {
     }
     final found = _otherForms;
     if (found.isEmpty) return const [];
-    final title = showKey(_media.title);
+    final title = showKey(_manga!.name ?? '');
     return [
       header,
       RelatedCards([

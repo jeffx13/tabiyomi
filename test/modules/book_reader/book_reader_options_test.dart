@@ -37,6 +37,21 @@ void main() {
     expect(o.speechRules, isEmpty);
   });
 
+  test("a book's own look lies over the look of all books", () {
+    final options = BookReaderOptions()
+      ..fontSize = 120
+      ..books = {
+        '7': {'theme': 'paper'},
+      };
+    final stored = BookReaderOptions.fromJson(options.toJson());
+
+    final own = stored.forBook('7');
+    expect((own.theme, own.fontSize), ('paper', 120));
+    expect(stored.forBook('8').theme, 'auto');
+    expect(stored.theme, 'auto');
+    expect(lookupOptionKeys, isNot(contains('books')));
+  });
+
   test('Auto is dark when the app is, whoever decides that', () async {
     final device =
         TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher;

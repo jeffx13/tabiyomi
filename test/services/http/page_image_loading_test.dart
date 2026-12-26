@@ -1,24 +1,17 @@
-// ignore_for_file: depend_on_referenced_packages
-
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/page_load_error.dart';
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
-class _Paths extends PathProviderPlatform {
-  _Paths(this.path);
-  final String path;
-  @override
-  Future<String?> getApplicationCachePath() async => path;
-}
+import '../../support/no_waits.dart';
+import '../../support/test_paths.dart';
+import '../../support/web_answers.dart';
 
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAI0lEQVR4nGP8//8/AymAiSTV'
@@ -43,9 +36,6 @@ _Answer _body(List<int> bytes, {int? length}) =>
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  late Directory directory;
-  late PathProviderPlatform previousPaths;
-  final originalClient = MClient.createRhttpClient;
   final answers = <_Answer>[];
   var requests = 0;
   var sent = <String, String>{};
@@ -53,26 +43,19 @@ void main() {
   var pages = 0;
 
   setUp(() {
-    directory = Directory.systemTemp.createTempSync('page-loading-');
-    previousPaths = PathProviderPlatform.instance;
-    PathProviderPlatform.instance = _Paths(directory.path);
+    useTestFolders();
+    PaintingBinding.instance.imageCache.clear();
     requests = 0;
     answers.clear();
     url = 'https://images.test/${pages++}.png';
-    MClient.createRhttpClient = (_) => MockClient.streaming((request, _) async {
-      sent = request.headers;
-      final answer = answers[requests.clamp(0, answers.length - 1)];
-      requests++;
-      return answer();
-    });
-    MClient.rhttpPool.clear();
-  });
-
-  tearDown(() {
-    MClient.createRhttpClient = originalClient;
-    MClient.rhttpPool.clear();
-    PathProviderPlatform.instance = previousPaths;
-    directory.deleteSync(recursive: true);
+    standInForWeb(
+      MockClient.streaming((request, _) async {
+        sent = request.headers;
+        final answer = answers[requests.clamp(0, answers.length - 1)];
+        requests++;
+        return answer();
+      }),
+    );
   });
 
   CustomExtendedNetworkImageProvider page() =>
@@ -83,7 +66,9 @@ void main() {
         showCloudFlareError: false,
       );
 
-  Future<Object?> show() {
+  Future<Uint8List?> bytes() => withoutWaits(page().getNetworkImageData);
+
+  Future<Object?> show() => withoutWaits(() {
     final done = Completer<Object?>();
     final stream = page().resolve(ImageConfiguration.empty);
     late final ImageStreamListener listener;
@@ -100,7 +85,7 @@ void main() {
     );
     stream.addListener(listener);
     return done.future;
-  }
+  });
 
   Matcher failedAs(PageFailure reason, int? status) => isA<PageLoadError>()
       .having((e) => e.reason, 'reason', reason)
@@ -137,7 +122,7 @@ void main() {
       'server has no more', () async {
     final half = _png.sublist(0, 40);
     answers.addAll([_body(half), _body(_png)]);
-    expect(await page().getNetworkImageData(), _png);
+    expect(await bytes(), _png);
     expect(requests, 2);
 
     url = 'https://images.test/${pages++}.png';
@@ -145,7 +130,7 @@ void main() {
     answers
       ..clear()
       ..add(_body(half));
-    expect(await page().getNetworkImageData(), half);
+    expect(await bytes(), half);
     expect(requests, 2);
   });
 
@@ -159,13 +144,15 @@ void main() {
   test("a source's own user agent is sent as it is", () async {
     answers.add(_body(_png));
 
-    await CustomExtendedNetworkImageProvider(
-      url,
-      isPage: true,
-      imageCacheFolderName: 'pages',
-      showCloudFlareError: false,
-      headers: const {'User-Agent': 'Aidoku'},
-    ).getNetworkImageData();
+    await withoutWaits(
+      CustomExtendedNetworkImageProvider(
+        url,
+        isPage: true,
+        imageCacheFolderName: 'pages',
+        showCloudFlareError: false,
+        headers: const {'User-Agent': 'Aidoku'},
+      ).getNetworkImageData,
+    );
 
     expect(sent['User-Agent'], 'Aidoku');
   });
@@ -173,16 +160,13 @@ void main() {
   test('a prefetch hears why a page did not come', () async {
     answers.add(_status(410));
 
-    await expectLater(
-      page().getNetworkImageData(),
-      throwsA(failedAs(PageFailure.notFound, 410)),
-    );
+    await expectLater(bytes(), throwsA(failedAs(PageFailure.notFound, 410)));
     expect(requests, 1);
   });
 
   test('retrying keeps a whole file and drops a broken one', () async {
     answers.add(_body(_png));
-    await page().getNetworkImageData();
+    await bytes();
     final file = (await CustomExtendedNetworkImageProvider.findCachedFile(
       url,
       'pages',

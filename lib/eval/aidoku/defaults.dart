@@ -1,8 +1,7 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:mangayomi/eval/aidoku/aidoku_ext_dart.dart' as aidoku;
+import 'package:mangayomi/eval/kept_value.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/source_preference_repository.dart';
 
@@ -21,26 +20,9 @@ class AidokuDefaults {
           : sourcePreferenceRepository.saveStringValue(
               id,
               name,
-              _encodeKept(value),
+              encodeKept(value),
             ),
     );
-  }
-
-  static String _encodeKept(Object value) {
-    if (value is Uint8List) return jsonEncode({'bytes': base64Encode(value)});
-    if (value is String && _decodeKept(value) == value) return value;
-    return jsonEncode(value);
-  }
-
-  static Object? _decodeKept(String kept) {
-    try {
-      return switch (jsonDecode(kept)) {
-        {'bytes': final String bytes} => base64Decode(bytes),
-        final decoded => decoded,
-      };
-    } on FormatException {
-      return kept;
-    }
   }
 
   void restore(String sourceKey) {
@@ -70,7 +52,7 @@ class AidokuDefaults {
       }
       for (final kept in sourcePreferenceRepository.getAllStringValues()) {
         if (kept.sourceId != source.id || kept.value == null) continue;
-        put(kept.key, _decodeKept(kept.value!));
+        put(kept.key, decodeKept(kept.value!));
       }
     } catch (e, st) {
       aidoku.AidokuLogger.error('AidokuService', 'restoring settings', e, st);

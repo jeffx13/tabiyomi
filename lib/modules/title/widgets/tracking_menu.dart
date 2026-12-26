@@ -705,12 +705,17 @@ Future<void> pickEntry(
     );
     if (picked == null) return;
     if (changed != null) {
-      await sync.linkSeasons(title, [
-        for (final season in title.listedSeasons)
-          season.isEntry(syncId, changed.idOn(syncId))
-              ? season.withEntry(syncId, picked.mediaId!, picked.totalChapter)
-              : season,
-      ], syncId, edited: true);
+      await sync.linkSeasons(
+        title,
+        [
+          for (final season in title.listedSeasons)
+            season.isEntry(syncId, changed.idOn(syncId))
+                ? season.withEntry(syncId, picked.mediaId!, picked.totalChapter)
+                : season,
+        ],
+        syncId,
+        edited: true,
+      );
       return;
     }
     if (all case final all?) {

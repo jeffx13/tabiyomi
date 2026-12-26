@@ -25,6 +25,8 @@ class VideosAhead {
   (Chapter, riv.ProviderSubscription<Future<VideoList>>)? _asked;
   DateTime? _askedAt;
 
+  bool _failed = false;
+
   static const _kept = Duration(minutes: 10);
 
   bool get stale =>
@@ -35,10 +37,10 @@ class VideosAhead {
   bool askedForNext = false;
 
   bool get waiting => _asked != null;
-  bool holds(Chapter episode) => _asked?.$1 == episode;
+  bool holds(Chapter episode) => _asked?.$1.id == episode.id;
 
   riv.ProviderSubscription<Future<VideoList>> ask(Chapter episode) {
-    if (stale) {
+    if (stale || _failed) {
       drop();
       _ref.invalidate(getVideoListProvider(episode: episode));
     }
@@ -52,7 +54,13 @@ class VideosAhead {
     );
     _askedAt = playerClock();
     _handed = (episode, _askedAt!);
-    videos.read().then((_) {}, onError: (_) => _forget(episode));
+    videos.read().then(
+      (_) {},
+      onError: (_) {
+        _forget(episode);
+        if (_asked?.$2 == videos) _failed = true;
+      },
+    );
     _asked = (episode, videos);
     return videos;
   }
@@ -69,6 +77,7 @@ class VideosAhead {
     close();
     _asked?.$2.close();
     _asked = null;
+    _failed = false;
   }
 
   void close() => _forget(_asked?.$1);

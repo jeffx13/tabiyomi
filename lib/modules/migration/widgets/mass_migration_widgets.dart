@@ -53,10 +53,7 @@ class MassMigrationCover extends ConsumerWidget {
     }
 
     final imageUrl = toImgUrl(
-      remoteItem?.imageUrl ??
-          libraryItem?.customCoverFromTracker ??
-          libraryItem?.imageUrl ??
-          '',
+      remoteItem?.imageUrl ?? libraryItem?.coverUrl ?? '',
     );
     final headers =
         source == null ||

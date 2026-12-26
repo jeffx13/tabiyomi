@@ -29,6 +29,7 @@ import '../../support/pump_until.dart';
 import '../../support/contrast.dart';
 import '../../support/shots.dart';
 import '../../support/test_app.dart';
+import '../../support/titles.dart';
 import 'dictionary_fixtures.dart';
 import 'card_frames.dart';
 
@@ -644,8 +645,7 @@ void main() {
     await lookUp('second');
     await wait();
     expect(words.saved.last.meaning, '[$unansweredWord]');
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 60));
+    await closeCard(tester);
     words.found = null;
   });
 
@@ -741,8 +741,7 @@ void main() {
     expect(asked.single['model'], 'picked-since');
     expect(line, findsNothing);
     expect(find.text('three'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 60));
+    await closeCard(tester);
   });
 
   testWidgets('a key typed for the translator asks it again', (tester) async {
@@ -768,8 +767,7 @@ void main() {
     expect(find.textContaining('DeepL needs your key'), findsNothing);
     expect(find.text('长途大巴'), findsWidgets);
     unawaited(LookupKeys.set(LookupKeys.deepl, ''));
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 60));
+    await closeCard(tester);
   });
 
   testWidgets('a model at its limit goes on by itself', (tester) async {
@@ -809,8 +807,7 @@ void main() {
     await advance(tester);
     expect(asked, hasLength(2));
     expect(find.text('我开始哭了。'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 60));
+    await closeCard(tester);
   });
 
   testWidgets('its button copies the selected text on either side', (
@@ -843,8 +840,7 @@ void main() {
       await advance(tester);
     }
     expect(copied, [passage, passage]);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 60));
+    await closeCard(tester);
   });
 
   testWidgets('a word saved from this very sentence shows its note', (
@@ -878,8 +874,7 @@ void main() {
     expect(find.text('The old kind, with horses.'), findsOneWidget);
     expect(find.text('Emma'), findsOneWidget);
     expect(find.byType(SavedSentence), findsNothing);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 60));
+    await closeCard(tester);
   });
 
   testWidgets('a keyed translator marks the sense once its side was opened', (
@@ -914,8 +909,7 @@ void main() {
     await tester.tap(find.text('Dictionary'));
     await advance(tester, times: 6);
     expect((marked.evaluate().length, deeplAsked), (1, spent));
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 60));
+    await closeCard(tester);
   });
 
   testWidgets('a new word, or a change of the dictionaries, starts over', (
@@ -1015,18 +1009,13 @@ void main() {
   test('the term starts after the punctuation around the selection', () {
     BookLookup at(String text, int? place) => BookLookup.fromPage(
       {'text': text, 'context': 'She said “hello”.', 'contextAt': place},
-      manga: Manga(
-        source: 'local',
-        author: '',
-        artist: '',
-        genre: const [],
-        imageUrl: '',
-        lang: 'en',
-        link: '',
+      manga: testManga(
         name: '',
+        source: 'local',
+        link: '',
+        imageUrl: '',
         status: Status.completed,
-        description: '',
-        sourceId: null,
+        favorite: false,
       ),
       row: Chapter(mangaId: 1, name: ''),
     );

@@ -186,7 +186,7 @@ class ChapterPageDownload extends ConsumerWidget {
                 if (succeeded > 0 && total > 0) {
                   final progress = (succeeded / total).clamp(0.0, 1.0);
                   return _statusMenu(
-                    tooltip: l10n.download,
+                    tooltip: l10n.background_downloading,
                     items: _activeItems(context, ref, download, l10n.retry),
                     icon: Stack(
                       children: [
@@ -236,7 +236,7 @@ class ChapterPageDownload extends ConsumerWidget {
                   builder: (context, _) {
                     final heldBy = downloadHeldBy(l10n, chapter.id);
                     return _statusMenu(
-                      tooltip: heldBy ?? l10n.download,
+                      tooltip: heldBy ?? l10n.background_downloading,
                       icon: heldBy == null
                           ? const _DownloadProgressIcon(isLoading: true)
                           : _waitingIcon(context),

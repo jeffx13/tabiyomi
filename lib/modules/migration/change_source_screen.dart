@@ -23,7 +23,6 @@ import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/services/source_failure.dart';
-import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/language.dart';
@@ -34,22 +33,11 @@ import 'package:shiori/shiori.dart';
 typedef PickedSource = ({Source source, MManga title, MManga preview});
 
 ChapterPlace? placeOfTitle(Manga manga) {
-  final chapters = withoutTrailers(manga.chapters);
+  final chapters = withoutTrailers(manga.chaptersInOrder());
   final named = namedChapterOf(manga, chapters, incognito: false);
   if (named == null) return null;
-  final chapter = named.again ? manga.chaptersInOrder().last : named.chapter;
-  final (season, number) = ChapterRecognition().seasonAndNumberOf(
-    manga.name ?? '',
-    chapter,
-  );
-  if (number == null || number >= ChapterRecognition.largestChapterNumber) {
-    return null;
-  }
-  return (season: season, number: number);
+  return placeOf(manga, named.again ? chapters.last : named.chapter);
 }
-
-String chapterNumberText(double number) =>
-    number == number.truncate() ? '${number.truncate()}' : '$number';
 
 class ChangeSourceScreen extends ConsumerStatefulWidget {
   const ChangeSourceScreen({

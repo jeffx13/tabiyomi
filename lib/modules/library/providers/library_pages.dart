@@ -35,13 +35,11 @@ final libraryTitlesProvider = Provider.autoDispose
 final libraryPageProvider = Provider.autoDispose
     .family<AsyncValue<List<Manga>>, LibraryPage>((ref, page) {
       final kind = page.kind;
-      final settings = ref.watch(librarySettingsProvider(kind));
+      final settings = ref.watch(librarySettingsProvider);
       if (settings == null) return const AsyncLoading();
       int filter(LibraryFilter filter) =>
           ref.watch(libraryFilterStateProvider(itemType: kind, filter: filter));
-      final sort = ref.watch(
-        sortLibraryMangaStateProvider(itemType: kind, settings: settings),
-      );
+      final sort = ref.watch(sortLibraryMangaStateProvider(itemType: kind));
       return ref
           .watch(libraryTitlesProvider(page))
           .whenData(
@@ -77,7 +75,6 @@ class LibraryTabs extends Notifier<List<Object>> {
 
   @override
   List<Object> build() {
-    final settings = ref.watch(librarySettingsProvider(kind));
     final categories = ref.watch(
       getMangaCategorieStreamProvider(itemType: kind),
     );
@@ -88,8 +85,7 @@ class LibraryTabs extends Notifier<List<Object>> {
         withoutCategories: true,
       ),
     );
-    if (settings == null ||
-        !(categories.hasValue || categories.hasError) ||
+    if (!(categories.hasValue || categories.hasError) ||
         !(without.hasValue || without.hasError)) {
       return const [LibraryTab.opening];
     }
@@ -100,7 +96,6 @@ class LibraryTabs extends Notifier<List<Object>> {
     final tabbed = ref.watch(
       librarySwitchStateProvider(
         itemType: kind,
-        settings: settings,
         which: LibrarySwitch.categoryTabs,
       ),
     );

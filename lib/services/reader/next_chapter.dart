@@ -1,8 +1,12 @@
 import 'package:collection/collection.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/reader/chapter_progress.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
@@ -35,6 +39,49 @@ Chapter pickUpAfter(Manga manga, Chapter last) {
   return ordered
       .skip(i + 1)
       .firstWhere((c) => !(c.isRead ?? false), orElse: () => next);
+}
+
+final pickUpsProvider = Provider((ref) => PickUps());
+
+class PickUps {
+  final _kept = <int, (Object, Chapter)>{};
+
+  Chapter after(Manga manga, Chapter last) {
+    if (!isFinished(manga.itemType, last)) return last;
+    final settings = settingsRepository.current;
+    final asOf = (
+      last.id,
+      chapterRepository.countedByMangaId(manga.id),
+      chapterRepository.countReadByMangaId(manga.id),
+      settings.updatedAt,
+      _ownFilters(settings, manga.id!),
+    );
+    if (_kept[manga.id] case (final known, final next) when known == asOf) {
+      return chapterRepository.findByIdSync(next.id!) ?? next;
+    }
+    final next = pickUpAfter(manga, last);
+    _kept[manga.id!] = (asOf, next);
+    return next;
+  }
+
+  static String _ownFilters(Settings settings, int id) => [
+    settings.filterScanlatorList
+        ?.where((e) => e.mangaId == id)
+        .firstOrNull
+        ?.scanlators,
+    settings.chapterFilterUnreadList
+        ?.where((e) => e.mangaId == id)
+        .firstOrNull
+        ?.type,
+    settings.chapterFilterBookmarkedList
+        ?.where((e) => e.mangaId == id)
+        .firstOrNull
+        ?.type,
+    settings.chapterFilterDownloadedList
+        ?.where((e) => e.mangaId == id)
+        .firstOrNull
+        ?.type,
+  ].join();
 }
 
 Chapter? firstUnreadChapterFor(Manga manga) {

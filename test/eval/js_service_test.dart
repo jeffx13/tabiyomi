@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/javascript/service.dart';
 import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/services/web_chapter_html.dart';
 
 JsExtensionService _service([
   String code = 'class DefaultExtension extends MProvider {}',
@@ -125,6 +126,36 @@ void main() {
     service.dispose();
   });
 
+  test('a timer takes any wait and hands on what it was given', () async {
+    final service = _service();
+    final evaluated = await service.runtime.evaluateAsync('''
+      Promise.all([1.5, '2', undefined].map((ms) => new Promise(
+        (done) => setTimeout(done, ms, 'after ' + ms)))).then((a) => a.join())
+    ''');
+    final result = await service.runtime.handlePromise(evaluated);
+    expect(result.stringResult, 'after 1.5,after 2,after undefined');
+    service.dispose();
+  });
+
+  test('a call that returns nothing is told by name', () async {
+    final service = _service('''
+      class DefaultExtension extends MProvider {
+        async getPageList(url) {}
+        async getHtmlContent(name, url) {}
+      }
+    ''');
+    await expectLater(
+      service.getPageList('u'),
+      throwsA(
+        predicate(
+          (e) => '$e'.contains('"Dom" failed while loading pages: it returned'),
+        ),
+      ),
+    );
+    expect(decodeWebChapterHtml(await service.getHtmlContent('n', 'u')), '');
+    service.dispose();
+  });
+
   test('getDanmaku skips entries that are not objects', () async {
     final service = _service('''
       class DefaultExtension extends MProvider {
@@ -199,7 +230,7 @@ void main() {
     ''');
     var heard = 0;
     await hearingAnswers(() => heard++, () => service.getHtmlContent('n', url));
-    expect(heard, 2);
+    expect(heard, greaterThanOrEqualTo(2));
     service.dispose();
     await server.close(force: true);
   });

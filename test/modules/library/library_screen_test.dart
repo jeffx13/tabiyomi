@@ -75,11 +75,11 @@ void main() {
   });
 
   test('no tab is shown before the categories are known', () async {
+    await openTestDb();
     final categories = StreamController<List<Category>>();
     addTearDown(categories.close);
     final container = ProviderContainer(
       overrides: [
-        librarySettingsProvider.overrideWith((ref, kind) => Settings()),
         getMangaCategorieStreamProvider.overrideWith(
           (ref, args) => categories.stream,
         ),
@@ -116,10 +116,7 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     var built = 0;
-    container.listen(
-      librarySettingsProvider(ItemType.manga),
-      (_, _) => built++,
-    );
+    container.listen(librarySettingsProvider, (_, _) => built++);
     Future<void> write(void Function(Settings) change) async {
       await tester.runAsync(() async {
         await settingsRepository.update(change);
@@ -134,7 +131,13 @@ void main() {
     await write((s) => s.novelFontSize = 20);
     await write((s) => s.sortLibraryAnime = SortLibraryManga()..index = 2);
     expect(built, 0);
-    await write((s) => s.sortLibraryManga = SortLibraryManga()..index = 2);
+    await write(
+      (s) => s.filterScanlatorList = [
+        FilterScanlator()
+          ..mangaId = 1
+          ..scanlators = ['A'],
+      ],
+    );
     await pumpUntil(tester, () => built == 1);
     await unmountAndClose(tester, db);
   });

@@ -95,7 +95,7 @@ Future<bool> readBook(
 
   final cover =
       takeBookCover(
-        hasCover: manga.customCoverImage != null,
+        hasCover: manga.hasOwnCover,
         coverStamp: manga.coverStamp,
         file: virtualPath,
       )
@@ -106,7 +106,11 @@ Future<bool> readBook(
       ..customCoverImage = cover
       ..coverStamp = epubCoverTag(virtualPath, file.stamp);
   }
-  _takeDetails(manga, book, loose: plan.path == virtualPath);
+  _takeDetails(
+    manga,
+    book,
+    file: plan.path == virtualPath ? virtualPath : null,
+  );
   final sections = {for (final c in book.chapterRows) c.id};
   final synced = unattached.takeSections(sections);
   if (book.chapterRows.isNotEmpty) {
@@ -180,7 +184,7 @@ Map<int, ChapterPlace> _followContents(
   };
 }
 
-void _takeDetails(Manga manga, EpubStructure book, {required bool loose}) {
+void _takeDetails(Manga manga, EpubStructure book, {String? file}) {
   final author = book.authors.join(', ');
   if ((manga.author ?? '').isEmpty && author.isNotEmpty) {
     manga.author = author;
@@ -188,7 +192,10 @@ void _takeDetails(Manga manga, EpubStructure book, {required bool loose}) {
   if ((manga.description ?? '').isEmpty && book.description.isNotEmpty) {
     manga.description = book.description;
   }
-  if (loose && book.title.isNotEmpty && book.title != 'Untitled') {
+  if (file != null &&
+      manga.name == p.basenameWithoutExtension(file) &&
+      book.title.isNotEmpty &&
+      book.title != 'Untitled') {
     manga.name = book.title;
   }
 }
