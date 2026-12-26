@@ -9,8 +9,21 @@ import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 import 'package:mangayomi/modules/widgets/tv_row_button.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/language.dart';
+import 'package:mangayomi/services/local_books/local_identity.dart'
+    show folderOf;
+import 'package:mangayomi/services/local_books/local_titles.dart';
+
+void openSource(
+  BuildContext context,
+  Source source,
+  ItemType itemType, {
+  required bool latest,
+}) {
+  final isLocal = source.name == "local" && source.lang == "";
+  if (!isLocal) sourceRepository.markLastUsed(itemType, source.id);
+  context.push('/mangaHome', extra: (source, latest));
+}
 
 class SourceListTile extends StatelessWidget {
   final ItemType itemType;
@@ -28,58 +41,58 @@ class SourceListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer(
       builder: (context, ref, child) => ListTile(
-        onTap: () {
-          if (!isLocal) {
-            sourceRepository.markLastUsed(itemType, source.id);
-          }
-          context.push('/mangaHome', extra: (source, false));
-        },
-        leading: SourceIcon(iconUrl: source.iconUrl),
-        subtitle: SourceMeta(source: source),
-        title: Text(
-          !isLocal
-              ? source.name!
-              : "${context.l10n.local_source} ${source.itemType.localized(context.l10n)}",
+        onTap: () => openSource(context, source, itemType, latest: false),
+        minVerticalPadding: ShioriSpace.s12,
+        contentPadding: const EdgeInsetsDirectional.only(
+          start: ShioriSpace.s16,
+          end: ShioriSpace.s4,
         ),
-        // As wide as its actions: a longer word for "Latest" in another
-        // language is not cut.
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: ShioriSpace.s4,
-          children: [
-            ShioriButton.quiet(
-              label: context.l10n.latest,
-              onPressed: () =>
-                  context.push('/mangaHome', extra: (source, true)),
-            ),
-            if (!isLocal)
-              IconButton(
-                padding: const EdgeInsets.all(0),
-                onPressed: () {
-                  sourceRepository.save(source..isPinned = !source.isPinned!);
-                },
-                tooltip: context.l10n.pin,
-                icon: Icon(
-                  Symbols.push_pin_rounded,
-                  fill: source.isPinned! ? 1 : 0,
-                  color: source.isPinned!
-                      ? context.shiori.color.accentInk
-                      : null,
-                ),
-              )
-            else
-              // The pin's room, kept so Latest lines up with the rows above.
-              SizedBox.square(dimension: context.shiori.density.minTarget),
-          ],
+        leading: SourceIcon(
+          iconUrl: source.iconUrl,
+          fallback: isLocal
+              ? Symbols.folder_rounded
+              : Symbols.extension_rounded,
         ),
+        subtitle: isLocal
+            ? LocalSourceSummary(itemType: itemType)
+            : SourceMeta(source: source),
+        title: Text(isLocal ? context.l10n.own_files : source.name!),
+        trailing: isLocal
+            ? null
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (source.supportLatest ?? true)
+                    ShioriButton.quiet(
+                      label: context.l10n.latest,
+                      onPressed: () =>
+                          openSource(context, source, itemType, latest: true),
+                    ),
+                  IconButton(
+                    padding: const EdgeInsets.all(0),
+                    onPressed: () {
+                      sourceRepository.save(
+                        source..isPinned = !source.isPinned!,
+                      );
+                    },
+                    tooltip: source.isPinned!
+                        ? context.l10n.unpin
+                        : context.l10n.pin,
+                    icon: Icon(
+                      Symbols.push_pin_rounded,
+                      fill: source.isPinned! ? 1 : 0,
+                      color: source.isPinned!
+                          ? context.shiori.color.fg
+                          : context.shiori.color.fgMuted,
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
 }
 
-/// TV variant of [SourceListTile]: three independently d-pad-focusable buttons
-/// in a row — the source (opens popular), Latest, and Pin — so the remote moves
-/// Left/Right between them and Up/Down between rows. See #729.
 class TvSourceRow extends StatelessWidget {
   final Source source;
   final ItemType itemType;
@@ -98,20 +111,6 @@ class TvSourceRow extends StatelessWidget {
 
   bool get isLocal => source.name == "local" && source.lang == "";
 
-  void _openPopular(BuildContext context) {
-    if (!isLocal) {
-      final sources = sourceRepository.getByItemType(itemType);
-      final now = DateTime.now().millisecondsSinceEpoch;
-      for (var src in sources) {
-        src
-          ..lastUsed = src.id == source.id
-          ..updatedAt = now;
-      }
-      sourceRepository.putAll(sources);
-    }
-    context.push('/mangaHome', extra: (source, false));
-  }
-
   @override
   Widget build(BuildContext context) {
     return Consumer(
@@ -120,7 +119,7 @@ class TvSourceRow extends StatelessWidget {
           Expanded(
             child: TvRowButton(
               focusNode: sourceNode,
-              onTap: () => _openPopular(context),
+              onTap: () => openSource(context, source, itemType, latest: false),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: ShioriSpace.s12,
@@ -136,14 +135,15 @@ class TvSourceRow extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            !isLocal
-                                ? source.name!
-                                : "${context.l10n.local_source} ${source.itemType.localized(context.l10n)}",
+                            isLocal ? context.l10n.own_files : source.name!,
                             style: context.shiori.text.body,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          SourceMeta(source: source),
+                          if (isLocal)
+                            LocalSourceSummary(itemType: itemType)
+                          else
+                            SourceMeta(source: source),
                         ],
                       ),
                     ),
@@ -152,21 +152,23 @@ class TvSourceRow extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: ShioriSpace.s8),
-          TvRowButton(
-            focusNode: latestNode,
-            onTap: () => context.push('/mangaHome', extra: (source, true)),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: ShioriSpace.s12,
-                vertical: ShioriSpace.s12,
-              ),
-              child: Text(
-                context.l10n.latest,
-                style: TextStyle(color: context.shiori.color.accentInk),
+          if (source.supportLatest ?? true) ...[
+            const SizedBox(width: ShioriSpace.s8),
+            TvRowButton(
+              focusNode: latestNode,
+              onTap: () => openSource(context, source, itemType, latest: true),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ShioriSpace.s12,
+                  vertical: ShioriSpace.s12,
+                ),
+                child: Text(
+                  context.l10n.latest,
+                  style: TextStyle(color: context.shiori.color.fg),
+                ),
               ),
             ),
-          ),
+          ],
           if (!isLocal) ...[
             const SizedBox(width: ShioriSpace.s8),
             TvRowButton(
@@ -178,6 +180,9 @@ class TvSourceRow extends StatelessWidget {
                 padding: const EdgeInsets.all(ShioriSpace.s12),
                 child: Icon(
                   Symbols.push_pin_rounded,
+                  semanticLabel: source.isPinned!
+                      ? context.l10n.unpin
+                      : context.l10n.pin,
                   fill: source.isPinned! ? 1 : 0,
                   color: source.isPinned!
                       ? context.shiori.color.accentInk
@@ -192,21 +197,23 @@ class TvSourceRow extends StatelessWidget {
   }
 }
 
-/// A source's or an extension's icon, on a quiet tile while it loads or
-/// when it has none.
 class SourceIcon extends StatelessWidget {
-  const SourceIcon({super.key, required this.iconUrl, this.size = 37});
+  const SourceIcon({
+    super.key,
+    required this.iconUrl,
+    this.size = 37,
+    this.fallback = Symbols.extension_rounded,
+  });
 
   final String? iconUrl;
 
-  /// The side of the tile: a list row's by default, larger on a detail page.
+  final IconData fallback;
+
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = Center(
-      child: Icon(Symbols.extension_rounded, size: size * 0.6),
-    );
+    final placeholder = Center(child: Icon(fallback, size: size * 0.6));
     final url = iconUrl ?? '';
     return Container(
       height: size,
@@ -230,7 +237,6 @@ class SourceIcon extends StatelessWidget {
   }
 }
 
-/// A source's language, and an NSFW badge when it carries one.
 class SourceMeta extends StatelessWidget {
   const SourceMeta({super.key, required this.source});
 
@@ -242,13 +248,34 @@ class SourceMeta extends StatelessWidget {
     return Row(
       spacing: ShioriSpace.s4,
       children: [
-        Text(
-          languageName(context, source.lang!.toLowerCase()),
-          style: tokens.caption,
+        Flexible(
+          child: Text(
+            languageName(context, source.lang!.toLowerCase()),
+            style: tokens.caption,
+          ),
         ),
         if (source.isNsfw ?? false)
           EntryBadgeChip(label: 'NSFW', tone: tokens.color.error),
       ],
+    );
+  }
+}
+
+class LocalSourceSummary extends ConsumerWidget {
+  const LocalSourceSummary({super.key, required this.itemType});
+
+  final ItemType itemType;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final titles = ref.watch(localListedProvider(itemType)).value ?? const [];
+    final folders = {for (final m in titles) folderOf(m.link ?? '')}.length;
+    return Text(
+      titles.isEmpty
+          ? l10n.local_source_empty
+          : l10n.local_source_summary(titles.length, folders),
+      style: context.shiori.caption,
     );
   }
 }

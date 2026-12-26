@@ -5,19 +5,12 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
+import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/remote_webview/darwin_request_interceptor.dart';
 import 'package:mangayomi/services/remote_webview/remote_webview_channel.dart';
 import 'package:mangayomi/services/remote_webview/remote_webview_config.dart';
 import 'package:mangayomi/utils/log/log.dart';
 
-/// One `android.webkit.WebView` of an extension, hosted here as a headless
-/// WebView.
-///
-/// Commands from the extension server drive it; its lifecycle goes back as
-/// events in the order the engine produced them. The decisions Android makes
-/// synchronously — `shouldInterceptRequest`, `shouldOverrideUrlLoading` and
-/// JavaScript interface calls — hold the page until the extension answers.
 class RemoteWebViewSession {
   RemoteWebViewSession({
     required this.id,
@@ -28,7 +21,6 @@ class RemoteWebViewSession {
   final String id;
   final RemoteWebViewChannel _channel;
 
-  /// Called once the WebView went away on its own (its process died).
   final void Function(RemoteWebViewSession session)? onClosed;
 
   static const _decisionTimeout = Duration(seconds: 30);
@@ -40,18 +32,15 @@ class RemoteWebViewSession {
   bool _nativeInterception = false;
   bool _disposed = false;
 
-  /// The navigation this session started itself. Android does not consult
-  /// `shouldOverrideUrlLoading` for `loadUrl`, only for what follows it.
   String? _programmaticUrl;
 
-  /// Keeps events in engine order even when building one awaits (cookies).
+  /// Chained to keep event order while cookies are awaited
   Future<void> _events = Future.value();
 
   static bool get _isApple => Platform.isIOS || Platform.isMacOS;
 
   JavascriptInterfaceTransport get _javascriptTransport {
-    // Apple's WKUIDelegate and Android answer prompt() synchronously; WebView2
-    // has no prompt callback in the plugin but intercepts requests.
+    // WebView2 has no prompt() callback in the plugin but intercepts requests
     if (_isApple || Platform.isAndroid) {
       return JavascriptInterfaceTransport.prompt;
     }
@@ -59,7 +48,6 @@ class RemoteWebViewSession {
     return JavascriptInterfaceTransport.handler;
   }
 
-  /// Runs a command from the extension server.
   Future<Object?> handle(String method, Map<String, dynamic> params) async {
     if (_disposed) throw RemoteWebViewException('WebView was destroyed');
     switch (method) {
@@ -97,15 +85,13 @@ class RemoteWebViewSession {
         );
         return null;
       case 'evaluateJavascript':
-        // Runs on the current page: a configuration change only applies to
-        // the next navigation, as on Android.
         final controller =
             _controller ??
             await (_creating ?? _configured(_configFrom(params)));
         final result = await controller.evaluateJavascript(
           source: params['script'] as String? ?? '',
         );
-        // Android hands back the value JSON-encoded ("null" when there is none).
+        // Android returns JSON-encoded values, "null" when there is none
         try {
           return jsonEncode(result);
         } catch (_) {
@@ -128,8 +114,6 @@ class RemoteWebViewSession {
     }
   }
 
-  /// Native `shouldInterceptRequest` for iOS and macOS, see
-  /// [DarwinRequestInterceptor]. Returns null to load from the network.
   Future<Map<String, Object?>?> interceptForDarwin(
     Map<String, dynamic> request,
   ) async {
@@ -139,7 +123,7 @@ class RemoteWebViewSession {
       'method': request['method'] ?? 'GET',
       'headers': _stringMap(request['headers']),
       'isForMainFrame': request['isForMainFrame'] ?? false,
-      'isRedirect': false,
+      'isRedirect': request['isRedirect'] ?? false,
       'hasGesture': false,
     });
     if (result is! Map) return null;
@@ -158,15 +142,10 @@ class RemoteWebViewSession {
     await _disposeWebView();
   }
 
-  // ---------------------------------------------------------------------------
-  // WebView lifecycle
-  // ---------------------------------------------------------------------------
-
-  /// The WebView configured as the command asks, creating it when needed.
   Future<InAppWebViewController> _prepare(Map<String, dynamic> params) async {
     final config = _configFrom(params);
     if (params['cookies'] case final List cookies when cookies.isNotEmpty) {
-      // Cookies need a WebView on Windows, so they go in after creation.
+      // Windows needs a live WebView before cookies can be set
       final controller = await _configured(config);
       await _installCookies(controller, cookies, params['url'] as String?);
       return controller;
@@ -187,8 +166,7 @@ class RemoteWebViewSession {
     final existing = _controller;
     if (existing != null) {
       if (config == _config) return existing;
-      // Request interception is fixed when a WebView is created; a change only
-      // happens before a navigation, so starting over loses nothing.
+      // Request interception can't change after the WebView is created
       if (config.interceptRequests != _config.interceptRequests ||
           config.overrideUrlLoading != _config.overrideUrlLoading) {
         await _disposeWebView();
@@ -301,7 +279,6 @@ class RemoteWebViewSession {
             ),
           );
         }
-        // A headless Android WebView has no dialog to show.
         return JsPromptResponse(
           handledByClient: true,
           action: JsPromptResponseAction.CANCEL,
@@ -325,8 +302,7 @@ class RemoteWebViewSession {
 
   InAppWebViewSettings _settings(RemoteWebViewConfig config) =>
       config.toSettings(
-        // Windows always intercepts: it has no onLoadResource, and its
-        // JavaScript interfaces answer through intercepted requests.
+        // Windows has no onLoadResource
         useShouldInterceptRequest:
             Platform.isWindows ||
             (Platform.isAndroid && config.interceptRequests),
@@ -370,10 +346,6 @@ class RemoteWebViewSession {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Decisions the extension makes synchronously
-  // ---------------------------------------------------------------------------
-
   Future<NavigationActionPolicy> _shouldOverrideUrlLoading(
     NavigationAction action,
   ) async {
@@ -383,8 +355,7 @@ class RemoteWebViewSession {
     final isForMainFrame = action.isForMainFrame;
     final isRedirect = action.isRedirect ?? false;
     final scheme = url?.scheme ?? '';
-    // Mirrors when Android asks: not for its own loadUrl/postUrl, not for POST,
-    // not for http(s) subframes, never for about:blank.
+    // Like Android, skip own loads, POST and http(s) subframes
     if (isForMainFrame && !isRedirect && url?.toString() == _programmaticUrl) {
       _programmaticUrl = null;
       return NavigationActionPolicy.ALLOW;
@@ -439,7 +410,6 @@ class RemoteWebViewSession {
     );
   }
 
-  /// Runs a JavaScript interface call and returns the reply the page decodes.
   Future<String> _callInterface(String? payload) async {
     try {
       final call = jsonDecode(payload ?? '') as Map<String, dynamic>;
@@ -459,7 +429,6 @@ class RemoteWebViewSession {
     }
   }
 
-  /// Asks the extension and waits for its answer; null when it cannot answer.
   Future<Object?> _ask(String method, Map<String, Object?> params) async {
     try {
       return await _channel
@@ -470,10 +439,6 @@ class RemoteWebViewSession {
       return null;
     }
   }
-
-  // ---------------------------------------------------------------------------
-  // Helpers
-  // ---------------------------------------------------------------------------
 
   void _emit(String method, Future<Map<String, Object?>> Function() params) {
     _events = _events.then((_) async {
@@ -517,7 +482,7 @@ class RemoteWebViewSession {
           name: name,
           value: cookie['value']?.toString() ?? '',
           path: cookie['path'] as String? ?? '/',
-          // A host-only cookie must not become a domain cookie.
+          // A host-only cookie must not become a domain cookie
           domain: domain != null && domain.startsWith('.') ? domain : null,
           expiresDate: (cookie['expiresDate'] as num?)?.toInt(),
           isSecure: cookie['isSecure'] as bool?,

@@ -4,8 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/utils/log/log.dart';
 
-/// What failed when a source's code was run, kept so a developer sees it on
-/// the page ([SourceCodeErrorBanner]) instead of leaving to read the logs.
 class SourceCodeError {
   const SourceCodeError({
     required this.what,
@@ -13,7 +11,6 @@ class SourceCodeError {
     required this.stack,
   });
 
-  /// Which call failed: "Filters", "Headers"...
   final String what;
   final String message;
   final String stack;
@@ -22,11 +19,6 @@ class SourceCodeError {
   String toString() => '$what: $message\n\n$stack';
 }
 
-/// The last failure of each source's code, by source id.
-///
-/// The screens fall back (no filters, no headers...) so a reader is never
-/// stopped by a broken source; what fell back is reported here, to the log,
-/// and to the console with its stack trace.
 class SourceCodeErrors {
   SourceCodeErrors._();
 
@@ -55,12 +47,10 @@ class SourceCodeErrors {
     );
     final current = notifier.value[id];
     if (current?.what == next.what && current?.message == next.message) return;
-    // Reported from inside a build; the listeners hear of it after.
+    // Called during build, so notify in a microtask
     scheduleMicrotask(() => notifier.value = {...notifier.value, id: next});
   }
 
-  /// Forgets [sourceId]'s failure: once its code runs again, or when the
-  /// developer dismisses it.
   static void clear(int? sourceId) {
     if (sourceId == null || !notifier.value.containsKey(sourceId)) return;
     scheduleMicrotask(

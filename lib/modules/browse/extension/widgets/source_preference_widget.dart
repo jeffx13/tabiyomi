@@ -2,11 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/modules/browse/extension/providers/extension_preferences_providers.dart';
+import 'package:mangayomi/services/extension_preferences_service.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
-/// An extension's own settings, as it declares them: text, a box to tick, a
-/// switch, one value of a list, or several.
 class SourcePreferenceWidget extends StatefulWidget {
   final List<SourcePreference> sourcePreference;
   final Source source;
@@ -42,6 +40,7 @@ class _SourcePreferenceWidgetState extends State<SourcePreferenceWidget> {
             confirmLabel: context.l10n.ok,
             initialValue: pref.value ?? '',
             allowEmpty: true,
+            paste: true,
           );
           if (value != null) _save(preference, () => pref.value = value);
         },
@@ -80,7 +79,6 @@ class _SourcePreferenceWidgetState extends State<SourcePreferenceWidget> {
         title: pref.title!,
         subtitle: pref.summary,
         onTap: () async {
-          // Saved on confirm, so dismissing the sheet changes nothing.
           final picked = await showShioriMultiChoice<String>(
             context,
             title: pref.title!,

@@ -1,15 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
-/// Handles a request the extension server sent; the returned value becomes
-/// the response `result`, a thrown error its `error`.
 typedef RemoteWebViewRequestHandler = Future<Object?> Function(
   String method,
   Map<String, dynamic> params,
 );
 
-/// Thrown by [RemoteWebViewChannel.request] when the other side answers with
-/// an error, or when the channel closes before it answers.
 class RemoteWebViewException implements Exception {
   RemoteWebViewException(this.message);
 
@@ -19,13 +15,6 @@ class RemoteWebViewException implements Exception {
   String toString() => 'RemoteWebViewException: $message';
 }
 
-/// The message layer of the remote WebView protocol, shared with the
-/// extension server's `RemoteWebViewConnection`.
-///
-/// Frames are JSON text, symmetric in both directions:
-/// - `{"type":"req","id":1,"method":"loadUrl","params":{...}}` expects one
-/// - `{"type":"res","id":1,"result":...}` or `{"type":"res","id":1,"error":"..."}`
-/// - `{"type":"evt","method":"pageFinished","params":{...}}` expects nothing.
 class RemoteWebViewChannel {
   RemoteWebViewChannel({required this._send});
 
@@ -34,12 +23,10 @@ class RemoteWebViewChannel {
   int _nextId = 1;
   bool _closed = false;
 
-  /// Requests from the server.
   RemoteWebViewRequestHandler? onRequest;
 
   bool get isClosed => _closed;
 
-  /// Sends a request and completes with its result.
   Future<Object?> request(String method, Map<String, Object?> params) {
     if (_closed) {
       return Future.error(RemoteWebViewException('Channel is closed'));
@@ -51,13 +38,11 @@ class RemoteWebViewChannel {
     return completer.future;
   }
 
-  /// Sends an event; nothing comes back.
   void event(String method, Map<String, Object?> params) {
     if (_closed) return;
     _write({'type': 'evt', 'method': method, 'params': params});
   }
 
-  /// Entry point for every text frame received from the server.
   void receive(String text) {
     final Map<String, dynamic> message;
     try {
@@ -108,7 +93,6 @@ class RemoteWebViewChannel {
     }
   }
 
-  /// Fails every pending request; later sends are dropped.
   void close([Object? reason]) {
     if (_closed) return;
     _closed = true;

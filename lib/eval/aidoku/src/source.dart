@@ -6,10 +6,8 @@ import 'package:archive/archive.dart';
 
 import 'interpreter/runner.dart';
 import 'models/chapter.dart';
-import 'models/deep_link.dart';
 import 'models/filter.dart';
 import 'models/filter_value.dart';
-import 'models/home.dart';
 import 'models/listing.dart';
 import 'models/manga.dart';
 import 'models/page.dart';
@@ -20,7 +18,6 @@ import 'models/source_info.dart';
 import 'store/settings_store.dart';
 import 'util/logger.dart';
 
-/// High-level representation of an Aidoku source extension.
 class Source {
   Source({
     required this.key,
@@ -35,16 +32,21 @@ class Source {
     List<Setting> staticSettings = const [],
     String? defaultLanguage,
     required this.runner,
-  }) : staticSettings = initSettings(
+  }) : settingsKey = settingsNamespace(key, defaultLanguage),
+       staticSettings = initSettings(
          config,
          languages,
          urls,
          staticSettings,
-         key,
+         settingsNamespace(key, defaultLanguage),
          defaultLanguage: defaultLanguage,
        );
 
+  static String settingsNamespace(String id, String? language) =>
+      language == null || language.isEmpty ? id : '$id.$language';
+
   final String key;
+  final String settingsKey;
   final String name;
   final int version;
   final List<String> languages;
@@ -60,7 +62,6 @@ class Source {
   String get apiVersion => '0.7';
   SourceFeatures get features => runner.features;
 
-  /// Loads a source directly from an `.aix` file.
   static Future<Source> loadFromAix(
     File aixFile, {
     required Future<AidokuRunner> Function(
@@ -86,7 +87,6 @@ class Source {
     );
   }
 
-  /// Loads a source from raw `.aix` (zip) bytes in memory.
   static Future<Source> loadFromAixBytes(
     Uint8List aixBytes, {
     required Future<AidokuRunner> Function(
@@ -150,9 +150,11 @@ class Source {
       'loadFromAixBytes: found main.wasm (${wasmBytes.length} bytes)',
     );
 
-    final runner = await runnerFactory(wasmBytes, sourceInfo.info.id);
+    final runner = await runnerFactory(
+      wasmBytes,
+      settingsNamespace(sourceInfo.info.id, defaultLanguage),
+    );
 
-    // Load static filters
     final filtersFile = findFile('filters.json');
     List<Filter> staticFilters = [];
     if (filtersFile != null) {
@@ -178,7 +180,6 @@ class Source {
       }
     }
 
-    // Load static settings
     final settingsFile = findFile('settings.json');
     List<Setting> staticSettings = [];
     if (settingsFile != null) {
@@ -212,119 +213,6 @@ class Source {
       'Source',
       'loadFromAixBytes: completed loading source "${sourceInfo.info.name}" (${sourceInfo.info.id})',
     );
-    return Source(
-      key: sourceInfo.info.id,
-      name: sourceInfo.info.name,
-      version: sourceInfo.info.version,
-      languages: sourceInfo.info.languages,
-      urls: allUrls,
-      contentRating: sourceInfo.info.contentRating ?? SourceContentRating.safe,
-      config: sourceInfo.config,
-      staticListings: sourceInfo.listings ?? [],
-      staticFilters: staticFilters,
-      staticSettings: staticSettings,
-      defaultLanguage: defaultLanguage,
-      runner: runner,
-    );
-  }
-
-  /// Loads a source from an extension folder containing `source.json` and `main.wasm`.
-  static Future<Source> loadFromDirectory(
-    Directory directory, {
-    required Future<AidokuRunner> Function(
-      Uint8List wasmBytes,
-      String sourceKey,
-    )
-    runnerFactory,
-    String? defaultLanguage,
-  }) async {
-    AidokuLogger.log(
-      'Source',
-      'loadFromDirectory: loading from ${directory.path}',
-    );
-    final sourceJsonFile = File('${directory.path}/source.json');
-    if (!sourceJsonFile.existsSync()) {
-      AidokuLogger.error(
-        'Source',
-        'loadFromDirectory: source.json missing at ${sourceJsonFile.path}',
-      );
-      throw const PathNotFoundException('', OSError('source.json missing'));
-    }
-
-    final sourceJson =
-        jsonDecode(await sourceJsonFile.readAsString()) as Map<String, dynamic>;
-    final sourceInfo = SourceInfo.fromJson(sourceJson);
-    AidokuLogger.log(
-      'Source',
-      'loadFromDirectory: parsed source.json for "${sourceInfo.info.name}" (${sourceInfo.info.id})',
-    );
-
-    final wasmFile = File('${directory.path}/main.wasm');
-    if (!wasmFile.existsSync()) {
-      AidokuLogger.error(
-        'Source',
-        'loadFromDirectory: main.wasm missing at ${wasmFile.path}',
-      );
-      throw const PathNotFoundException('', OSError('main.wasm missing'));
-    }
-    final bytes = await wasmFile.readAsBytes();
-
-    final runner = await runnerFactory(bytes, sourceInfo.info.id);
-
-    // Static filters
-    final filtersFile = File('${directory.path}/filters.json');
-    List<Filter> staticFilters = [];
-    if (filtersFile.existsSync()) {
-      try {
-        final filtersJson = jsonDecode(await filtersFile.readAsString());
-        if (filtersJson is List) {
-          staticFilters = filtersJson
-              .map((e) => Filter.fromJson(e as Map<String, dynamic>))
-              .toList();
-          AidokuLogger.debug(
-            'Source',
-            'loadFromDirectory: loaded ${staticFilters.length} static filters',
-          );
-        }
-      } catch (e, st) {
-        AidokuLogger.error(
-          'Source',
-          'loadFromDirectory: error decoding filters.json',
-          e,
-          st,
-        );
-      }
-    }
-
-    // Static settings
-    final settingsFile = File('${directory.path}/settings.json');
-    List<Setting> staticSettings = [];
-    if (settingsFile.existsSync()) {
-      try {
-        final settingsJson = jsonDecode(await settingsFile.readAsString());
-        if (settingsJson is List) {
-          staticSettings = settingsJson
-              .map((e) => Setting.fromJson(e as Map<String, dynamic>))
-              .toList();
-          AidokuLogger.debug(
-            'Source',
-            'loadFromDirectory: loaded ${staticSettings.length} static settings',
-          );
-        }
-      } catch (e, st) {
-        AidokuLogger.error(
-          'Source',
-          'loadFromDirectory: error decoding settings.json',
-          e,
-          st,
-        );
-      }
-    }
-
-    final allUrls = <String>[];
-    if (sourceInfo.info.url != null) allUrls.add(sourceInfo.info.url!);
-    if (sourceInfo.info.urls != null) allUrls.addAll(sourceInfo.info.urls!);
-
     return Source(
       key: sourceInfo.info.id,
       name: sourceInfo.info.name,
@@ -428,10 +316,8 @@ class Source {
   static void _loadDefaults(List<Setting> settings, String sourceKey) {
     void setIfNull(String? key, Object? val) {
       if (key == null || key.isEmpty || val == null) return;
-      if (SettingsStore.shared.object('$sourceKey.$key') == null &&
-          SettingsStore.shared.object(key) == null) {
+      if (SettingsStore.shared.object('$sourceKey.$key') == null) {
         SettingsStore.shared.setValue('$sourceKey.$key', val);
-        SettingsStore.shared.setValue(key, val);
       }
     }
 
@@ -511,10 +397,6 @@ class Source {
     }
   }
 
-  Future<void> restart({Uint8List? wasmBytes}) async {
-    AidokuLogger.log('Source', 'restart: restarting source "$key"');
-  }
-
   Future<MangaPageResult> getSearchMangaList(
     String? query,
     int page,
@@ -583,32 +465,6 @@ class Source {
     return result;
   }
 
-  Future<Home> getHome() async {
-    AidokuLogger.log('Source', 'getHome: requested for "$key"');
-    final home = await runner.getHome();
-    AidokuLogger.debug(
-      'Source',
-      'getHome: returned ${home.components.length} components',
-    );
-    return home;
-  }
-
-  Future<Uint8List?> processPageImage(
-    Response response, {
-    PageContext? context,
-  }) async {
-    AidokuLogger.log(
-      'Source',
-      'processPageImage: processing response for context: $context',
-    );
-    final processed = await runner.processPageImage(response, context: context);
-    AidokuLogger.debug(
-      'Source',
-      'processPageImage: returned ${processed?.length ?? 0} bytes',
-    );
-    return processed;
-  }
-
   Future<List<Listing>> getListings() async {
     AidokuLogger.log(
       'Source',
@@ -643,24 +499,6 @@ class Source {
     return staticFilters;
   }
 
-  Future<List<Setting>> getSettings() async {
-    AidokuLogger.log(
-      'Source',
-      'getSettings: fetching settings (features.dynamicSettings: ${features.dynamicSettings})',
-    );
-    if (features.dynamicSettings) {
-      final dynamicSettings = await runner.getSettings();
-      _loadDefaults(dynamicSettings, key);
-      final all = [...staticSettings, ...dynamicSettings];
-      AidokuLogger.debug(
-        'Source',
-        'getSettings: returned ${all.length} total settings',
-      );
-      return all;
-    }
-    return staticSettings;
-  }
-
   List<Setting> getSettingsSync() {
     AidokuLogger.debug(
       'Source',
@@ -675,20 +513,6 @@ class Source {
       'getSearchFiltersSync: returning ${staticFilters.length} static filters',
     );
     return staticFilters;
-  }
-
-  Future<String?> getBaseUrl() async {
-    AidokuLogger.log('Source', 'getBaseUrl: resolving dynamic base URL');
-    final baseUrl = await runner.getBaseUrl();
-    AidokuLogger.debug('Source', 'getBaseUrl: resolved base URL -> "$baseUrl"');
-    return baseUrl;
-  }
-
-  Future<DeepLinkResult?> handleDeepLink(String url) async {
-    AidokuLogger.log('Source', 'handleDeepLink: handling deep link url="$url"');
-    final result = await runner.handleDeepLink(url);
-    AidokuLogger.debug('Source', 'handleDeepLink: returned result -> $result');
-    return result;
   }
 
   Future<ImageRequestResult?> getImageRequest(

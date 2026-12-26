@@ -13,11 +13,13 @@ class MChapter {
 
   String? description;
 
-  /// video size
   String? downloadSize;
 
-  /// video duration
   String? duration;
+
+  double? number;
+
+  bool? extra;
 
   MChapter({
     this.name,
@@ -29,6 +31,8 @@ class MChapter {
     this.description,
     this.downloadSize,
     this.duration,
+    this.number,
+    this.extra = false,
   });
   factory MChapter.fromJson(Map<String, dynamic> json) {
     return MChapter(
@@ -41,6 +45,8 @@ class MChapter {
       description: json['description'],
       downloadSize: json['downloadSize'],
       duration: json['duration'],
+      number: (json['number'] as num?)?.toDouble(),
+      extra: json['extra'] == true,
     );
   }
   Map<String, dynamic> toJson() => {
@@ -53,5 +59,7 @@ class MChapter {
     'description': description,
     'downloadSize': downloadSize,
     'duration': duration,
+    'number': number,
+    'extra': extra,
   };
 }

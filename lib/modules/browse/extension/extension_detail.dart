@@ -1,22 +1,24 @@
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/modules/browse/extension/widgets/extension_list_tile_widget.dart';
 import 'package:mangayomi/modules/browse/widgets/source_code_error_banner.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/modules/browse/extension/providers/extension_preferences_providers.dart';
+import 'package:mangayomi/services/extension_preferences_service.dart';
 import 'package:mangayomi/modules/browse/extension/widgets/source_preference_widget.dart';
 import 'package:mangayomi/modules/browse/sources/widgets/source_list_tile.dart';
 import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 import 'package:mangayomi/modules/browse/widgets/extension_server_warning_banner.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/get_source_baseurl.dart';
 import 'package:mangayomi/services/get_source_preference.dart';
-import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -48,8 +50,8 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
     }
   }();
   Future<void> _launchInBrowser(Uri url) async {
-    if (!await ExternalBrowser.open(url.toString())) {
-      throw 'Could not launch $url';
+    if (!await ExternalBrowser.open(url.toString()) && mounted) {
+      botToast(context.l10n.could_not_launch_url(url.toString()));
     }
   }
 
@@ -77,15 +79,25 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
             if (source.sourceCodeLanguage == SourceCodeLanguage.mihon)
               const ExtensionServerWarningBanner(),
             _Header(source: source),
-            // In developer mode, what failed in the source's code.
             SourceCodeErrorBanner(source: source),
             ShioriSettingsGroup(
               children: [
+                ShioriSettingRow(
+                  icon: Symbols.explore_rounded,
+                  title: l10n.browse,
+                  arrow: true,
+                  onTap: () => openSource(
+                    context,
+                    source,
+                    source.itemType,
+                    latest: false,
+                  ),
+                ),
                 if (ref.watch(developerModeStateProvider))
                   ShioriSettingRow(
                     icon: Symbols.code_rounded,
                     title: l10n.edit_code,
-                    trailing: const Icon(Symbols.chevron_forward_rounded),
+                    arrow: true,
                     onTap: () async {
                       final res = await context.push(
                         '/codeEditor',
@@ -111,7 +123,7 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
                   ShioriSettingRow(
                     icon: Symbols.edit_rounded,
                     title: l10n.edit_metadata,
-                    trailing: const Icon(Symbols.chevron_forward_rounded),
+                    arrow: true,
                     onTap: () async {
                       final res = await context.push(
                         '/createExtension',
@@ -125,8 +137,22 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
                 ShioriSettingRow(
                   icon: Symbols.cookie_rounded,
                   title: l10n.delete_all_cookies,
-                  onTap: () {
-                    MClient.deleteAllCookies(source.baseUrl ?? "");
+                  onTap: () async {
+                    final confirmed = await showShioriConfirm(
+                      context,
+                      title: l10n.delete_all_cookies,
+                      message: l10n.delete_cookies_message,
+                      confirmLabel: l10n.delete,
+                      destructive: true,
+                    );
+                    if (!confirmed) return;
+                    // A mirror picked in settings has its own cookies
+                    for (final address in {
+                      source.baseUrl ?? '',
+                      ref.read(sourceBaseUrlProvider(source: source)),
+                    }) {
+                      await MClient.deleteAllCookies(address);
+                    }
                     botToast(l10n.cookies_deleted);
                   },
                 ),
@@ -135,16 +161,10 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
                   title: l10n.uninstall,
                   destructive: true,
                   onTap: () async {
-                    final confirmed = await showShioriConfirm(
-                      context,
-                      title: widget.source.name!,
-                      message: l10n.uninstall_extension(widget.source.name!),
-                      confirmLabel: l10n.uninstall,
-                      destructive: true,
-                    );
-                    if (!confirmed || !context.mounted) return;
-                    sourceRepository.uninstall(source);
-                    Navigator.pop(context);
+                    if (await confirmUninstall(context, source) &&
+                        context.mounted) {
+                      Navigator.pop(context);
+                    }
                   },
                 ),
               ],
@@ -167,8 +187,6 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
   }
 }
 
-/// Who the extension is: its icon, its name, its version and language on
-/// one line, as in the lists, and the NSFW badge when it carries one.
 class _Header extends StatelessWidget {
   const _Header({required this.source});
 

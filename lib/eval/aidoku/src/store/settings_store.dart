@@ -1,8 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:mangayomi/src/rust/api/aidoku_wasm.dart' as rust;
 
 import '../util/logger.dart';
 
-/// Key-value storage for source-specific defaults and preferences.
 class SettingsStore {
   SettingsStore._();
   static final SettingsStore shared = SettingsStore._();
@@ -46,11 +47,18 @@ class SettingsStore {
           );
         } else if (value is String) {
           rust.setAidokuDefaultSetting(key: key, valueType: 4, value: value);
+        } else if (value is Uint8List) {
+          rust.setAidokuDefaultSetting(
+            key: key,
+            valueType: 6,
+            value: [for (final b in value) b.toRadixString(16).padLeft(2, '0')]
+                .join(),
+          );
         } else if (value is List) {
           rust.setAidokuDefaultSetting(
             key: key,
             valueType: 5,
-            value: value.toString(),
+            value: value.map((e) => '$e').join('\u001f'),
           );
         }
       } catch (_) {}

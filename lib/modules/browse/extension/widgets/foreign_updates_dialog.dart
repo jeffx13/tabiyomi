@@ -4,16 +4,8 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/extension_update.dart';
 import 'package:shiori/shiori.dart';
 
-/// What to do with the updates that come from another repository when
-/// updating everything.
 enum ForeignUpdatesChoice { includeThem, skipThem }
 
-/// Asks once, for all of [foreign] together, whether "Update all" takes the
-/// updates another repository offers. Each extension then follows that
-/// repository, so the same one is not asked about again.
-///
-/// Null when dismissed: nothing is updated. [hasOthers] says whether anything
-/// is left to update without them; if not, skipping them is no choice.
 Future<ForeignUpdatesChoice?> showForeignUpdatesDialog(
   BuildContext context, {
   required List<Source> foreign,

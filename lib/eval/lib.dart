@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:mangayomi/eval/interface.dart';
 import 'package:mangayomi/models/source.dart';
 
@@ -20,29 +21,40 @@ ExtensionService getExtensionService(Source source, String androidProxyServer) {
   };
 }
 
-/// Creating an extension service evaluates the entire extension source, which
-/// is far too slow for UI-thread paths (headers, filters, preferences, ...).
-/// This keeps a small pool of live services keyed by source version so those
-/// paths pay the spin-up cost once. Returned instances are shared — callers
-/// must NOT dispose them; evicted instances are disposed here.
+/// Cached services are shared, don't dispose them
 const _cachedServiceLimit = 6;
 final _serviceCache = <String, ExtensionService>{};
+
+@visibleForTesting
+ExtensionService Function(Source source, String androidProxyServer)
+createExtensionService = getExtensionService;
+
+final _callsRunning = <ExtensionService, int>{};
+final _evictedWhileRunning = <ExtensionService>{};
 
 ExtensionService getCachedExtensionService(
   Source source,
   String androidProxyServer,
 ) {
+  final proxy = source.sourceCodeLanguage == SourceCodeLanguage.mihon
+      ? androidProxyServer
+      : '';
   final key =
-      '${source.id}|${source.version}|${source.sourceCode?.hashCode}|$androidProxyServer';
+      '${source.id}|${source.version}|${source.sourceCode?.hashCode}|$proxy';
   final cached = _serviceCache.remove(key);
   if (cached != null) {
-    _serviceCache[key] = cached; // re-insert as most recently used
+    _serviceCache[key] = cached;
     return cached;
   }
-  final service = getExtensionService(source, androidProxyServer);
+  final service = createExtensionService(source, androidProxyServer);
   _serviceCache[key] = service;
   if (_serviceCache.length > _cachedServiceLimit) {
-    _serviceCache.remove(_serviceCache.keys.first)?.dispose();
+    final evicted = _serviceCache.remove(_serviceCache.keys.first)!;
+    if (_callsRunning.containsKey(evicted)) {
+      _evictedWhileRunning.add(evicted);
+    } else {
+      evicted.dispose();
+    }
   }
   return service;
 }
@@ -52,10 +64,19 @@ Future<T> withExtensionService<T>(
   String proxyServer,
   Future<T> Function(ExtensionService service) action,
 ) async {
-  final service = getExtensionService(source, proxyServer);
+  final shared = source.sourceCodeLanguage == SourceCodeLanguage.aidoku;
+  final service = shared
+      ? getCachedExtensionService(source, proxyServer)
+      : createExtensionService(source, proxyServer);
+  if (shared) _callsRunning.update(service, (n) => n + 1, ifAbsent: () => 1);
   try {
     return await action(service);
   } finally {
-    service.dispose();
+    if (!shared) {
+      service.dispose();
+    } else if (_callsRunning.update(service, (n) => n - 1) == 0) {
+      _callsRunning.remove(service);
+      if (_evictedWhileRunning.remove(service)) service.dispose();
+    }
   }
 }
