@@ -2,9 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
-/// Cancel, then the action, for a dialog built around something other than
-/// a yes-or-no question (which is [showShioriConfirm]). A [confirmColor]
-/// marks the action as destructive: it is drawn in the error colours.
 List<Widget> dialogCancelConfirmActions({
   required BuildContext dialogContext,
   required String confirmLabel,
@@ -26,23 +23,10 @@ List<Widget> dialogCancelConfirmActions({
   ];
 }
 
-List<Widget> dialogCancelOnlyAction(BuildContext dialogContext) {
-  return [
-    ShioriButton.quiet(
-      label: dialogContext.l10n.cancel,
-      onPressed: () => Navigator.pop(dialogContext, null),
-    ),
-  ];
-}
-
-/// Asked right before a restore that would push its data to a connected
-/// sync server — lets the user back out of overwriting good server data
-/// with a wrong backup, or re-enable sync if it was previously disabled.
-/// Not dismissible (no back button, no barrier tap); always resolves to
-/// true (sync/re-enable) or false (skip/keep disabled).
 Future<bool?> confirmSyncAfterRestore(
   BuildContext context, {
   required bool syncOn,
+  required bool replace,
 }) {
   final l10n = context.l10n;
   return showDialog<bool>(
@@ -56,16 +40,17 @@ Future<bool?> confirmSyncAfterRestore(
               ? l10n.restore_sync_question_title
               : l10n.restore_sync_disabled_question_title,
           content: Text(
-            syncOn
-                ? l10n.restore_sync_question_message
-                : l10n.restore_sync_disabled_question_message,
+            !syncOn
+                ? l10n.restore_sync_disabled_question_message
+                : replace
+                ? l10n.restore_sync_question_message_replace
+                : l10n.restore_sync_question_message_merge,
           ),
           actions: [
             ShioriButton.quiet(
               label: syncOn
-                  ? l10n.restore_sync_question_deny
+                  ? l10n.restore_sync_question_skip
                   : l10n.restore_sync_question_keep_disabled,
-              destructive: true,
               onPressed: () => Navigator.pop(dialogContext, false),
             ),
             ShioriButton(
@@ -81,14 +66,19 @@ Future<bool?> confirmSyncAfterRestore(
   );
 }
 
-void showBusyDialog(BuildContext context, String message) {
-  showDialog(
+/// Remove only this route, another page may have opened over it
+VoidCallback showBusyDialog(
+  BuildContext context,
+  String message, {
+  VoidCallback? onCancel,
+}) {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final box = DialogRoute<void>(
     context: context,
     barrierDismissible: false,
+    themes: InheritedTheme.capture(from: context, to: navigator.context),
     builder: (dialogContext) => PopScope(
       canPop: false,
-      // The surface and shape of a ShioriDialog, which wants a title this
-      // one has no use for.
       child: AlertDialog(
         backgroundColor: dialogContext.shiori.color.ink1,
         surfaceTintColor: Colors.transparent,
@@ -109,17 +99,28 @@ void showBusyDialog(BuildContext context, String message) {
             ),
           ],
         ),
+        contentPadding: const EdgeInsets.all(ShioriSpace.s24),
+        actions: onCancel == null
+            ? null
+            : [
+                ShioriButton.quiet(
+                  label: dialogContext.l10n.cancel,
+                  onPressed: onCancel,
+                ),
+              ],
       ),
     ),
   );
+  navigator.push(box);
+  return () {
+    if (box.isCurrent) {
+      navigator.pop();
+    } else if (box.isActive) {
+      navigator.removeRoute(box);
+    }
+  };
 }
 
-void hideBusyDialog(BuildContext context) {
-  final navigator = Navigator.of(context, rootNavigator: true);
-  if (navigator.canPop()) navigator.pop();
-}
-
-/// Asks before logging out of a tracker or sync server named [serviceName].
 Future<void> showLogOutDialog(
   BuildContext context, {
   required String serviceName,

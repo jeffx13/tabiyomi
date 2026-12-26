@@ -14,13 +14,11 @@ class Logger {
 
   static List<(LoggerLevel, String, DateTime)> get logs => _logs;
 
-  static void add(LoggerLevel level, String content) {
+  static void Function(LoggerLevel level, String content) add = _add;
+
+  static void _add(LoggerLevel level, String content) {
     _logStreamController.add((level, content, DateTime.now()));
     _logs.add((level, content, DateTime.now()));
-  }
-
-  static void clear() {
-    _logs.clear();
   }
 }
 

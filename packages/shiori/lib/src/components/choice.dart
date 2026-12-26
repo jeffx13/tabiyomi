@@ -1,11 +1,13 @@
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../tokens.dart';
 import 'button.dart';
+import 'search_field.dart';
 import 'sheet.dart';
 
-/// One option in [showShioriChoice] or [showShioriMultiChoice].
 class ShioriChoice<T> {
   const ShioriChoice(
     this.value,
@@ -18,36 +20,26 @@ class ShioriChoice<T> {
   final T value;
   final String label;
 
-  /// One muted line: what this option does differently.
   final String? subtitle;
 
-  /// A leading `Symbols.*_rounded` glyph.
   final IconData? icon;
 
-  /// A leading glyph of the app's own, drawn where [icon] would be; it
-  /// takes precedence over [icon].
   final Widget? leading;
 }
 
-/// Asks for one value out of [options], in a sheet: the current one is
-/// checked and in view, and picking one closes the sheet. Resolves to the
-/// value picked, or null when the sheet is dismissed. [message] says what
-/// the choice is about, over the options; [searchHint] adds a field that
-/// narrows a long list.
-///
-/// This replaces the dialog of radio buttons with a Cancel button: the
-/// choice is the action, and dismissing is the cancel.
 Future<T?> showShioriChoice<T>(
   BuildContext context, {
   required String title,
   required List<ShioriChoice<T>> options,
   T? selected,
   String? searchHint,
+  String? noMatchesLabel,
   String? message,
 }) {
   return showShioriSheet<T>(
     context,
     title: title,
+    scrollable: false,
     builder: (sheetContext) {
       void pick(T value) => Navigator.pop(sheetContext, value);
       final list = searchHint != null
@@ -55,6 +47,7 @@ Future<T?> showShioriChoice<T>(
               options: options,
               selected: selected,
               hint: searchHint,
+              noMatchesLabel: noMatchesLabel,
               onPick: pick,
             )
           : _choiceList(options, selected, pick);
@@ -71,7 +64,6 @@ Future<T?> showShioriChoice<T>(
   );
 }
 
-/// What the choice is about, when its title alone doesn't say.
 class _Message extends StatelessWidget {
   const _Message(this.text);
 
@@ -102,17 +94,22 @@ Widget _choiceList<T>(
   bool autofocus = true,
 }) {
   final initial = options.indexWhere((o) => o.value == selected);
+  final currentKey = GlobalKey();
   return _ChoiceList(
-    // A new list when the options change, so it scrolls from the top.
+    currentKey: currentKey,
     key: ValueKey(options.length),
     itemCount: options.length,
     initialIndex: initial,
     itemBuilder: (_, i) {
       final option = options[i];
       final checked = i == initial;
-      return _ChoiceRow(
-        option: option,
-        checked: checked,
+      return ShioriChoiceRow(
+        key: checked ? currentKey : null,
+        title: option.label,
+        subtitle: option.subtitle,
+        leading:
+            option.leading ?? (option.icon == null ? null : Icon(option.icon)),
+        selected: checked,
         autofocus: autofocus && (checked || (initial < 0 && i == 0)),
         onTap: () => onPick(option.value),
       );
@@ -120,19 +117,19 @@ Widget _choiceList<T>(
   );
 }
 
-/// A long list of options with a field over it that narrows them by
-/// label: languages, fonts.
 class _SearchableChoice<T> extends StatefulWidget {
   const _SearchableChoice({
     required this.options,
     required this.selected,
     required this.hint,
+    required this.noMatchesLabel,
     required this.onPick,
   });
 
   final List<ShioriChoice<T>> options;
   final T? selected;
   final String hint;
+  final String? noMatchesLabel;
   final ValueChanged<T> onPick;
 
   @override
@@ -141,6 +138,10 @@ class _SearchableChoice<T> extends StatefulWidget {
 
 class _SearchableChoiceState<T> extends State<_SearchableChoice<T>> {
   String _query = '';
+
+  bool get _touch =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
 
   @override
   Widget build(BuildContext context) {
@@ -161,31 +162,27 @@ class _SearchableChoiceState<T> extends State<_SearchableChoice<T>> {
             ShioriSpace.s16,
             ShioriSpace.s8,
           ),
-          child: TextField(
-            decoration: InputDecoration(
-              hintText: widget.hint,
-              prefixIcon: const Icon(Symbols.search_rounded),
-            ),
+          child: ShioriSearchField(
+            autofocus: !_touch,
+            hint: widget.hint,
             onChanged: (v) => setState(() => _query = v),
           ),
         ),
         Flexible(
-          child: _choiceList(
-            shown,
-            widget.selected,
-            widget.onPick,
-            // The field is where a keyboard user starts.
-            autofocus: false,
-          ),
+          child: shown.isEmpty && widget.noMatchesLabel != null
+              ? _Message(widget.noMatchesLabel!)
+              : _choiceList(
+                  shown,
+                  widget.selected,
+                  widget.onPick,
+                  autofocus: _touch,
+                ),
         ),
       ],
     );
   }
 }
 
-/// Asks for any number of values out of [options], in a sheet with a
-/// confirm button. Resolves to the values checked, or null when the sheet
-/// is dismissed without confirming.
 Future<Set<T>?> showShioriMultiChoice<T>(
   BuildContext context, {
   required String title,
@@ -197,6 +194,7 @@ Future<Set<T>?> showShioriMultiChoice<T>(
   return showShioriSheet<Set<T>>(
     context,
     title: title,
+    scrollable: false,
     builder: (sheetContext) => _MultiChoice<T>(
       options: options,
       initial: selected,
@@ -235,32 +233,37 @@ class _MultiChoiceState<T> extends State<_MultiChoice<T>> {
       children: [
         if (widget.message != null) _Message(widget.message!),
         Flexible(
-          child: _ChoiceList(
-            itemCount: widget.options.length,
-            initialIndex: -1,
-            itemBuilder: (_, i) {
-              final option = widget.options[i];
-              return CheckboxListTile(
-                autofocus: i == 0,
-                value: _checked.contains(option.value),
-                secondary:
-                    option.leading ??
-                    (option.icon == null ? null : Icon(option.icon)),
-                title: Text(option.label),
-                subtitle: option.subtitle == null
-                    ? null
-                    : Text(option.subtitle!),
-                onChanged: (on) => setState(
-                  () => on == true
-                      ? _checked.add(option.value)
-                      : _checked.remove(option.value),
-                ),
-              );
-            },
+          child: MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: _ChoiceList(
+              itemCount: widget.options.length,
+              initialIndex: -1,
+              itemBuilder: (_, i) {
+                final option = widget.options[i];
+                return CheckboxListTile(
+                  autofocus: i == 0,
+                  value: _checked.contains(option.value),
+                  secondary:
+                      option.leading ??
+                      (option.icon == null ? null : Icon(option.icon)),
+                  title: Text(option.label),
+                  subtitle: option.subtitle == null
+                      ? null
+                      : Text(option.subtitle!),
+                  onChanged: (on) => setState(
+                    () => on == true
+                        ? _checked.add(option.value)
+                        : _checked.remove(option.value),
+                  ),
+                );
+              },
+            ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.all(ShioriSpace.s16),
+        SafeArea(
+          top: false,
+          minimum: const EdgeInsets.all(ShioriSpace.s16),
           child: ShioriButton(
             label: widget.confirmLabel,
             expand: true,
@@ -272,15 +275,16 @@ class _MultiChoiceState<T> extends State<_MultiChoice<T>> {
   }
 }
 
-/// The options, scrolled so the current one starts in view.
 class _ChoiceList extends StatefulWidget {
   const _ChoiceList({
     super.key,
+    this.currentKey,
     required this.itemCount,
     required this.initialIndex,
     required this.itemBuilder,
   });
 
+  final GlobalKey? currentKey;
   final int itemCount;
   final int initialIndex;
   final IndexedWidgetBuilder itemBuilder;
@@ -290,24 +294,29 @@ class _ChoiceList extends StatefulWidget {
 }
 
 class _ChoiceListState extends State<_ChoiceList> {
-  late final ScrollController _controller;
+  ScrollController? _controller;
 
   @override
-  void initState() {
-    super.initState();
-    // Rows are about a row height tall; starting two rows above the current
-    // one keeps it in view with some context, and the list clamps the rest.
-    final row = ShioriDensity.phone.rowHeight;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_controller != null) return;
+    final row = context.shiori.density.rowHeight;
     _controller = ScrollController(
       initialScrollOffset: widget.initialIndex > 2
           ? (widget.initialIndex - 2) * row
           : 0,
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final current = widget.currentKey?.currentContext;
+      if (mounted && current != null) {
+        Scrollable.ensureVisible(current, alignment: 0.1);
+      }
+    });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -316,44 +325,81 @@ class _ChoiceListState extends State<_ChoiceList> {
     return ListView.builder(
       controller: _controller,
       shrinkWrap: true,
-      padding: const EdgeInsets.only(bottom: ShioriSpace.s8),
+      padding: EdgeInsets.only(
+        bottom: ShioriSpace.s8 + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: widget.itemCount,
       itemBuilder: widget.itemBuilder,
     );
   }
 }
 
-class _ChoiceRow<T> extends StatelessWidget {
-  const _ChoiceRow({
-    required this.option,
-    required this.checked,
-    required this.autofocus,
+class ShioriChoiceRow extends StatelessWidget {
+  const ShioriChoiceRow({
+    super.key,
+    required this.title,
+    this.subtitle,
+    required this.selected,
     required this.onTap,
+    this.leading,
+    this.action,
+    this.below,
+    this.autofocus = false,
   });
 
-  final ShioriChoice<T> option;
-  final bool checked;
-  final bool autofocus;
+  final String title;
+  final String? subtitle;
+
+  final Widget? below;
+  final bool selected;
   final VoidCallback onTap;
+  final Widget? leading, action;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.shiori;
-    return ListTile(
-      autofocus: autofocus,
-      selected: checked,
-      leading:
-          option.leading ?? (option.icon == null ? null : Icon(option.icon)),
-      title: Text(
-        option.label,
-        style: checked ? const TextStyle(fontWeight: FontWeight.w700) : null,
+    final check = selected
+        ? Icon(Symbols.check_rounded, color: tokens.color.accentInk)
+        : null;
+    final name = Text(
+      title,
+      style: selected ? const TextStyle(fontWeight: FontWeight.w700) : null,
+    );
+    return Material(
+      type: MaterialType.transparency,
+      child: ListTile(
+        autofocus: autofocus,
+        selected: selected,
+        leading: leading,
+        title: below == null
+            ? name
+            : Row(
+                children: [
+                  Expanded(child: name),
+                  ?check,
+                  ?action,
+                ],
+              ),
+        subtitle: below == null
+            ? subtitle == null
+                  ? null
+                  : Text(subtitle!)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [if (subtitle != null) Text(subtitle!), below!],
+              ),
+        trailing: below != null
+            ? null
+            : action == null
+            ? check
+            : Row(mainAxisSize: MainAxisSize.min, children: [?check, action!]),
+        minTileHeight: tokens.density.rowHeight,
+        minVerticalPadding: subtitle == null && below == null
+            ? null
+            : ShioriSpace.s12,
+        onTap: onTap,
       ),
-      subtitle: option.subtitle == null ? null : Text(option.subtitle!),
-      trailing: checked
-          ? Icon(Symbols.check_rounded, color: tokens.color.accentInk)
-          : null,
-      minTileHeight: tokens.density.rowHeight,
-      onTap: onTap,
     );
   }
 }

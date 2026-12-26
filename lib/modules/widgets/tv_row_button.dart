@@ -1,11 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter/services.dart';
-import 'package:mangayomi/modules/widgets/tv_pill.dart';
+import 'package:mangayomi/utils/tv_keys.dart';
 
-/// Tracks which [TvListRow] currently holds focus, so every other row can fade
-/// back while one is active. Provide it above a list of rows. Rows with no
-/// scope above them simply never fade, so this stays optional.
 class TvRowFocusScope extends InheritedNotifier<ValueNotifier<Object?>> {
   const TvRowFocusScope({
     super.key,
@@ -13,13 +10,11 @@ class TvRowFocusScope extends InheritedNotifier<ValueNotifier<Object?>> {
     required super.child,
   });
 
-  /// Subscribes: the caller rebuilds whenever the active row changes.
   static Object? activeRow(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<TvRowFocusScope>()
       ?.notifier
       ?.value;
 
-  /// Reads without subscribing, for focus callbacks and dispose.
   static ValueNotifier<Object?>? notifierOf(BuildContext context) =>
       (context
                   .getElementForInheritedWidgetOfExactType<TvRowFocusScope>()
@@ -28,13 +23,6 @@ class TvRowFocusScope extends InheritedNotifier<ValueNotifier<Object?>> {
           ?.notifier;
 }
 
-/// The shell shared by the TV list rows (Browse sources and extensions).
-///
-/// It watches its own buttons for focus without ever taking focus itself, then
-/// lights the whole row as a band while focus is anywhere inside it and fades
-/// the row back while a *different* row is the active one. The result is that
-/// the row a remote is on stays obvious even once focus moves off the leading
-/// button onto Latest / Pin or an action button.
 class TvListRow extends StatefulWidget {
   const TvListRow({super.key, required this.children});
   final List<Widget> children;
@@ -44,8 +32,6 @@ class TvListRow extends StatefulWidget {
 }
 
 class _TvListRowState extends State<TvListRow> {
-  /// Identity for this row in the shared scope. Rows are rebuilt as the list
-  /// re-sorts, so identity has to travel with the State, not the widget.
   final Object _id = Object();
   ValueNotifier<Object?>? _scope;
   bool _focused = false;
@@ -58,9 +44,7 @@ class _TvListRowState extends State<TvListRow> {
 
   @override
   void dispose() {
-    // Never leave the scope pointing at a row that no longer exists: every
-    // other row would stay faded with nothing lit. Deferred because clearing it
-    // here would notify listeners mid-teardown.
+    // Clearing now would notify listeners during teardown
     final scope = _scope;
     if (scope != null && scope.value == _id) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -77,8 +61,6 @@ class _TvListRowState extends State<TvListRow> {
     if (hasFocus) {
       scope.value = _id;
     } else if (scope.value == _id) {
-      // Focus left the list entirely (e.g. up to the pills), so nothing is
-      // active and every row goes back to full strength.
       scope.value = null;
     }
   }
@@ -103,8 +85,6 @@ class _TvListRowState extends State<TvListRow> {
           margin: const EdgeInsets.symmetric(vertical: 3),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(ShioriShape.card),
-            // Lightened toward white so the band reads as lit rather than as a
-            // flat wash of accent behind the text.
             color: _focused
                 ? Color.lerp(
                     accent,
@@ -120,9 +100,6 @@ class _TvListRowState extends State<TvListRow> {
   }
 }
 
-/// A focusable button inside a [TvListRow]: transparent when idle, accent-filled
-/// when focused, and firing [onTap] on a remote OK press. Scrolls itself into
-/// view on focus.
 class TvRowButton extends StatefulWidget {
   const TvRowButton({
     super.key,
@@ -136,14 +113,9 @@ class TvRowButton extends StatefulWidget {
   final Widget child;
   final FocusNode? focusNode;
 
-  /// Optional held-OK action. A remote reports a held OK as key repeats, never
-  /// as a pointer long-press, so when this is set the button resolves both tap
-  /// and hold on key release, exactly like [TvPill].
+  /// A held OK repeats, so with this set a tap fires on release
   final VoidCallback? onLongPress;
 
-  /// Claim focus on first build. Set on the first row of a pushed list (mass
-  /// migration, etc.) that has no nav rail to hand focus over, so the remote
-  /// has a starting point instead of being stranded.
   final bool autofocus;
 
   @override
@@ -153,6 +125,7 @@ class TvRowButton extends StatefulWidget {
 class _TvRowButtonState extends State<TvRowButton> {
   bool _focused = false;
   bool _held = false;
+  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -174,8 +147,6 @@ class _TvRowButtonState extends State<TvRowButton> {
       onKeyEvent: (node, event) {
         if (!tvIsSelectKey(event.logicalKey)) return KeyEventResult.ignored;
         final longPress = widget.onLongPress;
-        // Without a hold action, fire on key-down as before. With one, both
-        // tap and hold resolve on release so a hold never also taps.
         if (longPress == null) {
           if (event is KeyDownEvent) {
             widget.onTap();
@@ -184,19 +155,22 @@ class _TvRowButtonState extends State<TvRowButton> {
         }
         if (event is KeyDownEvent) {
           _held = false;
+          _pressed = true;
           return KeyEventResult.handled;
         }
         if (event is KeyRepeatEvent) {
-          _held = true;
+          if (_pressed) _held = true;
           return KeyEventResult.handled;
         }
         if (event is KeyUpEvent) {
+          if (!_pressed) return KeyEventResult.ignored;
           if (_held) {
             longPress();
           } else {
             widget.onTap();
           }
           _held = false;
+          _pressed = false;
           return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;
@@ -209,8 +183,6 @@ class _TvRowButtonState extends State<TvRowButton> {
           curve: Curves.easeOut,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(ShioriShape.card),
-            // Sits on top of the row's band, so it has to stay clearly the
-            // brightest thing in the row.
             color: _focused
                 ? accent.withValues(alpha: 0.32)
                 : Colors.transparent,

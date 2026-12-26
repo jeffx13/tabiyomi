@@ -1,15 +1,14 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../alphas.dart';
 import '../tokens.dart';
 import 'choice.dart';
+import 'list_row.dart' show rowEnd;
+import 'row_words.dart';
 import 'section_header.dart';
+import 'setting_changes.dart';
 
-/// A group of settings under a quiet label, with an optional note under the
-/// rows: "Reading", "Downloads". A long settings screen is a column of
-/// these, so its parts can be found by eye.
 class ShioriSettingsGroup extends StatelessWidget {
   const ShioriSettingsGroup({
     super.key,
@@ -21,8 +20,6 @@ class ShioriSettingsGroup extends StatelessWidget {
   final String? title;
   final List<Widget> children;
 
-  /// What the group's rows have in common that none of them says: a caveat,
-  /// a consequence.
   final String? footer;
 
   @override
@@ -64,17 +61,16 @@ class ShioriSettingsGroup extends StatelessWidget {
   }
 }
 
-/// A setting that opens something: a screen, a sheet, an action.
-///
-/// Built on [ListTile], so focus, keyboard and D-pad activation and semantics
-/// come from Material; Shiori sets the icon, the type and the spacing.
-class ShioriSettingRow extends StatelessWidget {
+class ShioriSettingRow extends StatefulWidget {
   const ShioriSettingRow({
     super.key,
     required this.title,
     this.subtitle,
+    this.value,
     this.icon,
+    this.leading,
     this.trailing,
+    this.arrow,
     this.onTap,
     this.enabled = true,
     this.destructive = false,
@@ -83,43 +79,118 @@ class ShioriSettingRow extends StatelessWidget {
 
   final String title;
 
-  /// One or two muted lines: what the setting does, or its current value.
   final String? subtitle;
 
-  /// A leading `Symbols.*_rounded` glyph.
+  final String? value;
+
+  final bool? arrow;
+
   final IconData? icon;
+
+  final Widget? leading;
+
   final Widget? trailing;
   final VoidCallback? onTap;
   final bool enabled;
 
-  /// For an action that deletes or resets: the title in the error colour.
   final bool destructive;
 
-  /// Takes focus when the screen opens: the first row of a TV screen.
   final bool autofocus;
 
   @override
+  State<ShioriSettingRow> createState() => _ShioriSettingRowState();
+}
+
+class _ShioriSettingRowState extends State<ShioriSettingRow> {
+  bool _tapped = false;
+
+  @override
+  void didUpdateWidget(ShioriSettingRow old) {
+    super.didUpdateWidget(old);
+    if (widget.title != old.title) {
+      _tapped = false;
+    } else if (_tapped &&
+        !widget.destructive &&
+        widget.arrow != false &&
+        (widget.value != old.value || widget.subtitle != old.subtitle)) {
+      _tapped = false;
+      final tell = ShioriSettingChanges.of(context);
+      final title = widget.title;
+      // After the build: the listener must not rebuild during it
+      WidgetsBinding.instance.addPostFrameCallback((_) => tell?.call(title));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    // Depend here so didUpdateWidget can read it
+    ShioriSettingChanges.of(context);
+    final ShioriSettingRow(
+      :title,
+      :subtitle,
+      :icon,
+      :leading,
+      :trailing,
+      :enabled,
+      :destructive,
+      :autofocus,
+    ) = widget;
+    final onTap = widget.onTap;
     final tokens = context.shiori;
-    final error = Theme.of(context).colorScheme.error;
+    final scheme = Theme.of(context).colorScheme;
+    final error = destructive ? scheme.error : null;
+    final value = widget.value ?? '';
+    final arrow =
+        trailing == null && (widget.arrow ?? value.isNotEmpty && onTap != null);
+    final lead = leading ?? _leading(icon, error);
     return _Surface(
       ListTile(
         autofocus: autofocus,
         enabled: enabled,
-        leading: _leading(icon, destructive ? error : null),
-        title: Text(title, style: destructive ? TextStyle(color: error) : null),
-        subtitle: subtitle == null || subtitle!.isEmpty
+        horizontalTitleGap: arrow ? ShioriSpace.s4 : null,
+        leading: lead == null
             ? null
-            : Text(subtitle!, maxLines: 3, overflow: TextOverflow.ellipsis),
-        trailing: trailing,
+            : Padding(
+                padding: EdgeInsetsDirectional.only(
+                  end: arrow ? ShioriSpace.s12 : 0,
+                ),
+                child: lead,
+              ),
+        title: _words(
+          tokens,
+          title: Text(title, style: TextStyle(color: error)),
+          value: value,
+          note: subtitle,
+          enabled: enabled,
+        ),
+        trailing: arrow ? const ShioriRowArrow() : trailing,
+        contentPadding: EdgeInsetsDirectional.only(
+          start: ShioriSpace.s16,
+          end: rowEnd(trailing),
+        ),
         minTileHeight: tokens.density.rowHeight,
-        onTap: onTap,
+        onTap: onTap == null
+            ? null
+            : () {
+                _tapped = true;
+                onTap();
+              },
       ),
     );
   }
 }
 
-/// A setting that is on or off. The whole row toggles it.
+class ShioriRowArrow extends StatelessWidget {
+  const ShioriRowArrow({super.key});
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    Symbols.chevron_right_rounded,
+    size: context.shiori.scaled(20),
+    color: Theme.of(context).colorScheme.outline,
+  );
+}
+
 class ShioriSwitchRow extends StatelessWidget {
   const ShioriSwitchRow({
     super.key,
@@ -137,44 +208,46 @@ class ShioriSwitchRow extends StatelessWidget {
   final bool value;
   final bool autofocus;
 
-  /// Null disables the row.
   final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.shiori;
-    final subtitleText = subtitle == null || subtitle!.isEmpty
+    final words = _words(
+      tokens,
+      title: Text(title),
+      note: subtitle,
+      enabled: onChanged != null,
+    );
+    final tell = ShioriSettingChanges.of(context);
+    final changed = onChanged;
+    final ValueChanged<bool>? told = changed == null
         ? null
-        : Text(subtitle!, maxLines: 3, overflow: TextOverflow.ellipsis);
+        : (on) {
+            tell?.call(title);
+            changed(on);
+          };
     if (tokens.density == ShioriDensity.tv) {
-      // Material's switch keeps its phone size beside text a third larger,
-      // too small to read across a room. On TV the row draws it scaled, and
-      // stays the one thing the remote lands on: the switch itself takes no
-      // focus and no taps, the row toggles it.
       return _Surface(
         MergeSemantics(
           child: Semantics(
             toggled: value,
             child: ListTile(
               autofocus: autofocus,
-              enabled: onChanged != null,
+              enabled: told != null,
               leading: _leading(icon),
-              title: Text(title),
-              subtitle: subtitleText,
+              title: words,
               minTileHeight: tokens.density.rowHeight,
-              onTap: onChanged == null ? null : () => onChanged!(!value),
+              onTap: told == null ? null : () => told(!value),
               trailing: ExcludeFocus(
                 child: IgnorePointer(
-                  // The scale is painted around the centre; the padding
-                  // gives back the room it takes, so the switch stays on
-                  // the row's margin.
                   child: Padding(
                     padding: EdgeInsets.symmetric(
                       horizontal: 52 * (tokens.density.typeScale - 1) / 2,
                     ),
                     child: Transform.scale(
                       scale: tokens.density.typeScale,
-                      child: Switch(value: value, onChanged: onChanged),
+                      child: Switch(value: value, onChanged: told),
                     ),
                   ),
                 ),
@@ -188,22 +261,15 @@ class ShioriSwitchRow extends StatelessWidget {
       SwitchListTile(
         autofocus: autofocus,
         secondary: _leading(icon),
-        title: Text(title),
-        subtitle: subtitleText,
+        title: words,
         value: value,
-        onChanged: onChanged,
+        onChanged: told,
         minTileHeight: tokens.density.rowHeight,
       ),
     );
   }
 }
 
-/// A setting with one value out of several. The row shows the current value
-/// under its title; a tap opens [showShioriChoice] with every option, the
-/// current one checked, and picking one closes it.
-///
-/// The value is in the row so that nobody has to open it to know what it is
-/// set to.
 class ShioriValueRow<T> extends StatelessWidget {
   const ShioriValueRow({
     super.key,
@@ -215,6 +281,8 @@ class ShioriValueRow<T> extends StatelessWidget {
     this.description,
     this.autofocus = false,
     this.searchHint,
+    this.noMatchesLabel,
+    this.unknownLabel,
   });
 
   final String title;
@@ -222,26 +290,28 @@ class ShioriValueRow<T> extends StatelessWidget {
   final T value;
   final List<ShioriChoice<T>> options;
 
-  /// Null disables the row.
   final ValueChanged<T>? onChanged;
 
-  /// What the setting does, under the value, when its title doesn't say.
   final String? description;
   final bool autofocus;
 
-  /// A search field over the options, for a long list (languages).
   final String? searchHint;
+
+  final String? noMatchesLabel;
+
+  final String? unknownLabel;
 
   @override
   Widget build(BuildContext context) {
     final current = options.where((o) => o.value == value).firstOrNull;
-    final label = current?.label ?? '$value';
+    final label = current?.label ?? unknownLabel ?? '$value';
     return ShioriSettingRow(
       autofocus: autofocus,
       title: title,
       icon: icon,
       enabled: onChanged != null,
-      subtitle: description == null ? label : '$label\n$description',
+      subtitle: description,
+      value: label,
       onTap: onChanged == null
           ? null
           : () async {
@@ -251,6 +321,7 @@ class ShioriValueRow<T> extends StatelessWidget {
                 options: options,
                 selected: value,
                 searchHint: searchHint,
+                noMatchesLabel: noMatchesLabel,
               );
               if (picked != null && picked != value) onChanged!(picked);
             },
@@ -258,273 +329,6 @@ class ShioriValueRow<T> extends StatelessWidget {
   }
 }
 
-/// A setting on a continuous or stepped scale: the title and the value on
-/// one line, the slider under them. [onReset] adds a way back to the
-/// default, shown only while the value differs from it.
-class ShioriSliderRow extends StatelessWidget {
-  const ShioriSliderRow({
-    super.key,
-    required this.title,
-    this.subtitle,
-    this.icon,
-    required this.value,
-    required this.min,
-    required this.max,
-    this.divisions,
-    required this.onChanged,
-    this.onChangeEnd,
-    this.valueLabel,
-    this.defaultValue,
-    this.onReset,
-    this.resetTooltip,
-    this.stepTooltips,
-  });
-
-  final String title;
-
-  /// What the setting does, under the title.
-  final String? subtitle;
-  final IconData? icon;
-  final double value;
-  final double min;
-  final double max;
-  final int? divisions;
-
-  /// Null disables the row.
-  final ValueChanged<double>? onChanged;
-  final ValueChanged<double>? onChangeEnd;
-
-  /// How the value reads: "1.5×", "120 %". Defaults to the number; an
-  /// empty label shows none, for a title that already says the value.
-  final String Function(double value)? valueLabel;
-  final double? defaultValue;
-  final VoidCallback? onReset;
-
-  /// Names the reset button; required with [onReset].
-  final String? resetTooltip;
-
-  /// Adds − and + buttons on either side of the slider, one step each, for
-  /// a value that is set precisely (a font size); the pair names them.
-  final (String decrease, String increase)? stepTooltips;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.shiori;
-    final c = tokens.color;
-    final enabled = onChanged != null;
-    final label =
-        valueLabel?.call(value) ??
-        (value == value.roundToDouble()
-            ? value.toInt().toString()
-            : value.toStringAsFixed(1));
-    final showReset =
-        onReset != null && defaultValue != null && value != defaultValue;
-    final fg = enabled ? c.fg : c.fg.withValues(alpha: Alphas.disabled);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        ShioriSpace.s16,
-        ShioriSpace.s8,
-        ShioriSpace.s8,
-        0,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            spacing: ShioriSpace.s16,
-            children: [
-              if (icon != null)
-                Icon(icon, color: c.fgMuted, size: tokens.scaled(24)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 2,
-                  children: [
-                    Text(
-                      title,
-                      style: tokens.text.body.copyWith(
-                        color: fg,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle!,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: tokens.text.meta.copyWith(color: c.fgMuted),
-                      ),
-                  ],
-                ),
-              ),
-              if (label.isNotEmpty)
-                Text(
-                  label,
-                  style: tokens.text.row.copyWith(
-                    color: enabled ? c.accentInk : fg,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              if (showReset)
-                IconButton(
-                  tooltip: resetTooltip,
-                  onPressed: enabled ? onReset : null,
-                  icon: const Icon(Symbols.restart_alt_rounded),
-                )
-              else
-                const SizedBox(width: ShioriSpace.s8),
-            ],
-          ),
-          _withSteps(
-            context,
-            _DpadSlider(
-              enabled: enabled && tokens.density == ShioriDensity.tv,
-              step: _step,
-              value: value,
-              min: min,
-              max: max,
-              onChanged: (v) {
-                onChanged?.call(v);
-                onChangeEnd?.call(v);
-              },
-              child: Slider(
-                value: value.clamp(min, max),
-                min: min,
-                max: max,
-                divisions: divisions,
-                label: label.isEmpty ? null : label,
-                onChanged: onChanged,
-                onChangeEnd: onChangeEnd,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  double get _step => (max - min) / (divisions ?? 20);
-
-  void _stepBy(int direction) {
-    final next = (value + direction * _step).clamp(min, max);
-    if (next == value) return;
-    onChanged?.call(next);
-    onChangeEnd?.call(next);
-  }
-
-  Widget _withSteps(BuildContext context, Widget slider) {
-    final tooltips = stepTooltips;
-    if (tooltips == null) return slider;
-    final enabled = onChanged != null;
-    return Row(
-      children: [
-        IconButton(
-          tooltip: tooltips.$1,
-          onPressed: enabled && value > min ? () => _stepBy(-1) : null,
-          icon: const Icon(Symbols.remove_rounded),
-        ),
-        Expanded(child: slider),
-        IconButton(
-          tooltip: tooltips.$2,
-          onPressed: enabled && value < max ? () => _stepBy(1) : null,
-          icon: const Icon(Symbols.add_rounded),
-        ),
-      ],
-    );
-  }
-}
-
-/// A Material [Slider] takes all four arrow keys, so a TV remote can reach
-/// it but never leave. On TV this owns the focus instead: Left and Right
-/// step the value, Up, Down and Select move on, and the slider underneath
-/// is out of the focus order. It draws its own focus ring, since the
-/// slider no longer can.
-class _DpadSlider extends StatefulWidget {
-  const _DpadSlider({
-    required this.enabled,
-    required this.step,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.onChanged,
-    required this.child,
-  });
-
-  final bool enabled;
-  final double step;
-  final double value;
-  final double min;
-  final double max;
-  final ValueChanged<double> onChanged;
-  final Widget child;
-
-  @override
-  State<_DpadSlider> createState() => _DpadSliderState();
-}
-
-class _DpadSliderState extends State<_DpadSlider> {
-  bool _focused = false;
-
-  /// The last value sent, until the row rebuilds with it: a held key
-  /// repeats faster than frames, and each step must start from the last.
-  double? _sent;
-
-  @override
-  void didUpdateWidget(_DpadSlider oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _sent = null;
-  }
-
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
-    }
-    final direction = switch (event.logicalKey) {
-      LogicalKeyboardKey.arrowLeft => -1,
-      LogicalKeyboardKey.arrowRight => 1,
-      _ => 0,
-    };
-    if (direction == 0) return KeyEventResult.ignored;
-    final current = _sent ?? widget.value;
-    final next = (current + direction * widget.step).clamp(
-      widget.min,
-      widget.max,
-    );
-    if (next != current) widget.onChanged(_sent = next);
-    return KeyEventResult.handled;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.enabled) return widget.child;
-    final accent = context.shiori.color.accent;
-    return Focus(
-      onFocusChange: (f) => setState(() => _focused = f),
-      onKeyEvent: _onKey,
-      child: AnimatedContainer(
-        duration: ShioriMotion.fast,
-        // The border is always there, transparent at rest, so focusing
-        // never moves the slider.
-        decoration: BoxDecoration(
-          color: _focused
-              ? accent.withValues(alpha: Alphas.focus)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(ShioriShape.card),
-          border: Border.all(
-            color: _focused ? accent : Colors.transparent,
-            width: 1.5,
-          ),
-        ),
-        child: ExcludeFocus(child: widget.child),
-      ),
-    );
-  }
-}
-
-/// Rows paint their ink on their own surface, so a row set on a card or a
-/// coloured panel still shows its press and focus.
 class _Surface extends StatelessWidget {
   const _Surface(this.child);
 
@@ -535,8 +339,27 @@ class _Surface extends StatelessWidget {
       Material(type: MaterialType.transparency, child: child);
 }
 
-/// A row's leading glyph, at the density's scale like the text beside it:
-/// a TV row's title is a third larger, and so is its icon.
+Widget _words(
+  ShioriTokens tokens, {
+  required Text title,
+  String value = '',
+  String? note,
+  required bool enabled,
+}) {
+  final muted = enabled
+      ? tokens.color.fgMuted
+      : tokens.color.fg.withValues(alpha: Alphas.disabled);
+  return RowWords(
+    title: title,
+    value: value.isEmpty
+        ? null
+        : Text(value, style: tokens.text.row.copyWith(color: muted)),
+    note: note == null || note.isEmpty
+        ? null
+        : Text(note, style: tokens.text.meta.copyWith(color: muted)),
+  );
+}
+
 Widget? _leading(IconData? icon, [Color? color]) =>
     icon == null ? null : _LeadingIcon(icon, color);
 

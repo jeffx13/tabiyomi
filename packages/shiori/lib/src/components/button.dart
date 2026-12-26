@@ -3,22 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../alphas.dart';
 import '../tokens.dart';
 
-/// The three levels of action. A screen has at most one [primary].
 enum ShioriButtonVariant {
-  /// The action the screen exists for: "Resume", "Add to library".
   primary,
 
-  /// An alternative to the primary: "Track", "Filter".
   secondary,
 
-  /// A low-key action: "Cancel", "Show all".
   quiet,
 }
 
-/// A button at one of Shiori's three levels.
-///
-/// Built on Material's buttons, so focus, hover, keyboard activation and
-/// semantics come for free; Shiori only decides how each level looks.
 class ShioriButton extends StatelessWidget {
   const ShioriButton({
     super.key,
@@ -26,9 +18,11 @@ class ShioriButton extends StatelessWidget {
     required this.onPressed,
     this.variant = ShioriButtonVariant.primary,
     this.icon,
+    this.iconAtEnd = false,
     this.destructive = false,
     this.expand = false,
     this.autofocus = false,
+    this.maxLines = 1,
   });
 
   const ShioriButton.secondary({
@@ -39,7 +33,9 @@ class ShioriButton extends StatelessWidget {
     this.destructive = false,
     this.expand = false,
     this.autofocus = false,
-  }) : variant = ShioriButtonVariant.secondary;
+    this.maxLines = 1,
+  }) : variant = ShioriButtonVariant.secondary,
+       iconAtEnd = false;
 
   const ShioriButton.quiet({
     super.key,
@@ -49,23 +45,25 @@ class ShioriButton extends StatelessWidget {
     this.destructive = false,
     this.expand = false,
     this.autofocus = false,
+    this.maxLines = 1,
+    this.iconAtEnd = false,
   }) : variant = ShioriButtonVariant.quiet;
 
   final String label;
 
-  /// Null disables the button.
   final VoidCallback? onPressed;
   final ShioriButtonVariant variant;
 
-  /// An optional leading `Symbols.*_rounded` glyph.
   final IconData? icon;
 
-  /// For actions that delete or discard: drawn in the error colours.
+  final bool iconAtEnd;
+
   final bool destructive;
 
-  /// Fills the available width.
   final bool expand;
   final bool autofocus;
+
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -77,12 +75,12 @@ class ShioriButton extends StatelessWidget {
       ShioriButtonVariant.primary =>
         destructive ? (scheme.error, scheme.onError) : (c.accent, c.onAccent),
       ShioriButtonVariant.secondary => (
-        c.ink2,
+        c.fg.withValues(alpha: Alphas.tint),
         destructive ? c.error.foreground : c.fg,
       ),
       ShioriButtonVariant.quiet => (
         Colors.transparent,
-        destructive ? c.error.foreground : c.accentInk,
+        destructive ? c.error.foreground : c.fg,
       ),
     };
 
@@ -103,8 +101,11 @@ class ShioriButton extends StatelessWidget {
       minimumSize: WidgetStatePropertyAll(
         Size(tokens.density.minTarget, tokens.density.minTarget),
       ),
-      padding: const WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
+      padding: WidgetStatePropertyAll(
+        EdgeInsets.symmetric(
+          horizontal: ShioriSpace.s16,
+          vertical: maxLines > 1 ? ShioriSpace.s8 : 0,
+        ),
       ),
       shape: const WidgetStatePropertyAll(StadiumBorder()),
       textStyle: WidgetStatePropertyAll(
@@ -114,20 +115,21 @@ class ShioriButton extends StatelessWidget {
       animationDuration: ShioriMotion.fast,
     );
 
+    final text = Text(
+      label,
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      textAlign: maxLines > 1 ? TextAlign.center : null,
+    );
     final child = icon == null
-        ? Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)
+        ? text
         : Row(
             mainAxisSize: MainAxisSize.min,
             spacing: ShioriSpace.s8,
             children: [
-              Icon(icon, size: tokens.scaled(20)),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
+              if (!iconAtEnd) Icon(icon, size: tokens.scaled(20)),
+              Flexible(child: text),
+              if (iconAtEnd) Icon(icon, size: tokens.scaled(20)),
             ],
           );
 

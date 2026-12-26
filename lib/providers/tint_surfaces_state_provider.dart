@@ -1,12 +1,13 @@
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'tint_surfaces_state_provider.g.dart';
 
-/// Whether the palette colours the surfaces too, or only the accent.
 @riverpod
 class TintSurfacesState extends _$TintSurfacesState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.tintSurfacesWithPalette ?? false;
   }
 

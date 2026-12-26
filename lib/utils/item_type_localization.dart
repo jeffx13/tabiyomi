@@ -34,4 +34,28 @@ extension ItemTypeLocalization on ItemType {
         return l10n.novel_extensions;
     }
   }
+
+  String markAs(AppLocalizations l10n, {required bool read}) =>
+      switch ((this, read)) {
+        (ItemType.anime, true) => l10n.mark_as_seen,
+        (ItemType.anime, false) => l10n.mark_as_unseen,
+        (_, true) => l10n.mark_as_read,
+        (_, false) => l10n.mark_as_unread,
+      };
+
+  String markShort(AppLocalizations l10n, {required bool read}) =>
+      switch ((this, read)) {
+        (ItemType.anime, true) => l10n.bar_mark_seen,
+        (ItemType.anime, false) => l10n.bar_mark_unseen,
+        (_, true) => l10n.bar_mark_read,
+        (_, false) => l10n.bar_mark_unread,
+      };
+
+  String markedAs(AppLocalizations l10n, {required bool read}) =>
+      switch ((this, read)) {
+        (ItemType.anime, true) => l10n.marked_as_seen,
+        (ItemType.anime, false) => l10n.marked_as_unseen,
+        (_, true) => l10n.marked_as_read,
+        (_, false) => l10n.marked_as_unread,
+      };
 }

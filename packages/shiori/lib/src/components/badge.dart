@@ -2,8 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tokens.dart';
 
-/// The statuses the app speaks in. Each maps to a fixed colour pair in
-/// [ShioriColors], independent of the user's accent.
 enum ShioriStatusKind {
   unread,
   downloaded,
@@ -26,29 +24,22 @@ extension on ShioriColors {
   };
 }
 
-/// A count in a filled pill: unread chapters, new episodes.
-///
-/// Renders nothing for a count of zero, so callers do not have to guard it.
 class ShioriBadge extends StatelessWidget {
   const ShioriBadge(
     this.count, {
     super.key,
     this.kind = ShioriStatusKind.unread,
-    this.max = 999,
   });
 
   final int count;
   final ShioriStatusKind kind;
-
-  /// Counts above this show as `max+`.
-  final int max;
 
   @override
   Widget build(BuildContext context) {
     if (count <= 0) return const SizedBox.shrink();
     final tokens = context.shiori;
     final pair = tokens.color.pairFor(kind);
-    final label = count > max ? '$max+' : '$count';
+    final label = count > 999 ? '999+' : '$count';
     return Semantics(
       container: true,
       label: label,
@@ -73,7 +64,6 @@ class ShioriBadge extends StatelessWidget {
   }
 }
 
-/// A labelled status: "Offline", "Completed", "New chapter".
 class ShioriStatusChip extends StatelessWidget {
   const ShioriStatusChip({
     super.key,
@@ -85,7 +75,6 @@ class ShioriStatusChip extends StatelessWidget {
   final ShioriStatusKind kind;
   final String label;
 
-  /// An optional leading `Symbols.*_rounded` glyph.
   final IconData? icon;
 
   @override
@@ -112,7 +101,9 @@ class ShioriStatusChip extends StatelessWidget {
           children: [
             if (icon != null)
               Icon(icon, size: style.fontSize, color: pair.foreground),
-            Text(label, style: style),
+            Flexible(
+              child: Text(label, style: style, overflow: TextOverflow.ellipsis),
+            ),
           ],
         ),
       ),

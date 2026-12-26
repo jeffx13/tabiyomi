@@ -1,9 +1,5 @@
-/// The sections a list of commit-like titles is sorted into.
 enum ReleaseNotesGroup { features, fixes, other }
 
-/// A part of the release notes, under a heading of its own: [group] when the
-/// app sorted it, [title] when the notes were written by hand, neither for
-/// what comes before the first heading.
 class ReleaseNotesSection {
   final ReleaseNotesGroup? group;
   final String? title;
@@ -12,7 +8,6 @@ class ReleaseNotesSection {
   const ReleaseNotesSection({this.group, this.title, required this.notes});
 }
 
-/// A line of the notes. [text] marks its bold parts with `**`.
 class ReleaseNote {
   final String text;
   final bool isBullet;
@@ -41,10 +36,6 @@ const _commitsPerType = {
   'perf': ReleaseNotesGroup.other,
 };
 
-/// Turns the Markdown of a GitHub release into something to read: notes
-/// generated from pull requests are sorted by what they bring to the reader,
-/// without the work that brings nothing, and notes written by hand keep their
-/// own headings and order.
 List<ReleaseNotesSection> parseReleaseNotes(String raw) {
   final lines = _readableLines(raw);
   final generated = lines.any(
@@ -162,7 +153,6 @@ List<ReleaseNotesSection> _keepOrder(List<_Line> lines) {
 String _capitalized(String text) =>
     text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
 
-/// "reader" reads "Reader", and "ui" reads "UI".
 String _scope(String scope) => _acronyms.contains(scope.toLowerCase())
     ? scope.toUpperCase()
     : _capitalized(scope);

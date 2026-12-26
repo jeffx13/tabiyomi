@@ -3,9 +3,6 @@ import 'dart:io';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-/// One line naming the device and OS, for the "Device" field of a bug report.
-///
-/// Model and OS version only. Nothing here identifies the device or its owner.
 Future<String> deviceDescription() async {
   try {
     final info = DeviceInfoPlugin();
@@ -31,17 +28,20 @@ Future<String> deviceDescription() async {
       final linux = await info.linuxInfo;
       return linux.prettyName;
     }
-  } catch (_) {
-    // Falls through to the operating system's own name.
-  }
+  } catch (_) {}
   return Platform.operatingSystem;
 }
 
-/// The app version and build, for the "Mangayomi version" field.
+const _releaseTag = String.fromEnvironment('RELEASE_TAG');
+
+String appVersion(PackageInfo info) => _releaseTag.startsWith(RegExp(r'v\d'))
+    ? _releaseTag.substring(1)
+    : info.version;
+
 Future<String> appVersionDescription() async {
   try {
     final info = await PackageInfo.fromPlatform();
-    return '${info.version} (${info.buildNumber})';
+    return '${appVersion(info)} (${info.buildNumber})';
   } catch (_) {
     return 'unknown';
   }

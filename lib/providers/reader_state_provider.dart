@@ -1,4 +1,5 @@
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'reader_state_provider.g.dart';
@@ -7,12 +8,35 @@ part 'reader_state_provider.g.dart';
 class DefaultReadingModeState extends _$DefaultReadingModeState {
   @override
   ReaderMode build() {
-    return settingsRepository.current.defaultReaderMode;
+    ref.watch(settingsRowProvider);
+    final settings = settingsRepository.current;
+    return settings.defaultMangaReaderMode ??
+        (settings.defaultReaderMode == ReaderMode.vertical
+            ? ReaderMode.rtl
+            : settings.defaultReaderMode);
   }
 
   void set(ReaderMode value) {
     state = value;
-    settingsRepository.update((s) => s.defaultReaderMode = value);
+    settingsRepository.update((s) {
+      s.defaultMangaReaderMode = value;
+      s.defaultReaderMode = value;
+    });
+  }
+}
+
+@riverpod
+class StripReadingModeState extends _$StripReadingModeState {
+  @override
+  ReaderMode build() {
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.defaultStripReaderMode ??
+        ReaderMode.webtoon;
+  }
+
+  void set(ReaderMode value) {
+    state = value;
+    settingsRepository.update((s) => s.defaultStripReaderMode = value);
   }
 }
 
@@ -20,7 +44,8 @@ class DefaultReadingModeState extends _$DefaultReadingModeState {
 class AnimatePageTransitionsState extends _$AnimatePageTransitionsState {
   @override
   bool build() {
-    return settingsRepository.current.animatePageTransitions!;
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.animatePageTransitions ?? true;
   }
 
   void set(bool value) {
@@ -30,10 +55,40 @@ class AnimatePageTransitionsState extends _$AnimatePageTransitionsState {
 }
 
 @riverpod
+class DoubleTapPanelsState extends _$DoubleTapPanelsState {
+  @override
+  bool build() {
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.doubleTapPanels ?? false;
+  }
+
+  void set(bool value) {
+    state = value;
+    settingsRepository.update((s) => s.doubleTapPanels = value);
+  }
+}
+
+@riverpod
+class SharpenPagesState extends _$SharpenPagesState {
+  @override
+  SharpenPages build() {
+    ref.watch(settingsRowProvider);
+    final saved = settingsRepository.current.sharpenPages ?? 0;
+    return SharpenPages.values.elementAtOrNull(saved) ?? SharpenPages.off;
+  }
+
+  void set(SharpenPages value) {
+    state = value;
+    settingsRepository.update((s) => s.sharpenPages = value.index);
+  }
+}
+
+@riverpod
 class DoubleTapAnimationSpeedState extends _$DoubleTapAnimationSpeedState {
   @override
   int build() {
-    return settingsRepository.current.doubleTapAnimationSpeed!;
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.doubleTapAnimationSpeed ?? 1;
   }
 
   void set(int value) {
@@ -46,6 +101,7 @@ class DoubleTapAnimationSpeedState extends _$DoubleTapAnimationSpeedState {
 class CropBordersState extends _$CropBordersState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.cropBorders ?? false;
   }
 
@@ -59,6 +115,7 @@ class CropBordersState extends _$CropBordersState {
 class ScaleTypeState extends _$ScaleTypeState {
   @override
   ScaleType build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.scaleType;
   }
 
@@ -72,12 +129,13 @@ class ScaleTypeState extends _$ScaleTypeState {
 class PagePreloadAmountState extends _$PagePreloadAmountState {
   @override
   int build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.pagePreloadAmount ?? 6;
   }
 
-  void set(int value) {
+  void set(int value, {bool end = true}) {
     state = value;
-    settingsRepository.update((s) => s.pagePreloadAmount = value);
+    if (end) settingsRepository.update((s) => s.pagePreloadAmount = value);
   }
 }
 
@@ -85,6 +143,7 @@ class PagePreloadAmountState extends _$PagePreloadAmountState {
 class BackgroundColorState extends _$BackgroundColorState {
   @override
   BackgroundColor build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.backgroundColor;
   }
 
@@ -94,16 +153,14 @@ class BackgroundColorState extends _$BackgroundColorState {
   }
 }
 
-/// The screen's brightness while a reader is open, 1 to 100, or -1 to
-/// leave it to the system.
 @riverpod
 class ReaderScreenBrightnessState extends _$ReaderScreenBrightnessState {
   @override
   int build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.readerScreenBrightness ?? -1;
   }
 
-  /// [end] saves it; while a slider moves, only the screen follows.
   void set(int value, {bool end = true}) {
     state = value;
     if (end) {
@@ -112,12 +169,11 @@ class ReaderScreenBrightnessState extends _$ReaderScreenBrightnessState {
   }
 }
 
-/// How the readers hold the screen: 0 follows the device, 1 portrait,
-/// 2 landscape.
 @riverpod
 class ReaderOrientationState extends _$ReaderOrientationState {
   @override
   int build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.readerOrientation ?? 0;
   }
 
@@ -127,11 +183,11 @@ class ReaderOrientationState extends _$ReaderOrientationState {
   }
 }
 
-/// Whether the volume buttons turn the reader's pages.
 @riverpod
 class VolumeKeysPagingState extends _$VolumeKeysPagingState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.volumeKeysPaging ?? false;
   }
 
@@ -141,11 +197,11 @@ class VolumeKeysPagingState extends _$VolumeKeysPagingState {
   }
 }
 
-/// Whether volume up turns forward rather than back.
 @riverpod
 class VolumeKeysInvertedState extends _$VolumeKeysInvertedState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.volumeKeysInverted ?? false;
   }
 
@@ -159,6 +215,7 @@ class VolumeKeysInvertedState extends _$VolumeKeysInvertedState {
 class UsePageTapZonesState extends _$UsePageTapZonesState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.usePageTapZones ?? true;
   }
 
@@ -172,6 +229,7 @@ class UsePageTapZonesState extends _$UsePageTapZonesState {
 class FullScreenReaderState extends _$FullScreenReaderState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.fullScreenReader ?? true;
   }
 
@@ -196,6 +254,7 @@ class NavigationOrderState extends _$NavigationOrderState {
 
   @override
   List<String> build() {
+    ref.watch(settingsRowProvider);
     return _checkMissingItems(
       settingsRepository.current.navigationOrder?.toList() ?? [],
     );
@@ -218,6 +277,7 @@ class NavigationOrderState extends _$NavigationOrderState {
 class HideItemsState extends _$HideItemsState {
   @override
   List<String> build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.hideItems ?? ['/trackerLibrary'];
   }
 
@@ -228,22 +288,10 @@ class HideItemsState extends _$HideItemsState {
 }
 
 @riverpod
-class MergeLibraryNavMobileState extends _$MergeLibraryNavMobileState {
-  @override
-  bool build() {
-    return settingsRepository.current.mergeLibraryNavMobile ?? false;
-  }
-
-  void set(bool value) {
-    state = value;
-    settingsRepository.update((s) => s.mergeLibraryNavMobile = value);
-  }
-}
-
-@riverpod
 class NovelFontSizeState extends _$NovelFontSizeState {
   @override
   int build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.novelFontSize ?? 14;
   }
 
@@ -257,6 +305,7 @@ class NovelFontSizeState extends _$NovelFontSizeState {
 class NovelTextAlignState extends _$NovelTextAlignState {
   @override
   NovelTextAlign build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.novelTextAlign;
   }
 
@@ -270,6 +319,7 @@ class NovelTextAlignState extends _$NovelTextAlignState {
 class NovelReaderThemeState extends _$NovelReaderThemeState {
   @override
   String build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.novelReaderTheme ?? '#292832';
   }
 
@@ -283,6 +333,7 @@ class NovelReaderThemeState extends _$NovelReaderThemeState {
 class NovelReaderTextColorState extends _$NovelReaderTextColorState {
   @override
   String build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.novelReaderTextColor ?? '#CCCCCC';
   }
 
@@ -296,6 +347,7 @@ class NovelReaderTextColorState extends _$NovelReaderTextColorState {
 class NovelReaderPaddingState extends _$NovelReaderPaddingState {
   @override
   int build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.novelReaderPadding ?? 16;
   }
 
@@ -309,6 +361,7 @@ class NovelReaderPaddingState extends _$NovelReaderPaddingState {
 class NovelReaderLineHeightState extends _$NovelReaderLineHeightState {
   @override
   double build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.novelReaderLineHeight ?? 1.5;
   }
 
@@ -322,6 +375,7 @@ class NovelReaderLineHeightState extends _$NovelReaderLineHeightState {
 class NovelFontFamilyState extends _$NovelFontFamilyState {
   @override
   String? build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.novelFontFamily;
   }
 
@@ -335,6 +389,7 @@ class NovelFontFamilyState extends _$NovelFontFamilyState {
 class NovelShowScrollPercentageState extends _$NovelShowScrollPercentageState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.novelShowScrollPercentage ?? true;
   }
 
@@ -349,6 +404,7 @@ class NovelRemoveExtraParagraphSpacingState
     extends _$NovelRemoveExtraParagraphSpacingState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.novelRemoveExtraParagraphSpacing ?? false;
   }
 
@@ -364,6 +420,7 @@ class NovelRemoveExtraParagraphSpacingState
 class NovelTapToScrollState extends _$NovelTapToScrollState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.novelTapToScroll ?? false;
   }
 
@@ -377,6 +434,7 @@ class NovelTapToScrollState extends _$NovelTapToScrollState {
 class ShowPagesNumberState extends _$ShowPagesNumberState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.showPagesNumber ?? true;
   }
 
@@ -390,6 +448,7 @@ class ShowPagesNumberState extends _$ShowPagesNumberState {
 class KeepScreenOnReaderState extends _$KeepScreenOnReaderState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.keepScreenOnReader ?? true;
   }
 
@@ -403,12 +462,13 @@ class KeepScreenOnReaderState extends _$KeepScreenOnReaderState {
 class WebtoonSidePaddingState extends _$WebtoonSidePaddingState {
   @override
   int build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.webtoonSidePadding ?? 0;
   }
 
-  void set(int value) {
+  void set(int value, {bool persist = true}) {
     state = value;
-    settingsRepository.update((s) => s.webtoonSidePadding = value);
+    if (persist) settingsRepository.update((s) => s.webtoonSidePadding = value);
   }
 }
 
@@ -416,6 +476,7 @@ class WebtoonSidePaddingState extends _$WebtoonSidePaddingState {
 class ShowPageGapsState extends _$ShowPageGapsState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.showPageGaps ?? true;
   }
 
@@ -429,12 +490,17 @@ class ShowPageGapsState extends _$ShowPageGapsState {
 class AutoReadDuplicateChaptersState extends _$AutoReadDuplicateChaptersState {
   @override
   bool build() {
-    return settingsRepository.current.autoReadDuplicateChapters ?? false;
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.markCopiesRead ?? true;
   }
 
   void set(bool value) {
     state = value;
-    settingsRepository.update((s) => s.autoReadDuplicateChapters = value);
+    settingsRepository.update(
+      (s) => s
+        ..markCopiesRead = value
+        ..autoReadDuplicateChapters = value,
+    );
   }
 }
 
@@ -442,6 +508,7 @@ class AutoReadDuplicateChaptersState extends _$AutoReadDuplicateChaptersState {
 class InvertColorsState extends _$InvertColorsState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.invertColors ?? false;
   }
 
@@ -455,6 +522,7 @@ class InvertColorsState extends _$InvertColorsState {
 class GrayscaleState extends _$GrayscaleState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.grayscale ?? false;
   }
 
@@ -468,12 +536,13 @@ class GrayscaleState extends _$GrayscaleState {
 class ReaderBrightnessState extends _$ReaderBrightnessState {
   @override
   double build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.readerBrightness ?? 0.0;
   }
 
-  void set(double value) {
+  void set(double value, {bool persist = true}) {
     state = value;
-    settingsRepository.update((s) => s.readerBrightness = value);
+    if (persist) settingsRepository.update((s) => s.readerBrightness = value);
   }
 }
 
@@ -481,12 +550,13 @@ class ReaderBrightnessState extends _$ReaderBrightnessState {
 class ReaderContrastState extends _$ReaderContrastState {
   @override
   double build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.readerContrast ?? 1.0;
   }
 
-  void set(double value) {
+  void set(double value, {bool persist = true}) {
     state = value;
-    settingsRepository.update((s) => s.readerContrast = value);
+    if (persist) settingsRepository.update((s) => s.readerContrast = value);
   }
 }
 
@@ -494,12 +564,13 @@ class ReaderContrastState extends _$ReaderContrastState {
 class ReaderSaturationState extends _$ReaderSaturationState {
   @override
   double build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.readerSaturation ?? 1.0;
   }
 
-  void set(double value) {
+  void set(double value, {bool persist = true}) {
     state = value;
-    settingsRepository.update((s) => s.readerSaturation = value);
+    if (persist) settingsRepository.update((s) => s.readerSaturation = value);
   }
 }
 
@@ -507,6 +578,7 @@ class ReaderSaturationState extends _$ReaderSaturationState {
 class ReaderNavigationLayoutState extends _$ReaderNavigationLayoutState {
   @override
   int build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.readerNavigationLayout ?? 0;
   }
 
@@ -518,14 +590,32 @@ class ReaderNavigationLayoutState extends _$ReaderNavigationLayoutState {
 
 @riverpod
 class TtsSpeechRateState extends _$TtsSpeechRateState {
+  static const within = (0.5, 3.0);
+
   @override
   double build() {
-    return settingsRepository.current.ttsSpeechRate ?? 0.5;
+    ref.watch(settingsRowProvider);
+    final rate = settingsRepository.current.ttsSpeechRate ?? 0.5;
+    return (rate * 2).clamp(within.$1, within.$2);
   }
 
   void set(double value) {
     state = value;
-    settingsRepository.update((s) => s.ttsSpeechRate = value);
+    settingsRepository.update((s) => s.ttsSpeechRate = value / 2);
+  }
+}
+
+@riverpod
+class TtsReadOnState extends _$TtsReadOnState {
+  @override
+  bool build() {
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.ttsReadOn ?? true;
+  }
+
+  void set(bool value) {
+    state = value;
+    settingsRepository.update((s) => s.ttsReadOn = value);
   }
 }
 
@@ -533,6 +623,7 @@ class TtsSpeechRateState extends _$TtsSpeechRateState {
 class TtsPitchState extends _$TtsPitchState {
   @override
   double build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.ttsPitch ?? 1.0;
   }
 
@@ -546,6 +637,7 @@ class TtsPitchState extends _$TtsPitchState {
 class TtsLanguageState extends _$TtsLanguageState {
   @override
   String? build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.ttsLanguage;
   }
 
@@ -556,22 +648,10 @@ class TtsLanguageState extends _$TtsLanguageState {
 }
 
 @riverpod
-class TtsVoiceState extends _$TtsVoiceState {
-  @override
-  String? build() {
-    return settingsRepository.current.ttsVoice;
-  }
-
-  void set(String? value) {
-    state = value;
-    settingsRepository.update((s) => s.ttsVoice = value);
-  }
-}
-
-@riverpod
 class SplitWidePagesState extends _$SplitWidePagesState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.splitWidePages ?? false;
   }
 
@@ -585,6 +665,7 @@ class SplitWidePagesState extends _$SplitWidePagesState {
 class DualPageInvertState extends _$DualPageInvertState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.dualPageInvert ?? false;
   }
 
@@ -598,6 +679,7 @@ class DualPageInvertState extends _$DualPageInvertState {
 class DualPageRotateToFitState extends _$DualPageRotateToFitState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.dualPageRotateToFit ?? false;
   }
 
@@ -611,6 +693,7 @@ class DualPageRotateToFitState extends _$DualPageRotateToFitState {
 class DualPageRotateToFitInvertState extends _$DualPageRotateToFitInvertState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.dualPageRotateToFitInvert ?? false;
   }
 
@@ -624,6 +707,7 @@ class DualPageRotateToFitInvertState extends _$DualPageRotateToFitInvertState {
 class DoublePageSingleFirstPageState extends _$DoublePageSingleFirstPageState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.doublePageSingleFirstPage ?? false;
   }
 
@@ -637,6 +721,7 @@ class DoublePageSingleFirstPageState extends _$DoublePageSingleFirstPageState {
 class DoublePageAutoState extends _$DoublePageAutoState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.doublePageAuto ?? false;
   }
 
@@ -647,9 +732,39 @@ class DoublePageAutoState extends _$DoublePageAutoState {
 }
 
 @riverpod
+class NovelDoublePageAutoState extends _$NovelDoublePageAutoState {
+  @override
+  bool build() {
+    ref.watch(settingsRowProvider);
+    final s = settingsRepository.current;
+    return s.novelDoublePageAuto ?? s.doublePageAuto ?? false;
+  }
+
+  void set(bool value) {
+    state = value;
+    settingsRepository.update((s) => s.novelDoublePageAuto = value);
+  }
+}
+
+@riverpod
+class NovelPagedByDefaultState extends _$NovelPagedByDefaultState {
+  @override
+  bool build() {
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.novelPagedByDefault ?? false;
+  }
+
+  void set(bool value) {
+    state = value;
+    settingsRepository.update((s) => s.novelPagedByDefault = value);
+  }
+}
+
+@riverpod
 class LandscapeZoomState extends _$LandscapeZoomState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.landscapeZoom ?? false;
   }
 
@@ -663,6 +778,7 @@ class LandscapeZoomState extends _$LandscapeZoomState {
 class ZoomStartPositionState extends _$ZoomStartPositionState {
   @override
   int build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.zoomStartPosition ?? 1;
   }
 
@@ -676,6 +792,7 @@ class ZoomStartPositionState extends _$ZoomStartPositionState {
 class NavigateToPanState extends _$NavigateToPanState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.navigateToPan ?? true;
   }
 
@@ -689,6 +806,7 @@ class NavigateToPanState extends _$NavigateToPanState {
 class TappingInversionState extends _$TappingInversionState {
   @override
   int build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.tappingInversion ?? 0;
   }
 
@@ -702,6 +820,7 @@ class TappingInversionState extends _$TappingInversionState {
 class FlashOnPageChangeState extends _$FlashOnPageChangeState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.flashOnPageChange ?? false;
   }
 
@@ -715,12 +834,13 @@ class FlashOnPageChangeState extends _$FlashOnPageChangeState {
 class FlashDurationState extends _$FlashDurationState {
   @override
   int build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.flashDuration ?? 100;
   }
 
-  void set(int value) {
+  void set(int value, {bool persist = true}) {
     state = value;
-    settingsRepository.update((s) => s.flashDuration = value);
+    if (persist) settingsRepository.update((s) => s.flashDuration = value);
   }
 }
 
@@ -728,12 +848,13 @@ class FlashDurationState extends _$FlashDurationState {
 class FlashIntervalState extends _$FlashIntervalState {
   @override
   int build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.flashInterval ?? 1;
   }
 
-  void set(int value) {
+  void set(int value, {bool persist = true}) {
     state = value;
-    settingsRepository.update((s) => s.flashInterval = value);
+    if (persist) settingsRepository.update((s) => s.flashInterval = value);
   }
 }
 
@@ -741,6 +862,7 @@ class FlashIntervalState extends _$FlashIntervalState {
 class FlashColorState extends _$FlashColorState {
   @override
   int build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.flashColor ?? 0;
   }
 
@@ -755,6 +877,7 @@ class ShowNavigationOverlayOnStartState
     extends _$ShowNavigationOverlayOnStartState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.showNavigationOverlayOnStart ?? false;
   }
 
@@ -768,6 +891,7 @@ class ShowNavigationOverlayOnStartState
 class WebtoonDisableZoomOutState extends _$WebtoonDisableZoomOutState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.webtoonDisableZoomOut ?? false;
   }
 
@@ -782,6 +906,7 @@ class WebtoonDoubleTapZoomEnabledState
     extends _$WebtoonDoubleTapZoomEnabledState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.webtoonDoubleTapZoomEnabled ?? true;
   }
 
@@ -795,6 +920,7 @@ class WebtoonDoubleTapZoomEnabledState
 class ReaderHideThresholdState extends _$ReaderHideThresholdState {
   @override
   int build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.readerHideThreshold ?? 1;
   }
 
@@ -808,6 +934,7 @@ class ReaderHideThresholdState extends _$ReaderHideThresholdState {
 class ChapterSwipeStartActionState extends _$ChapterSwipeStartActionState {
   @override
   ChapterSwipeAction build() {
+    ref.watch(settingsRowProvider);
     final idx = settingsRepository.current.chapterSwipeStartAction ?? 0;
     if (idx >= 0 && idx < ChapterSwipeAction.values.length) {
       return ChapterSwipeAction.values[idx];
@@ -825,6 +952,7 @@ class ChapterSwipeStartActionState extends _$ChapterSwipeStartActionState {
 class ChapterSwipeEndActionState extends _$ChapterSwipeEndActionState {
   @override
   ChapterSwipeAction build() {
+    ref.watch(settingsRowProvider);
     final idx = settingsRepository.current.chapterSwipeEndAction ?? 1;
     if (idx >= 0 && idx < ChapterSwipeAction.values.length) {
       return ChapterSwipeAction.values[idx];
@@ -842,6 +970,7 @@ class ChapterSwipeEndActionState extends _$ChapterSwipeEndActionState {
 class SkipReadChaptersState extends _$SkipReadChaptersState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.skipReadChapters ?? false;
   }
 
@@ -855,6 +984,7 @@ class SkipReadChaptersState extends _$SkipReadChaptersState {
 class SkipFilteredChaptersState extends _$SkipFilteredChaptersState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.skipFilteredChapters ?? true;
   }
 
@@ -868,6 +998,7 @@ class SkipFilteredChaptersState extends _$SkipFilteredChaptersState {
 class SkipDuplicateChaptersState extends _$SkipDuplicateChaptersState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.skipDuplicateChapters ?? true;
   }
 
@@ -881,24 +1012,12 @@ class SkipDuplicateChaptersState extends _$SkipDuplicateChaptersState {
 class WarnMissingChaptersState extends _$WarnMissingChaptersState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.warnMissingChapters ?? true;
   }
 
   void set(bool value) {
     state = value;
     settingsRepository.update((s) => s.warnMissingChapters = value);
-  }
-}
-
-@riverpod
-class SplitTallImagesState extends _$SplitTallImagesState {
-  @override
-  bool build() {
-    return settingsRepository.current.splitTallImages ?? false;
-  }
-
-  void set(bool value) {
-    state = value;
-    settingsRepository.update((s) => s.splitTallImages = value);
   }
 }

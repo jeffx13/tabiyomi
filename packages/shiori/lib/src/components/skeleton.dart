@@ -3,13 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../alphas.dart';
 import '../tokens.dart';
 
-/// A placeholder in the shape of what is loading.
-///
-/// It breathes slowly between two tints of the foreground, and holds still
-/// when the platform asks for reduced motion. A spinner says "wait"; a
-/// skeleton also says what is coming, and where.
 class ShioriSkeleton extends StatefulWidget {
-  /// A box of a given size.
   const ShioriSkeleton.box({
     super.key,
     this.width,
@@ -17,13 +11,11 @@ class ShioriSkeleton extends StatefulWidget {
     this.radius = ShioriShape.badge,
   }) : aspectRatio = null;
 
-  /// A line of text, [width] wide, as tall as [ShioriType.row].
   const ShioriSkeleton.line({super.key, this.width})
     : height = 12,
       radius = ShioriShape.badge,
       aspectRatio = null;
 
-  /// A cover, at 2:3.
   const ShioriSkeleton.cover({super.key})
     : width = null,
       height = null,
@@ -49,7 +41,6 @@ class _ShioriSkeletonState extends State<ShioriSkeleton>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // A loop that only says "loading": the first motion to go.
     final still = ShioriMotion.reducedOf(context);
     if (still) {
       _pulse.stop();
@@ -71,8 +62,6 @@ class _ShioriSkeletonState extends State<ShioriSkeleton>
       animation: _pulse,
       builder: (context, _) => DecoratedBox(
         decoration: BoxDecoration(
-          // Between the tint and twice the tint: visible on every surface,
-          // never loud enough to read as content.
           color: fg.withValues(alpha: Alphas.tint * (1 + _pulse.value)),
           borderRadius: BorderRadius.circular(widget.radius),
         ),
@@ -87,7 +76,31 @@ class _ShioriSkeletonState extends State<ShioriSkeleton>
   }
 }
 
-/// A list row while it loads: a leading square and two lines.
+class ShioriLoadingRegion extends StatelessWidget {
+  const ShioriLoadingRegion({
+    super.key,
+    required this.label,
+    required this.child,
+  });
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    liveRegion: true,
+    label: label,
+    child: TweenAnimationBuilder(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: ShioriMotion.standard + ShioriMotion.fast,
+      curve: const Interval(0.65, 1),
+      builder: (_, seen, child) => Opacity(opacity: seen, child: child),
+      child: child,
+    ),
+  );
+}
+
 class ShioriSkeletonRow extends StatelessWidget {
   const ShioriSkeletonRow({super.key, this.leading = true});
 

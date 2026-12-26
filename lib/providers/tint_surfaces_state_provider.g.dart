@@ -8,15 +8,12 @@ part of 'tint_surfaces_state_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Whether the palette colours the surfaces too, or only the accent.
 
 @ProviderFor(TintSurfacesState)
 final tintSurfacesStateProvider = TintSurfacesStateProvider._();
 
-/// Whether the palette colours the surfaces too, or only the accent.
 final class TintSurfacesStateProvider
     extends $NotifierProvider<TintSurfacesState, bool> {
-  /// Whether the palette colours the surfaces too, or only the accent.
   TintSurfacesStateProvider._()
     : super(
         from: null,
@@ -44,9 +41,7 @@ final class TintSurfacesStateProvider
   }
 }
 
-String _$tintSurfacesStateHash() => r'af660d336f626052ad7fbe7d09e167219461ffb1';
-
-/// Whether the palette colours the surfaces too, or only the accent.
+String _$tintSurfacesStateHash() => r'bca6656dcad0a184880f3d91d2813e3e7cb1f63d';
 
 abstract class _$TintSurfacesState extends $Notifier<bool> {
   bool build();

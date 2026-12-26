@@ -2,8 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/utils/constant.dart';
 
-/// A tracker's logo on the tracker's own colour, as in its apps: the same
-/// tile wherever a tracker is listed.
 class TrackerLogo extends StatelessWidget {
   const TrackerLogo({super.key, required this.syncId, this.size = 44});
 
@@ -19,7 +17,7 @@ class TrackerLogo extends StatelessWidget {
         width: side,
         height: side,
         color: trackInfos(syncId).$3,
-        padding: const EdgeInsets.all(ShioriSpace.s8),
+        padding: EdgeInsets.all(side * 2 / 11),
         child: Image.asset(trackInfos(syncId).$1),
       ),
     );

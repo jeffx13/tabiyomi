@@ -42,7 +42,7 @@ final class CheckForAppUpdatesProvider
 }
 
 String _$checkForAppUpdatesHash() =>
-    r'ae04e9287ba511f636c9e39c2bd67a6e18d337f8';
+    r'd0f014d2f8ced4d71f04c854f25e157bd6b0ad72';
 
 abstract class _$CheckForAppUpdates extends $Notifier<bool> {
   bool build();
@@ -62,20 +62,8 @@ abstract class _$CheckForAppUpdates extends $Notifier<bool> {
   }
 }
 
-/// Automatic update-check provider.
-///
-/// Respects the user's [checkForAppUpdatesProvider] preference.  Returns
-/// [UpdateInfo] when a newer version exists and downloadable assets are ready,
-/// `null` otherwise.
-
 @ProviderFor(checkForUpdate)
 final checkForUpdateProvider = CheckForUpdateProvider._();
-
-/// Automatic update-check provider.
-///
-/// Respects the user's [checkForAppUpdatesProvider] preference.  Returns
-/// [UpdateInfo] when a newer version exists and downloadable assets are ready,
-/// `null` otherwise.
 
 final class CheckForUpdateProvider
     extends
@@ -85,11 +73,6 @@ final class CheckForUpdateProvider
           FutureOr<UpdateInfo?>
         >
     with $FutureModifier<UpdateInfo?>, $FutureProvider<UpdateInfo?> {
-  /// Automatic update-check provider.
-  ///
-  /// Respects the user's [checkForAppUpdatesProvider] preference.  Returns
-  /// [UpdateInfo] when a newer version exists and downloadable assets are ready,
-  /// `null` otherwise.
   CheckForUpdateProvider._()
     : super(
         from: null,
@@ -116,4 +99,4 @@ final class CheckForUpdateProvider
   }
 }
 
-String _$checkForUpdateHash() => r'7134bb3c6ac01bc16fecf975195a5231d57c6148';
+String _$checkForUpdateHash() => r'5d1f09b898dfe0b545d78d33a94548886644da7f';

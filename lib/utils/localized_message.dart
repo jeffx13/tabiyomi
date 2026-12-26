@@ -3,11 +3,14 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/generated/app_localizations_en.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
-/// [message] in the app's language, or in English before the app has one.
-T localizedMessage<T>(T Function(AppLocalizations l10n) message) {
-  final context = navigatorKey.currentContext;
-  if (context == null) return message(AppLocalizationsEn());
-  final l10n = l10nLocalizations(context);
-  if (l10n == null) return message(AppLocalizationsEn());
-  return message(l10n);
+T localizedMessage<T>(T Function(AppLocalizations l10n) message) =>
+    message(_ofApp() ?? AppLocalizationsEn());
+
+AppLocalizations? _ofApp() {
+  try {
+    final context = navigatorKey.currentContext;
+    return context == null ? null : l10nLocalizations(context);
+  } catch (_) {
+    return null;
+  }
 }

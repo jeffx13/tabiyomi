@@ -10,14 +10,13 @@ class AppLogger {
   static IOSink? _sink;
   static bool _initialized = false;
   static bool _busy = false;
+  static int _written = 0;
 
-  // Startup errors are raised before the settings are read, so they are held
-  // here until init decides whether to write them. Bounded so a disabled
-  // logger cannot grow without limit.
+  static const _maxBytes = 1024 * 1024;
+
   static const _maxPending = 200;
   static final List<String> _pending = [];
 
-  /// Initialize the logger
   static Future<void> init() async {
     if (_initialized || _busy) return;
     _busy = true;
@@ -32,14 +31,15 @@ class AppLogger {
       final directory = await storage.getDefaultDirectory();
       _logFile = File(path.join(directory!.path, 'logs.txt'));
 
-      if (await _logFile!.exists() && await _logFile!.length() > 100 * 1024) {
-        await _logFile!.delete();
+      if (await _logFile!.exists() && await _logFile!.length() > _maxBytes) {
+        await _logFile!.rename(_oldPath);
       }
 
       if (!await _logFile!.exists()) {
         await _logFile!.create(recursive: true);
       }
 
+      _written = await _logFile!.length();
       _sink = _logFile!.openWrite(mode: FileMode.append);
       _initialized = true;
 
@@ -67,6 +67,32 @@ class AppLogger {
       return;
     }
     _sink!.writeln(logMessage);
+    _written += logMessage.length + 1;
+    if (_written > _maxBytes) _rotate();
+  }
+
+  static String get _oldPath =>
+      path.join(_logFile!.parent.path, 'logs.old.txt');
+
+  static void _rotate() {
+    final old = _sink!;
+    final file = _logFile!;
+    final oldPath = _oldPath;
+    _sink = null;
+    unawaited(() async {
+      try {
+        await old.flush();
+        await old.close();
+        await file.rename(oldPath);
+      } catch (_) {}
+      if (!_initialized) return;
+      _written = 0;
+      _sink = file.openWrite(mode: FileMode.append);
+      for (final line in _pending) {
+        _sink!.writeln(line);
+      }
+      _pending.clear();
+    }());
   }
 
   static Future<void> dispose() async {

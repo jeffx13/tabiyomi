@@ -2,12 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tokens.dart';
 
-/// Something is on its way and its shape is unknown: a source answering, a
-/// file being written. When the shape is known (a list of rows, a grid of
-/// covers), prefer the skeletons, which hold its place.
-///
-/// [label] says what is being waited for, under the indicator; [inline]
-/// draws a small one for the end of a row or a button.
 class ShioriLoading extends StatelessWidget {
   const ShioriLoading({super.key, this.label, this.value}) : inline = false;
 
@@ -17,7 +11,6 @@ class ShioriLoading extends StatelessWidget {
 
   final String? label;
 
-  /// Progress from 0 to 1, when known.
   final double? value;
   final bool inline;
 
@@ -45,10 +38,13 @@ class ShioriLoading extends StatelessWidget {
           children: [
             indicator,
             if (label != null)
-              Text(
-                label!,
-                textAlign: TextAlign.center,
-                style: tokens.text.meta.copyWith(color: tokens.color.fgMuted),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  label!,
+                  textAlign: TextAlign.center,
+                  style: tokens.text.meta.copyWith(color: tokens.color.fgMuted),
+                ),
               ),
           ],
         ),
@@ -57,20 +53,20 @@ class ShioriLoading extends StatelessWidget {
   }
 }
 
-/// How far something has come, as a bar: a download, a migration, the share
-/// of a library read. A [value] from 0 to 1, or null while the end is not
-/// known, when the bar runs on its own.
-///
-/// The accent on an ink3 track with round ends, so every bar in the app is
-/// the same bar. [height] is 6 for a bar that is the point of its row, less
-/// for a bar along an edge (the web view's load). [color] replaces the
-/// accent for a bar that has to say something else, such as a failure.
 class ShioriProgressBar extends StatelessWidget {
-  const ShioriProgressBar({super.key, this.value, this.height = 6, this.color});
+  const ShioriProgressBar({
+    super.key,
+    this.value,
+    this.height = 6,
+    this.color,
+    this.raised = false,
+  });
 
   final double? value;
   final double height;
   final Color? color;
+
+  final bool raised;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +77,7 @@ class ShioriProgressBar extends StatelessWidget {
         value: value?.clamp(0.0, 1.0),
         minHeight: height,
         color: color ?? tokens.color.accent,
-        backgroundColor: tokens.color.ink3,
+        backgroundColor: raised ? tokens.color.ink1 : tokens.color.ink3,
       ),
     );
   }

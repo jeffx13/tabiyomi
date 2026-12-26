@@ -5,15 +5,16 @@ import 'package:super_sliver_list/super_sliver_list.dart';
 
 class SuperListViewWidget extends StatelessWidget {
   final ScrollController? controller;
+
+  final ScrollPhysics? physics;
   final int? itemCount;
-  final bool reverse;
   final Widget? Function(BuildContext, int) itemBuilder;
   const SuperListViewWidget({
     super.key,
     this.controller,
+    this.physics,
     required this.itemCount,
     required this.itemBuilder,
-    this.reverse = false,
   });
 
   @override
@@ -24,6 +25,8 @@ class SuperListViewWidget extends StatelessWidget {
         padding: const EdgeInsets.only(top: ShioriSpace.s12)
             .add(pageBottomInsets(context)),
         controller: controller,
+        physics: physics,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         itemCount: itemCount,
         itemBuilder: itemBuilder,
       ),
