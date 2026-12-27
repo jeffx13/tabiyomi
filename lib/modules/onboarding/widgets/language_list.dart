@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/language.dart';
-import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 
 class OnboardingLanguageList extends ConsumerStatefulWidget {
@@ -76,7 +75,7 @@ class _OnboardingLanguageListState
               for (final locale in locales)
                 ListTile(
                   key: isCurrent(locale) ? _chosen : null,
-                  autofocus: isTv && isCurrent(locale),
+                  autofocus: isCurrent(locale),
                   selected: isCurrent(locale),
                   title: Text(
                     languageName(context, locale.toLanguageTag()),

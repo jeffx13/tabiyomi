@@ -13,6 +13,7 @@ import 'package:mangayomi/modules/source/providers/state_provider.dart';
 import 'package:mangayomi/modules/source/widget/local_title_card.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/services/local_books/local_titles.dart';
+import 'package:mangayomi/modules/widgets/gridview_widget.dart';
 import 'package:mangayomi/modules/widgets/in_library_badge.dart';
 
 import '../../support/test_app.dart';
@@ -139,7 +140,7 @@ void main() {
     // ignore: close_sinks
     final titles = await pump(tester, many);
     final scroll = find.descendant(
-      of: find.byType(GridView),
+      of: find.byType(GridViewWidget),
       matching: find.byType(Scrollable),
     );
     await tester.drag(scroll, const Offset(0, -900));

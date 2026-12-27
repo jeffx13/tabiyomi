@@ -88,10 +88,8 @@ void main() {
 
     botToast('Removed from library', second: 3);
     await settle(tester);
-    expect(
-      tester.getBottomLeft(find.text('Removed from library')).dy,
-      lessThan(tester.getTopLeft(_asks).dy),
-    );
+    expect(find.text('Removed from library'), findsOneWidget);
+    expect(_asks, findsNothing);
     await tester.pump(const Duration(seconds: 30));
     await tester.pumpAndSettle();
     expect(find.text('Removed from library'), findsNothing);

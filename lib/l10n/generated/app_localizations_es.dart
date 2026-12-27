@@ -2629,8 +2629,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get invalid_url_format => 'Formato de URL no válido';
 
   @override
-  String get repo_url_hint =>
-      'Índice de un repositorio o dirección de su sitio';
+  String get repo_url_hint => 'Índice o sitio web';
 
   @override
   String get invalid_repo_source => 'Fuente no válida: quítala';
@@ -2704,6 +2703,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'Buscar automáticamente los subtítulos del siguiente episodio';
 
   @override
+  String get subtitle_languages => 'Idiomas de búsqueda';
+
+  @override
+  String get subtitle_languages_help =>
+      'Los subtítulos se buscan en estos idiomas y se muestran en este orden.';
+
+  @override
+  String subtitle_language_added(String language) {
+    return 'Ahora también se buscan subtítulos en $language';
+  }
+
+  @override
   String get subtitle_word_timeout => 'sin respuesta';
 
   @override
@@ -2734,6 +2745,20 @@ class AppLocalizationsEs extends AppLocalizations {
   String get subtitle_keys => 'Claves de las fuentes de subtítulos';
 
   @override
+  String get subtitle_source_jimaku => 'Japonés, para anime y series';
+
+  @override
+  String get subtitle_source_assrt => 'Chino, para películas y series';
+
+  @override
+  String get subtitle_source_subdl => 'Muchos idiomas, para películas y series';
+
+  @override
+  String subtitle_sources_without_key(String names) {
+    return 'Sin clave se consultan: $names';
+  }
+
+  @override
   String get subtitle_key_added => 'Añadida';
 
   @override
@@ -2745,6 +2770,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get subtitle_key => 'Clave';
+
+  @override
+  String subtitle_key_how(String what, String site) {
+    return '$what. Inicia sesión en $site, copia allí tu clave y pégala aquí.';
+  }
 
   @override
   String get subtitle_second_delay => 'Retraso de la segunda línea';
@@ -4302,6 +4332,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get startup_failed => 'Tabiyomi no pudo completar el inicio';
 
   @override
+  String get startup_in_use =>
+      'Tu biblioteca sigue en uso. Cierra cualquier otra copia de Tabiyomi y vuelve a intentarlo.';
+
+  @override
+  String get startup_storage_full =>
+      'El almacenamiento está lleno. Libera espacio y vuelve a intentarlo.';
+
+  @override
+  String get startup_not_allowed =>
+      'Tabiyomi no tiene permiso para abrir su carpeta de datos. Comprueba que tu usuario sea el propietario de esa carpeta y pueda escribir en ella, y vuelve a intentarlo.';
+
+  @override
+  String get startup_shared_disk =>
+      'El disco con los datos de Tabiyomi se comparte por NFS y su base de datos no puede abrirse ahí. Deja de compartir ese disco: quítalo de /etc/exports, o ejecuta \"sudo nfsd disable\" si nada más lo necesita. Después vuelve a intentarlo.';
+
+  @override
   String sources_with_no_results(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4979,24 +5025,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get onboarding_local_any_type =>
-      'Manga, anime y novelas son compatibles. Cada título irá a la biblioteca correcta según su contenido.';
+      'Manga, anime y novelas, también mezclados';
 
   @override
   String get onboarding_local_scanning => 'Escaneando la carpeta';
-
-  @override
-  String onboarding_local_found(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count títulos encontrados',
-      one: '1 título encontrado',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get onboarding_local_remove => 'Eliminar esa carpeta';
 
   @override
   String get onboarding_local_in_downloads =>
@@ -5007,18 +5039,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se encontró nada. Elige la carpeta que contiene tus carpetas de manga, no un manga individual.';
 
   @override
-  String get onboarding_repo_failed =>
-      'No se pudo leer ese repositorio. Comprueba la dirección y tu conexión.';
-
-  @override
   String get onboarding_repo_title => 'Añadir una fuente';
 
   @override
   String get onboarding_body =>
       'Tabiyomi no tiene fuentes propias. Añade un repositorio por su dirección o abre archivos que ya tengas.';
-
-  @override
-  String get onboarding_add => 'Añadir repositorio';
 
   @override
   String get onboarding_skip => 'Omitir por ahora';
@@ -5393,6 +5418,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get italic => 'Cursiva';
+
+  @override
+  String get text_style => 'Estilo';
 
   @override
   String get color_yellow => 'Amarillo';
@@ -6356,9 +6384,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get subtitle_preview_sample => 'El viaje continúa.';
 
   @override
-  String get text_style => 'Estilo';
-
-  @override
   String get code_editor => 'Editor de código';
 
   @override
@@ -7056,7 +7081,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get danmaku_outline => 'Contorno';
 
   @override
-  String get danmaku_outline_none => 'Ninguno';
+  String get outline_none => 'Ninguno';
 
   @override
   String get danmaku_size => 'Tamaño';
@@ -7203,8 +7228,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get pick_folder_hint =>
-      'En el selector, entra en la carpeta que quieras y toca Abrir';
+  String get pick_folder_hint => 'Entra en la carpeta y toca Abrir';
 
   @override
   String get folders_unavailable =>
@@ -11214,9 +11238,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get book_is_finished => 'Terminado';
 
   @override
-  String get books_finished => 'Libros terminados';
-
-  @override
   String get book_mark_finished => 'Marcar como terminado';
 
   @override
@@ -14270,8 +14291,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get invalid_url_format => 'Formato de URL no válido';
 
   @override
-  String get repo_url_hint =>
-      'Índice de un repositorio o dirección de su sitio';
+  String get repo_url_hint => 'Índice o sitio web';
 
   @override
   String get invalid_repo_source => 'Fuente no válida: quítala';
@@ -14345,6 +14365,18 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
       'Buscar automáticamente los subtítulos del siguiente episodio';
 
   @override
+  String get subtitle_languages => 'Idiomas de búsqueda';
+
+  @override
+  String get subtitle_languages_help =>
+      'Los subtítulos se buscan en estos idiomas y se muestran en este orden.';
+
+  @override
+  String subtitle_language_added(String language) {
+    return 'Ahora también se buscan subtítulos en $language';
+  }
+
+  @override
   String get subtitle_word_timeout => 'sin respuesta';
 
   @override
@@ -14375,6 +14407,20 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get subtitle_keys => 'Claves de las fuentes de subtítulos';
 
   @override
+  String get subtitle_source_jimaku => 'Japonés, para anime y series';
+
+  @override
+  String get subtitle_source_assrt => 'Chino, para películas y series';
+
+  @override
+  String get subtitle_source_subdl => 'Muchos idiomas, para películas y series';
+
+  @override
+  String subtitle_sources_without_key(String names) {
+    return 'Sin clave se consultan: $names';
+  }
+
+  @override
   String get subtitle_key_added => 'Agregada';
 
   @override
@@ -14386,6 +14432,11 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get subtitle_key => 'Clave';
+
+  @override
+  String subtitle_key_how(String what, String site) {
+    return '$what. Inicia sesión en $site, copia tu clave ahí y pégala aquí.';
+  }
 
   @override
   String get subtitle_second_delay => 'Retraso de la segunda línea';
@@ -15941,6 +15992,22 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get startup_failed => 'Tabiyomi no pudo completar el inicio';
 
   @override
+  String get startup_in_use =>
+      'Tu biblioteca sigue en uso. Cierra cualquier otra copia de Tabiyomi y vuelve a intentarlo.';
+
+  @override
+  String get startup_storage_full =>
+      'El almacenamiento está lleno. Libera espacio y vuelve a intentarlo.';
+
+  @override
+  String get startup_not_allowed =>
+      'Tabiyomi no tiene permiso para abrir su carpeta de datos. Verifica que tu usuario sea el propietario de esa carpeta y pueda escribir en ella, y vuelve a intentarlo.';
+
+  @override
+  String get startup_shared_disk =>
+      'El disco con los datos de Tabiyomi se comparte por NFS y su base de datos no puede abrirse ahí. Deja de compartir ese disco: quítalo de /etc/exports, o ejecuta \"sudo nfsd disable\" si nada más lo necesita. Después vuelve a intentarlo.';
+
+  @override
   String sources_with_no_results(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -16617,24 +16684,10 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get onboarding_local_any_type =>
-      'Manga, anime y novelas son compatibles. Cada título irá a la biblioteca correcta según su contenido.';
+      'Manga, anime y novelas, también mezclados';
 
   @override
   String get onboarding_local_scanning => 'Escaneando la carpeta';
-
-  @override
-  String onboarding_local_found(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count títulos encontrados',
-      one: '1 título encontrado',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get onboarding_local_remove => 'Eliminar esa carpeta';
 
   @override
   String get onboarding_local_in_downloads =>
@@ -16645,18 +16698,11 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
       'No se encontró nada. Elige la carpeta que contiene tus carpetas de manga, no un manga individual.';
 
   @override
-  String get onboarding_repo_failed =>
-      'No se pudo leer ese repositorio. Comprueba la dirección y tu conexión.';
-
-  @override
   String get onboarding_repo_title => 'Agregar una fuente';
 
   @override
   String get onboarding_body =>
       'Tabiyomi no tiene fuentes propias. Agrega un repositorio con su dirección o abre archivos que ya tengas.';
-
-  @override
-  String get onboarding_add => 'Agregar repositorio';
 
   @override
   String get onboarding_skip => 'Omitir por ahora';
@@ -17031,6 +17077,9 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get italic => 'Cursiva';
+
+  @override
+  String get text_style => 'Estilo';
 
   @override
   String get color_yellow => 'Amarillo';
@@ -17996,9 +18045,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get subtitle_preview_sample => 'El viaje continúa.';
 
   @override
-  String get text_style => 'Estilo';
-
-  @override
   String get code_editor => 'Editor de código';
 
   @override
@@ -18696,7 +18742,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get danmaku_outline => 'Contorno';
 
   @override
-  String get danmaku_outline_none => 'Ninguno';
+  String get outline_none => 'Ninguno';
 
   @override
   String get danmaku_size => 'Tamaño';
@@ -18843,8 +18889,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   }
 
   @override
-  String get pick_folder_hint =>
-      'En el selector, entra en la carpeta que quieras y toca Abrir';
+  String get pick_folder_hint => 'Entra en la carpeta y toca Abrir';
 
   @override
   String get folders_unavailable =>
@@ -22850,9 +22895,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get book_is_finished => 'Terminado';
-
-  @override
-  String get books_finished => 'Libros terminados';
 
   @override
   String get book_mark_finished => 'Marcar como terminado';

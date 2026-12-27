@@ -128,11 +128,19 @@ final downloadRound = DownloadRound(
   },
 );
 
-Future<void> settleDownloadRound(ProviderContainer container) =>
-    downloadRound.settle(
-      retry: (ids) => retryFailedDownloads(container, ids),
-      tell: (done, ids) => _tellFailedDownloads(container, done, ids),
-    );
+({List<int> ids, void Function() close})? _failedCard;
+
+Future<void> settleDownloadRound(ProviderContainer container) {
+  if (_failedCard case final card?
+      when !card.ids.any(downloadRound.stillFailed)) {
+    card.close();
+    _failedCard = null;
+  }
+  return downloadRound.settle(
+    retry: (ids) => retryFailedDownloads(container, ids),
+    tell: (done, ids) => _tellFailedDownloads(container, done, ids),
+  );
+}
 
 Future<void> retryFailedDownloads(
   ProviderContainer container,
@@ -153,19 +161,25 @@ void _tellFailedDownloads(
   int done,
   List<int> ids,
 ) {
-  void show() => botToast(
-    localizedMessage(
-      (l10n) => l10n.downloads_done_and_failed(done, ids.length),
-    ),
-    second: 86400,
-    tone: ShioriToastTone.error,
-    actions: [
-      ShioriToastAction(localizedMessage((l10n) => l10n.retry), () {
-        BackgroundWork.startedByPerson(BackgroundWorkKind.download);
-        retryFailedDownloads(container, ids);
-      }),
-    ],
-  );
+  void show() {
+    _failedCard?.close();
+    _failedCard = (
+      ids: ids,
+      close: botToast(
+        localizedMessage(
+          (l10n) => l10n.downloads_done_and_failed(done, ids.length),
+        ),
+        stays: true,
+        tone: ShioriToastTone.error,
+        actions: [
+          ShioriToastAction(localizedMessage((l10n) => l10n.retry), () {
+            BackgroundWork.startedByPerson(BackgroundWorkKind.download);
+            retryFailedDownloads(container, ids);
+          }),
+        ],
+      ),
+    );
+  }
 
   final state = WidgetsBinding.instance.lifecycleState;
   if (state == null || state == AppLifecycleState.resumed) return show();

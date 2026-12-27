@@ -136,6 +136,15 @@ class AboutScreen extends ConsumerWidget {
                       arrow: true,
                       onTap: () => context.push('/openSourceLicenses'),
                     ),
+                    ShioriSettingRow(
+                      leading: const ImageIcon(AssetImage('assets/github.png')),
+                      title: 'GitHub',
+                      arrow: true,
+                      onTap: () => _launchInBrowser(
+                        context,
+                        Uri.parse('https://github.com/$appRepository'),
+                      ),
+                    ),
                   ],
                 ),
                 ShioriSettingsGroup(
@@ -157,19 +166,6 @@ class AboutScreen extends ConsumerWidget {
                       onTap: () => ref
                           .read(onboardingCompletedStateProvider.notifier)
                           .showAgain(),
-                    ),
-                  ],
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton(
-                      tooltip: 'GitHub',
-                      onPressed: () => _launchInBrowser(
-                        context,
-                        Uri.parse('https://github.com/$appRepository'),
-                      ),
-                      icon: const ImageIcon(AssetImage('assets/github.png')),
                     ),
                   ],
                 ),

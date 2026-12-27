@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/services/after_undo.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -244,6 +247,125 @@ void main() {
     await settle();
     expect(stopped, 1);
     expect(find.text('2 of 3'), findsNothing);
+  });
+
+  testWidgets('what is under way makes way for a brief message, and is back '
+      'after it', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        builder: MessageHost.over,
+        home: Scaffold(body: SizedBox.expand()),
+      ),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    final end = botToast(
+      'Updating the library',
+      progress: ValueNotifier(('1 of 3', 1 / 3)),
+      actions: [ShioriToastAction('Stop', () {})],
+    );
+    await settle();
+    final line = tester.getRect(find.byType(ShioriProgressToast));
+
+    botToast('Removed from library', second: 3);
+    await settle();
+    expect(find.text('Updating the library'), findsNothing);
+    final brief = tester.getRect(find.byType(ShioriToastCard));
+    expect(brief.bottom, closeTo(line.bottom, 1));
+
+    await tester.pump(const Duration(seconds: 3));
+    await settle();
+    expect(find.text('Removed from library'), findsNothing);
+    expect(tester.getRect(find.byType(ShioriProgressToast)), line);
+    end();
+    await settle();
+  });
+
+  testWidgets('one that stays outlasts the others, until it is swiped away', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        builder: MessageHost.over,
+        home: Scaffold(body: SizedBox.expand()),
+      ),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    botToast(
+      '3 downloaded, 2 failed',
+      stays: true,
+      actions: [ShioriToastAction('Retry', () {})],
+    );
+    await settle();
+    final place = tester.getRect(find.byType(ShioriToastCard)).bottom;
+    botToast('Added to the library', second: 3);
+    await settle();
+    expect(find.text('3 downloaded, 2 failed'), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+    await settle();
+    expect(find.text('3 downloaded, 2 failed'), findsOneWidget);
+
+    await tester.fling(
+      find.text('3 downloaded, 2 failed'),
+      const Offset(300, 0),
+      1000,
+    );
+    await settle();
+    expect(find.text('3 downloaded, 2 failed'), findsNothing);
+    final end = botToast('Added to the library', second: 100);
+    await settle();
+    expect(
+      tester.getRect(find.byType(ShioriToastCard)).bottom,
+      closeTo(place, 1),
+    );
+    end();
+    await settle();
+  });
+
+  testWidgets('over a page of the web a message is solid where the system '
+      "can't blur the page", (tester) async {
+    addTearDown(() => debugPlatformOverride = null);
+    final router = GoRouter(
+      navigatorKey: navigatorKey,
+      routes: [
+        for (final page in ['/', '/novelReaderView'])
+          GoRoute(path: page, builder: (_, _) => const Scaffold()),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(builder: MessageHost.over, routerConfig: router),
+    );
+    Finder blur() => find.descendant(
+      of: find.byType(ShioriToastCard),
+      matching: find.byType(BackdropFilter),
+    );
+    for (final (system, blurs) in [
+      (TargetPlatform.android, false),
+      (TargetPlatform.iOS, true),
+    ]) {
+      debugPlatformOverride = system;
+      final close = botToast('Added to the library', second: 100);
+      await tester.pumpAndSettle();
+      expect(blur(), findsOneWidget);
+      unawaited(router.push('/novelReaderView'));
+      await tester.pumpAndSettle();
+      expect(blur(), blurs ? findsOneWidget : findsNothing);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(blur(), findsOneWidget);
+      close();
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('a message takes the place of what was under way', (

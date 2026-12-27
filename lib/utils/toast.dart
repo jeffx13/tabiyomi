@@ -41,7 +41,7 @@ class _MessageHostState extends State<MessageHost> {
 
   @override
   void dispose() {
-    MessageHost._hosts--;
+    if (--MessageHost._hosts == 0) _standing.value = const {};
     super.dispose();
   }
 
@@ -122,16 +122,93 @@ class _MessagesAboveState extends State<MessagesAbove> {
   );
 }
 
+final _passing = ValueNotifier<Set<Object>>(const {});
+
+class _Passes extends StatefulWidget {
+  const _Passes({required this.coming, required this.child});
+
+  final Animation<double> coming;
+  final Widget child;
+
+  @override
+  State<_Passes> createState() => _PassesState();
+}
+
+class _PassesState extends State<_Passes> {
+  void _tell(bool here) => onceBuilt(
+    () => _passing.value = {
+      for (final other in _passing.value)
+        if (other != this) other,
+      if (here) this,
+    },
+  );
+
+  void _look(AnimationStatus status) {
+    if (status == AnimationStatus.reverse) _tell(false);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.coming.addStatusListener(_look);
+    _tell(true);
+  }
+
+  @override
+  void dispose() {
+    widget.coming.removeStatusListener(_look);
+    _tell(false);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+class _MakesWay extends StatefulWidget {
+  const _MakesWay({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_MakesWay> createState() => _MakesWayState();
+}
+
+class _MakesWayState extends State<_MakesWay>
+    with SingleTickerProviderStateMixin {
+  late final _there = AnimationController(
+    vsync: this,
+    duration: ShioriMotion.standard,
+    value: _passing.value.isEmpty ? 1 : 0,
+  );
+
+  void _look() => _passing.value.isEmpty ? _there.forward() : _there.reverse();
+
+  @override
+  void initState() {
+    super.initState();
+    _passing.addListener(_look);
+  }
+
+  @override
+  void dispose() {
+    _passing.removeListener(_look);
+    _there.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ShioriToastFade(shown: _there, child: widget.child);
+}
+
 void Function() botToast(
   String title, {
   int second = 10,
   double alignX = 0,
   double alignY = 0.99,
   int animationDuration = 200,
-  List<DismissDirection> dismissDirections = const [
-    DismissDirection.horizontal,
-    DismissDirection.down,
-  ],
+  List<DismissDirection> dismissDirections = _swipes,
   bool onlyOne = true,
   bool showIcon = true,
   int maxLines = 6,
@@ -140,6 +217,7 @@ void Function() botToast(
   ShioriToastTone? tone,
   List<ShioriToastAction> actions = const [],
   ValueListenable<(String, double?)>? progress,
+  bool stays = false,
 }) {
   if (MessageHost._hosts == 0) return () {};
   if (progress != null) {
@@ -158,72 +236,89 @@ void Function() botToast(
       ),
     );
   }
-  final kept =
-      (actions.isNotEmpty || onDetails != null) &&
-      WidgetsBinding
-          .instance
-          .platformDispatcher
-          .accessibilityFeatures
-          .accessibleNavigation;
-  if (kept) keptMessages.value++;
+  final spoken = WidgetsBinding
+      .instance
+      .platformDispatcher
+      .accessibilityFeatures
+      .accessibleNavigation;
   final takesFocus = isTv && tvOkJustPressed;
+  Widget card(void Function() cancel, {required bool closes}) =>
+      ShioriToastCard(
+        message: title,
+        maxLines: maxLines,
+        showIcon: showIcon,
+        tone: tone ?? ShioriToastTone.info,
+        takesFocus: takesFocus,
+        actions: [
+          if (onDetails != null)
+            ShioriToastAction(
+              detailsLabel ?? localizedMessage((l10n) => l10n.details),
+              () {
+                cancel();
+                onDetails();
+              },
+            ),
+          for (final action in actions)
+            ShioriToastAction(action.label, () {
+              cancel();
+              action.onPressed();
+            }, semanticLabel: action.semanticLabel),
+          if (closes)
+            ShioriToastAction(localizedMessage((l10n) => l10n.close), cancel),
+        ],
+      );
+  if (stays) {
+    return standingCard(
+      (close) => card(close, closes: spoken || isTv),
+      swipes: true,
+    );
+  }
+  final kept = (actions.isNotEmpty || onDetails != null) && spoken;
+  if (kept) keptMessages.value++;
   return _show(
     alignX: alignX,
     alignY: alignY,
     onlyOne: onlyOne,
     dismissDirections: dismissDirections,
     duration: kept ? null : Duration(seconds: second),
+    passes: !kept && second <= 10,
     onClose: kept ? () => scheduleMicrotask(() => keptMessages.value--) : null,
     animation: Duration(milliseconds: animationDuration),
-    card: (cancel) => ShioriToastCard(
-      message: title,
-      maxLines: maxLines,
-      showIcon: showIcon,
-      tone: tone ?? ShioriToastTone.info,
-      takesFocus: takesFocus,
-      actions: [
-        if (onDetails != null)
-          ShioriToastAction(
-            detailsLabel ?? localizedMessage((l10n) => l10n.details),
-            () {
-              cancel();
-              onDetails();
-            },
-          ),
-        for (final action in actions)
-          ShioriToastAction(action.label, () {
-            cancel();
-            action.onPressed();
-          }, semanticLabel: action.semanticLabel),
-        if (kept)
-          ShioriToastAction(localizedMessage((l10n) => l10n.close), cancel),
-      ],
-    ),
+    card: (cancel) => card(cancel, closes: kept),
   );
 }
 
-void Function() standingCard(Widget Function(void Function() close) card) {
+void Function() standingCard(
+  Widget Function(void Function() close) card, {
+  bool swipes = false,
+}) {
   if (MessageHost._hosts == 0) return () {};
   final who = Object();
+  void leave() => _standing.value = {..._standing.value}..remove(who);
   late final void Function() close;
   final dismiss = _show(
-    dismissDirections: const [DismissDirection.none],
+    dismissDirections: swipes ? _swipes : const [DismissDirection.none],
+    onClose: swipes ? () => scheduleMicrotask(leave) : null,
     card: (_) => Measured(
       onSize: (size) {
         final told = _standing.value[who];
         if (told == null || told == size.height) return;
         _standing.value = {..._standing.value, who: size.height};
       },
-      child: _OffReading(child: card(() => close())),
+      child: _MakesWay(child: _OffReading(child: card(() => close()))),
     ),
   );
   BotToast.cacheCancelFunc[BotToast.notificationKey]?.remove(dismiss);
   _standing.value = {..._standing.value, who: 0};
   return close = () {
-    _standing.value = {..._standing.value}..remove(who);
+    leave();
     dismiss();
   };
 }
+
+const _swipes = [DismissDirection.horizontal, DismissDirection.down];
+
+const _beside = 20.0;
 
 void Function() _show({
   required Widget Function(void Function() cancel) card,
@@ -231,11 +326,15 @@ void Function() _show({
   double alignX = 0,
   double alignY = 0.99,
   bool onlyOne = true,
+  bool passes = false,
   Duration? duration,
   VoidCallback? onClose,
   Duration animation = const Duration(milliseconds: 200),
 }) {
-  final under = alignY <= 0 ? const <Object>[] : [..._standing.value.keys];
+  final atFoot = alignY > 0;
+  final under = atFoot && !passes
+      ? [..._standing.value.keys]
+      : const <Object>[];
   return BotToast.showCustomNotification(
     onlyOne: onlyOne,
     dismissDirections: dismissDirections,
@@ -248,8 +347,8 @@ void Function() _show({
       final shown = controller.drive(
         CurveTween(curve: ShioriMotion.standardCurve),
       );
-      return FadeTransition(
-        opacity: shown,
+      final message = ShioriToastFade(
+        shown: shown,
         child: SlideTransition(
           position: shown.drive(
             Tween(begin: Offset(0, alignY.sign / 2), end: Offset.zero),
@@ -257,6 +356,9 @@ void Function() _show({
           child: child,
         ),
       );
+      return passes && atFoot
+          ? _Passes(coming: controller, child: message)
+          : message;
     },
     wrapAnimation: (_, _, child) => ListenableBuilder(
       listenable: Listenable.merge([_standing, _small, tabBarFoot]),
@@ -273,14 +375,14 @@ void Function() _show({
                 (:final height, lowest: true) => math.max(tabs, height),
                 (:final height, lowest: false) => tabs + height,
               };
-        double off(double free) => math.max(0, ShioriSpace.s16 - free);
+        double off(double free) => math.max(0, _beside - free);
         final clear = foot > 0
             ? math.max(0.0, foot + ShioriSpace.s8 - media.padding.bottom)
             : off(media.padding.bottom);
         return AnimatedPadding(
           duration: ShioriMotion.of(context, ShioriMotion.standard),
           curve: ShioriMotion.standardCurve,
-          padding: alignY <= 0
+          padding: !atFoot
               ? EdgeInsets.only(top: off(media.padding.top))
               : EdgeInsets.only(
                   bottom: [
@@ -289,15 +391,36 @@ void Function() _show({
                         height + ShioriSpace.s8,
                   ].fold(clear, (sum, height) => sum + height),
                 ),
-          child: child,
+          child: _Legible(child: child),
         );
       },
     ),
     toastBuilder: (cancel) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
+      padding: const EdgeInsets.symmetric(horizontal: _beside),
       child: card(cancel),
     ),
   );
+}
+
+class _ByPage extends StatelessWidget {
+  const _ByPage(this.builder);
+
+  final Widget Function(BuildContext context, String? page) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final page = navigatorKey.currentContext;
+    final router = page == null ? null : GoRouter.maybeOf(page);
+    if (router == null) return builder(context, null);
+    final pages = router.routerDelegate;
+    return ListenableBuilder(
+      listenable: pages,
+      builder: (context, _) => builder(
+        context,
+        pages.currentConfiguration.lastOrNull?.matchedLocation,
+      ),
+    );
+  }
 }
 
 class _OffReading extends StatelessWidget {
@@ -312,22 +435,26 @@ class _OffReading extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) {
-    final page = navigatorKey.currentContext;
-    final router = page == null ? null : GoRouter.maybeOf(page);
-    if (router == null) return child;
-    final pages = router.routerDelegate;
-    return ListenableBuilder(
-      listenable: pages,
-      builder: (_, child) => Offstage(
-        offstage: _pages.contains(
-          pages.currentConfiguration.lastOrNull?.matchedLocation,
-        ),
-        child: child,
-      ),
+  Widget build(BuildContext context) => _ByPage(
+    (_, page) => Offstage(offstage: _pages.contains(page), child: child),
+  );
+}
+
+/// Only iOS blurs a web view from above, elsewhere its text shows through
+class _Legible extends StatelessWidget {
+  const _Legible({required this.child});
+
+  final Widget child;
+
+  static const _pages = {'/novelReaderView', '/mangawebview'};
+
+  @override
+  Widget build(BuildContext context) => _ByPage(
+    (context, page) => ShioriGlassScope(
+      clear: (isIOS || !_pages.contains(page)) && ShioriGlassScope.of(context),
       child: child,
-    );
-  }
+    ),
+  );
 }
 
 void Function() toastWithUndo(

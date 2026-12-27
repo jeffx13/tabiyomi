@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../tokens.dart';
+import 'glass.dart';
 import 'loading.dart';
 
 enum ShioriToastTone { info, success, warning, error }
@@ -15,6 +16,36 @@ class ShioriToastAction {
   final VoidCallback onPressed;
 
   final String? semanticLabel;
+}
+
+/// A FadeTransition around it would hide the page from the glass blur
+class ShioriToastFade extends StatelessWidget {
+  const ShioriToastFade({super.key, required this.shown, required this.child});
+
+  final Animation<double> shown;
+  final Widget child;
+
+  static double _of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Shown>()?.much ?? 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final around = _of(context);
+    return AnimatedBuilder(
+      animation: shown,
+      builder: (_, child) => _Shown(much: around * shown.value, child: child!),
+      child: child,
+    );
+  }
+}
+
+class _Shown extends InheritedWidget {
+  const _Shown({required this.much, required super.child});
+
+  final double much;
+
+  @override
+  bool updateShouldNotify(_Shown oldWidget) => oldWidget.much != much;
 }
 
 class ShioriProgressToast extends StatelessWidget {
@@ -32,20 +63,60 @@ class ShioriProgressToast extends StatelessWidget {
   final double? value;
   final ShioriToastAction stop;
 
+  static const _inset = ShioriSpace.s24;
+
   @override
-  Widget build(BuildContext context) => _Standing(
-    title: title,
-    message: message,
-    below: Padding(
-      padding: const EdgeInsets.only(top: ShioriSpace.s8),
-      child: ShioriProgressBar(
-        value: value,
-        height: ShioriSpace.s4,
-        raised: true,
+  Widget build(BuildContext context) {
+    final tokens = context.shiori;
+    final c = tokens.color;
+    return _Surface(
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: _inset,
+              end: ShioriSpace.s12,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: ShioriSpace.s8,
+                    ),
+                    child: Wrap(
+                      spacing: ShioriSpace.s8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          title,
+                          style: tokens.text.row.copyWith(color: c.fg),
+                        ),
+                        Text(
+                          message,
+                          style: tokens.text.meta.copyWith(
+                            color: c.fg,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                _ToastButton(stop),
+              ],
+            ),
+          ),
+          PositionedDirectional(
+            start: _inset,
+            end: _inset,
+            bottom: 2,
+            child: ShioriProgressBar(value: value, height: 2),
+          ),
+        ],
       ),
-    ),
-    buttons: [_ToastButton(stop)],
-  );
+    );
+  }
 }
 
 class ShioriAskToast extends StatelessWidget {
@@ -67,58 +138,14 @@ class ShioriAskToast extends StatelessWidget {
   final String closeLabel;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    container: true,
-    explicitChildNodes: true,
-    child: _Standing(
-      icon: icon,
-      title: title,
-      message: message,
-      buttons: [
-        _ToastButton(action),
-        IconButton(
-          icon: Icon(
-            Symbols.close_rounded,
-            size: context.shiori.scaled(20),
-            color: context.shiori.color.fgMuted,
-            semanticLabel: closeLabel,
-          ),
-          onPressed: onClose,
-        ),
-      ],
-    ),
-  );
-}
-
-class _Standing extends StatelessWidget {
-  const _Standing({
-    this.icon,
-    required this.title,
-    required this.message,
-    this.below,
-    required this.buttons,
-  });
-
-  final IconData? icon;
-  final String title;
-  final String? message;
-  final Widget? below;
-  final List<Widget> buttons;
-
-  @override
   Widget build(BuildContext context) {
     final tokens = context.shiori;
     final c = tokens.color;
-    final under = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final words = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: ShioriSpace.s12,
       children: [
-        if (icon case final icon?)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: ShioriSpace.s12),
-            child: Icon(icon, size: tokens.scaled(20), color: c.fg),
-          ),
+        Icon(icon, size: tokens.scaled(20), color: c.fg),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,43 +153,53 @@ class _Standing extends StatelessWidget {
             children: [
               Text(title, style: tokens.text.row.copyWith(color: c.fg)),
               if (message case final message?)
-                Text(
-                  message,
-                  style: tokens.text.meta.copyWith(
-                    color: c.fgMuted,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ?below,
+                Text(message, style: tokens.text.meta.copyWith(color: c.fg)),
             ],
           ),
         ),
       ],
     );
-    return _Surface(
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          ShioriSpace.s16,
-          ShioriSpace.s12,
-          ShioriSpace.s8,
-          ShioriSpace.s12,
+    final buttons = [
+      _ToastButton(action),
+      IconButton(
+        icon: Icon(
+          Symbols.close_rounded,
+          size: tokens.scaled(20),
+          color: c.fgMuted,
+          semanticLabel: closeLabel,
         ),
-        child: under
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  words,
-                  Row(mainAxisSize: MainAxisSize.min, children: buttons),
-                ],
-              )
-            : Row(
-                spacing: ShioriSpace.s8,
-                children: [
-                  Expanded(child: words),
-                  ...buttons,
-                ],
-              ),
+        onPressed: onClose,
+      ),
+    ];
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      explicitChildNodes: true,
+      child: _Surface(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            ShioriSpace.s16,
+            ShioriSpace.s12,
+            ShioriSpace.s8,
+            ShioriSpace.s12,
+          ),
+          child: MediaQuery.textScalerOf(context).scale(1) > 1.3
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    words,
+                    Row(mainAxisSize: MainAxisSize.min, children: buttons),
+                  ],
+                )
+              : Row(
+                  spacing: ShioriSpace.s8,
+                  children: [
+                    Expanded(child: words),
+                    ...buttons,
+                  ],
+                ),
+        ),
       ),
     );
   }
@@ -174,22 +211,15 @@ class _Surface extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.shiori.color;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 560),
-      child: Material(
-        color: c.ink3,
-        elevation: 6,
-        shadowColor: ShioriScrim.shadow,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(ShioriShape.card),
-          side: BorderSide(color: c.hairline),
-        ),
-        child: child,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 480),
+    child: ShioriGlass(
+      radius: ShioriSpace.s24,
+      opacity: ShioriToastFade._of(context),
+      overWebView: true,
+      child: Material(type: MaterialType.transparency, child: child),
+    ),
+  );
 }
 
 class _ToastButton extends StatelessWidget {

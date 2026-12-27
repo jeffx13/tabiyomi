@@ -195,10 +195,7 @@ void main() {
   onPage('the search of the extensions is the only field', (tester) async {
     await open(tester);
     await tap(tester, l10n.extensions, listed);
-    final material = MaterialLocalizations.of(
-      tester.element(find.byType(BrowseScreen)),
-    );
-    await tester.tap(find.byTooltip(material.searchFieldLabel).hitTestable());
+    await tester.tap(shown(l10n.search_extensions));
     await rest(tester);
     expect(find.byType(TextField).hitTestable(), findsOneWidget);
     expect(shown(l10n.creator_search_all), findsNothing);

@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/book_reader/book_keeper.dart';
 import 'package:mangayomi/modules/book_reader/book_page.dart';
 import 'package:mangayomi/modules/book_reader/book_themes.dart';
@@ -30,7 +31,7 @@ class BookNotes {
 
   bool _toldIncognito = false;
 
-  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _undoBar;
+  VoidCallback? _closeUndo;
 
   List<(BookAnnotation, int)> get all => [
     for (final (i, row) in book.rows.indexed)
@@ -81,19 +82,10 @@ class BookNotes {
 
   void offerUndo(Map<String, dynamic> a) {
     final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    final bar = messenger.showSnackBar(
-      SnackBar(
-        persist: MediaQuery.accessibleNavigationOf(context),
-        content: Text(l10n.book_highlight_deleted),
-        action: SnackBarAction(label: l10n.undo, onPressed: () => restore(a)),
-      ),
-    );
-    _undoBar = bar;
-    unawaited(
-      bar.closed.whenComplete(() {
-        if (_undoBar == bar) _undoBar = null;
-      }),
+    _closeUndo = botToast(
+      l10n.book_highlight_deleted,
+      tone: ShioriToastTone.success,
+      actions: [ShioriToastAction(l10n.undo, () => restore(a))],
     );
   }
 
@@ -114,5 +106,5 @@ class BookNotes {
     await page.call('addAnnotation', [next]);
   }
 
-  void close() => _undoBar?.close();
+  void close() => _closeUndo?.call();
 }

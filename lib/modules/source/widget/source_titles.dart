@@ -8,7 +8,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
-import 'package:mangayomi/modules/source/widget/manga_home_image_card.dart';
+import 'package:mangayomi/modules/title/widgets/manga_image_card_widget.dart';
 import 'package:mangayomi/modules/widgets/gridview_widget.dart';
 import 'package:mangayomi/modules/widgets/listview_widget.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -60,9 +60,9 @@ class SourceTitles extends StatelessWidget {
                       if (index == count) {
                         return footer;
                       }
-                      return MangaHomeImageCardListTile(
+                      return MangaImageCardListTileWidget(
                         itemType: source.itemType,
-                        manga: titles[index],
+                        getMangaDetail: titles[index],
                         source: source,
                         libraryManga: known(index),
                         found: found,
@@ -78,22 +78,18 @@ class SourceTitles extends StatelessWidget {
                       return GridViewWidget(
                         gridSize: gridSize,
                         controller: controller,
-                        itemCount: count + 1,
-                        childAspectRatio: isComfortableGrid ? 0.642 : 0.69,
-                        itemBuilder: (context, index) {
-                          if (index == count) {
-                            return footer;
-                          }
-                          return MangaHomeImageCard(
-                            autofocus: isTv && index == 0 && autofocusFirst,
-                            itemType: source.itemType,
-                            manga: titles[index],
-                            source: source,
-                            isComfortableGrid: isComfortableGrid,
-                            libraryManga: known(index),
-                            found: found,
-                          );
-                        },
+                        itemCount: count,
+                        named: isComfortableGrid,
+                        itemBuilder: (context, index) => MangaImageCardWidget(
+                          autofocus: isTv && index == 0 && autofocusFirst,
+                          itemType: source.itemType,
+                          getMangaDetail: titles[index],
+                          source: source,
+                          isComfortableGrid: isComfortableGrid,
+                          libraryManga: known(index),
+                          found: found,
+                        ),
+                        footer: footer,
                       );
                     },
                   ),

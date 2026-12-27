@@ -4531,7 +4531,7 @@ abstract class AppLocalizations {
   /// No description provided for @repo_url_hint.
   ///
   /// In en, this message translates to:
-  /// **'A repository index or its site address'**
+  /// **'Index or website'**
   String get repo_url_hint;
 
   /// No description provided for @invalid_repo_source.
@@ -4666,6 +4666,24 @@ abstract class AppLocalizations {
   /// **'Find the next episode\'s subtitles automatically'**
   String get subtitle_by_itself;
 
+  /// No description provided for @subtitle_languages.
+  ///
+  /// In en, this message translates to:
+  /// **'Search languages'**
+  String get subtitle_languages;
+
+  /// No description provided for @subtitle_languages_help.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles are looked for in these languages and listed in this order.'**
+  String get subtitle_languages_help;
+
+  /// No description provided for @subtitle_language_added.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles are now looked for in {language} too'**
+  String subtitle_language_added(String language);
+
   /// No description provided for @subtitle_word_timeout.
   ///
   /// In en, this message translates to:
@@ -4726,6 +4744,30 @@ abstract class AppLocalizations {
   /// **'Keys for subtitle sources'**
   String get subtitle_keys;
 
+  /// No description provided for @subtitle_source_jimaku.
+  ///
+  /// In en, this message translates to:
+  /// **'Japanese, for anime and dramas'**
+  String get subtitle_source_jimaku;
+
+  /// No description provided for @subtitle_source_assrt.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese, for films and series'**
+  String get subtitle_source_assrt;
+
+  /// No description provided for @subtitle_source_subdl.
+  ///
+  /// In en, this message translates to:
+  /// **'Many languages, for films and series'**
+  String get subtitle_source_subdl;
+
+  /// No description provided for @subtitle_sources_without_key.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked without a key: {names}'**
+  String subtitle_sources_without_key(String names);
+
   /// No description provided for @subtitle_key_added.
   ///
   /// In en, this message translates to:
@@ -4749,6 +4791,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Key'**
   String get subtitle_key;
+
+  /// No description provided for @subtitle_key_how.
+  ///
+  /// In en, this message translates to:
+  /// **'{what}. Sign in at {site}, copy your key there and paste it here.'**
+  String subtitle_key_how(String what, String site);
 
   /// No description provided for @subtitle_second_delay.
   ///
@@ -7281,6 +7329,30 @@ abstract class AppLocalizations {
   /// **'Tabiyomi couldn\'t start'**
   String get startup_failed;
 
+  /// No description provided for @startup_in_use.
+  ///
+  /// In en, this message translates to:
+  /// **'Your library is still in use. Close any other copy of Tabiyomi, then try again.'**
+  String get startup_in_use;
+
+  /// No description provided for @startup_storage_full.
+  ///
+  /// In en, this message translates to:
+  /// **'The storage is full. Free some space, then try again.'**
+  String get startup_storage_full;
+
+  /// No description provided for @startup_not_allowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Tabiyomi isn\'t allowed to open its data folder. Check that your user owns that folder and can write to it, then try again.'**
+  String get startup_not_allowed;
+
+  /// No description provided for @startup_shared_disk.
+  ///
+  /// In en, this message translates to:
+  /// **'The disk with Tabiyomi\'s data is shared over NFS, and its database can\'t open there. Stop sharing that disk: remove it from /etc/exports, or run \"sudo nfsd disable\" if nothing else needs it. Then try again.'**
+  String get startup_shared_disk;
+
   /// Header of the collapsed group in global search holding every source that failed or found nothing.
   ///
   /// In en, this message translates to:
@@ -7966,7 +8038,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboarding_local_any_type.
   ///
   /// In en, this message translates to:
-  /// **'Manga, anime and novels all work. Each title goes to the right library based on what is inside it.'**
+  /// **'Any mix of manga, anime and novels'**
   String get onboarding_local_any_type;
 
   /// No description provided for @onboarding_local_scanning.
@@ -7974,18 +8046,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scanning the folder'**
   String get onboarding_local_scanning;
-
-  /// No description provided for @onboarding_local_found.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 title found} other{{count} titles found}}'**
-  String onboarding_local_found(num count);
-
-  /// No description provided for @onboarding_local_remove.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove that folder'**
-  String get onboarding_local_remove;
 
   /// No description provided for @onboarding_local_in_downloads.
   ///
@@ -7999,12 +8059,6 @@ abstract class AppLocalizations {
   /// **'Nothing found. Pick the folder that holds your manga folders, not one manga.'**
   String get onboarding_local_empty;
 
-  /// No description provided for @onboarding_repo_failed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t read that repository. Check the address and your connection.'**
-  String get onboarding_repo_failed;
-
   /// No description provided for @onboarding_repo_title.
   ///
   /// In en, this message translates to:
@@ -8016,12 +8070,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tabiyomi has no sources of its own. Add a repository by its address, or open files you have.'**
   String get onboarding_body;
-
-  /// No description provided for @onboarding_add.
-  ///
-  /// In en, this message translates to:
-  /// **'Add repository'**
-  String get onboarding_add;
 
   /// No description provided for @onboarding_skip.
   ///
@@ -8658,6 +8706,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Italic'**
   String get italic;
+
+  /// No description provided for @text_style.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get text_style;
 
   /// No description provided for @color_yellow.
   ///
@@ -10231,12 +10285,6 @@ abstract class AppLocalizations {
   /// **'The journey goes on.'**
   String get subtitle_preview_sample;
 
-  /// No description provided for @text_style.
-  ///
-  /// In en, this message translates to:
-  /// **'Style'**
-  String get text_style;
-
   /// No description provided for @code_editor.
   ///
   /// In en, this message translates to:
@@ -11304,11 +11352,11 @@ abstract class AppLocalizations {
   /// **'Outline'**
   String get danmaku_outline;
 
-  /// No description provided for @danmaku_outline_none.
+  /// No description provided for @outline_none.
   ///
   /// In en, this message translates to:
   /// **'None'**
-  String get danmaku_outline_none;
+  String get outline_none;
 
   /// No description provided for @danmaku_size.
   ///
@@ -11529,7 +11577,7 @@ abstract class AppLocalizations {
   /// No description provided for @pick_folder_hint.
   ///
   /// In en, this message translates to:
-  /// **'In the picker, go into the folder you want, then tap Open'**
+  /// **'Go into the folder, then tap Open'**
   String get pick_folder_hint;
 
   /// No description provided for @folders_unavailable.
@@ -17437,12 +17485,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finished'**
   String get book_is_finished;
-
-  /// No description provided for @books_finished.
-  ///
-  /// In en, this message translates to:
-  /// **'Books finished'**
-  String get books_finished;
 
   /// No description provided for @book_mark_finished.
   ///

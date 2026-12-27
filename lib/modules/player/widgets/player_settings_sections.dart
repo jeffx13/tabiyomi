@@ -7,10 +7,8 @@ import 'package:mangayomi/modules/player/utils/player_labels.dart';
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
 import 'package:mangayomi/modules/player/utils/temporary_playback_speed.dart';
 import 'package:mangayomi/modules/player/utils/video_prefs.dart';
-import 'package:mangayomi/modules/player/widgets/picture_panel.dart';
 import 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
 import 'package:mangayomi/modules/player/widgets/speed_slider.dart';
-import 'package:mangayomi/modules/player/widgets/subtitle_color_editor.dart';
 import 'package:mangayomi/modules/player/widgets/subtitle_setting_widget.dart';
 import 'package:mangayomi/modules/widgets/sleep_panel.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -390,13 +388,11 @@ class CustomButtonsSectionWidget extends StatelessWidget {
 class AppearanceSectionWidget extends ConsumerWidget {
   final bool useLibass;
   final bool hasSubtitleTrack;
-  final VoidCallback? onColor;
 
   const AppearanceSectionWidget({
     super.key,
     required this.useLibass,
     required this.hasSubtitleTrack,
-    this.onColor,
   });
 
   @override
@@ -406,7 +402,7 @@ class AppearanceSectionWidget extends ConsumerWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (useLibass) ...[
+        if (useLibass)
           ShioriSwitchRow(
             value: styleInUse,
             title: context.l10n.override_ass_subtitles,
@@ -415,54 +411,11 @@ class AppearanceSectionWidget extends ConsumerWidget {
                 .read(subtitleSettingsStateProvider.notifier)
                 .setOverrideAss(val),
           ),
-          Divider(height: 1, color: context.shiori.color.hairline),
-        ],
         SubtitleAppearanceWidget(
           hasSubtitleTrack: hasSubtitleTrack,
           inUse: styleInUse,
-          onColor: onColor,
         ),
       ],
     );
   }
-}
-
-class SubtitleLookPanel extends StatefulWidget {
-  const SubtitleLookPanel({
-    super.key,
-    required this.useLibass,
-    required this.hasSubtitleTrack,
-  });
-
-  final bool useLibass;
-  final bool hasSubtitleTrack;
-
-  @override
-  State<SubtitleLookPanel> createState() => _SubtitleLookPanelState();
-}
-
-class _SubtitleLookPanelState extends State<SubtitleLookPanel> {
-  bool _colors = false;
-  var _target = SubtitleColorTarget.text;
-
-  @override
-  Widget build(BuildContext context) => PicturePanel(
-    title: _colors ? context.l10n.color : context.l10n.subtitle_appearance,
-    onBack: _colors ? () => setState(() => _colors = false) : null,
-    children: _colors
-        ? [
-            const SubtitlePreview(),
-            SubtitleColorEditor(
-              target: _target,
-              onTarget: (target) => setState(() => _target = target),
-            ),
-          ]
-        : [
-            AppearanceSectionWidget(
-              useLibass: widget.useLibass,
-              hasSubtitleTrack: widget.hasSubtitleTrack,
-              onColor: () => setState(() => _colors = true),
-            ),
-          ],
-  );
 }

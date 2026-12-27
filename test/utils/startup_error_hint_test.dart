@@ -1,27 +1,24 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/utils/startup_error_hint.dart';
 
 void main() {
-  test('a database on a disk shared over NFS says so', () {
-    final hint = startupErrorHint(
-      'IsarError: Cannot open Environment: MdbxError (15): Block device '
-      'required',
-    );
-    expect(hint, contains('NFS'));
-    expect(hint, contains('sudo nfsd disable'));
-  });
+  final l10n = lookupAppLocalizations(const Locale('en'));
 
-  test('a data folder it may not open says so', () {
-    expect(
-      startupErrorHint(
-        'IsarError: Cannot open Environment: MdbxError (13): Permission '
-        'denied',
-      ),
-      contains('not allowed'),
-    );
-  });
-
-  test('any other error has no hint, only itself', () {
-    expect(startupErrorHint('IsarError: Schema mismatch'), isNull);
-  });
+  for (final (error, hint) in [
+    ('MdbxError (35): Resource temporarily unavailable', l10n.startup_in_use),
+    ('MdbxError (28): No space left on device', l10n.startup_storage_full),
+    ('MdbxError (15): Block device required', l10n.startup_shared_disk),
+    ('MdbxError (13): Permission denied', l10n.startup_not_allowed),
+    ('Schema mismatch', null),
+  ]) {
+    test('$error: ${hint == null ? 'no hint' : 'what to do'}', () {
+      expect(
+        startupErrorHint(l10n, 'IsarError: Cannot open Environment: $error'),
+        hint,
+      );
+    });
+  }
 }

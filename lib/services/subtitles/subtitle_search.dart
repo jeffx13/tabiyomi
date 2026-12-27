@@ -197,12 +197,12 @@ class SubtitleSearch extends ChangeNotifier {
       if (languages.contains('ja')) KitsunekkoSource(_net, directory: _cache),
       if (languages.any((language) => language.startsWith('zh')))
         SubhdSource(_net),
-      if (keys[SubtitleSourceId.subdl]!.isNotEmpty)
-        SubdlSource(_net, keys[SubtitleSourceId.subdl]!),
-      if (keys[SubtitleSourceId.assrt]!.isNotEmpty)
-        AssrtSource(_net, keys[SubtitleSourceId.assrt]!),
       if (keys[SubtitleSourceId.jimaku]!.isNotEmpty && languages.contains('ja'))
         JimakuSource(_net, keys[SubtitleSourceId.jimaku]!),
+      if (keys[SubtitleSourceId.assrt]!.isNotEmpty)
+        AssrtSource(_net, keys[SubtitleSourceId.assrt]!),
+      if (keys[SubtitleSourceId.subdl]!.isNotEmpty)
+        SubdlSource(_net, keys[SubtitleSourceId.subdl]!),
     ];
     for (final id in SubtitleKeys.sources) {
       if (keys[id]!.isEmpty) {

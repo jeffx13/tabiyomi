@@ -582,7 +582,7 @@ class _DanmakuRows {
     title: l10n.danmaku_outline,
     value: o.outline,
     values: {
-      0: l10n.danmaku_outline_none,
+      0: l10n.outline_none,
       1: l10n.danmaku_outline_thin,
       2: l10n.danmaku_outline_thick,
     },

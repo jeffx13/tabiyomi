@@ -27,10 +27,12 @@ class OnboardingLayout extends StatelessWidget {
 
   final bool typing;
 
+  static bool twoColumns(Size size) =>
+      size.width > size.height && size.width >= 600;
+
   @override
   Widget build(BuildContext context) {
-    final sideBySide = size.width > size.height && size.width >= 600;
-    if (!sideBySide) {
+    if (!twoColumns(size)) {
       return _footed(
         context,
         _scrolled(
@@ -44,6 +46,7 @@ class OnboardingLayout extends StatelessWidget {
           top: ShioriSpace.s48,
           edges: const EdgeInsets.symmetric(vertical: ShioriSpace.s8),
           inset: typing ? bottomInset : 0,
+          fromTop: true,
         ),
       );
     }
@@ -110,10 +113,12 @@ class OnboardingLayout extends StatelessWidget {
     double top = 0,
     EdgeInsets edges = const EdgeInsets.symmetric(vertical: ShioriSpace.s8),
     double inset = 0,
+    bool fromTop = false,
   }) {
     return Padding(
       padding: EdgeInsets.only(top: top),
-      child: Center(
+      child: Align(
+        alignment: fromTop ? Alignment.topCenter : Alignment.center,
         child: SingleChildScrollView(
           padding: edges
               .add(_sides(context))

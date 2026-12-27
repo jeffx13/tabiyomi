@@ -2613,7 +2613,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get invalid_url_format => 'Geçersiz URL formatı';
 
   @override
-  String get repo_url_hint => 'Depo dizini veya sitesinin adresi';
+  String get repo_url_hint => 'Dizin veya web sitesi';
 
   @override
   String get invalid_repo_source => 'Geçersiz kaynak - kaldırın';
@@ -2685,6 +2685,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get subtitle_by_itself => 'Sonraki bölümün altyazılarını otomatik bul';
 
   @override
+  String get subtitle_languages => 'Aranan diller';
+
+  @override
+  String get subtitle_languages_help =>
+      'Altyazılar bu dillerde aranır ve bu sırayla listelenir.';
+
+  @override
+  String subtitle_language_added(String language) {
+    return 'Altyazılar artık $language dilinde de aranıyor';
+  }
+
+  @override
   String get subtitle_word_timeout => 'yanıt yok';
 
   @override
@@ -2715,6 +2727,20 @@ class AppLocalizationsTr extends AppLocalizations {
   String get subtitle_keys => 'Altyazı kaynaklarının anahtarları';
 
   @override
+  String get subtitle_source_jimaku => 'Japonca, anime ve diziler için';
+
+  @override
+  String get subtitle_source_assrt => 'Çince, film ve diziler için';
+
+  @override
+  String get subtitle_source_subdl => 'Birçok dil, film ve diziler için';
+
+  @override
+  String subtitle_sources_without_key(String names) {
+    return 'Anahtarsız sorulanlar: $names';
+  }
+
+  @override
   String get subtitle_key_added => 'Eklendi';
 
   @override
@@ -2725,6 +2751,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get subtitle_key => 'Anahtar';
+
+  @override
+  String subtitle_key_how(String what, String site) {
+    return '$what. $site sitesinde oturum açın, anahtarınızı kopyalayıp buraya yapıştırın.';
+  }
 
   @override
   String get subtitle_second_delay => 'İkinci satır gecikmesi';
@@ -4227,6 +4258,22 @@ class AppLocalizationsTr extends AppLocalizations {
   String get startup_failed => 'Tabiyomi başlatılamadı';
 
   @override
+  String get startup_in_use =>
+      'Kütüphaneniz hâlâ kullanımda. Açık olan diğer Tabiyomi kopyalarını kapatıp tekrar deneyin.';
+
+  @override
+  String get startup_storage_full =>
+      'Depolama alanı dolu. Biraz yer açıp tekrar deneyin.';
+
+  @override
+  String get startup_not_allowed =>
+      'Tabiyomi\'nin veri klasörünü açmasına izin verilmiyor. Kullanıcınızın bu klasörün sahibi olduğunu ve klasöre yazabildiğini kontrol edip tekrar deneyin.';
+
+  @override
+  String get startup_shared_disk =>
+      'Tabiyomi verilerinin bulunduğu disk NFS üzerinden paylaşılıyor ve veritabanı orada açılamıyor. Bu diskin paylaşımını durdurun: diski /etc/exports dosyasından kaldırın veya başka bir şey gerektirmiyorsa \"sudo nfsd disable\" komutunu çalıştırın. Ardından tekrar deneyin.';
+
+  @override
   String sources_with_no_results(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4888,24 +4935,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get onboarding_local_any_type =>
-      'Manga, anime ve romanların hepsi desteklenir. Her başlık, içeriğine göre doğru kütüphaneye gider.';
+      'Manga, anime ve roman, karışık da olabilir';
 
   @override
   String get onboarding_local_scanning => 'Klasör taranıyor';
-
-  @override
-  String onboarding_local_found(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count içerik bulundu',
-      one: '1 içerik bulundu',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get onboarding_local_remove => 'Klasörü kaldır';
 
   @override
   String get onboarding_local_in_downloads =>
@@ -4916,18 +4949,11 @@ class AppLocalizationsTr extends AppLocalizations {
       'Hiçbir şey bulunamadı. Ana klasörü seçin.';
 
   @override
-  String get onboarding_repo_failed =>
-      'Depo okunamadı. Adresi ve bağlantınızı kontrol edin.';
-
-  @override
   String get onboarding_repo_title => 'Kaynak ekle';
 
   @override
   String get onboarding_body =>
       'Tabiyomi\'nin kendi kaynağı yoktur. Adresiyle bir depo ekleyin veya elinizdeki dosyaları açın.';
-
-  @override
-  String get onboarding_add => 'Depo ekle';
 
   @override
   String get onboarding_skip => 'Şimdilik atla';
@@ -5284,6 +5310,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get italic => 'İtalik';
+
+  @override
+  String get text_style => 'Stil';
 
   @override
   String get color_yellow => 'Sarı';
@@ -6240,9 +6269,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get subtitle_preview_sample => 'Yolculuk sürüyor.';
 
   @override
-  String get text_style => 'Stil';
-
-  @override
   String get code_editor => 'Kod düzenleyici';
 
   @override
@@ -6932,7 +6958,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get danmaku_outline => 'Kontur';
 
   @override
-  String get danmaku_outline_none => 'Yok';
+  String get outline_none => 'Yok';
 
   @override
   String get danmaku_size => 'Boyut';
@@ -7079,8 +7105,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get pick_folder_hint =>
-      'Seçicide istediğiniz klasörün içine girip Aç\'a dokunun';
+  String get pick_folder_hint => 'Klasörün içine girin, sonra Aç\'a dokunun';
 
   @override
   String get folders_unavailable => 'Bu kurulumda klasör seçilemiyor';
@@ -11055,9 +11080,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get book_is_finished => 'Bitti';
-
-  @override
-  String get books_finished => 'Bitirilen kitaplar';
 
   @override
   String get book_mark_finished => 'Bitti olarak işaretle';

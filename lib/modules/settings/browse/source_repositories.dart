@@ -7,40 +7,14 @@ import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/settings/browse/add_repository_dialog.dart';
+import 'package:mangayomi/modules/settings/browse/repositories.dart';
 import 'package:mangayomi/modules/browse/sources/widgets/source_list_tile.dart';
 import 'package:mangayomi/modules/widgets/refresh_action.dart';
-import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/extension_update.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/fetch_item_sources.dart';
-import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/services/external_browser.dart';
-
-final repoSourceCountsProvider =
-    StreamProvider.family<Map<String?, ({int sources, int updates})>, ItemType>(
-      (ref, itemType) {
-        return sourceRepository.watchByItemType(itemType).map((sources) {
-          final counts = <String?, ({int sources, int updates})>{};
-          void count(String? url, {int sources = 0, int updates = 0}) {
-            final old = counts[url] ?? (sources: 0, updates: 0);
-            counts[url] = (
-              sources: old.sources + sources,
-              updates: old.updates + updates,
-            );
-          }
-
-          for (final source in sources) {
-            if (!sourceRunsHere(source)) continue;
-            count(source.repo?.jsonUrl, sources: 1);
-            if (hasUpdate(source)) {
-              count((source.updateRepo ?? source.repo)?.jsonUrl, updates: 1);
-            }
-          }
-          return counts;
-        });
-      },
-    );
 
 class SourceRepositories extends ConsumerStatefulWidget {
   const SourceRepositories({super.key});
@@ -54,21 +28,6 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
     if (!await ExternalBrowser.open(url.toString()) && mounted) {
       botToast(context.l10n.could_not_launch_url(url.toString()));
     }
-  }
-
-  String _name(Repo repo) {
-    if (repo.name != null &&
-        repo.name!.isNotEmpty &&
-        !repo.name!.endsWith('.json')) {
-      return repo.name!;
-    }
-    if (repo.jsonUrl == null) return context.l10n.invalid_repo_source;
-    return repo.jsonUrl!
-            .replaceAll(RegExp(r'/[^/]+\.json$'), '')
-            .split('/')
-            .where((s) => s.isNotEmpty)
-            .lastOrNull ??
-        repo.jsonUrl!;
   }
 
   Future<void> _refresh() => Future.wait([
@@ -88,11 +47,6 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final repositories = ref.watch(allRepositoriesProvider);
-    final counts = {
-      for (final type in ItemType.values)
-        type:
-            ref.watch(repoSourceCountsProvider(type)).asData?.value ?? const {},
-    };
     final unanswered = ref.watch(unansweredReposProvider);
     return Scaffold(
       appBar: AppBar(
@@ -102,7 +56,7 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
           if (isDesktop || isTv) RefreshAction(onRefresh: _refresh),
           IconButton(
             tooltip: l10n.add_repository,
-            onPressed: () => showAddRepoDialog(context, ref),
+            onPressed: () => showAddRepoDialog(context),
             icon: const Icon(Symbols.add_rounded),
           ),
         ],
@@ -113,7 +67,7 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
               title: l10n.no_extension_repositories,
               message: l10n.repositories_note,
               actionLabel: l10n.add_repository,
-              onAction: () => showAddRepoDialog(context, ref),
+              onAction: () => showAddRepoDialog(context),
             )
           : RefreshIndicator(
               onRefresh: _refresh,
@@ -122,11 +76,7 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
                 padding: pageInsets(context),
                 children: [
                   for (final repo in repositories)
-                    _row(
-                      repo,
-                      counts,
-                      answered: !unanswered.contains(repo.jsonUrl),
-                    ),
+                    _row(repo, answered: !unanswered.contains(repo.jsonUrl)),
                   const Divider(
                     indent: ShioriSpace.s16,
                     endIndent: ShioriSpace.s16,
@@ -147,35 +97,7 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
     );
   }
 
-  String _brings(
-    Repo repo,
-    Map<ItemType, Map<String?, ({int sources, int updates})>> counts,
-  ) {
-    final l10n = context.l10n;
-    var updates = 0;
-    final kinds = <(ItemType, int)>[];
-    for (final MapEntry(key: type, value: byUrl) in counts.entries) {
-      var sources = 0;
-      for (final MapEntry(key: url, value: count) in byUrl.entries) {
-        if (!isSameRepo(Repo(jsonUrl: url), repo)) continue;
-        sources += count.sources;
-        updates += count.updates;
-      }
-      if (sources > 0) kinds.add((type, sources));
-    }
-    kinds.sort((a, b) => b.$2.compareTo(a.$2));
-    return [
-      for (final (type, count) in kinds) '${type.localized(l10n)} $count',
-      if (kinds.isEmpty) l10n.n_sources(0),
-      if (updates > 0) l10n.n_updates(updates),
-    ].join(' · ');
-  }
-
-  Widget _row(
-    Repo repo,
-    Map<ItemType, Map<String?, ({int sources, int updates})>> counts, {
-    required bool answered,
-  }) {
+  Widget _row(Repo repo, {required bool answered}) {
     final l10n = context.l10n;
     final tokens = context.shiori;
     final isHidden = repo.hidden ?? false;
@@ -194,7 +116,7 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
         fallback: Symbols.inventory_2_rounded,
       ),
       title: Text(
-        _name(repo),
+        repositoryName(l10n, repo),
         style: tokens.text.row.copyWith(
           color: isHidden ? tokens.color.fgMuted : tokens.color.fg,
         ),
@@ -215,7 +137,12 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
             Text.rich(
               TextSpan(
                 children: [
-                  TextSpan(text: _brings(repo, counts)),
+                  TextSpan(
+                    text: repositoryBrings(
+                      l10n,
+                      ref.watch(repositoryContentsProvider(repo.jsonUrl)),
+                    ),
+                  ),
                   if (!answered)
                     TextSpan(
                       text: ' · ${l10n.repository_not_answering}',
@@ -267,7 +194,7 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
                 label: MaterialLocalizations.of(context).deleteButtonTooltip,
                 icon: Symbols.delete_rounded,
                 destructive: true,
-                onSelected: () => _removeRepo(repo),
+                onSelected: () => _remove(repo),
               ),
             ],
           ),
@@ -285,48 +212,15 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
     }
   }
 
-  Future<void> _removeOrphanSources(Repo removedRepo, ItemType type) async {
-    if (removedRepo.jsonUrl == null) return;
-    final orphanIds = sourceRepository
-        .getByItemType(type)
-        .where(
-          (s) =>
-              isSameRepo(s.repo, removedRepo) &&
-              (s.sourceCode?.isEmpty ?? true),
-        )
-        .map((s) => s.id!)
-        .toList();
-    if (orphanIds.isNotEmpty) {
-      await sourceRepository.deleteAll(orphanIds);
-    }
-  }
-
-  Future<void> _removeRepo(Repo removedRepo) async {
+  Future<void> _remove(Repo repo) async {
     final l10n = context.l10n;
     final confirmed = await showShioriConfirm(
       context,
       title: l10n.remove_extensions_repo,
-      message: _name(removedRepo),
+      message: repositoryName(l10n, repo),
       confirmLabel: l10n.remove,
       destructive: true,
     );
-    if (!confirmed || !mounted) return;
-    await Future.wait([
-      for (final type in ItemType.values)
-        if (ref
-            .read(extensionsRepoStateProvider(type))
-            .any((r) => isSameRepo(r, removedRepo)))
-          ref
-              .read(extensionsRepoStateProvider(type).notifier)
-              .set(
-                ref
-                    .read(extensionsRepoStateProvider(type))
-                    .where((r) => !isSameRepo(r, removedRepo))
-                    .toList(),
-              ),
-    ]);
-    for (final type in ItemType.values) {
-      await _removeOrphanSources(removedRepo, type);
-    }
+    if (confirmed && mounted) await removeRepository(ref, repo);
   }
 }

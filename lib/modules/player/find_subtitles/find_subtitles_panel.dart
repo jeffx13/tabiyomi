@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/player/lines/word_at.dart';
 import 'package:mangayomi/modules/player/find_subtitles/subtitle_keys_rows.dart';
+import 'package:mangayomi/modules/player/find_subtitles/subtitle_languages.dart';
 import 'package:mangayomi/modules/player/find_subtitles/subtitle_providers.dart';
 import 'package:mangayomi/modules/player/find_subtitles/trouble_words.dart';
 import 'package:mangayomi/modules/player/lines/player_lines.dart';
@@ -22,11 +23,9 @@ import 'package:mangayomi/services/http/service_net.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/subtitles/cinemeta.dart';
 import 'package:mangayomi/services/subtitles/subhd_source.dart';
-import 'package:mangayomi/services/subtitles/subtitle_names.dart';
 import 'package:mangayomi/services/subtitles/subtitle_options.dart';
 import 'package:mangayomi/services/subtitles/subtitle_search.dart';
 import 'package:mangayomi/services/subtitles/subtitle_source.dart';
-import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,19 +33,6 @@ import 'package:media_kit/media_kit.dart';
 import 'package:path/path.dart' as path;
 import 'package:shiori/shiori.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
-
-const _languageCodes = [
-  'zh-Hans', 'zh-Hant', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'it', 'pt',
-  'ru', 'ar', 'hi', 'id', 'th', 'tr', 'vi', 'fa', 'pl', 'nl',
-];
-
-String subtitleLanguageName(BuildContext context, String code) =>
-    switch (code) {
-      'zh-Hans' => '简体中文',
-      'zh-Hant' => '繁體中文',
-      unknownLanguage => context.l10n.unknown,
-      _ => languageName(context, code),
-    };
 
 enum _Page { files, titles, episodes, languages, second }
 
@@ -414,7 +400,8 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
         _options = search.options;
       case 'key':
         if (await showSubtitleKeySheet(context, source) && mounted) {
-          await search.search();
+          _options = SubtitleOptions.read();
+          _searchAgain(search);
         }
     }
   }
@@ -444,7 +431,7 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
       child: PicturePanel(
         title: switch (_page) {
           _Page.second => l10n.learning_second_subtitle,
-          _Page.languages => l10n.language,
+          _Page.languages => l10n.subtitle_languages,
           _ => l10n.find_subtitles,
         },
         onBack: _page == root
@@ -458,7 +445,10 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
           _Page.files => _files(),
           _Page.titles => _listOf(_titles, _titleRow),
           _Page.episodes => _listOf(_episodes, _episodeRow),
-          _Page.languages => _languagePage(),
+          _Page.languages => SubtitleLanguages(
+            chosen: _options.languages,
+            onChanged: _setLanguages,
+          ),
           _Page.second => _secondPage(),
         },
       ),
@@ -527,21 +517,6 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
     selected: _isPlaying(episode),
     onTap: () => _openPicked(_title!, episode.season, episode.episode),
   );
-
-  Widget _languagePage() {
-    final wanted = _options.languages;
-    return ListView(
-      padding: _foot,
-      children: [
-        for (final code in _languageCodes)
-          CheckboxListTile(
-            title: Text(subtitleLanguageName(context, code)),
-            value: wanted.contains(code),
-            onChanged: (_) => _toggle(code),
-          ),
-      ],
-    );
-  }
 
   Widget _secondPage() {
     final l10n = context.l10n;

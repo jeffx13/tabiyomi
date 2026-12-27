@@ -61,8 +61,7 @@ void main() {
       () => GridViewWidget(
         controller: controller,
         itemCount: _itemCount,
-        gridSize: 1,
-        childAspectRatio: 4,
+        gridSize: 4,
         itemBuilder: (context, index) =>
             SizedBox.expand(key: ValueKey('item-$index')),
       ),

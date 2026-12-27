@@ -2659,7 +2659,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get invalid_url_format => 'تنسيق عنوان URL غير صالح';
 
   @override
-  String get repo_url_hint => 'فهرس مستودع أو عنوان موقعه';
+  String get repo_url_hint => 'الفهرس أو الموقع';
 
   @override
   String get invalid_repo_source => 'مصدر غير صالح - أزِله';
@@ -2731,6 +2731,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subtitle_by_itself => 'البحث تلقائيًا عن ترجمة الحلقة التالية';
 
   @override
+  String get subtitle_languages => 'لغات البحث';
+
+  @override
+  String get subtitle_languages_help =>
+      'يُبحث عن الترجمات بهذه اللغات وتُعرض بهذا الترتيب.';
+
+  @override
+  String subtitle_language_added(String language) {
+    return 'يُبحث الآن عن الترجمات بلغة $language أيضًا';
+  }
+
+  @override
   String get subtitle_word_timeout => 'لا رد';
 
   @override
@@ -2761,6 +2773,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subtitle_keys => 'مفاتيح مصادر الترجمة';
 
   @override
+  String get subtitle_source_jimaku => 'اليابانية، للأنمي والمسلسلات';
+
+  @override
+  String get subtitle_source_assrt => 'الصينية، للأفلام والمسلسلات';
+
+  @override
+  String get subtitle_source_subdl => 'لغات كثيرة، للأفلام والمسلسلات';
+
+  @override
+  String subtitle_sources_without_key(String names) {
+    return 'بلا مفتاح: $names';
+  }
+
+  @override
   String get subtitle_key_added => 'أُضيف';
 
   @override
@@ -2771,6 +2797,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get subtitle_key => 'المفتاح';
+
+  @override
+  String subtitle_key_how(String what, String site) {
+    return '$what. سجّل الدخول في $site وانسخ مفتاحك من هناك ثم الصقه هنا.';
+  }
 
   @override
   String get subtitle_second_delay => 'تأخير السطر الثاني';
@@ -4310,6 +4341,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get startup_failed => 'تعذر على Tabiyomi إكمال بدء التشغيل';
 
   @override
+  String get startup_in_use =>
+      'مكتبتك لا تزال قيد الاستخدام. أغلق أي نسخة أخرى من Tabiyomi ثم أعد المحاولة.';
+
+  @override
+  String get startup_storage_full =>
+      'مساحة التخزين ممتلئة. أفرغ بعض المساحة ثم أعد المحاولة.';
+
+  @override
+  String get startup_not_allowed =>
+      'لا يُسمح لـ Tabiyomi بفتح مجلد بياناته. تأكد من أن المستخدم الخاص بك يملك هذا المجلد ويمكنه الكتابة فيه، ثم أعد المحاولة.';
+
+  @override
+  String get startup_shared_disk =>
+      'القرص الذي يحوي بيانات Tabiyomi مشترك عبر NFS، ولا يمكن فتح قاعدة بياناته عليه. أوقف مشاركة ذلك القرص: أزله من /etc/exports، أو نفّذ \"sudo nfsd disable\" إن لم يكن شيء آخر يحتاج إليه. ثم أعد المحاولة.';
+
+  @override
   String sources_with_no_results(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -5017,27 +5064,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get onboarding_local_any_type =>
-      'المانغا والأنمي والروايات كلها مدعومة. يذهب كل عنوان إلى المكتبة المناسبة حسب محتواه.';
+      'مانغا وأنمي وروايات، حتى لو كانت معًا';
 
   @override
   String get onboarding_local_scanning => 'جارٍ فحص المجلد';
-
-  @override
-  String onboarding_local_found(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'عُثر على $count عنوان',
-      many: 'عُثر على $count عنوانًا',
-      few: 'عُثر على $count عناوين',
-      two: 'عُثر على عنوانين',
-      one: 'عُثر على عنوان واحد',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get onboarding_local_remove => 'إزالة المجلد';
 
   @override
   String get onboarding_local_in_downloads =>
@@ -5048,18 +5078,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'لم يُعثر على شيء. اختر المجلد الذي يضم مجلدات المانغا، لا مجلد مانغا واحدة.';
 
   @override
-  String get onboarding_repo_failed =>
-      'تعذرت قراءة ذلك المستودع. تحقق من العنوان ومن اتصالك.';
-
-  @override
   String get onboarding_repo_title => 'إضافة مصدر';
 
   @override
   String get onboarding_body =>
       'ليس في Tabiyomi مصادر خاصة به. أضف مستودعًا بعنوانه، أو افتح ملفات لديك.';
-
-  @override
-  String get onboarding_add => 'إضافة مستودع';
 
   @override
   String get onboarding_skip => 'تخطي الآن';
@@ -5419,6 +5442,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get italic => 'مائل';
+
+  @override
+  String get text_style => 'النمط';
 
   @override
   String get color_yellow => 'أصفر';
@@ -6393,9 +6419,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subtitle_preview_sample => 'الرحلة مستمرة.';
 
   @override
-  String get text_style => 'النمط';
-
-  @override
   String get code_editor => 'محرر الشيفرة';
 
   @override
@@ -7103,7 +7126,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get danmaku_outline => 'الحدود';
 
   @override
-  String get danmaku_outline_none => 'بلا';
+  String get outline_none => 'بلا';
 
   @override
   String get danmaku_size => 'الحجم';
@@ -7254,8 +7277,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get pick_folder_hint =>
-      'في نافذة الاختيار، ادخل المجلد الذي تريده ثم انقر «فتح»';
+  String get pick_folder_hint => 'ادخل المجلد، ثم انقر «فتح»';
 
   @override
   String get folders_unavailable => 'لا يمكن اختيار المجلدات في هذا التثبيت';
@@ -11439,9 +11461,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get book_is_finished => 'مكتمل';
-
-  @override
-  String get books_finished => 'الكتب المكتملة';
 
   @override
   String get book_mark_finished => 'وضع علامة مكتمل';

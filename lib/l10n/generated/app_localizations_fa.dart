@@ -2614,7 +2614,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get invalid_url_format => 'قالب نامعتبر نشانی URL';
 
   @override
-  String get repo_url_hint => 'فهرست یک مخزن یا نشانی سایت آن';
+  String get repo_url_hint => 'فهرست یا وب‌سایت';
 
   @override
   String get invalid_repo_source => 'منبع نامعتبر - حذفش کنید';
@@ -2687,6 +2687,18 @@ class AppLocalizationsFa extends AppLocalizations {
   String get subtitle_by_itself => 'یافتن خودکار زیرنویس قسمت بعد';
 
   @override
+  String get subtitle_languages => 'زبان‌های جستجو';
+
+  @override
+  String get subtitle_languages_help =>
+      'زیرنویس در این زبان‌ها جستجو و به همین ترتیب فهرست می‌شود.';
+
+  @override
+  String subtitle_language_added(String language) {
+    return 'اکنون زیرنویس به $language هم جستجو می‌شود';
+  }
+
+  @override
   String get subtitle_word_timeout => 'بدون پاسخ';
 
   @override
@@ -2717,6 +2729,20 @@ class AppLocalizationsFa extends AppLocalizations {
   String get subtitle_keys => 'کلیدهای منابع زیرنویس';
 
   @override
+  String get subtitle_source_jimaku => 'ژاپنی، برای انیمه و سریال';
+
+  @override
+  String get subtitle_source_assrt => 'چینی، برای فیلم و سریال';
+
+  @override
+  String get subtitle_source_subdl => 'زبان‌های بسیار، برای فیلم و سریال';
+
+  @override
+  String subtitle_sources_without_key(String names) {
+    return 'بدون کلید: $names';
+  }
+
+  @override
   String get subtitle_key_added => 'افزوده شده';
 
   @override
@@ -2727,6 +2753,11 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get subtitle_key => 'کلید';
+
+  @override
+  String subtitle_key_how(String what, String site) {
+    return '$what. در $site وارد شوید، کلیدتان را آنجا کپی کنید و اینجا بچسبانید.';
+  }
 
   @override
   String get subtitle_second_delay => 'تأخیر خط دوم';
@@ -4228,6 +4259,22 @@ class AppLocalizationsFa extends AppLocalizations {
   String get startup_failed => 'راه‌اندازی Tabiyomi کامل نشد';
 
   @override
+  String get startup_in_use =>
+      'کتابخانهٔ شما هنوز در حال استفاده است. هر نسخهٔ دیگر Tabiyomi را ببندید و دوباره تلاش کنید.';
+
+  @override
+  String get startup_storage_full =>
+      'فضای ذخیره‌سازی پر است. کمی فضا خالی کنید و دوباره تلاش کنید.';
+
+  @override
+  String get startup_not_allowed =>
+      'Tabiyomi اجازهٔ باز کردن پوشهٔ داده‌هایش را ندارد. بررسی کنید که کاربر شما مالک آن پوشه باشد و بتواند در آن بنویسد، سپس دوباره تلاش کنید.';
+
+  @override
+  String get startup_shared_disk =>
+      'دیسکی که داده‌های Tabiyomi روی آن است از طریق NFS به اشتراک گذاشته شده و پایگاه دادهٔ آن نمی‌تواند آنجا باز شود. اشتراک‌گذاری آن دیسک را متوقف کنید: آن را از /etc/exports حذف کنید، یا اگر چیز دیگری به آن نیاز ندارد \"sudo nfsd disable\" را اجرا کنید. سپس دوباره تلاش کنید.';
+
+  @override
   String sources_with_no_results(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4886,25 +4933,10 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get onboarding_local_any_type =>
-      'مانگا، انیمه و رمان همگی کار می‌کنند. هر عنوان بر اساس محتوای درونی‌اش به کتابخانه مناسب می‌رود.';
+  String get onboarding_local_any_type => 'مانگا، انیمه و رمان، حتی کنار هم';
 
   @override
   String get onboarding_local_scanning => 'در حال اسکن پوشه';
-
-  @override
-  String onboarding_local_found(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count عنوان پیدا شد',
-      one: '$count عنوان پیدا شد',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get onboarding_local_remove => 'حذف آن پوشه';
 
   @override
   String get onboarding_local_in_downloads =>
@@ -4915,18 +4947,11 @@ class AppLocalizationsFa extends AppLocalizations {
       'چیزی پیدا نشد. پوشه‌ای را انتخاب کنید که شامل پوشه‌های مانگای شماست، نه فقط یک مانگا.';
 
   @override
-  String get onboarding_repo_failed =>
-      'خواندن آن مخزن امکان‌پذیر نبود. نشانی و اتصال خود را بررسی کنید.';
-
-  @override
   String get onboarding_repo_title => 'افزودن یک منبع';
 
   @override
   String get onboarding_body =>
       'برنامه Tabiyomi به‌خودی‌خود هیچ منبعی ندارد. یک مخزن را با نشانی آن اضافه کنید، یا فایل‌هایی را که دارید باز کنید.';
-
-  @override
-  String get onboarding_add => 'افزودن مخزن';
 
   @override
   String get onboarding_skip => 'فعلاً صرف‌نظر شود';
@@ -5287,6 +5312,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get italic => 'مورب';
+
+  @override
+  String get text_style => 'سبک';
 
   @override
   String get color_yellow => 'زرد';
@@ -6248,9 +6276,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get subtitle_preview_sample => 'سفر ادامه دارد.';
 
   @override
-  String get text_style => 'سبک';
-
-  @override
   String get code_editor => 'ویرایشگر کد';
 
   @override
@@ -6938,7 +6963,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get danmaku_outline => 'دور متن';
 
   @override
-  String get danmaku_outline_none => 'هیچ';
+  String get outline_none => 'هیچ';
 
   @override
   String get danmaku_size => 'اندازه';
@@ -7085,8 +7110,7 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get pick_folder_hint =>
-      'در پنجره انتخاب، وارد پوشه دلخواه شوید و سپس «باز کردن» را بزنید';
+  String get pick_folder_hint => 'وارد پوشه شوید و سپس «باز کردن» را بزنید';
 
   @override
   String get folders_unavailable => 'در این نصب نمی‌توان پوشه انتخاب کرد';
@@ -11061,9 +11085,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get book_is_finished => 'تمام‌شده';
-
-  @override
-  String get books_finished => 'کتاب‌های تمام‌شده';
 
   @override
   String get book_mark_finished => 'نشان‌گذاری به‌عنوان تمام‌شده';

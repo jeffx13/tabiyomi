@@ -8,6 +8,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:mangayomi/models/settings.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -111,8 +112,10 @@ Widget soundCaptions(BuildContext context, VideoController controller) {
 double subtitleScaleFor(Size size) =>
     sqrt((size.width * size.height / (1920 * 1080)).clamp(0.0, 1.0));
 
-TextStyle subtitleTextStyle(WidgetRef ref) {
-  final subSets = ref.watch(subtitleSettingsStateProvider);
+TextStyle subtitleTextStyle(WidgetRef ref) =>
+    subtitleStyleOf(ref.watch(subtitleSettingsStateProvider));
+
+TextStyle subtitleStyleOf(PlayerSubtitleSettings subSets) {
   final borderColor = Color.fromARGB(
     subSets.borderColorA ?? 255,
     subSets.borderColorR ?? 0,

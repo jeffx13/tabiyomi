@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
+import 'package:mangayomi/modules/settings/browse/repositories.dart';
 import 'package:mangayomi/modules/settings/browse/source_repositories.dart';
 
 import '../../support/test_app.dart';
@@ -72,13 +73,13 @@ void main() {
     }
 
     expect(canAdd(), isFalse);
-    await type('example.com/index.json');
+    await type('example');
     expect(canAdd(), isFalse);
     expect(find.text('Invalid URL format'), findsOneWidget);
     await type(_url);
     expect(canAdd(), isFalse);
     expect(find.text('This repository is already added'), findsOneWidget);
-    await type('https://example.com/index.json');
+    await type('example.com/index.json');
     expect(canAdd(), isTrue);
   });
 }

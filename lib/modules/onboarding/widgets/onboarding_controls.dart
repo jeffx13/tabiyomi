@@ -1,53 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
-import 'package:mangayomi/modules/widgets/tv_pill.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/utils/platform_utils.dart';
-
-class OnboardingChoiceRow<T> extends StatelessWidget {
-  const OnboardingChoiceRow({
-    super.key,
-    required this.values,
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final List<T> values;
-  final String Function(T) label;
-  final bool Function(T) isSelected;
-  final void Function(T)? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    if (isTv) {
-      return Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 10,
-        runSpacing: 10,
-        children: [
-          for (final value in values)
-            TvPill(
-              label: label(value),
-              selected: isSelected(value),
-              onTap: () => onTap?.call(value),
-            ),
-        ],
-      );
-    }
-    return ShioriChips(
-      alignment: WrapAlignment.center,
-      children: [
-        for (final value in values)
-          FilterChip(
-            label: Text(label(value)),
-            selected: isSelected(value),
-            onSelected: onTap == null ? null : (_) => onTap!(value),
-          ),
-      ],
-    );
-  }
-}
 
 class OnboardingStepDots extends StatelessWidget {
   const OnboardingStepDots({
@@ -93,8 +46,8 @@ class OnboardingRestore extends StatelessWidget {
     required this.onPair,
   });
 
-  final VoidCallback? onRestore;
-  final VoidCallback? onPair;
+  final VoidCallback onRestore;
+  final VoidCallback onPair;
 
   @override
   Widget build(BuildContext context) {
@@ -103,54 +56,27 @@ class OnboardingRestore extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          l10n.onboarding_coming_from,
-          textAlign: TextAlign.center,
-          style: context.shiori.caption,
-        ),
-        const SizedBox(height: ShioriSpace.s8),
-        ShioriButton.secondary(
-          expand: true,
-          onPressed: onRestore,
-          icon: Symbols.restore_rounded,
-          label: l10n.onboarding_restore,
-          maxLines: 2,
-        ),
-        const SizedBox(height: ShioriSpace.s8),
-        ShioriButton.secondary(
-          expand: true,
-          onPressed: onPair,
-          icon: Symbols.qr_code_scanner_rounded,
-          label: l10n.onboarding_pair,
-          maxLines: 2,
-        ),
-      ],
-    );
-  }
-}
-
-class OnboardingAddedRepo extends StatelessWidget {
-  const OnboardingAddedRepo({super.key, required this.name});
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(
-          Symbols.check_circle_rounded,
-          size: 18,
-          color: context.shiori.color.fgMuted,
-        ),
-        const SizedBox(width: ShioriSpace.s8),
-        Flexible(
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: ShioriSpace.s16,
+            vertical: ShioriSpace.s4,
+          ),
           child: Text(
-            name,
-            overflow: TextOverflow.ellipsis,
+            l10n.onboarding_coming_from,
             style: context.shiori.caption,
           ),
+        ),
+        ShioriSettingRow(
+          icon: Symbols.restore_rounded,
+          title: l10n.onboarding_restore,
+          arrow: true,
+          onTap: onRestore,
+        ),
+        ShioriSettingRow(
+          icon: Symbols.qr_code_scanner_rounded,
+          title: l10n.onboarding_pair,
+          arrow: true,
+          onTap: onPair,
         ),
       ],
     );

@@ -53,20 +53,22 @@ class CameBack {
   final bool sources;
 }
 
-String? titlesInWords(AppLocalizations l10n, Iterable<Manga> titles) {
+List<String> countedByKind(AppLocalizations l10n, Iterable<Manga> titles) {
   int count(ItemType type) => titles.where((t) => t.itemType == type).length;
-  final kinds = [
+  return [
     if (count(ItemType.manga) > 0) l10n.n_manga(count(ItemType.manga)),
     if (count(ItemType.anime) > 0) l10n.n_anime(count(ItemType.anime)),
     if (count(ItemType.novel) > 0) l10n.n_novels(count(ItemType.novel)),
   ];
-  return switch (kinds) {
-    [final a] => l10n.restored_one(a),
-    [final a, final b] => l10n.restored_two(a, b),
-    [final a, final b, final c] => l10n.restored_three(a, b, c),
-    _ => null,
-  };
 }
+
+String? titlesInWords(AppLocalizations l10n, Iterable<Manga> titles) =>
+    switch (countedByKind(l10n, titles)) {
+      [final a] => l10n.restored_one(a),
+      [final a, final b] => l10n.restored_two(a, b),
+      [final a, final b, final c] => l10n.restored_three(a, b, c),
+      _ => null,
+    };
 
 enum _Closed { installed, rollBack }
 

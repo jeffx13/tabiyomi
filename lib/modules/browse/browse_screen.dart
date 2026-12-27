@@ -209,8 +209,10 @@ class _BrowseState extends ConsumerState<_Browse> {
                 0,
               ),
               child: ShioriSearchField.opens(
-                hint: l10n.creator_search_all,
-                onTap: () => _searchAll(kind),
+                hint: _part == BrowseTabKind.extensions
+                    ? l10n.search_extensions
+                    : l10n.creator_search_all,
+                onTap: () => _find(kind),
               ),
             ),
           Expanded(
@@ -268,11 +270,6 @@ class _BrowseState extends ConsumerState<_Browse> {
               itemType: kind,
             ).future,
           ),
-        ),
-        IconButton(
-          tooltip: MaterialLocalizations.of(context).searchFieldLabel,
-          onPressed: () => _find(kind),
-          icon: Icon(Symbols.search_rounded, color: muted),
         ),
       ],
       if (_part == BrowseTabKind.discover && kind != ItemType.novel)

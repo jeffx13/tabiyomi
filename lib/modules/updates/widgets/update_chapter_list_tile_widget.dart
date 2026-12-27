@@ -1,17 +1,15 @@
-import 'package:mangayomi/modules/widgets/cover_hero.dart';
+import 'package:mangayomi/modules/activity/activity_cover.dart';
 import 'package:mangayomi/modules/updates/widgets/update_menu.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
-import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/downloads/download_page_widget.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/modules/widgets/deferred_cover_image.dart';
 import 'package:mangayomi/providers/installed_sources_provider.dart';
 import 'package:mangayomi/modules/widgets/tv_row_button.dart';
 import 'package:shiori/shiori.dart';
@@ -23,24 +21,6 @@ class UpdatePicks {
   final void Function(Iterable<int> ids) toggle;
 
   bool get on => picked.isNotEmpty;
-}
-
-class PickMark extends StatelessWidget {
-  const PickMark({super.key, required this.picked});
-
-  final bool picked;
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: context.shiori.density.minTarget,
-    child: picked
-        ? Icon(
-            Symbols.check_circle_rounded,
-            fill: 1,
-            color: context.shiori.color.accentInk,
-          )
-        : null,
-  );
 }
 
 class UpdateChapterListTileWidget extends ConsumerWidget {
@@ -78,12 +58,20 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
     bool picked = false,
     Widget? trailing,
   }) {
-    final height = context.shiori.density.rowHeight - ShioriSpace.s8;
     final l10n = context.l10n;
     final name = nameOfChapter(chapter, manga, l10n);
     if (underTitle) {
       return ShioriListRow(
-        leading: SizedBox(width: height * coverAspect),
+        leading: SizedBox(
+          width: ActivityCover.heightIn(context) * coverAspect,
+          child: picked
+              ? Icon(
+                  Symbols.check_circle_rounded,
+                  fill: 1,
+                  color: context.shiori.color.accentInk,
+                )
+              : null,
+        ),
         title: name,
         titleMaxLines: 2,
         subtitle: chapter.scanlator,
@@ -95,30 +83,17 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
         trailing: trailing,
       );
     }
-    final image = resolveCoverImage(manga, ref, line: true);
     return ShioriListRow(
-      leading: CoverFlight(
-        mangaId: manga.id,
-        image: image,
-        builder: (context, fly, leaving) => ShioriThumbnail(
-          height: height,
-          semanticLabel: openDetail ? manga.name : null,
-          onTap: openDetail
-              ? () {
-                  leaving();
-                  context.push('/manga-reader/detail', extra: manga.id);
-                }
-              : null,
-          child: fly(
-            DeferredCoverImage(
-              width: height * coverAspect,
-              height: height,
-              builder: (context) => RetriedCover(image),
-            ),
-          ),
-        ),
+      leading: ActivityCover(
+        manga,
+        small: true,
+        chosen: picked,
+        onTap: openDetail
+            ? () => context.push('/manga-reader/detail', extra: manga.id)
+            : null,
       ),
       title: manga.name!,
+      titleMaxLines: 2,
       subtitle: _target.id == chapter.id || (_target.isRead ?? false)
           ? name
           : '$name · ${l10n.next_named(nameOfChapter(_target, manga, l10n))}',
@@ -165,9 +140,7 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
       picked: picked,
       onTap: picking ? pick : () => _read(context),
       onHold: pick,
-      trailing: picking
-          ? PickMark(picked: picked)
-          : sourceExist
+      trailing: sourceExist && !picking
           ? ChapterPageDownload(chapter: chapter)
           : null,
     );

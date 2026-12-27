@@ -527,9 +527,11 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
           context.l10n.subtitle_appearance,
           Symbols.text_fields_rounded,
           () => openPicturePanel(
-            SubtitleLookPanel(
-              useLibass: mpvUseLibass,
-              hasSubtitleTrack: hasSubtitleTrack,
+            Builder(
+              builder: (context) => PicturePanel(
+                title: context.l10n.subtitle_appearance,
+                children: [_appearanceSectionWidget(context, hasSubtitleTrack)],
+              ),
             ),
           ),
           featured: false,

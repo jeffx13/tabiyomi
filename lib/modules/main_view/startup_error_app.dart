@@ -49,7 +49,7 @@ class StartupErrorApp extends StatelessWidget {
                       style: theme.textTheme.titleLarge,
                       textAlign: TextAlign.center,
                     ),
-                    if (startupErrorHint(error) case final hint?) ...[
+                    if (startupErrorHint(l10n, error) case final hint?) ...[
                       const SizedBox(height: 12),
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 520),

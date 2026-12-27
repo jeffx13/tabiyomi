@@ -97,6 +97,20 @@ class ShowNavDoubleTapTooltipState extends _$ShowNavDoubleTapTooltipState {
   }
 }
 
+bool isRepositorySaved(Repo repo) => ItemType.values.any(
+  (type) => _savedRepositories(type).any((r) => isSameRepo(r, repo)),
+);
+
+List<Repo> _savedRepositories(ItemType itemType) {
+  final settings = settingsRepository.current;
+  return switch (itemType) {
+        ItemType.manga => settings.mangaExtensionsRepo,
+        ItemType.anime => settings.animeExtensionsRepo,
+        ItemType.novel => settings.novelExtensionsRepo,
+      } ??
+      const [];
+}
+
 @riverpod
 class ExtensionsRepoState extends _$ExtensionsRepoState {
   static List<Repo> _deduplicate(List<Repo> repos) {
@@ -118,15 +132,7 @@ class ExtensionsRepoState extends _$ExtensionsRepoState {
   @override
   List<Repo> build(ItemType itemType) {
     ref.watch(settingsRowProvider);
-    final settings = settingsRepository.current;
-    final list =
-        switch (itemType) {
-          ItemType.manga => settings.mangaExtensionsRepo,
-          ItemType.anime => settings.animeExtensionsRepo,
-          _ => settings.novelExtensionsRepo,
-        } ??
-        [];
-    return _deduplicate(list);
+    return _deduplicate(_savedRepositories(itemType));
   }
 
   void setVisibility(Repo repo, bool hidden) {
@@ -258,22 +264,42 @@ class ReadingRepos extends Notifier<Set<ItemType>> {
 
 typedef RepoInfo = ({Repo repo, Set<ItemType> kinds, bool runsHere});
 
-Future<bool> addRepository(WidgetRef ref, RepoInfo info) async {
-  final known = ref
+Future<bool> addRepository(ProviderContainer container, RepoInfo info) async {
+  final known = container
       .read(allRepositoriesProvider)
       .where((r) => isSameRepo(r, info.repo))
       .firstOrNull;
-  var added = false;
-  for (final type in ItemType.values.where(info.kinds.contains)) {
-    final current = ref.read(extensionsRepoStateProvider(type));
-    if (current.any((r) => isSameRepo(r, info.repo))) continue;
-    added = true;
-    await ref.read(extensionsRepoStateProvider(type).notifier).set([
-      ...current,
-      known ?? info.repo,
-    ]);
-  }
-  return added;
+  final writes = [
+    for (final type in ItemType.values.where(info.kinds.contains))
+      if (container.read(extensionsRepoStateProvider(type)) case final list
+          when !list.any((r) => isSameRepo(r, info.repo)))
+        container.read(extensionsRepoStateProvider(type).notifier).set([
+          ...list,
+          known ?? info.repo,
+        ]),
+  ];
+  await Future.wait(writes);
+  return writes.isNotEmpty;
+}
+
+Future<void> removeRepository(WidgetRef ref, Repo repo) async {
+  await Future.wait([
+    for (final type in ItemType.values)
+      if (ref.read(extensionsRepoStateProvider(type)) case final list
+          when list.any((r) => isSameRepo(r, repo)))
+        ref.read(extensionsRepoStateProvider(type).notifier).set([
+          for (final r in list)
+            if (!isSameRepo(r, repo)) r,
+        ]),
+  ]);
+  final orphans = [
+    for (final type in ItemType.values)
+      for (final source in sourceRepository.getByItemType(type))
+        if (isSameRepo(source.repo, repo) &&
+            (source.sourceCode?.isEmpty ?? true))
+          source.id!,
+  ];
+  if (orphans.isNotEmpty) await sourceRepository.deleteAll(orphans);
 }
 
 @riverpod

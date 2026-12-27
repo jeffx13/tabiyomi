@@ -88,7 +88,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _buildSectionHeader(l10n.entries),
-                _buildEntriesCard(stats, books: itemType == ItemType.novel),
+                _buildEntriesCard(stats),
                 const SizedBox(height: ShioriSpace.s12),
                 _buildSectionHeader(isAnime ? l10n.episodes : l10n.chapters),
                 _buildChaptersCard(stats, isAnime: isAnime),
@@ -114,7 +114,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
     );
   }
 
-  Widget _buildEntriesCard(StatisticsData stats, {required bool books}) {
+  Widget _buildEntriesCard(StatisticsData stats) {
     final l10n = context.l10n;
     final share = stats.totalItems > 0
         ? stats.completedItems / stats.totalItems * 100
@@ -138,12 +138,6 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
             label: l10n.completion_rate,
             icon: Symbols.percent_rounded,
           ),
-          if (books)
-            _buildStatisticColumn(
-              value: "${stats.finishedBooks}",
-              label: l10n.books_finished,
-              icon: Symbols.task_alt_rounded,
-            ),
         ]),
       ),
     );

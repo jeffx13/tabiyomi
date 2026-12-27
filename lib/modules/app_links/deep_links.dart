@@ -377,6 +377,7 @@ class DeepLinks {
     String? name,
     String? website,
   ) async {
+    final container = ProviderScope.containerOf(_ref.context, listen: false);
     botToast(l10n.adding_repo);
     final infos = <RepoInfo>[];
     for (final url in urls) {
@@ -387,7 +388,7 @@ class DeepLinks {
       }
       final RepoInfo? info;
       try {
-        info = await _ref.read(getRepoInfosProvider(jsonUrl: url).future);
+        info = await container.read(getRepoInfosProvider(jsonUrl: url).future);
       } catch (error, stack) {
         recordError(error, stack: stack, source: 'deep link');
         botToast(l10n.repo_unreachable);
@@ -408,17 +409,14 @@ class DeepLinks {
       ));
     }
     for (final info in infos) {
-      await addRepository(_ref, info);
+      await addRepository(container, info);
     }
-    final context = navigatorKey.currentContext;
-    final runHere = infos.any((info) => info.runsHere);
-    botToast(
-      repoAddedWords(l10n, runHere: runHere),
-      actions: context == null || !context.mounted || !runHere
-          ? const []
-          : showExtensionsActions(_ref, context, {
-              for (final info in infos) ...info.kinds,
-            }),
+    sayRepositoryAdded(
+      container,
+      l10n,
+      kinds: {for (final info in infos) ...info.kinds},
+      runHere: infos.any((info) => info.runsHere),
+      showable: container.read(onboardingCompletedStateProvider),
     );
   }
 }

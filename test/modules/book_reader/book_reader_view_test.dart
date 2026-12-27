@@ -462,8 +462,11 @@ void main() {
         'index': 0,
       },
     });
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Undo'), findsOne);
+    await pumpUntil(
+      tester,
+      () => find.text('Undo').evaluate().isNotEmpty,
+      what: 'the way back',
+    );
     final asked = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,

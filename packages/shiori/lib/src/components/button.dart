@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../alphas.dart';
@@ -22,6 +24,7 @@ class ShioriButton extends StatelessWidget {
     this.destructive = false,
     this.expand = false,
     this.autofocus = false,
+    this.dense = false,
     this.maxLines = 1,
   });
 
@@ -35,7 +38,8 @@ class ShioriButton extends StatelessWidget {
     this.autofocus = false,
     this.maxLines = 1,
   }) : variant = ShioriButtonVariant.secondary,
-       iconAtEnd = false;
+       iconAtEnd = false,
+       dense = false;
 
   const ShioriButton.quiet({
     super.key,
@@ -47,7 +51,8 @@ class ShioriButton extends StatelessWidget {
     this.autofocus = false,
     this.maxLines = 1,
     this.iconAtEnd = false,
-  }) : variant = ShioriButtonVariant.quiet;
+  }) : variant = ShioriButtonVariant.quiet,
+       dense = false;
 
   final String label;
 
@@ -62,6 +67,8 @@ class ShioriButton extends StatelessWidget {
 
   final bool expand;
   final bool autofocus;
+
+  final bool dense;
 
   final int maxLines;
 
@@ -99,7 +106,11 @@ class ShioriButton extends StatelessWidget {
       ),
       overlayColor: WidgetStatePropertyAll(fg.withValues(alpha: Alphas.focus)),
       minimumSize: WidgetStatePropertyAll(
-        Size(tokens.density.minTarget, tokens.density.minTarget),
+        Size.square(
+          dense
+              ? math.min(tokens.density.minTarget, 40)
+              : tokens.density.minTarget,
+        ),
       ),
       padding: WidgetStatePropertyAll(
         EdgeInsets.symmetric(

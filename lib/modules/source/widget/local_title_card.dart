@@ -12,6 +12,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/local_books/scan_report.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/utils/constant.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 
 ImageProvider _cover(Manga manga) => manga.customCoverImage != null
@@ -94,13 +95,15 @@ class LocalTitleCard extends ConsumerWidget {
       image: image,
       builder: (context, fly, leaving) => CoverViewWidget(
         fly: fly,
+        tight: !isTv,
         autofocus: autofocus,
         isComfortableGrid: isComfortableGrid,
         image: image,
         bottomTextWidget: BottomTextWidget(
-          maxLines: 1,
+          maxLines: isTv ? 1 : 2,
           text: name,
           isComfortableGrid: true,
+          tight: !isTv,
         ),
         onTap: () {
           leaving();
@@ -117,7 +120,11 @@ class LocalTitleCard extends ConsumerWidget {
               child: InLibraryBadge(),
             ),
           if (!isComfortableGrid)
-            BottomTextWidget(text: name, endInset: inLibrary ? 0 : 40),
+            BottomTextWidget(
+              text: name,
+              tight: !isTv,
+              endInset: inLibrary ? 0 : 40,
+            ),
           if (!inLibrary)
             PositionedDirectional(
               bottom: 2,
@@ -209,12 +216,14 @@ class UnreadableCard extends StatelessWidget {
       ),
     );
     return CoverViewWidget(
+      tight: !isTv,
       onTap: onTap,
       isComfortableGrid: isComfortableGrid,
       bottomTextWidget: BottomTextWidget(
-        maxLines: 1,
+        maxLines: isTv ? 1 : 2,
         text: name,
         isComfortableGrid: true,
+        tight: !isTv,
         textColor: tokens.color.fgMuted,
       ),
       children: [
@@ -222,7 +231,7 @@ class UnreadableCard extends StatelessWidget {
           Expanded(child: box)
         else ...[
           SizedBox.expand(child: box),
-          BottomTextWidget(text: name),
+          BottomTextWidget(text: name, tight: !isTv),
         ],
       ],
     );

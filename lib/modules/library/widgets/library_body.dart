@@ -33,6 +33,7 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/library/utils/rescan_local_library.dart';
 import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
+import 'package:mangayomi/modules/widgets/cover_grid_skeleton.dart';
 import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/unified_restore.dart';
 import 'package:mangayomi/services/local_books/local_titles.dart';
@@ -157,8 +158,8 @@ class LibraryBody extends ConsumerWidget {
                               mood: ShioriMood.smiling,
                               title: l10n.empty_library,
                               message: l10n.onboarding_body,
-                              actionLabel: l10n.onboarding_add,
-                              onAction: () => showAddRepoDialog(context, ref),
+                              actionLabel: l10n.add_repository,
+                              onAction: () => showAddRepoDialog(context),
                               secondaryLabel: l10n.onboarding_open_files,
                               onSecondary: () => pickAndOpenFiles(context, ref),
                               thirdLabel: l10n.restore_backup,
@@ -234,8 +235,12 @@ class LibraryBody extends ConsumerWidget {
               getAllMangaStreamProvider(categoryId: null, itemType: itemType),
             ),
           ),
-          loading: () =>
-              LibraryLoading(itemType: itemType, displayType: displayType),
+          loading: () => TitlesSkeleton(
+            display: displayType,
+            gridSize: ref.watch(
+              libraryGridSizeStateProvider(itemType: itemType),
+            ),
+          ),
         );
   }
 }
@@ -412,49 +417,6 @@ class LibrarySearchResults extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class LibraryLoading extends ConsumerWidget {
-  const LibraryLoading({
-    super.key,
-    required this.itemType,
-    required this.displayType,
-  });
-
-  final ItemType itemType;
-  final DisplayType displayType;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final comfortable = displayType == DisplayType.comfortableGrid;
-    return ShioriLoadingRegion(
-      label: context.l10n.loading,
-      child: displayType == DisplayType.list
-          ? ListView(
-              physics: const NeverScrollableScrollPhysics(),
-              children: [for (var i = 0; i < 8; i++) const ShioriSkeletonRow()],
-            )
-          : CustomScrollView(
-              physics: const NeverScrollableScrollPhysics(),
-              slivers: [
-                libraryGrid(
-                  context,
-                  gridSize: ref.watch(
-                    libraryGridSizeStateProvider(itemType: itemType),
-                  ),
-                  comfortable: comfortable,
-                  itemCount: 12,
-                  itemBuilder: (context, _) => Padding(
-                    padding: isTv
-                        ? const EdgeInsets.all(ShioriSpace.s8)
-                        : EdgeInsets.zero,
-                    child: const ShioriSkeleton.box(radius: ShioriShape.cover),
-                  ),
-                ),
-              ],
-            ),
     );
   }
 }

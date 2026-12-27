@@ -119,6 +119,7 @@ class _LookupFieldState extends State<LookupField> {
                 autocorrect: false,
                 enableSuggestions: false,
                 keyboardType: widget.keyboard,
+                textAlignVertical: TextAlignVertical.center,
                 onTap: () => _editing = true,
                 onSubmitted: (_) => _commit(),
                 decoration: pasted

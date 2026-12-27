@@ -5,6 +5,7 @@ import 'package:mangayomi/modules/player/widgets/player_settings_sections.dart';
 import 'package:mangayomi/modules/player/widgets/subtitle_color_editor.dart';
 import 'package:mangayomi/modules/player/widgets/subtitle_setting_widget.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:shiori/shiori.dart';
 
 import '../support/pump_until.dart';
 import '../support/shots.dart';
@@ -39,14 +40,18 @@ void main() {
 
   final controls = find.byType(SubtitleColorEditor);
 
+  Finder swatches(String name) =>
+      find.byWidgetPredicate((w) => w is Tooltip && w.message == name);
+
   testWidgets('the style is offered only while it is in use', (tester) async {
     await pump(tester, useLibass: true);
     expect(find.text('Use my subtitle style'), findsOneWidget);
-    expect(find.byType(SubtitlePreview), findsOneWidget);
+    expect(find.byType(SubtitlePreview), findsNothing);
     expect(controls, findsNothing);
 
     await tester.tap(find.byType(Switch).first);
     await tester.pump();
+    expect(find.byType(SubtitlePreview), findsOneWidget);
     expect(controls, findsOneWidget);
 
     await tester.tap(find.byType(Switch).first);
@@ -60,11 +65,7 @@ void main() {
     tester,
   ) async {
     await pump(tester, useLibass: false);
-    await tester.tap(find.text('Background'));
-    await tester.pump();
-    await tester.tap(
-      find.byWidgetPredicate((w) => w is Tooltip && w.message == 'Yellow'),
-    );
+    await tester.tap(swatches('Yellow').at(2));
     await tester.pump();
     await handOverQueue(tester);
 
@@ -84,16 +85,26 @@ void main() {
     );
   });
 
-  testWidgets('every ready-made color fits beside a video on its side', (
-    tester,
-  ) async {
+  testWidgets('the colors stand beside their name on a phone, under it beside '
+      'a video on its side', (tester) async {
     await tester.runAsync(loadShotFonts);
-    await pump(tester, useLibass: false, width: 299);
-    final black = find.byWidgetPredicate(
-      (w) => w is Tooltip && w.message == 'Black',
-    );
-    expect(tester.getSize(black).shortestSide, greaterThanOrEqualTo(44));
-    expect(tester.getRect(black).right, lessThanOrEqualTo(299 - 16));
+    for (final (width, beside) in const [(393.0, true), (299.0, false)]) {
+      await pump(tester, useLibass: false, width: width);
+      for (final (part, name) in const [
+        'Text',
+        'Border',
+        'Background',
+      ].indexed) {
+        final words = tester.getRect(find.text(name));
+        final black = tester.getRect(swatches('Black').at(part));
+        expect(words.bottom <= black.top, !beside, reason: '$name at $width');
+        expect(black.right, lessThanOrEqualTo(width - ShioriSpace.s8));
+        final first = tester.getRect(
+          swatches(part == 0 ? 'White' : 'None').at(part == 0 ? 0 : part - 1),
+        );
+        if (beside) expect(words.right, lessThan(first.left));
+      }
+    }
   });
 
   testWidgets('without libass there is no switch and the style stays open', (

@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/widgets/in_library_badge.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -70,11 +71,13 @@ class MangaImageCardWidget extends ConsumerWidget {
       image: image,
       builder: (context, fly, leaving) => CoverViewWidget(
         fly: fly,
+        tight: !isTv,
         autofocus: autofocus,
         bottomTextWidget: BottomTextWidget(
-          maxLines: 1,
+          maxLines: isTv ? 1 : 2,
           text: getMangaDetail!.name!,
           isComfortableGrid: isComfortableGrid,
+          tight: !isTv,
         ),
         isComfortableGrid: isComfortableGrid,
         image: image,
@@ -98,6 +101,7 @@ class MangaImageCardWidget extends ConsumerWidget {
             BottomTextWidget(
               isTorrent: source.isTorrent,
               text: getMangaDetail!.name!,
+              tight: !isTv,
             ),
         ],
       ),

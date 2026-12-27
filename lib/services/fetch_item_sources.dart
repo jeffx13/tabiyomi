@@ -83,13 +83,9 @@ Future<void> fetchItemSourcesList(
     try {
       final index = await indexes[i];
       unanswered.set(known.jsonUrl ?? '', answered: true);
+      if (!isRepositorySaved(known)) continue;
       if (repo == null) {
         if (!ref.mounted || !index.any((s) => s.itemType == itemType)) continue;
-        if (!ref
-            .read(allRepositoriesProvider)
-            .any((r) => isSameRepo(r, known))) {
-          continue;
-        }
         repo = known;
         repos.add(known);
         final current = ref.read(extensionsRepoStateProvider(itemType));

@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,14 +16,17 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/onboarding/onboarding_screen.dart';
+import 'package:mangayomi/modules/settings/browse/repositories.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/modules/widgets/tv_pill.dart';
 import 'package:mangayomi/services/local_books/local_folder_providers.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
 import '../support/test_app.dart';
 
 const _goodUrl = 'https://example.invalid/index.json';
+const _deadUrl = 'https://example.invalid/gone.json';
+const _slowUrl = 'https://example.invalid/slow.json';
+late Completer<RepoInfo?> _slow;
 
 List<Override> _overrides([Locale? device]) => [
   for (final type in ItemType.values)
@@ -31,6 +38,11 @@ List<Override> _overrides([Locale? device]) => [
       runsHere: true,
     ),
   ),
+  getRepoInfosProvider(jsonUrl: _deadUrl)
+      .overrideWith((ref) async => throw const SocketException('no such host')),
+  getRepoInfosProvider(jsonUrl: _slowUrl).overrideWith((_) => _slow.future),
+  for (final type in ItemType.values)
+    repoSourceCountsProvider(type).overrideWith((_) => Stream.value(const {})),
   localFoldersStateProvider.overrideWith(_StubLocalFolders.new),
   hideItemsStateProvider.overrideWith(_StubHideItems.new),
   l10nLocaleStateProvider.overrideWith(() => _StubLocale(device)),
@@ -44,13 +56,14 @@ void main() {
     Brightness? brightness,
     bool disableAnimations = false,
     double textScale = 1,
-    bool pastLanguage = true,
     Size size = const Size(400, 2400),
     Locale? device,
   }) async {
     useScreen(tester, size);
+    _slow = Completer();
     await tester.pumpWidget(
       ProviderScope(
+        retry: (_, _) => null,
         overrides: _overrides(device),
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
@@ -68,15 +81,21 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    if (pastLanguage) {
-      await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
-      await tester.pumpAndSettle();
-    }
   }
 
-  ShioriButton addButton(WidgetTester tester) => tester.widget<ShioriButton>(
-    find.widgetWithText(ShioriButton, 'Add repository'),
-  );
+  final field = find.byType(TextField);
+  final add = find.widgetWithText(ShioriButton, 'Add');
+
+  Future<void> type(WidgetTester tester, String address) async {
+    await tester.enterText(field, address);
+    await tester.pump();
+  }
+
+  Future<void> addRepo(WidgetTester tester, String address) async {
+    await type(tester, address);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+  }
 
   Future<void> toRepoStep(WidgetTester tester) async {
     await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
@@ -113,18 +132,17 @@ void main() {
       tester,
     ) async {
       await pumpRouted(tester);
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-      expect(find.text('Welcome to Tabiyomi'), findsOneWidget);
+      await toRepoStep(tester);
+      expect(find.text('Add a source'), findsOneWidget);
 
       await systemBack(tester);
-      expect(find.text('Choose your language'), findsOneWidget);
+      expect(find.text('Welcome to Tabiyomi'), findsOneWidget);
     });
 
     testWidgets('does nothing on the first step', (tester) async {
       await pumpRouted(tester);
       await systemBack(tester);
-      expect(find.text('Choose your language'), findsOneWidget);
+      expect(find.text('Welcome to Tabiyomi'), findsOneWidget);
     });
   });
 
@@ -133,70 +151,21 @@ void main() {
     expect(find.widgetWithText(ShioriButton, 'Skip for now'), findsOneWidget);
   });
 
-  testWidgets('cannot add an empty repository', (tester) async {
-    await pump(tester);
-    await toRepoStep(tester);
-    expect(addButton(tester).onPressed, isNull);
-  });
-
-  testWidgets('cannot add something that is not a url', (tester) async {
-    await pump(tester);
-    await toRepoStep(tester);
-    await tester.enterText(find.byType(TextField), 'not a url');
-    await tester.pump();
-    expect(addButton(tester).onPressed, isNull);
-  });
-
-  testWidgets('accepts an absolute url', (tester) async {
-    await pump(tester);
-    await toRepoStep(tester);
-    await tester.enterText(
-      find.byType(TextField),
-      'https://example.invalid/index.json',
-    );
-    await tester.pump();
-    expect(addButton(tester).onPressed, isNotNull);
-  });
-
   group('the language', () {
-    testWidgets('comes first, each language under its own name', (
+    testWidgets("is the device's, on a button that opens all of them", (
       tester,
     ) async {
-      await pump(tester, pastLanguage: false);
-      expect(find.text('Choose your language'), findsOneWidget);
-      expect(find.text('Français'), findsOneWidget);
+      await pump(tester, device: const Locale('tr'));
+      await tester.tap(find.widgetWithText(ShioriButton, 'Türkçe'));
+      await tester.pumpAndSettle();
       expect(find.text('Deutsch'), findsOneWidget);
-    });
 
-    testWidgets('a tap makes it the app\'s language', (tester) async {
-      await pump(tester, pastLanguage: false);
+      await tester.enterText(field, 'fran');
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Français'));
       await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: find.widgetWithText(ListTile, 'Français'),
-          matching: find.byIcon(Symbols.check_rounded),
-        ),
-        findsOneWidget,
-      );
+      expect(find.widgetWithText(ShioriButton, 'Français'), findsOneWidget);
     });
-  });
-
-  testWidgets('shows the language in use, however far down it stands', (
-    tester,
-  ) async {
-    await pump(tester, pastLanguage: false, device: const Locale('tr'));
-    final list = tester.getRect(
-      find
-          .ancestor(
-            of: find.text('Türkçe'),
-            matching: find.byType(SingleChildScrollView),
-          )
-          .first,
-    );
-    final chosen = tester.getRect(find.text('Türkçe'));
-    expect(chosen.top, greaterThan(list.top));
-    expect(chosen.bottom, lessThan(list.bottom));
   });
 
   testWidgets('sideways, the way on stands beside the words, on the screen', (
@@ -218,7 +187,7 @@ void main() {
       await pump(tester);
       expect(find.text('Welcome to Tabiyomi'), findsOneWidget);
       for (final label in ['Manga', 'Anime', 'Novel']) {
-        expect(find.widgetWithText(FilterChip, label), findsOneWidget);
+        expect(find.text(label), findsOneWidget);
       }
     });
 
@@ -226,79 +195,105 @@ void main() {
       await pump(tester);
       await toRepoStep(tester);
       expect(find.text('Add a source'), findsOneWidget);
-      expect(find.byType(TextField), findsOneWidget);
+      expect(field, findsOneWidget);
     });
 
     testWidgets('keeps at least one library selected', (tester) async {
       await pump(tester);
+      final picked = find.byIcon(Symbols.check_circle_rounded);
+      expect(picked, findsNWidgets(3));
       for (final label in ['Manga', 'Anime', 'Novel']) {
-        await tester.tap(find.widgetWithText(FilterChip, label));
+        await tester.tap(find.text(label));
         await tester.pump();
       }
-      final selected = tester
-          .widgetList<FilterChip>(find.byType(FilterChip))
-          .where((chip) => chip.selected);
-      expect(selected, isNotEmpty);
+      expect(picked, findsOneWidget);
     });
   });
 
-  group('choices do not resize', () {
-    testWidgets('a chip is the same width selected and not', (tester) async {
-      await pump(tester);
-      final chip = find.widgetWithText(FilterChip, 'Anime');
-      final before = tester.getSize(chip);
-      await tester.tap(chip);
-      await tester.pumpAndSettle();
-      expect(tester.getSize(chip), before);
-    });
-  });
-
-  group('edge cases', () {
-    testWidgets('one address is added to every library it has sources for', (
-      tester,
-    ) async {
+  group('an address', () {
+    testWidgets('is added to every library it has sources for', (tester) async {
       _StubRepoState.saved.clear();
       await pump(tester);
       await toRepoStep(tester);
-      expect(find.byType(FilterChip), findsNothing);
-      await tester.enterText(find.byType(TextField), _goodUrl);
-      await tester.pump();
-      await tester.tap(find.widgetWithText(ShioriButton, 'Add repository'));
-      await tester.pumpAndSettle();
+      await addRepo(tester, _goodUrl);
 
       expect(_StubRepoState.saved.keys, [ItemType.manga, ItemType.anime]);
+      expect(find.text('Test repo'), findsOneWidget);
       expect(find.widgetWithText(ShioriButton, 'Continue'), findsOneWidget);
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
     });
 
-    testWidgets('a repository a link adds meanwhile is shown', (tester) async {
+    testWidgets('needs no https:// before it, and is taken once', (
+      tester,
+    ) async {
       await pump(tester);
       await toRepoStep(tester);
-      await ProviderScope.containerOf(tester.element(find.byType(TextField)))
+      await type(tester, 'example');
+      expect(add, findsNothing);
+      await addRepo(tester, _goodUrl.replaceFirst('https://', ''));
+      expect(find.text('Test repo'), findsOneWidget);
+
+      await type(tester, _goodUrl);
+      expect(find.text('This repository is already added'), findsOneWidget);
+      expect(add, findsNothing);
+    });
+
+    testWidgets('that a link adds meanwhile is shown', (tester) async {
+      await pump(tester);
+      await toRepoStep(tester);
+      await ProviderScope.containerOf(tester.element(field))
           .read(extensionsRepoStateProvider(ItemType.novel).notifier)
           .set([Repo(name: 'Linked repo', jsonUrl: _goodUrl)]);
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Linked repo'), findsOneWidget);
+      expect(find.text('Linked repo'), findsOneWidget);
       expect(find.widgetWithText(ShioriButton, 'Continue'), findsOneWidget);
     });
 
-    testWidgets('a failed repo says what to do, not what threw', (
+    testWidgets('that fails stays, and says what to do', (tester) async {
+      await pump(tester);
+      await toRepoStep(tester);
+      await addRepo(tester, _deadUrl);
+      expect(find.textContaining('Exception'), findsNothing);
+      final advice = find.text(
+        "Couldn't reach the repository. Check your connection.",
+      );
+      expect(advice, findsOneWidget);
+      expect(add, findsOneWidget);
+
+      await type(tester, _goodUrl);
+      expect(advice, findsNothing);
+    });
+
+    testWidgets('half typed stays while another step is looked at', (
       tester,
     ) async {
       await pump(tester);
       await toRepoStep(tester);
-      await tester.enterText(find.byType(TextField), 'https://example.invalid');
-      await tester.pump();
-      await tester.tap(find.widgetWithText(ShioriButton, 'Add repository'));
+      await type(tester, 'example.org/half');
+      await tester.tap(find.byTooltip('Go back'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Exception'), findsNothing);
-      expect(
-        find.text(
-          "Couldn't read that repository. Check the address and your "
-          'connection.',
-        ),
-        findsOneWidget,
-      );
+      await toRepoStep(tester);
+      expect(find.text('example.org/half'), findsOneWidget);
+    });
+
+    testWidgets('is added while another step is looked at', (tester) async {
+      await pump(tester);
+      await toRepoStep(tester);
+      await type(tester, _slowUrl);
+      await tester.tap(add);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Go back'));
+      await tester.pumpAndSettle();
+      _slow.complete((
+        repo: Repo(name: 'Slow repo', jsonUrl: _slowUrl),
+        kinds: {ItemType.manga},
+        runsHere: true,
+      ));
+      await tester.pumpAndSettle();
+      await toRepoStep(tester);
+      expect(find.text('Slow repo'), findsOneWidget);
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
     });
   });
 
@@ -308,13 +303,22 @@ void main() {
     ) async {
       await pump(tester);
       await toRepoStep(tester);
-      expect(find.widgetWithText(ShioriButton, 'Open files'), findsOneWidget);
-      expect(find.widgetWithText(ShioriButton, 'Add a folder'), findsOneWidget);
+      expect(
+        find.widgetWithText(ShioriSettingRow, 'Open files'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(ShioriSettingRow, 'Add a folder'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('are not offered before the source step', (tester) async {
       await pump(tester);
-      expect(find.widgetWithText(ShioriButton, 'Add a folder'), findsNothing);
+      expect(
+        find.widgetWithText(ShioriSettingRow, 'Add a folder'),
+        findsNothing,
+      );
     });
   });
 
@@ -324,13 +328,13 @@ void main() {
     ) async {
       await pump(tester);
       expect(
-        find.widgetWithText(ShioriButton, 'Restore a backup'),
+        find.widgetWithText(ShioriSettingRow, 'Restore a backup'),
         findsOneWidget,
       );
       await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
       await tester.pumpAndSettle();
       expect(
-        find.widgetWithText(ShioriButton, 'Restore a backup'),
+        find.widgetWithText(ShioriSettingRow, 'Restore a backup'),
         findsOneWidget,
       );
     });
@@ -380,13 +384,11 @@ void main() {
 
   group('going back', () {
     testWidgets('the first step has nothing to go back to', (tester) async {
-      await pump(tester, pastLanguage: false);
+      await pump(tester);
       expect(find.byTooltip('Go back'), findsNothing);
     });
 
-    testWidgets('walks back through the steps it walked forward', (
-      tester,
-    ) async {
+    testWidgets('leads back to the step before', (tester) async {
       await pump(tester);
       await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
       await tester.pumpAndSettle();
@@ -395,11 +397,6 @@ void main() {
       await tester.tap(find.byTooltip('Go back'));
       await tester.pumpAndSettle();
       expect(find.text('Welcome to Tabiyomi'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Go back'));
-      await tester.pumpAndSettle();
-      expect(find.text('Choose your language'), findsOneWidget);
-      expect(find.byTooltip('Go back'), findsNothing);
     });
 
     testWidgets('closes an open dialog before it leaves a step', (
@@ -429,17 +426,10 @@ void main() {
         .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
         .map((c) => (c.constraints?.maxWidth) ?? 0);
 
-    testWidgets('shows one mark per step that will actually be asked', (
-      tester,
-    ) async {
-      await pump(tester);
-      expect(dotWidths(tester).length, 3);
-    });
-
     testWidgets('marks the step you are on, and moves with you', (
       tester,
     ) async {
-      await pump(tester, pastLanguage: false);
+      await pump(tester);
       expect(dotWidths(tester).first, greaterThan(dotWidths(tester).last));
 
       await tester.tap(find.widgetWithText(ShioriButton, 'Next'));
@@ -462,34 +452,8 @@ void main() {
       await pump(tester, textScale: 2);
       await toRepoStep(tester);
       expect(tester.takeException(), isNull);
-      expect(find.byType(TextField), findsOneWidget);
+      expect(field, findsOneWidget);
     });
-  });
-
-  group('contrast', () {
-    for (final brightness in Brightness.values) {
-      testWidgets('a selected chip reads against its fill on $brightness', (
-        tester,
-      ) async {
-        await pump(tester, brightness: brightness);
-        final c = tester.element(find.byType(FilterChip).first).shiori.color;
-        final chip = find.widgetWithText(FilterChip, 'Manga');
-        final ink = tester.widget<Ink>(
-          find.descendant(of: chip, matching: find.byType(Ink)),
-        );
-        final fill = Color.alphaBlend(
-          (ink.decoration! as ShapeDecoration).color!,
-          c.ink0,
-        );
-        final words = DefaultTextStyle.of(tester.element(find.text('Manga')))
-            .style
-            .color!;
-        expect(
-          ShioriColors.contrast(Color.alphaBlend(words, fill), fill),
-          greaterThanOrEqualTo(4.5),
-        );
-      });
-    }
   });
 
   group('the app mark', () {
@@ -517,19 +481,49 @@ void main() {
   });
 
   group('on a TV', () {
+    final repoRow = find.widgetWithText(ShioriSettingRow, 'Add repository');
+
     setUp(() {
       debugIsTvOverride = true;
       _StubHideItems.lastSet = null;
+    });
+
+    testWidgets('asks for the language, and shows the one in use', (
+      tester,
+    ) async {
+      await pump(tester, device: const Locale('tr'));
+      expect(find.text('Choose your language'), findsOneWidget);
+      final list = tester.getRect(
+        find
+            .ancestor(
+              of: find.text('Türkçe'),
+              matching: find.byType(SingleChildScrollView),
+            )
+            .first,
+      );
+      final chosen = tester.getRect(find.text('Türkçe'));
+      expect(chosen.top, greaterThan(list.top));
+      expect(chosen.bottom, lessThan(list.bottom));
+
+      await tester.ensureVisible(find.text('Deutsch'));
+      await tester.tap(find.text('Deutsch'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.widgetWithText(ListTile, 'Deutsch'),
+          matching: find.byIcon(Symbols.check_rounded),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('never asks which libraries, it is a television', (
       tester,
     ) async {
       await pump(tester);
-
-      expect(find.byType(TvPill), findsNothing);
-      expect(find.byType(FilterChip), findsNothing);
-      expect(find.byType(TextField), findsOneWidget, reason: 'the repo step');
+      expect(find.text('Manga'), findsNothing);
+      await toRepoStep(tester);
+      expect(repoRow, findsOneWidget);
     });
 
     testWidgets('and hides the libraries it did not choose', (tester) async {
@@ -548,26 +542,31 @@ void main() {
     ) async {
       _StubRepoState.saved.clear();
       await pump(tester);
-      await tester.enterText(find.byType(TextField), _goodUrl);
-      await tester.pump();
-      await tester.tap(find.widgetWithText(ShioriButton, 'Add repository'));
+      await toRepoStep(tester);
+      await tester.tap(repoRow);
       await tester.pumpAndSettle();
+      await addRepo(tester, _goodUrl);
 
+      expect(field, findsNothing);
+      expect(find.text('Test repo'), findsOneWidget);
       expect(_StubRepoState.saved[ItemType.anime]!.single.jsonUrl, _goodUrl);
     });
 
-    testWidgets('the url field takes focus, so OK opens the keyboard', (
+    testWidgets('the first row has the focus, so OK asks for the address', (
       tester,
     ) async {
       await pump(tester);
-      final field = tester.widget<TextField>(find.byType(TextField));
-      expect(field.autofocus, isTrue);
+      await toRepoStep(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pumpAndSettle();
+      expect(field, findsOneWidget);
     });
 
     testWidgets('says the repository can be added later instead', (
       tester,
     ) async {
       await pump(tester);
+      await toRepoStep(tester);
       expect(
         find.text('You can add one later in Settings, under Sources.'),
         findsOneWidget,
@@ -575,13 +574,9 @@ void main() {
       expect(find.widgetWithText(ShioriButton, 'Skip for now'), findsOneWidget);
     });
 
-    testWidgets('the phone layout keeps chips and loses the hint', (
-      tester,
-    ) async {
+    testWidgets('but not where typing is easy', (tester) async {
       debugIsTvOverride = false;
       await pump(tester);
-      expect(find.byType(FilterChip), findsNWidgets(ItemType.values.length));
-      expect(find.byType(TvPill), findsNothing);
       await toRepoStep(tester);
       expect(
         find.text('You can add one later in Settings, under Sources.'),

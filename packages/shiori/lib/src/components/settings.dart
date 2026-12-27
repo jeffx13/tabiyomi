@@ -67,6 +67,7 @@ class ShioriSettingRow extends StatefulWidget {
     required this.title,
     this.subtitle,
     this.value,
+    this.choices,
     this.icon,
     this.leading,
     this.trailing,
@@ -82,6 +83,8 @@ class ShioriSettingRow extends StatefulWidget {
   final String? subtitle;
 
   final String? value;
+
+  final Widget? choices;
 
   final bool? arrow;
 
@@ -151,6 +154,7 @@ class _ShioriSettingRowState extends State<ShioriSettingRow> {
           tokens,
           title: Text(title, style: TextStyle(color: error)),
           value: value,
+          choices: widget.choices,
           note: subtitle,
           arrow: arrow,
           enabled: enabled,
@@ -350,6 +354,7 @@ Widget _words(
   ShioriTokens tokens, {
   required Text title,
   String value = '',
+  Widget? choices,
   String? note,
   bool arrow = false,
   required bool enabled,
@@ -360,7 +365,7 @@ Widget _words(
   return RowWords(
     title: title,
     value: value.isEmpty
-        ? null
+        ? choices
         : Text(value, style: tokens.text.row.copyWith(color: muted)),
     note: note == null || note.isEmpty
         ? null

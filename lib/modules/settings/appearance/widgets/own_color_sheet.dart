@@ -5,20 +5,21 @@ import 'package:shiori/shiori.dart';
 import 'package:mangayomi/providers/color_sets.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
-const _minLightness = 0.2;
-const _maxLightness = 0.8;
-
-Future<Color?> showOwnColorSheet(BuildContext context, Color initial) =>
-    showShioriSheet<Color>(
-      context,
-      title: context.l10n.own_color,
-      builder: (_) => _OwnColorPicker(initial: initial),
-    );
+Future<Color?> showOwnColorSheet(
+  BuildContext context,
+  Color initial, {
+  Widget Function(Color color)? over,
+}) => showShioriSheet<Color>(
+  context,
+  title: context.l10n.own_color,
+  builder: (_) => _OwnColorPicker(initial: initial, over: over),
+);
 
 class _OwnColorPicker extends StatefulWidget {
-  const _OwnColorPicker({required this.initial});
+  const _OwnColorPicker({required this.initial, required this.over});
 
   final Color initial;
+  final Widget Function(Color color)? over;
 
   @override
   State<_OwnColorPicker> createState() => _OwnColorPickerState();
@@ -26,6 +27,10 @@ class _OwnColorPicker extends StatefulWidget {
 
 class _OwnColorPickerState extends State<_OwnColorPicker> {
   late Color _color = widget.initial.withValues(alpha: 1);
+  late double _opacity = widget.over == null ? 1 : widget.initial.a;
+
+  late final _minLightness = widget.over == null ? 0.2 : 0.0;
+  late final _maxLightness = 1 - _minLightness;
   late HSLColor _hsl = HSLColor.fromColor(_color);
   late final _hex = TextEditingController(text: _code(_color));
   bool _whole = true;
@@ -78,13 +83,15 @@ class _OwnColorPickerState extends State<_OwnColorPicker> {
         mainAxisSize: MainAxisSize.min,
         children: [
           ExcludeSemantics(
-            child: Row(
-              spacing: ShioriSpace.s8,
-              children: [
-                Expanded(child: _Preview(_color, Brightness.light)),
-                Expanded(child: _Preview(_color, Brightness.dark)),
-              ],
-            ),
+            child:
+                widget.over?.call(_color.withValues(alpha: _opacity)) ??
+                Row(
+                  spacing: ShioriSpace.s8,
+                  children: [
+                    Expanded(child: _Preview(_color, Brightness.light)),
+                    Expanded(child: _Preview(_color, Brightness.dark)),
+                  ],
+                ),
           ),
           const SizedBox(height: ShioriSpace.s16),
           _ChannelSlider(
@@ -101,16 +108,14 @@ class _OwnColorPickerState extends State<_OwnColorPicker> {
                   1,
                   hue.toDouble(),
                   saturation,
-                  _hsl.lightness.clamp(_minLightness, _maxLightness),
+                  _hsl.lightness.clamp(0.2, 0.8),
                 ).toColor(),
             ],
             onChanged: (hue) => _slide(
               _hsl
                   .withHue(hue)
                   .withSaturation(saturation)
-                  .withLightness(
-                    _hsl.lightness.clamp(_minLightness, _maxLightness),
-                  ),
+                  .withLightness(_hsl.lightness.clamp(0.2, 0.8)),
             ),
           ),
           _ChannelSlider(
@@ -126,6 +131,17 @@ class _OwnColorPickerState extends State<_OwnColorPicker> {
             ],
             onChanged: (lightness) => _slide(_hsl.withLightness(lightness)),
           ),
+          if (widget.over != null)
+            _ChannelSlider(
+              label: l10n.color_opacity,
+              value: _opacity.clamp(0.05, 1),
+              min: 0.05,
+              max: 1,
+              spoken: (v) => '${(v * 100).round()}%',
+              thumb: _color,
+              track: [_color.withValues(alpha: 0.05), _color],
+              onChanged: (opacity) => setState(() => _opacity = opacity),
+            ),
           const SizedBox(height: ShioriSpace.s8),
           TextField(
             controller: _hex,
@@ -159,7 +175,9 @@ class _OwnColorPickerState extends State<_OwnColorPicker> {
               ShioriButton(
                 label: l10n.own_color_use,
                 onPressed: _whole
-                    ? () => Navigator.of(context).pop(_color)
+                    ? () =>
+                          Navigator.of(context)
+                              .pop(_color.withValues(alpha: _opacity))
                     : null,
               ),
             ],

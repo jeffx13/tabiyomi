@@ -724,6 +724,7 @@ List<SettingsEntry> _player() {
   const advanced = SettingsTab.advanced;
   String openings(AppLocalizations l) => l.openings_endings;
   String episodes(AppLocalizations l) => l.episode_details;
+  String find(AppLocalizations l) => l.find_subtitles;
   String appearance(AppLocalizations l) => l.subtitle_appearance;
   String decoding(AppLocalizations l) => l.video_decoding;
   String scripts(AppLocalizations l) => l.group_scripts;
@@ -806,10 +807,18 @@ List<SettingsEntry> _player() {
     ),
     row(subtitles, (l) => l.subtitles_on_by_default, words: 'caption 字幕'),
     row(subtitles, (l) => l.use_libass, words: 'ass ssa 字幕'),
+    _group(page, find, tab: subtitles, words: 'search online download 字幕'),
     row(
       subtitles,
       (l) => l.subtitle_by_itself,
+      group: find,
       words: 'search online automatic download 字幕 自动',
+    ),
+    row(
+      subtitles,
+      (l) => l.subtitle_languages,
+      group: find,
+      words: 'search online japanese chinese 字幕 语言',
     ),
     _group(
       page,
@@ -819,21 +828,21 @@ List<SettingsEntry> _player() {
     ),
     row(
       subtitles,
-      (_) => 'SubDL',
+      (_) => 'Jimaku',
       group: (l) => l.subtitle_keys,
-      words: 'key api subtitle 密钥',
+      words: 'key api subtitle japanese 密钥',
     ),
     row(
       subtitles,
       (_) => 'assrt.net',
       group: (l) => l.subtitle_keys,
-      words: 'key api subtitle 密钥 射手',
+      words: 'key api subtitle chinese 密钥 射手',
     ),
     row(
       subtitles,
-      (_) => 'Jimaku',
+      (_) => 'SubDL',
       group: (l) => l.subtitle_keys,
-      words: 'key api subtitle japanese 密钥',
+      words: 'key api subtitle 密钥',
     ),
     _group(page, appearance, tab: subtitles, words: 'style color 字幕样式'),
     row(
@@ -847,12 +856,18 @@ List<SettingsEntry> _player() {
         ),
       ],
     ),
-    row(subtitles, (l) => l.font, group: appearance, needs: needsStyle),
     row(
       subtitles,
       (l) => l.font_size,
       group: appearance,
       words: '字号',
+      needs: needsStyle,
+    ),
+    row(
+      subtitles,
+      (l) => l.text_style,
+      group: appearance,
+      words: 'bold italic 加粗 斜体',
       needs: needsStyle,
     ),
     row(subtitles, (l) => l.color, group: appearance, needs: needsStyle),

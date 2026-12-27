@@ -2487,7 +2487,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get invalid_url_format => '잘못된 URL 형식';
 
   @override
-  String get repo_url_hint => '저장소 색인 또는 해당 사이트 주소';
+  String get repo_url_hint => '색인 또는 웹사이트';
 
   @override
   String get invalid_repo_source => '잘못된 소스입니다. 삭제하세요';
@@ -2558,6 +2558,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get subtitle_by_itself => '다음 화의 자막을 자동으로 찾기';
 
   @override
+  String get subtitle_languages => '찾을 언어';
+
+  @override
+  String get subtitle_languages_help => '이 언어들의 자막을 찾아 이 순서로 보여 줍니다.';
+
+  @override
+  String subtitle_language_added(String language) {
+    return '이제 $language 자막도 찾습니다';
+  }
+
+  @override
   String get subtitle_word_timeout => '응답 없음';
 
   @override
@@ -2588,6 +2599,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String get subtitle_keys => '자막 소스 키';
 
   @override
+  String get subtitle_source_jimaku => '일본어, 애니와 드라마';
+
+  @override
+  String get subtitle_source_assrt => '중국어, 영화와 시리즈';
+
+  @override
+  String get subtitle_source_subdl => '여러 언어, 영화와 시리즈';
+
+  @override
+  String subtitle_sources_without_key(String names) {
+    return '키 없이 쓰는 소스: $names';
+  }
+
+  @override
   String get subtitle_key_added => '추가됨';
 
   @override
@@ -2598,6 +2623,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get subtitle_key => '키';
+
+  @override
+  String subtitle_key_how(String what, String site) {
+    return '$what. $site에 로그인해 키를 복사한 뒤 여기에 붙여 넣으세요.';
+  }
 
   @override
   String get subtitle_second_delay => '둘째 줄 지연';
@@ -4061,6 +4091,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get startup_failed => 'Tabiyomi를 시작할 수 없습니다';
 
   @override
+  String get startup_in_use =>
+      '라이브러리가 아직 사용 중입니다. 열려 있는 다른 Tabiyomi를 닫은 뒤 다시 시도하세요.';
+
+  @override
+  String get startup_storage_full => '저장 공간이 가득 찼습니다. 공간을 확보한 뒤 다시 시도하세요.';
+
+  @override
+  String get startup_not_allowed =>
+      'Tabiyomi가 데이터 폴더를 열 권한이 없습니다. 현재 사용자가 폴더를 소유하고 쓸 수 있는지 확인한 뒤 다시 시도하세요.';
+
+  @override
+  String get startup_shared_disk =>
+      'Tabiyomi 데이터가 있는 디스크가 NFS로 공유되고 있어 데이터베이스를 열 수 없습니다. /etc/exports에서 해당 디스크를 제거하거나, 다른 곳에서 쓰지 않는다면 \"sudo nfsd disable\"을 실행해 공유를 중지한 뒤 다시 시도하세요.';
+
+  @override
   String sources_with_no_results(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4525,19 +4570,10 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get onboarding_local_any_type =>
-      '만화, 애니, 소설 모두 가능합니다. 각 작품은 폴더 안의 내용을 기반으로 알맞은 보관함에 배정됩니다.';
+  String get onboarding_local_any_type => '만화, 애니, 소설이 섞여 있어도 됩니다';
 
   @override
   String get onboarding_local_scanning => '폴더 스캔 중';
-
-  @override
-  String onboarding_local_found(num count) {
-    return '작품 $count개 찾음';
-  }
-
-  @override
-  String get onboarding_local_remove => '해당 폴더 제거';
 
   @override
   String get onboarding_local_in_downloads =>
@@ -4548,17 +4584,11 @@ class AppLocalizationsKo extends AppLocalizations {
       '아무것도 찾지 못했습니다. 단일 만화가 아니라 여러 만화 폴더가 들어있는 최상위 폴더를 선택하세요.';
 
   @override
-  String get onboarding_repo_failed => '해당 저장소를 읽을 수 없습니다. 주소와 연결 상태를 확인하세요.';
-
-  @override
   String get onboarding_repo_title => '소스 추가';
 
   @override
   String get onboarding_body =>
       'Tabiyomi에는 기본 소스가 없습니다. 주소를 입력해 저장소를 추가하거나, 가지고 있는 파일을 여세요.';
-
-  @override
-  String get onboarding_add => '저장소 추가';
 
   @override
   String get onboarding_skip => '일단 건너뛰기';
@@ -4910,6 +4940,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get italic => '기울임꼴';
+
+  @override
+  String get text_style => '스타일';
 
   @override
   String get color_yellow => '노랑';
@@ -5835,9 +5868,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get subtitle_preview_sample => '여정은 계속된다.';
 
   @override
-  String get text_style => '스타일';
-
-  @override
   String get code_editor => '코드 편집기';
 
   @override
@@ -6510,7 +6540,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get danmaku_outline => '윤곽선';
 
   @override
-  String get danmaku_outline_none => '없음';
+  String get outline_none => '없음';
 
   @override
   String get danmaku_size => '크기';
@@ -6650,7 +6680,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get pick_folder_hint => '선택 화면에서 원하는 폴더 안으로 들어간 다음 \'열기\'를 탭하세요';
+  String get pick_folder_hint => '폴더 안으로 들어간 다음 \'열기\'를 탭하세요';
 
   @override
   String get folders_unavailable => '이 설치에서는 폴더를 선택할 수 없습니다';
@@ -10415,9 +10445,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get book_is_finished => '완독';
-
-  @override
-  String get books_finished => '완독한 책';
 
   @override
   String get book_mark_finished => '완독으로 표시';

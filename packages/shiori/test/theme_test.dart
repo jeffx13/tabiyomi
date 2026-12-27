@@ -316,7 +316,6 @@ void main() {
         expect(label({}), c.fgMuted);
         expect(label({WidgetState.error}), theme.colorScheme.error);
         expect(theme.listTileTheme.selectedColor, c.fg);
-        expect(theme.snackBarTheme.actionTextColor, c.fg);
         final today = theme.datePickerTheme.todayForegroundColor!;
         expect(today.resolve({}), c.fg);
         expect(today.resolve({WidgetState.selected}), c.onAccent);

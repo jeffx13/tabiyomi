@@ -274,6 +274,20 @@ ThemeData _withTokens(
       ),
     ),
     inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+      filled: true,
+      fillColor: colors.ink3,
+      border: const ShioriFieldBorder(),
+      enabledBorder: const ShioriFieldBorder(),
+      disabledBorder: const ShioriFieldBorder(),
+      focusedBorder: ShioriFieldBorder(
+        borderSide: BorderSide(color: colors.accent, width: 2),
+      ),
+      errorBorder: ShioriFieldBorder(
+        borderSide: BorderSide(color: theme.colorScheme.error),
+      ),
+      focusedErrorBorder: ShioriFieldBorder(
+        borderSide: BorderSide(color: theme.colorScheme.error, width: 2),
+      ),
       floatingLabelStyle: WidgetStateTextStyle.resolveWith(
         (states) => TextStyle(
           color: states.contains(WidgetState.error)
@@ -318,16 +332,6 @@ ThemeData _withTokens(
     navigationBarTheme: theme.navigationBarTheme.copyWith(
       indicatorColor: colors.chosen,
     ),
-    snackBarTheme: theme.snackBarTheme.copyWith(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: colors.ink3,
-      contentTextStyle: text.row.copyWith(color: colors.fg, height: 1.35),
-      actionTextColor: colors.fg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(ShioriShape.card),
-        side: BorderSide(color: colors.hairline),
-      ),
-    ),
     datePickerTheme: theme.datePickerTheme.copyWith(
       todayForegroundColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
@@ -366,4 +370,67 @@ TextTheme _materialTextTheme(TextTheme base, ShioriType t) {
     labelMedium: onto(base.labelMedium, t.meta),
     labelSmall: onto(base.labelSmall, t.badge, weight: FontWeight.w600),
   );
+}
+
+class ShioriFieldBorder extends InputBorder {
+  const ShioriFieldBorder({super.borderSide = BorderSide.none});
+
+  static const _radius = BorderRadius.all(Radius.circular(ShioriShape.card));
+
+  @override
+  bool get isOutline => false;
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
+
+  @override
+  ShioriFieldBorder copyWith({BorderSide? borderSide}) =>
+      ShioriFieldBorder(borderSide: borderSide ?? this.borderSide);
+
+  @override
+  ShioriFieldBorder scale(double t) =>
+      ShioriFieldBorder(borderSide: borderSide.scale(t));
+
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => a is ShioriFieldBorder
+      ? ShioriFieldBorder(
+          borderSide: BorderSide.lerp(a.borderSide, borderSide, t),
+        )
+      : super.lerpFrom(a, t);
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) => Path()
+    ..addRRect(
+      _radius.resolve(textDirection).toRRect(rect).deflate(borderSide.width),
+    );
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      Path()..addRRect(_radius.resolve(textDirection).toRRect(rect));
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    double? gapStart,
+    double gapExtent = 0,
+    double gapPercentage = 0,
+    TextDirection? textDirection,
+  }) {
+    if (borderSide.style == BorderStyle.none) return;
+    canvas.drawRRect(
+      _radius
+          .resolve(textDirection)
+          .toRRect(rect)
+          .deflate(borderSide.width / 2),
+      borderSide.toPaint(),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShioriFieldBorder && other.borderSide == borderSide;
+
+  @override
+  int get hashCode => borderSide.hashCode;
 }

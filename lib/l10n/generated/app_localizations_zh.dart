@@ -2458,7 +2458,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get invalid_url_format => 'URL 格式无效';
 
   @override
-  String get repo_url_hint => '仓库索引或其网站地址';
+  String get repo_url_hint => '索引或网站';
 
   @override
   String get invalid_repo_source => '来源无效，请移除';
@@ -2528,6 +2528,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subtitle_by_itself => '自动为下一集查找字幕';
 
   @override
+  String get subtitle_languages => '查找的语言';
+
+  @override
+  String get subtitle_languages_help => '按这些语言查找字幕，结果也按此顺序排列。';
+
+  @override
+  String subtitle_language_added(String language) {
+    return '现在也会查找$language字幕';
+  }
+
+  @override
   String get subtitle_word_timeout => '无响应';
 
   @override
@@ -2558,6 +2569,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subtitle_keys => '字幕来源的密钥';
 
   @override
+  String get subtitle_source_jimaku => '日语，动画和电视剧';
+
+  @override
+  String get subtitle_source_assrt => '中文，电影和剧集';
+
+  @override
+  String get subtitle_source_subdl => '多种语言，电影和剧集';
+
+  @override
+  String subtitle_sources_without_key(String names) {
+    return '无需密钥：$names';
+  }
+
+  @override
   String get subtitle_key_added => '已添加';
 
   @override
@@ -2568,6 +2593,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get subtitle_key => '密钥';
+
+  @override
+  String subtitle_key_how(String what, String site) {
+    return '$what。在 $site 登录，复制你的密钥并粘贴到这里。';
+  }
 
   @override
   String get subtitle_second_delay => '第二行延迟';
@@ -4008,6 +4038,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get startup_failed => 'Tabiyomi 无法完成启动';
 
   @override
+  String get startup_in_use => '书架仍在使用中。请关闭其他正在运行的 Tabiyomi，然后重试。';
+
+  @override
+  String get startup_storage_full => '存储空间已满。请先腾出一些空间，然后重试。';
+
+  @override
+  String get startup_not_allowed =>
+      'Tabiyomi 无权打开自己的数据文件夹。请确认你的用户拥有该文件夹并可写入，然后重试。';
+
+  @override
+  String get startup_shared_disk =>
+      '存放 Tabiyomi 数据的磁盘正通过 NFS 共享，数据库无法在其上打开。请停止共享该磁盘：将其从 /etc/exports 中删除；若没有其他用途，也可以运行“sudo nfsd disable”。然后重试。';
+
+  @override
   String sources_with_no_results(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4461,18 +4505,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get onboarding_local_any_type => '漫画、动画和小说都支持。每部作品会按内容归入对应的书架。';
+  String get onboarding_local_any_type => '漫画、动画和小说都可以，混在一起也行';
 
   @override
   String get onboarding_local_scanning => '正在扫描文件夹';
-
-  @override
-  String onboarding_local_found(num count) {
-    return '找到 $count 部作品';
-  }
-
-  @override
-  String get onboarding_local_remove => '移除该文件夹';
 
   @override
   String get onboarding_local_in_downloads =>
@@ -4482,16 +4518,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboarding_local_empty => '没有找到内容。请选择存放各部漫画文件夹的上一级文件夹，而不是单部漫画。';
 
   @override
-  String get onboarding_repo_failed => '无法读取该仓库，请检查地址和网络连接。';
-
-  @override
   String get onboarding_repo_title => '添加来源';
 
   @override
   String get onboarding_body => 'Tabiyomi 本身不带任何来源。输入地址添加仓库，或打开你已有的文件。';
-
-  @override
-  String get onboarding_add => '添加仓库';
 
   @override
   String get onboarding_skip => '暂时跳过';
@@ -4840,6 +4870,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get italic => '斜体';
+
+  @override
+  String get text_style => '样式';
 
   @override
   String get color_yellow => '黄色';
@@ -5770,9 +5803,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subtitle_preview_sample => '旅程仍在继续。';
 
   @override
-  String get text_style => '样式';
-
-  @override
   String get code_editor => '代码编辑器';
 
   @override
@@ -6436,7 +6466,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get danmaku_outline => '描边';
 
   @override
-  String get danmaku_outline_none => '无';
+  String get outline_none => '无';
 
   @override
   String get danmaku_size => '大小';
@@ -6574,7 +6604,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get pick_folder_hint => '在选择器中进入要添加的文件夹，然后点按“打开”';
+  String get pick_folder_hint => '进入文件夹，然后点按“打开”';
 
   @override
   String get folders_unavailable => '此安装无法选择文件夹';
@@ -10334,9 +10364,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get book_is_finished => '已读完';
-
-  @override
-  String get books_finished => '读完的书';
 
   @override
   String get book_mark_finished => '标为已读完';

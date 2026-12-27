@@ -7,7 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 class ActivityCover extends ConsumerWidget {
-  const ActivityCover(this.manga, {super.key, this.onTap, this.chosen = false});
+  const ActivityCover(
+    this.manga, {
+    super.key,
+    this.onTap,
+    this.chosen = false,
+    this.small = false,
+  });
 
   final Manga manga;
 
@@ -15,18 +21,25 @@ class ActivityCover extends ConsumerWidget {
 
   final bool chosen;
 
+  final bool small;
+
   static const width = 38.0, height = 55.0;
+
+  static double heightIn(BuildContext context) =>
+      context.shiori.density.rowHeight - ShioriSpace.s8;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.shiori.color;
     final image = resolveCoverImage(manga, ref, line: true);
     final tap = onTap;
+    final height = small ? heightIn(context) : ActivityCover.height;
+    final width = small ? height * coverAspect : ActivityCover.width;
     return CoverFlight(
       mangaId: manga.id,
       image: image,
       builder: (context, fly, leaving) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s4),
+        padding: EdgeInsets.symmetric(vertical: small ? 0 : ShioriSpace.s4),
         child: ShioriThumbnail(
           width: width,
           height: height,

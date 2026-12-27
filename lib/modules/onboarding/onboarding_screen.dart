@@ -16,6 +16,7 @@ import 'package:mangayomi/modules/onboarding/providers/onboarding_state_provider
 import 'package:mangayomi/modules/onboarding/widgets/language_list.dart';
 import 'package:mangayomi/modules/onboarding/widgets/onboarding_controls.dart';
 import 'package:mangayomi/modules/onboarding/widgets/onboarding_layout.dart';
+import 'package:mangayomi/modules/onboarding/widgets/onboarding_repositories.dart';
 import 'package:mangayomi/modules/onboarding/widgets/onboarding_steps.dart';
 import 'package:mangayomi/modules/settings/sync/device_sync/join_host.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
@@ -24,13 +25,14 @@ import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/local_books/local_archive.dart';
+import 'package:mangayomi/services/local_books/local_folder_providers.dart';
 import 'package:mangayomi/services/local_books/local_titles.dart';
 import 'package:mangayomi/services/sourceless_titles.dart';
+import 'package:mangayomi/services/extension_update.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/item_type_filters.dart';
-import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
-import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -59,16 +61,20 @@ class _OnboardingBody extends ConsumerStatefulWidget {
   ConsumerState<_OnboardingBody> createState() => _OnboardingScreenState();
 }
 
-enum _Step { language, libraries, repository }
+enum _Step {
+  language,
+  libraries,
+  repository;
+
+  static _Step get first => isTv ? language : libraries;
+}
 
 class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
     with WidgetsBindingObserver {
-  final _controller = TextEditingController();
-
   final _words = GlobalKey();
   final _controls = GlobalKey();
 
-  _Step _step = _firstStep;
+  _Step _step = _Step.first;
 
   bool _forward = true;
 
@@ -85,19 +91,39 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
     return shown.isEmpty ? {...ItemType.values} : shown;
   }
 
-  bool _adding = false;
-  String? _error;
-  Repo? _added;
+  late final RepositoryEntry _entry;
 
-  final Set<ItemType> _addedKinds = {};
+  late final List<Repo> _reposBefore;
+  late final List<LocalFolder> _foldersBefore;
 
-  bool _hasAddedLocalFolder = false;
+  List<Repo> get _added => [
+    for (final repo in ref.read(allRepositoriesProvider))
+      if (!_reposBefore.any((r) => isSameRepo(r, repo))) repo,
+  ];
+
+  Set<ItemType> get _addedKinds => {
+    for (final type in ItemType.values)
+      for (final repo in ref.read(extensionsRepoStateProvider(type)))
+        if (_added.any((r) => isSameRepo(r, repo))) type,
+  };
+
+  bool _opened = false;
+
+  bool get _hasSome =>
+      _added.isNotEmpty ||
+      _entry.adding ||
+      _opened ||
+      ref.read(localFoldersStateProvider).isNotEmpty;
 
   bool _cameBack = false;
 
   @override
   void initState() {
     super.initState();
+    _entry = RepositoryEntry(ProviderScope.containerOf(context, listen: false))
+      ..addListener(() => setState(() {}));
+    _reposBefore = ref.read(allRepositoriesProvider);
+    _foldersBefore = ref.read(localFoldersStateProvider);
     // Above the router, so PopScope and BackButtonListener miss Back
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -119,14 +145,14 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _controller.dispose();
+    _entry.dispose();
     super.dispose();
   }
 
   @override
   Future<bool> didPopRoute() async {
     if (await Navigator.of(context).maybePop()) return true;
-    if (!_adding && _step != _firstStep) _back();
+    _back();
     return true;
   }
 
@@ -134,19 +160,6 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
   Duration get _motion => ShioriMotion.reducedOf(context)
       ? const Duration(milliseconds: 1)
       : const Duration(milliseconds: 260);
-
-  bool get _urlLooksValid {
-    final text = _controller.text.trim();
-    return text.isNotEmpty && Uri.tryParse(text)?.isAbsolute == true;
-  }
-
-  List<_Step> get _visibleSteps => [
-    _Step.language,
-    if (!isTv) _Step.libraries,
-    _Step.repository,
-  ];
-
-  static const _Step _firstStep = _Step.language;
 
   void _goTo(_Step step, {bool forward = true}) {
     // Unfocus, or the fading step keeps the TV remote's focus
@@ -158,10 +171,7 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
   }
 
   void _next() {
-    if (_step == _Step.language) {
-      return _goTo(isTv ? _Step.repository : _Step.libraries);
-    }
-    _applyLibraries();
+    if (!isTv) _applyLibraries();
     _goTo(_Step.repository);
   }
 
@@ -189,18 +199,37 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
 
   void _carryOn() {
     _cameBack = true;
-    _hasAnyRepo ? _leave() : _goTo(_Step.repository);
+    final needsNone = !mangaRepository.isLibraryEmpty() && _sourceless == 0;
+    _hasAnyRepo || needsNone ? _leave() : _goTo(_Step.repository);
   }
+
+  int get _sourceless =>
+      sourcelessGroups().fold(0, (n, group) => n + group.titles.length);
 
   bool get _hasAnyRepo => ItemType.values.any(
     (type) => ref.read(extensionsRepoStateProvider(type)).isNotEmpty,
   );
 
+  Future<void> _pickLanguage() async {
+    final l10n = context.l10n;
+    final picked = await showShioriChoice<Locale>(
+      context,
+      title: l10n.app_language,
+      searchHint: l10n.search,
+      noMatchesLabel: l10n.no_result,
+      selected: ref.read(l10nLocaleStateProvider),
+      options: [
+        for (final locale in AppLocalizations.supportedLocales)
+          ShioriChoice(locale, languageName(context, locale.toLanguageTag())),
+      ],
+    );
+    if (picked != null && mounted) {
+      ref.read(l10nLocaleStateProvider.notifier).setLocale(picked);
+    }
+  }
+
   void _back() {
-    final steps = _visibleSteps;
-    final index = steps.indexOf(_step);
-    if (index <= 0) return;
-    _goTo(steps[index - 1], forward: false);
+    if (_step != _Step.first) _goTo(_Step.first, forward: false);
   }
 
   void _applyLibraries() {
@@ -215,37 +244,8 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
     ref.read(hideItemsStateProvider.notifier).set(hidden.toList());
   }
 
-  Future<void> _addRepo() async {
-    final l10n = l10nLocalizations(context)!;
-    final url = _controller.text.trim();
-    setState(() {
-      _adding = true;
-      _error = null;
-    });
-    try {
-      final info = await ref.read(getRepoInfosProvider(jsonUrl: url).future);
-      if (info == null) {
-        setState(() => _error = l10n.onboarding_repo_failed);
-        return;
-      }
-      await addRepository(ref, info);
-      if (!mounted) return;
-      setState(() {
-        _added = info.repo;
-        if (info.runsHere) _addedKinds.addAll(info.kinds);
-        _controller.clear();
-      });
-      if (!info.runsHere) botToast(l10n.mihon_not_on_ios);
-    } catch (e, stack) {
-      recordError(e, stack: stack, source: 'onboarding repository');
-      setState(() => _error = l10n.onboarding_repo_failed);
-    } finally {
-      if (mounted) setState(() => _adding = false);
-    }
-  }
-
   Future<void> _finish() async {
-    if (_cameBack && _added != null) {
+    if (_cameBack && _added.isNotEmpty) {
       final l10n = l10nLocalizations(context)!;
       if (sourcelessGroups().isNotEmpty) {
         await offerMissingSources(
@@ -298,15 +298,8 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
 
   @override
   Widget build(BuildContext context) {
-    for (final type in ItemType.values) {
-      ref.listen(extensionsRepoStateProvider(type), (before, repos) {
-        if (repos.length <= (before?.length ?? 0)) return;
-        setState(() {
-          _added = repos.last;
-          _addedKinds.add(type);
-        });
-      });
-    }
+    ref.watch(allRepositoriesProvider);
+    ref.watch(localFoldersStateProvider);
     final l10n = l10nLocalizations(context)!;
     final theme = Theme.of(context);
     ref.listen(openedBackupProvider, (_, path) {
@@ -322,16 +315,39 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
         child: Stack(
           children: [
             _content(l10n, theme),
-            if (_step != _firstStep)
+            if (_step != _Step.first)
               Align(
                 alignment: AlignmentDirectional.topStart,
                 child: Padding(
                   padding: EdgeInsets.all(isTv ? 12 : 4)
                       .add(tvOverscanHorizontalInsets(context)),
                   child: IconButton(
-                    onPressed: _adding ? null : _back,
+                    onPressed: _back,
                     tooltip: l10n.go_back,
                     icon: const BackButtonIcon(),
+                  ),
+                ),
+              )
+            else if (_step == _Step.libraries)
+              Align(
+                alignment:
+                    OnboardingLayout.twoColumns(MediaQuery.sizeOf(context))
+                    ? AlignmentDirectional.topStart
+                    : AlignmentDirectional.topEnd,
+                child: Padding(
+                  padding: const EdgeInsets.all(ShioriSpace.s4),
+                  child: MergeSemantics(
+                    child: Semantics(
+                      label: l10n.app_language,
+                      child: ShioriButton.quiet(
+                        icon: Symbols.language_rounded,
+                        label: languageName(
+                          context,
+                          ref.watch(l10nLocaleStateProvider).toLanguageTag(),
+                        ),
+                        onPressed: _pickLanguage,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -351,7 +367,7 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
             : size.height < 760 ||
                   MediaQuery.textScalerOf(context).scale(1) > 1.2
             ? 40
-            : 80,
+            : 64,
         color: theme.brightness == Brightness.light
             ? Colors.black
             : Colors.white,
@@ -359,8 +375,8 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
       ),
       const SizedBox(height: ShioriSpace.s16),
       OnboardingStepDots(
-        steps: _visibleSteps.length,
-        current: _visibleSteps.indexOf(_step),
+        steps: 2,
+        current: _step == _Step.first ? 0 : 1,
         duration: _motion,
       ),
       const SizedBox(height: ShioriSpace.s16),
@@ -381,18 +397,11 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
         ),
         const SizedBox(height: ShioriSpace.s4),
       ],
-      if (_step == _Step.repository && (_added != null || _hasAddedLocalFolder))
-        ShioriButton(
-          expand: true,
-          onPressed: _adding ? null : _finish,
-          label: _leaveLabel(l10n),
-        )
+      if (_step == _Step.repository && _hasSome)
+        ShioriButton(expand: true, onPressed: _finish, label: l10n.go_on)
       else
-        ShioriButton.quiet(
-          onPressed: _adding ? null : _finish,
-          label: _leaveLabel(l10n),
-        ),
-      if (isTv && _step == _Step.repository && _added == null) ...[
+        ShioriButton.quiet(onPressed: _finish, label: l10n.onboarding_skip),
+      if (isTv && _step == _Step.repository && _added.isEmpty) ...[
         const SizedBox(height: ShioriSpace.s8),
         Text(
           l10n.onboarding_later,
@@ -457,13 +466,11 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
   String _body(AppLocalizations l10n) => switch (_step) {
     _Step.language => l10n.onboarding_language_body,
     _Step.libraries => l10n.onboarding_libraries_body,
-    _Step.repository => l10n.onboarding_body,
+    _Step.repository => switch (_cameBack ? _sourceless : 0) {
+      0 => l10n.onboarding_body,
+      final count => l10n.sources_need_repository(count),
+    },
   };
-
-  String _leaveLabel(AppLocalizations l10n) =>
-      _step == _Step.repository && (_added != null || _hasAddedLocalFolder)
-      ? l10n.go_on
-      : l10n.onboarding_skip;
 
   Widget _stepBody(AppLocalizations l10n, double listHeight) => switch (_step) {
     _Step.language => OnboardingLanguageList(maxHeight: listHeight),
@@ -480,16 +487,11 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
       onPair: _pair,
     ),
     _Step.repository => OnboardingRepositoryStep(
-      controller: _controller,
-      isAdding: _adding,
-      error: _error,
+      entry: _entry,
       added: _added,
-      urlLooksValid: _urlLooksValid,
-      onChanged: (_) => setState(() => _error = null),
-      onSubmitted: (_) => _urlLooksValid && !_adding ? _addRepo() : null,
-      onAddRepo: _addRepo,
-      onFolderChanged: (hasFolder) =>
-          setState(() => _hasAddedLocalFolder = hasFolder),
+      foldersBefore: _foldersBefore,
+      cameBack: _cameBack,
+      onOpened: () => setState(() => _opened = true),
       onRestore: _restore,
       onPair: _pair,
     ),

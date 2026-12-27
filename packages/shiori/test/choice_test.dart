@@ -131,6 +131,44 @@ void main() {
       );
     });
 
+    for (final (scale, under) in [(1.0, false), (3.0, true)]) {
+      testWidgets('at $scale times the text, chips to pick from stand '
+          '${under ? 'under' : 'beside'} the title', (tester) async {
+        var picked = '';
+        await tester.pumpWidget(
+          host(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: Center(
+                child: SizedBox(
+                  width: 400,
+                  child: ShioriSettingRow(
+                    title: 'Style',
+                    choices: ShioriChips(
+                      children: [
+                        for (final name in ['Bold', 'Italic'])
+                          FilterChip(
+                            label: Text(name),
+                            onSelected: (_) => picked = name,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final title = tester.getRect(find.text('Style'));
+        final chip = tester.getRect(find.text('Italic'));
+        under
+            ? expect(chip.top, greaterThan(title.bottom))
+            : expect(chip.center.dy, closeTo(title.center.dy, 1));
+        await tester.tap(find.text('Italic'));
+        expect(picked, 'Italic');
+      });
+    }
+
     testWidgets('picking an option sets it and closes the sheet', (
       tester,
     ) async {

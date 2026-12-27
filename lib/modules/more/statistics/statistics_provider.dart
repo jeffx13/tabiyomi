@@ -12,8 +12,6 @@ class StatisticsData {
   final int totalChapters;
   final int readChapters;
   final int completedItems;
-
-  final int finishedBooks;
   final int downloadedItems;
   final int totalReadingTimeSeconds;
 
@@ -24,7 +22,6 @@ class StatisticsData {
     required this.totalChapters,
     required this.readChapters,
     required this.completedItems,
-    required this.finishedBooks,
     required this.downloadedItems,
     required this.totalReadingTimeSeconds,
     required this.libraryReadingTimeSeconds,
@@ -59,18 +56,18 @@ Future<StatisticsData> getStatistics(
     for (final id in completedFavouriteIds)
       () async {
         final total = await chapterRepository.countedByMangaIdAsync(id);
-        if (total == 0) return false;
-        return await chapterRepository.countUnreadByMangaId(id) == 0;
+        if (total == 0) return null;
+        return await chapterRepository.countUnreadByMangaId(id) == 0
+            ? id
+            : null;
       }(),
   ]);
-  final completedItems = finished.where((done) => done).length;
-
-  final finishedBooks = itemType != ItemType.novel
-      ? 0
-      : mangaRepository
-            .getFavoritesByItemType(itemType)
-            .where((m) => isBookTitle(m) && isBookFinished(m.chapters))
-            .length;
+  final completedItems = {
+    ...finished.nonNulls,
+    if (itemType == ItemType.novel)
+      for (final m in mangaRepository.getFavoritesByItemType(itemType))
+        if (isBookTitle(m) && isBookFinished(m.chapters)) m.id!,
+  }.length;
 
   final totalReadingTimeSeconds = await readingSeconds(itemType);
   final libraryReadingTimeSeconds = await readingSeconds(
@@ -83,7 +80,6 @@ Future<StatisticsData> getStatistics(
     totalChapters: totalChapters,
     readChapters: readChapters,
     completedItems: completedItems,
-    finishedBooks: finishedBooks,
     downloadedItems: downloadedCount,
     totalReadingTimeSeconds: totalReadingTimeSeconds,
     libraryReadingTimeSeconds: libraryReadingTimeSeconds,

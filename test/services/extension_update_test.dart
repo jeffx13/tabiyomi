@@ -43,6 +43,16 @@ ExtensionOffer _offer(Repo repo, String version) =>
     ExtensionOffer(repo, Source(id: 1, version: version));
 
 void main() {
+  setUpAll(
+    () => PackageInfo.setMockInitialValues(
+      appName: 'Tabiyomi',
+      packageName: 'mangayomi',
+      version: '1.0.0',
+      buildNumber: '1',
+      buildSignature: '',
+    ),
+  );
+
   group('choosing the update', () {
     test('none when nothing is newer', () {
       expect(
@@ -315,13 +325,6 @@ void main() {
     test(
       'Update with the repository out of reach keeps the update and says why',
       () async {
-        PackageInfo.setMockInitialValues(
-          appName: 'Tabiyomi',
-          packageName: 'mangayomi',
-          version: '0.9.99',
-          buildNumber: '1',
-          buildSignature: '',
-        );
         isar.writeTxnSync(
           () => isar.sources.putSync(
             _installed(
@@ -425,13 +428,6 @@ void main() {
     }
 
     test('the three kinds share one download of an index', () async {
-      PackageInfo.setMockInitialValues(
-        appName: 'Tabiyomi',
-        packageName: 'mangayomi',
-        version: '1.0.0',
-        buildNumber: '1',
-        buildSignature: '',
-      );
       final asked = serve({
         '/index.json': jsonEncode([
           for (final (id, type) in ItemType.values.indexed)
@@ -552,6 +548,31 @@ void main() {
         expect(isar.settings.getSync(227)!.updatedAt, 0);
       },
     );
+
+    test('a repository taken back while it is read lists nothing', () async {
+      serve({
+        '/index.json': jsonEncode([
+          {'id': 7, 'name': 'New anime', 'itemType': ItemType.anime.index},
+        ]),
+      });
+      isar.writeTxnSync(
+        () =>
+            isar.settings.putSync(Settings()..animeExtensionsRepo = [_origin]),
+      );
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final read = container.read(
+        fetchItemSourcesListProvider(
+          reFresh: true,
+          itemType: ItemType.anime,
+        ).future,
+      );
+      await container
+          .read(extensionsRepoStateProvider(ItemType.anime).notifier)
+          .set([], refresh: false);
+      await read;
+      expect(isar.sources.getSync(7), isNull);
+    });
 
     test('what was read while its repository is hidden can be shown', () async {
       final hidden = Repo(name: 'Origin', jsonUrl: _origin.jsonUrl)

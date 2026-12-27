@@ -1,4 +1,4 @@
-import 'package:mangayomi/modules/widgets/cover_hero.dart';
+import 'package:mangayomi/modules/activity/activity_cover.dart';
 import 'package:mangayomi/modules/updates/widgets/update_menu.dart';
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,10 +8,8 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/modules/updates/widgets/update_chapter_list_tile_widget.dart';
-import 'package:mangayomi/modules/widgets/deferred_cover_image.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
-import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/modules/widgets/tv_row_button.dart';
@@ -99,7 +97,6 @@ class _SeriesUpdatesTileState extends ConsumerState<SeriesUpdatesTile> {
     final manga = widget.manga;
     final chapters = widget.chapters;
     final opens = widget.opens;
-    final height = context.shiori.density.rowHeight - ShioriSpace.s8;
     final unread = chapters.any((c) => !(c.isRead ?? false));
     void read() => pushMangaReaderView(
       context: context,
@@ -111,34 +108,19 @@ class _SeriesUpdatesTileState extends ConsumerState<SeriesUpdatesTile> {
     final ids = [for (final c in chapters) c.id!];
     final picked = picking && picks!.picked.containsAll(ids);
     void pick() => picks?.toggle(ids);
-    final image = resolveCoverImage(manga, ref, line: true);
     ShioriListRow row({
       VoidCallback? onTap,
       VoidCallback? onHold,
       VoidCallback? onCover,
     }) => ShioriListRow(
-      leading: CoverFlight(
-        mangaId: manga.id,
-        image: image,
-        builder: (context, fly, leaving) => ShioriThumbnail(
-          height: height,
-          semanticLabel: onCover == null ? null : manga.name,
-          onTap: onCover == null
-              ? null
-              : () {
-                  leaving();
-                  onCover();
-                },
-          child: fly(
-            DeferredCoverImage(
-              width: height * coverAspect,
-              height: height,
-              builder: (context) => RetriedCover(image),
-            ),
-          ),
-        ),
+      leading: ActivityCover(
+        manga,
+        small: true,
+        chosen: picked,
+        onTap: onCover,
       ),
       title: manga.name!,
+      titleMaxLines: 2,
       subtitle: [
         l10n.n_new(chapters.length),
         if (!(opens.isRead ?? false))
@@ -199,7 +181,6 @@ class _SeriesUpdatesTileState extends ConsumerState<SeriesUpdatesTile> {
                           ),
                   ),
                 ),
-                if (picking) PickMark(picked: picked),
                 Padding(
                   padding: const EdgeInsetsDirectional.only(
                     end: ShioriSpace.s8,

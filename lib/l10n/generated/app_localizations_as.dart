@@ -2605,7 +2605,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get invalid_url_format => 'অবৈধ URL বিন্যাস';
 
   @override
-  String get repo_url_hint => 'ৰিপজিটৰী ইনডেক্স বা ইয়াৰ ছাইটৰ ঠিকনা';
+  String get repo_url_hint => 'ইনডেক্স বা ৱেবছাইট';
 
   @override
   String get invalid_repo_source => 'অবৈধ উৎস - আঁতৰাওক';
@@ -2677,6 +2677,18 @@ class AppLocalizationsAs extends AppLocalizations {
   String get subtitle_by_itself => 'পিছৰ খণ্ডৰ উপশিৰোনাম নিজে বিচাৰক';
 
   @override
+  String get subtitle_languages => 'সন্ধানৰ ভাষা';
+
+  @override
+  String get subtitle_languages_help =>
+      'এই ভাষাবোৰত চাবটাইটেল বিচৰা হয় আৰু এই ক্ৰমতে দেখুওৱা হয়।';
+
+  @override
+  String subtitle_language_added(String language) {
+    return 'এতিয়া $language ভাষাতো চাবটাইটেল বিচৰা হয়';
+  }
+
+  @override
   String get subtitle_word_timeout => 'উত্তৰ নাই';
 
   @override
@@ -2707,6 +2719,20 @@ class AppLocalizationsAs extends AppLocalizations {
   String get subtitle_keys => 'চাবটাইটেল উৎসৰ চাবি';
 
   @override
+  String get subtitle_source_jimaku => 'জাপানী, এনিমে আৰু ড্ৰামাৰ বাবে';
+
+  @override
+  String get subtitle_source_assrt => 'চীনা, চলচ্চিত্ৰ আৰু ধাৰাবাহিকৰ বাবে';
+
+  @override
+  String get subtitle_source_subdl => 'বহু ভাষা, চলচ্চিত্ৰ আৰু ধাৰাবাহিকৰ বাবে';
+
+  @override
+  String subtitle_sources_without_key(String names) {
+    return 'চাবি নোহোৱাকৈ সোধা হয়: $names';
+  }
+
+  @override
   String get subtitle_key_added => 'যোগ কৰা হৈছে';
 
   @override
@@ -2718,6 +2744,11 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get subtitle_key => 'চাবি';
+
+  @override
+  String subtitle_key_how(String what, String site) {
+    return '$what। $siteত ছাইন ইন কৰক, তাত আপোনাৰ চাবিটো কপি কৰক আৰু ইয়াত পেষ্ট কৰক।';
+  }
 
   @override
   String get subtitle_second_delay => 'দ্বিতীয় শাৰীৰ পলম';
@@ -4216,6 +4247,22 @@ class AppLocalizationsAs extends AppLocalizations {
   String get startup_failed => 'Tabiyomi আৰম্ভ হ\'ব নোৱাৰিলে';
 
   @override
+  String get startup_in_use =>
+      'আপোনাৰ পুথিভঁৰাল এতিয়াও ব্যৱহাৰ হৈ আছে। Tabiyomi-ৰ আন কোনো খোলা কপি বন্ধ কৰি পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String get startup_storage_full =>
+      'ষ্ট\'ৰেজ ভৰি আছে। কিছু ঠাই খালী কৰি পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String get startup_not_allowed =>
+      'Tabiyomi-ক নিজৰ ডেটা ফ\'ল্ডাৰ খোলাৰ অনুমতি নাই। সেই ফ\'ল্ডাৰটোৰ গৰাকী আপোনাৰ ব্যৱহাৰকাৰী আৰু তাত লিখিব পাৰে নে পৰীক্ষা কৰি পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String get startup_shared_disk =>
+      'Tabiyomi-ৰ ডেটা থকা ডিস্কখন NFS-ত শ্বেয়াৰ কৰা আছে, আৰু তাত ইয়াৰ ডাটাবেছ খুলিব নোৱাৰি। সেই ডিস্ক শ্বেয়াৰ কৰা বন্ধ কৰক: /etc/exports-ৰ পৰা আঁতৰাওক, বা আন একোৱে নালাগিলে “sudo nfsd disable” চলাওক। তাৰ পিছত পুনৰ চেষ্টা কৰক।';
+
+  @override
   String sources_with_no_results(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4879,24 +4926,10 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get onboarding_local_any_type =>
-      'মাংগা, এনিমে আৰু উপন্যাস সকলো চলে। ভিতৰত কি আছে সেই অনুসৰি প্ৰতিটো শিৰোনাম সঠিক পুথিভঁৰাললৈ যায়।';
+      'মাংগা, এনিমে আৰু উপন্যাস, মিহলি হ\'লেও হ\'ব';
 
   @override
   String get onboarding_local_scanning => 'ফ\'ল্ডাৰ স্কেন কৰা হৈছে';
-
-  @override
-  String onboarding_local_found(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$countটা শিৰোনাম পোৱা গ\'ল',
-      one: '$countটা শিৰোনাম পোৱা গ\'ল',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get onboarding_local_remove => 'ফ\'ল্ডাৰ আঁতৰাওক';
 
   @override
   String get onboarding_local_in_downloads =>
@@ -4907,18 +4940,11 @@ class AppLocalizationsAs extends AppLocalizations {
       'একো পোৱা নগ\'ল। এটা মাংগা নহয়, আপোনাৰ মাংগা ফ\'ল্ডাৰবোৰ থকা ফ\'ল্ডাৰটো বাছনি কৰক।';
 
   @override
-  String get onboarding_repo_failed =>
-      'সেই ৰিপজিটৰী পঢ়িব পৰা নগ\'ল। ঠিকনা আৰু আপোনাৰ সংযোগ পৰীক্ষা কৰক।';
-
-  @override
   String get onboarding_repo_title => 'উৎস যোগ কৰক';
 
   @override
   String get onboarding_body =>
       'Tabiyomi ৰ নিজা কোনো উৎস নাই। ঠিকনাৰে এটা ৰিপজিটৰী যোগ কৰক, বা আপোনাৰ ফাইল খোলক।';
-
-  @override
-  String get onboarding_add => 'ৰিপজিটৰী যোগ কৰক';
 
   @override
   String get onboarding_skip => 'এতিয়া বাদ দিয়ক';
@@ -5274,6 +5300,9 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get italic => 'হেলনীয়া';
+
+  @override
+  String get text_style => 'শৈলী';
 
   @override
   String get color_yellow => 'হালধীয়া';
@@ -6228,9 +6257,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get subtitle_preview_sample => 'যাত্ৰা চলি আছে।';
 
   @override
-  String get text_style => 'শৈলী';
-
-  @override
   String get code_editor => 'ক\'ড সম্পাদক';
 
   @override
@@ -6917,7 +6943,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get danmaku_outline => 'বাহ্যৰেখা';
 
   @override
-  String get danmaku_outline_none => 'নাই';
+  String get outline_none => 'নাই';
 
   @override
   String get danmaku_size => 'আকাৰ';
@@ -7065,7 +7091,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get pick_folder_hint =>
-      'বাছনি স্ক্ৰীনত বিচৰা ফ\'ল্ডাৰটোৰ ভিতৰলৈ যাওক, তাৰ পিছত “খোলক” ত টেপ কৰক';
+      'ফ\'ল্ডাৰটোৰ ভিতৰলৈ যাওক, তাৰ পিছত “খোলক” ত টেপ কৰক';
 
   @override
   String get folders_unavailable => 'এই ইনষ্টলত ফ\'ল্ডাৰ বাছনি কৰিব নোৱাৰি';
@@ -11035,9 +11061,6 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get book_is_finished => 'পঢ়ি শেষ';
-
-  @override
-  String get books_finished => 'পঢ়ি শেষ কৰা কিতাপ';
 
   @override
   String get book_mark_finished => 'শেষ বুলি চিহ্নিত কৰক';

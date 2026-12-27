@@ -95,7 +95,6 @@ class _NoteSheetState extends State<_NoteSheet> {
             onChanged: widget.onChanged,
             decoration: InputDecoration(
               hintText: widget.hint ?? context.l10n.book_note_hint,
-              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 8),

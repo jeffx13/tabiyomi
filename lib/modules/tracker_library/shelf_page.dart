@@ -1,4 +1,4 @@
-import 'package:mangayomi/modules/library/widgets/library_grid_layout.dart';
+import 'package:mangayomi/modules/widgets/cover_grid_layout.dart';
 import 'package:mangayomi/modules/tracker_library/shelf_cover.dart';
 import 'package:mangayomi/modules/tracker_library/tracker_shelf.dart';
 import 'package:mangayomi/modules/widgets/cover_view_widget.dart';
@@ -35,7 +35,7 @@ class ShelfPage extends StatelessWidget {
         builder: (context, _) => GridView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: pageInsets(context) + const EdgeInsets.all(ShioriSpace.s16),
-          gridDelegate: LibraryGridDelegate(
+          gridDelegate: CoverGridDelegate(
             below: CoverTile.wordsHeight(context),
           ),
           itemCount: contents.entries.length,

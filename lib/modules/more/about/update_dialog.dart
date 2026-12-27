@@ -130,7 +130,9 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
           _whatHappensNext(context),
       ],
     );
-    final short = MediaQuery.sizeOf(context).height < 480;
+    final short =
+        MediaQuery.sizeOf(context).height <
+        MediaQuery.textScalerOf(context).scale(1) * 560;
     return ShioriDialog(
       title: l10n.new_update_available,
       content: SizedBox(
@@ -191,57 +193,50 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
     final arrow = Directionality.of(context) == TextDirection.rtl
         ? Symbols.arrow_back_rounded
         : Symbols.arrow_forward_rounded;
-    return Container(
-      padding: const EdgeInsets.all(ShioriSpace.s12),
-      decoration: BoxDecoration(
-        color: tokens.color.ink2,
-        borderRadius: BorderRadius.circular(ShioriShape.card),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: ShioriSpace.s8,
-        children: [
-          Row(
-            spacing: ShioriSpace.s12,
-            children: [
-              if (_currentVersion.isNotEmpty) ...[
-                Expanded(
-                  child: _version(
-                    context,
-                    label: l10n.update_installed_version,
-                    version: _currentVersion,
-                    color: tokens.color.fgMuted,
-                  ),
-                ),
-                Icon(arrow, size: 20, color: tokens.color.fgMuted),
-              ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ShioriSpace.s8,
+      children: [
+        Row(
+          spacing: ShioriSpace.s12,
+          children: [
+            if (_currentVersion.isNotEmpty) ...[
               Expanded(
                 child: _version(
                   context,
-                  label: l10n.update_new_version,
-                  version: update.version,
-                  color: tokens.color.fg,
+                  label: l10n.update_installed_version,
+                  version: _currentVersion,
+                  color: tokens.color.fgMuted,
                 ),
               ),
+              Icon(arrow, size: 20, color: tokens.color.fgMuted),
+            ],
+            Expanded(
+              child: _version(
+                context,
+                label: l10n.update_new_version,
+                version: update.version,
+                color: tokens.color.fg,
+              ),
+            ),
+          ],
+        ),
+        if (details.isNotEmpty || update.isPreRelease)
+          Row(
+            spacing: ShioriSpace.s8,
+            children: [
+              if (details.isNotEmpty)
+                Expanded(child: Text(details, style: tokens.caption))
+              else
+                const Spacer(),
+              if (update.isPreRelease)
+                ShioriStatusChip(
+                  kind: ShioriStatusKind.newChapter,
+                  label: l10n.update_pre_release,
+                ),
             ],
           ),
-          if (details.isNotEmpty || update.isPreRelease)
-            Row(
-              spacing: ShioriSpace.s8,
-              children: [
-                if (details.isNotEmpty)
-                  Expanded(child: Text(details, style: tokens.caption))
-                else
-                  const Spacer(),
-                if (update.isPreRelease)
-                  ShioriStatusChip(
-                    kind: ShioriStatusKind.newChapter,
-                    label: l10n.update_pre_release,
-                  ),
-              ],
-            ),
-        ],
-      ),
+      ],
     );
   }
 

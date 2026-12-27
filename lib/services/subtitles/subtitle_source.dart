@@ -51,9 +51,9 @@ enum SubtitleSourceId {
   gestdown('Addic7ed'),
   kitsunekko('Kitsunekko'),
   subhd('SubHD'),
-  subdl('SubDL', key: 'https://subdl.com/panel/api'),
+  jimaku('Jimaku', key: 'https://jimaku.cc/account'),
   assrt('assrt.net', key: 'https://assrt.net/user/register.xml'),
-  jimaku('Jimaku', key: 'https://jimaku.cc/account');
+  subdl('SubDL', key: 'https://subdl.com/panel/api');
 
   const SubtitleSourceId(this.label, {this.key});
   final String label;

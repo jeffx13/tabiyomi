@@ -12,7 +12,7 @@ import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/library_pages.dart';
 import 'package:mangayomi/modules/library/providers/library_settings_provider.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
-import 'package:mangayomi/modules/library/widgets/library_grid_layout.dart';
+import 'package:mangayomi/modules/widgets/cover_grid_layout.dart';
 import 'package:mangayomi/modules/widgets/cover_view_widget.dart';
 import 'package:mangayomi/providers/category_providers.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
@@ -25,12 +25,12 @@ import '../../support/titles.dart';
 
 void main() {
   test('three covers fit a phone, and no cover gets wider than 150', () {
-    expect(libraryColumns(320 - 32), 3);
-    expect(libraryColumns(393 - 32), 3);
-    expect(libraryColumns(852 - 32), 7);
+    expect(coverColumns(320 - 32), 3);
+    expect(coverColumns(393 - 32), 3);
+    expect(coverColumns(852 - 32), 7);
     for (var width = 400.0; width < 2000; width++) {
-      final columns = libraryColumns(width);
-      final cover = (width - libraryGridGap * (columns - 1)) / columns;
+      final columns = coverColumns(width);
+      final cover = (width - coverGridGap * (columns - 1)) / columns;
       expect(cover, inInclusiveRange(110, 150), reason: '$width wide');
     }
   });

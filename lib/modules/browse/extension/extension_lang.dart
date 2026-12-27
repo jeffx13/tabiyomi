@@ -24,7 +24,7 @@ class ExtensionsLang extends ConsumerWidget {
     final l10n = l10nLocalizations(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.language),
+        title: Text(l10n.filter_languages),
         actions: [
           ShioriMenuButton(
             tooltip: MaterialLocalizations.of(context).moreButtonTooltip,

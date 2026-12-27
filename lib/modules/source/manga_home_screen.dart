@@ -11,7 +11,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/eval/model/m_pages.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
@@ -456,21 +455,14 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
             _creatorBar(creator.name),
           Expanded(
             child: _getManga!.isLoading
-                ? (displayType == DisplayType.list
-                      ? const ShioriLoading()
-                      : Consumer(
-                          builder: (context, ref, child) => CoverGridSkeleton(
-                            gridSize: ref.watch(
-                              libraryGridSizeStateProvider(
-                                itemType: source.itemType,
-                              ),
-                            ),
-                            childAspectRatio:
-                                displayType == DisplayType.comfortableGrid
-                                ? 0.642
-                                : 0.69,
-                          ),
-                        ))
+                ? Consumer(
+                    builder: (_, ref, _) => TitlesSkeleton(
+                      display: displayType,
+                      gridSize: ref.watch(
+                        libraryGridSizeStateProvider(itemType: source.itemType),
+                      ),
+                    ),
+                  )
                 : _getManga!.when(
                     data: (data) {
                       _pages.seed(data!);

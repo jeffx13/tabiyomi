@@ -32,29 +32,23 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
       constraints: BoxConstraints(
         maxHeight: math.max(96, math.min(260, screenHeight * 0.32)),
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border.all(color: tokens.color.hairline),
-          borderRadius: BorderRadius.circular(ShioriShape.card),
-        ),
-        child: Scrollbar(
+      child: Scrollbar(
+        controller: _scroll,
+        thumbVisibility: true,
+        child: SingleChildScrollView(
           controller: _scroll,
-          thumbVisibility: true,
-          child: SingleChildScrollView(
-            controller: _scroll,
-            padding: const EdgeInsets.all(ShioriSpace.s12),
-            child: SelectionArea(
-              child: sections.isEmpty
-                  ? Text(context.l10n.update_no_notes, style: tokens.caption)
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: ShioriSpace.s12,
-                      children: [
-                        for (final section in sections)
-                          _section(context, section),
-                      ],
-                    ),
-            ),
+          padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s8),
+          child: SelectionArea(
+            child: sections.isEmpty
+                ? Text(context.l10n.update_no_notes, style: tokens.caption)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: ShioriSpace.s12,
+                    children: [
+                      for (final section in sections)
+                        _section(context, section),
+                    ],
+                  ),
           ),
         ),
       ),

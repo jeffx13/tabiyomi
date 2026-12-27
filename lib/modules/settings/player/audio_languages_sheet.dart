@@ -1,12 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/player/utils/audio_track_label.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
-import 'package:mangayomi/modules/widgets/row_handle.dart';
+import 'package:mangayomi/modules/widgets/language_order.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/player_audio_state_provider.dart';
 import 'package:mangayomi/utils/language.dart';
-import 'package:mangayomi/utils/platform_utils.dart';
-import 'package:mangayomi/utils/reorder.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -18,7 +16,7 @@ Future<void> showAudioLanguagesSheet(BuildContext context) =>
       builder: (_) => const _AudioLanguages(),
     );
 
-final _offered = () {
+final List<NamedLanguage> _offered = () {
   final names = {
     for (final MapEntry(key: name, value: code) in languagesMap.entries)
       if (code != 'all' && code != 'es-la') code: name,
@@ -33,106 +31,31 @@ String audioLanguageName(String code) =>
         ?.name ??
     completeLanguageName(code);
 
-class _AudioLanguages extends ConsumerStatefulWidget {
+class _AudioLanguages extends ConsumerWidget {
   const _AudioLanguages();
 
   @override
-  ConsumerState<_AudioLanguages> createState() => _AudioLanguagesState();
-}
-
-class _AudioLanguagesState extends ConsumerState<_AudioLanguages> {
-  final _search = TextEditingController();
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
-  void _set(List<String> codes) =>
-      ref.read(audioPreferredLangStateProvider.notifier).set(codes.join(','));
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final tokens = context.shiori;
-    final chosen = [
-      for (final code in ref.watch(audioPreferredLangStateProvider).split(','))
-        if (code.trim().isNotEmpty) code.trim(),
-    ];
-    final typed = _search.text.trim().toLowerCase();
-    final others = [
-      for (final (:code, :name) in _offered)
-        if (!audioLanguagesOf(chosen.join(','))
-                .any((c) => c == code || audioTrackLanguagesMatch(c, code)) &&
-            (name.toLowerCase().contains(typed) ||
-                completeLanguageNameEnglish(code)
-                    .toLowerCase()
-                    .contains(typed)))
-          (code: code, name: name),
-    ];
-    return CustomScrollView(
-      shrinkWrap: true,
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
-          sliver: SliverToBoxAdapter(
-            child: Text(l10n.audio_languages_help, style: tokens.caption),
-          ),
-        ),
-        SliverReorderableList(
-          itemCount: chosen.length,
-          onReorderItem: (from, to) => _set(moveItem(chosen, from, to)),
-          itemBuilder: (context, i) => Material(
-            key: ValueKey(chosen[i]),
-            type: MaterialType.transparency,
-            child: Row(
-              children: [
-                if (!isTv) RowHandle(i),
-                Expanded(
-                  child: ListTile(title: Text(audioLanguageName(chosen[i]))),
-                ),
-                if (isTv && i > 0)
-                  IconButton(
-                    tooltip: WidgetsLocalizations.of(context).reorderItemUp,
-                    icon: const Icon(Symbols.keyboard_arrow_up_rounded),
-                    onPressed: () => _set(moveItem(chosen, i, i - 1)),
-                  ),
-                IconButton(
-                  tooltip: l10n.remove,
-                  icon: const Icon(Symbols.close_rounded),
-                  onPressed: () => _set([...chosen]..removeAt(i)),
-                ),
-              ],
-            ),
-          ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.all(ShioriSpace.s16),
-          sliver: SliverToBoxAdapter(
-            child: ShioriSearchField(
-              hint: l10n.search,
-              controller: _search,
-              onChanged: (_) => setState(() {}),
-            ),
-          ),
-        ),
-        SliverList.builder(
-          itemCount: others.length,
-          itemBuilder: (context, i) => ListTile(
-            key: ValueKey(others[i].code),
-            autofocus: isTv && chosen.isEmpty && i == 0,
-            leading: const Icon(Symbols.add_rounded),
-            title: Text(others[i].name),
-            onTap: () => _set([...chosen, others[i].code]),
-          ),
-        ),
-        SliverPadding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.paddingOf(context).bottom + ShioriSpace.s8,
-          ),
-        ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stored = ref.watch(audioPreferredLangStateProvider);
+    final known = audioLanguagesOf(stored);
+    return LanguageOrder(
+      help: context.l10n.audio_languages_help,
+      chosen: [
+        for (final code in stored.split(',').map((code) => code.trim()))
+          if (code.isNotEmpty) (code: code, name: audioLanguageName(code)),
       ],
+      others: [
+        for (final language in _offered)
+          if (!known.any(
+            (code) =>
+                code == language.code ||
+                audioTrackLanguagesMatch(code, language.code),
+          ))
+            language,
+      ],
+      onChanged: (codes) => ref
+          .read(audioPreferredLangStateProvider.notifier)
+          .set(codes.join(',')),
     );
   }
 }

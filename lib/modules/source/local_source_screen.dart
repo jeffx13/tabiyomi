@@ -145,7 +145,8 @@ class _LocalSourceScreenState extends ConsumerState<LocalSourceScreen> {
         ),
       ),
       body: titles.when(
-        loading: () => CoverGridSkeleton(
+        loading: () => TitlesSkeleton(
+          display: displayType,
           gridSize: ref.watch(libraryGridSizeStateProvider(itemType: _type)),
         ),
         error: (error, _) => ShioriEmptyState(
@@ -232,7 +233,7 @@ class _LocalSourceScreenState extends ConsumerState<LocalSourceScreen> {
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
         itemCount: count,
-        childAspectRatio: isComfortable ? 0.642 : 0.69,
+        named: isComfortable,
         itemBuilder: (context, i) {
           if (i >= order.length) {
             final file = unreadable[i - order.length];

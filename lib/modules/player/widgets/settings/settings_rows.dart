@@ -291,7 +291,9 @@ class _SettingsStepperRowState extends State<SettingsStepperRow> {
                             vertical: ShioriSpace.s8,
                             horizontal: ShioriSpace.s4,
                           ),
-                          border: InputBorder.none,
+                          filled: false,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
                           suffixText: widget.suffix,
                           suffixStyle: tokens.text.badge.copyWith(
                             color: c.fgMuted,

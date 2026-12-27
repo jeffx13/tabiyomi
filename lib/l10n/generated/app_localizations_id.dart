@@ -2615,7 +2615,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get invalid_url_format => 'Format URL tidak valid';
 
   @override
-  String get repo_url_hint => 'Indeks repositori atau alamat situsnya';
+  String get repo_url_hint => 'Indeks atau situs web';
 
   @override
   String get invalid_repo_source => 'Sumber tidak valid - hapus';
@@ -2688,6 +2688,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get subtitle_by_itself => 'Cari otomatis subtitle episode berikutnya';
 
   @override
+  String get subtitle_languages => 'Bahasa yang dicari';
+
+  @override
+  String get subtitle_languages_help =>
+      'Subtitle dicari dalam bahasa-bahasa ini dan ditampilkan sesuai urutan ini.';
+
+  @override
+  String subtitle_language_added(String language) {
+    return 'Subtitle kini juga dicari dalam $language';
+  }
+
+  @override
   String get subtitle_word_timeout => 'tidak ada jawaban';
 
   @override
@@ -2718,6 +2730,20 @@ class AppLocalizationsId extends AppLocalizations {
   String get subtitle_keys => 'Kunci untuk sumber subtitle';
 
   @override
+  String get subtitle_source_jimaku => 'Bahasa Jepang, untuk anime dan drama';
+
+  @override
+  String get subtitle_source_assrt => 'Bahasa Tionghoa, untuk film dan serial';
+
+  @override
+  String get subtitle_source_subdl => 'Banyak bahasa, untuk film dan serial';
+
+  @override
+  String subtitle_sources_without_key(String names) {
+    return 'Ditanya tanpa kunci: $names';
+  }
+
+  @override
   String get subtitle_key_added => 'Sudah ditambahkan';
 
   @override
@@ -2729,6 +2755,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get subtitle_key => 'Kunci';
+
+  @override
+  String subtitle_key_how(String what, String site) {
+    return '$what. Masuk di $site, salin kunci Anda di sana, lalu tempel di sini.';
+  }
 
   @override
   String get subtitle_second_delay => 'Jeda baris kedua';
@@ -4237,6 +4268,22 @@ class AppLocalizationsId extends AppLocalizations {
   String get startup_failed => 'Tabiyomi gagal menyelesaikan peluncuran';
 
   @override
+  String get startup_in_use =>
+      'Perpustakaan Anda masih digunakan. Tutup salinan Tabiyomi lain, lalu coba lagi.';
+
+  @override
+  String get startup_storage_full =>
+      'Penyimpanan penuh. Kosongkan sebagian ruang, lalu coba lagi.';
+
+  @override
+  String get startup_not_allowed =>
+      'Tabiyomi tidak diizinkan membuka folder datanya. Pastikan pengguna Anda adalah pemilik folder itu dan bisa menulis ke dalamnya, lalu coba lagi.';
+
+  @override
+  String get startup_shared_disk =>
+      'Disk berisi data Tabiyomi dibagikan lewat NFS, dan basis datanya tidak bisa dibuka di sana. Hentikan berbagi disk itu: hapus dari /etc/exports, atau jalankan \"sudo nfsd disable\" jika tidak ada lagi yang memerlukannya. Lalu coba lagi.';
+
+  @override
   String sources_with_no_results(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4902,24 +4949,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get onboarding_local_any_type =>
-      'Manga, anime, dan novel semuanya didukung. Tiap judul masuk ke perpustakaan yang sesuai berdasarkan isinya.';
+      'Manga, anime, dan novel, boleh campur';
 
   @override
   String get onboarding_local_scanning => 'Memindai folder';
-
-  @override
-  String onboarding_local_found(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count judul ditemukan',
-      one: '1 judul ditemukan',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get onboarding_local_remove => 'Hapus folder';
 
   @override
   String get onboarding_local_in_downloads =>
@@ -4930,18 +4963,11 @@ class AppLocalizationsId extends AppLocalizations {
       'Tidak ada yang ditemukan. Pilih folder yang berisi folder-folder manga Anda, bukan satu manga.';
 
   @override
-  String get onboarding_repo_failed =>
-      'Tidak bisa membaca repositori itu. Periksa alamat dan koneksi Anda.';
-
-  @override
   String get onboarding_repo_title => 'Tambah sumber';
 
   @override
   String get onboarding_body =>
       'Tabiyomi tidak memiliki sumber sendiri. Tambahkan repositori lewat alamatnya, atau buka file yang Anda miliki.';
-
-  @override
-  String get onboarding_add => 'Tambah repositori';
 
   @override
   String get onboarding_skip => 'Lewati untuk sekarang';
@@ -5301,6 +5327,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get italic => 'Miring';
+
+  @override
+  String get text_style => 'Gaya';
 
   @override
   String get color_yellow => 'Kuning';
@@ -6254,9 +6283,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get subtitle_preview_sample => 'Perjalanan berlanjut.';
 
   @override
-  String get text_style => 'Gaya';
-
-  @override
   String get code_editor => 'Editor kode';
 
   @override
@@ -6943,7 +6969,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get danmaku_outline => 'Garis tepi';
 
   @override
-  String get danmaku_outline_none => 'Tidak ada';
+  String get outline_none => 'Tidak ada';
 
   @override
   String get danmaku_size => 'Ukuran';
@@ -7089,8 +7115,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get pick_folder_hint =>
-      'Di pemilih, masuk ke folder yang diinginkan, lalu ketuk Buka';
+  String get pick_folder_hint => 'Masuk ke foldernya, lalu ketuk Buka';
 
   @override
   String get folders_unavailable =>
@@ -11068,9 +11093,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get book_is_finished => 'Selesai';
-
-  @override
-  String get books_finished => 'Buku selesai';
 
   @override
   String get book_mark_finished => 'Tandai selesai';

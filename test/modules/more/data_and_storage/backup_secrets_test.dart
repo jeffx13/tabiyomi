@@ -583,7 +583,7 @@ void main() {
       tester,
       () => isar.settings.getSync(227)!.missingSourcesPutOff == true,
     );
-    await _finishWrites(tester);
+    await unmountAndClose(tester, isar);
   });
 
   testWidgets('a restore rolled back counts as nothing restored', (

@@ -48,19 +48,11 @@ class ShioriLoading extends StatelessWidget {
 }
 
 class ShioriProgressBar extends StatelessWidget {
-  const ShioriProgressBar({
-    super.key,
-    this.value,
-    this.height = 6,
-    this.color,
-    this.raised = false,
-  });
+  const ShioriProgressBar({super.key, this.value, this.height = 6, this.color});
 
   final double? value;
   final double height;
   final Color? color;
-
-  final bool raised;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +63,7 @@ class ShioriProgressBar extends StatelessWidget {
         value: value?.clamp(0.0, 1.0),
         minHeight: height,
         color: color ?? tokens.color.accent,
-        backgroundColor: raised ? tokens.color.ink1 : tokens.color.ink3,
+        backgroundColor: tokens.color.ink3,
       ),
     );
   }

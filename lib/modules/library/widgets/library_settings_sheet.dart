@@ -141,10 +141,15 @@ String _getSortNameByIndex(int index, BuildContext context, ItemType itemType) {
   };
 }
 
+typedef _Choice = (String, bool, void Function(bool));
+
 class _DisplayTab extends ConsumerWidget {
   final ItemType itemType;
 
   const _DisplayTab({required this.itemType});
+
+  Widget _switch(_Choice choice) =>
+      ShioriSwitchRow(title: choice.$1, value: choice.$2, onChanged: choice.$3);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -155,20 +160,29 @@ class _DisplayTab extends ConsumerWidget {
     final displayV = ref.read(
       libraryDisplayTypeStateProvider(itemType: itemType).notifier,
     );
-    Widget toggle(String label, LibrarySwitch which) {
+    _Choice of(String label, LibrarySwitch which) {
       final provider = librarySwitchStateProvider(
         itemType: itemType,
         which: which,
       );
-      final on = ref.watch(provider);
-      return ListTileChapterFilter(
-        label: label,
-        type: on ? 1 : 0,
-        onTap: () => ref.read(provider.notifier).set(!on),
-      );
+      return (label, ref.watch(provider), ref.read(provider.notifier).set);
     }
 
-    final sourceBadge = ref.watch(librarySourceBadgeProvider);
+    final badges = [
+      of(
+        itemType != ItemType.anime
+            ? l10n.downloaded_chapters
+            : l10n.downloaded_episodes,
+        LibrarySwitch.downloadedBadge,
+      ),
+      of(l10n.language, LibrarySwitch.languageBadge),
+      (
+        l10n.source,
+        ref.watch(librarySourceBadgeProvider),
+        ref.read(librarySourceBadgeProvider.notifier).set,
+      ),
+      of(l10n.own_files, LibrarySwitch.ownFilesBadge),
+    ];
     return SingleChildScrollView(
       physics: const NeverScrollableScrollPhysics(),
       child: Column(
@@ -196,90 +210,47 @@ class _DisplayTab extends ConsumerWidget {
 
           _SectionLabel(l10n.badges),
           Padding(
-            padding: const EdgeInsets.only(top: ShioriSpace.s4),
-            child: Column(
+            padding: const EdgeInsets.symmetric(
+              vertical: ShioriSpace.s8,
+              horizontal: ShioriSpace.s16,
+            ),
+            child: ShioriChips(
               children: [
-                toggle(
-                  itemType != ItemType.anime
-                      ? l10n.downloaded_chapters
-                      : l10n.downloaded_episodes,
-                  LibrarySwitch.downloadedBadge,
-                ),
-                toggle(l10n.language, LibrarySwitch.languageBadge),
-                ListTileChapterFilter(
-                  label: l10n.source,
-                  type: sourceBadge ? 1 : 0,
-                  onTap: () {
-                    ref
-                        .read(librarySourceBadgeProvider.notifier)
-                        .set(!sourceBadge);
-                  },
-                ),
-                toggle(l10n.own_files, LibrarySwitch.ownFilesBadge),
-                toggle(
-                  itemType != ItemType.anime
-                      ? l10n.show_continue_reading_buttons
-                      : l10n.show_continue_watching_buttons,
-                  LibrarySwitch.continueButton,
-                ),
+                for (final (label, on, set) in badges)
+                  FilterChip(label: Text(label), selected: on, onSelected: set),
               ],
+            ),
+          ),
+          _switch(
+            of(
+              itemType != ItemType.anime
+                  ? l10n.show_continue_reading_buttons
+                  : l10n.show_continue_watching_buttons,
+              LibrarySwitch.continueButton,
             ),
           ),
 
           _SectionLabel(l10n.tabs),
-          Padding(
-            padding: const EdgeInsets.only(top: ShioriSpace.s4),
-            child: Column(
-              children: [
-                toggle(l10n.show_category_tabs, LibrarySwitch.categoryTabs),
-                toggle(
-                  l10n.show_numbers_of_items,
-                  LibrarySwitch.numbersOfItems,
-                ),
-                Consumer(
-                  builder: (context, ref, _) {
-                    final showShelf = ref.watch(continueShelfProvider);
-                    return ListTileChapterFilter(
-                      label: l10n.show_continue_shelf,
-                      type: showShelf ? 1 : 0,
-                      onTap: () => ref
-                          .read(continueShelfProvider.notifier)
-                          .set(!showShelf),
-                    );
-                  },
-                ),
-                Consumer(
-                  builder: (context, ref, _) {
-                    final showChips = ref.watch(activeFilterChipsProvider);
-                    return ListTileChapterFilter(
-                      label: l10n.show_active_filters,
-                      type: showChips ? 1 : 0,
-                      onTap: () => ref
-                          .read(activeFilterChipsProvider.notifier)
-                          .set(!showChips),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
+          _switch(of(l10n.show_category_tabs, LibrarySwitch.categoryTabs)),
+          _switch(of(l10n.show_numbers_of_items, LibrarySwitch.numbersOfItems)),
+          _switch((
+            l10n.show_continue_shelf,
+            ref.watch(continueShelfProvider),
+            ref.read(continueShelfProvider.notifier).set,
+          )),
+          _switch((
+            l10n.show_active_filters,
+            ref.watch(activeFilterChipsProvider),
+            ref.read(activeFilterChipsProvider.notifier).set,
+          )),
 
           if (isTv && itemType == ItemType.anime) ...[
             _SectionLabel(context.l10n.tv_home_rows),
-            Padding(
-              padding: const EdgeInsets.only(top: ShioriSpace.s4),
-              child: Column(
-                children: [
-                  ListTileChapterFilter(
-                    label: context.l10n.genre_rows,
-                    type: ref.watch(tvHomeGenreRowsProvider) ? 1 : 0,
-                    onTap: () => ref
-                        .read(tvHomeGenreRowsProvider.notifier)
-                        .set(!ref.read(tvHomeGenreRowsProvider)),
-                  ),
-                ],
-              ),
-            ),
+            _switch((
+              l10n.genre_rows,
+              ref.watch(tvHomeGenreRowsProvider),
+              ref.read(tvHomeGenreRowsProvider.notifier).set,
+            )),
           ],
         ],
       ),
