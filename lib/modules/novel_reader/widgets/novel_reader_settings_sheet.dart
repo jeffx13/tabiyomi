@@ -1,9 +1,10 @@
+import 'package:mangayomi/modules/reader_common/widgets/page_color_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
-import 'package:mangayomi/modules/novel_reader/novel_reader_controller_provider.dart';
+import 'package:mangayomi/modules/reader_common/novel_reader_controller_provider.dart';
 import 'package:mangayomi/providers/app_font_family.dart';
 import 'package:mangayomi/modules/novel_reader/utils/novel_reader_fonts.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -129,7 +130,7 @@ class _ReaderSettingsTabState extends ConsumerState<ReaderSettingsTab> {
                 Row(
                   children: [
                     Expanded(
-                      child: NovelColorPicker(
+                      child: PageColorPicker(
                         label: context.l10n.background,
                         color: backgroundColor,
                         onColorChanged: (color) {
@@ -141,7 +142,7 @@ class _ReaderSettingsTabState extends ConsumerState<ReaderSettingsTab> {
                     ),
                     const SizedBox(width: ShioriSpace.s8),
                     Expanded(
-                      child: NovelColorPicker(
+                      child: PageColorPicker(
                         label: context.l10n.text,
                         color: textColor,
                         onColorChanged: (color) {

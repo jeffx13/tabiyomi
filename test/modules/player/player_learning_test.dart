@@ -84,6 +84,11 @@ void main() {
       ['sub-seek', '1'],
     ]);
     await page.close();
+
+    final without = await open(tester, _Mpv(), '{}');
+    expect(find.byTooltip('Line back'), findsNothing);
+    expect(find.byTooltip('Next line'), findsNothing);
+    await without.close();
   });
 
   testWidgets('a hidden line shows while held', (tester) async {

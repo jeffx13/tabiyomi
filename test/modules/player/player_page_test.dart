@@ -3,35 +3,36 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/modules/player/widgets/player_title.dart';
-import 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
-import 'package:mangayomi/modules/player/widgets/book_chapters.dart';
-import 'package:mangayomi/modules/player/mixins/anime_playback_failure_mixin.dart';
-import 'package:mangayomi/main.dart';
+import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/models/video.dart' as vid;
-import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/services/keep_awake.dart';
-import 'package:mangayomi/modules/player/anime_stream_page.dart';
 import 'package:mangayomi/modules/cast/anime_cast_mixin.dart';
 import 'package:mangayomi/modules/cast/cast_controller.dart';
 import 'package:mangayomi/modules/cast/cast_platform.dart';
 import 'package:mangayomi/modules/cast/casting.dart';
+import 'package:mangayomi/modules/player/anime_stream_page.dart';
 import 'package:mangayomi/modules/player/mixins/anime_mpv_bridge_mixin.dart';
+import 'package:mangayomi/modules/player/mixins/anime_playback_failure_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_track_selection_mixin.dart';
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
-import 'package:mangayomi/modules/player/widgets/gesture_hint_overlay.dart';
-import 'package:mangayomi/modules/player/widgets/player_notices.dart';
+import 'package:mangayomi/modules/player/widgets/book_chapters.dart';
 import 'package:mangayomi/modules/player/widgets/danmaku_layer.dart';
+import 'package:mangayomi/modules/player/widgets/gesture_hint_overlay.dart';
 import 'package:mangayomi/modules/player/widgets/playback_failure_card.dart';
+import 'package:mangayomi/modules/player/widgets/player_notices.dart';
 import 'package:mangayomi/modules/player/widgets/player_overlay_surface.dart';
+import 'package:mangayomi/modules/player/widgets/player_title.dart';
+import 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
 import 'package:mangayomi/modules/player/widgets/sound_page.dart';
 import 'package:mangayomi/modules/player/widgets/temporary_playback_speed_selector.dart';
 import 'package:mangayomi/modules/widgets/sleep_panel.dart';
 import 'package:mangayomi/modules/widgets/speed_panel.dart';
+import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/services/keep_awake.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/sleep_timer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -178,7 +179,7 @@ void main() {
     page.mpv.ends();
     await page.settle();
     await page.back();
-    expect(find.textContaining('Next episode in'), findsNothing);
+    expect(find.textContaining('Next in'), findsNothing);
     await page.close();
   });
 
@@ -782,6 +783,12 @@ void main() {
     ];
     final before = places();
 
+    filesComing.value = {2: (path: 'Books/Part 2.mp3', size: null)};
+    await tester.pump();
+    expect(find.textContaining('Part 2.mp3'), findsOneWidget);
+    expect(places(), before);
+    filesComing.value = const {};
+
     answer();
     await page.until(() => page.players.length == 2);
     await page.settle();
@@ -1216,19 +1223,11 @@ void main() {
     final at = (tester.getTopLeft(playing).dy - list.top) / list.height;
     expect(at, inInclusiveRange(0.2, 0.45));
 
-    bool? marked(String range) => tester
-        .widget<Semantics>(
-          find
-              .ancestor(
-                of: find.widgetWithText(ActionChip, range),
-                matching: find.byType(Semantics),
-              )
-              .first,
-        )
-        .properties
+    bool marked(String range) => tester
+        .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, range))
         .selected;
     expect((marked('201–300'), marked('101–200')), (true, false));
-    await tester.tap(find.widgetWithText(ActionChip, '301–400'));
+    await tester.tap(find.widgetWithText(ChoiceChip, '301–400'));
     await page.settle();
     expect(find.text('Episode 301').hitTestable(), findsOneWidget);
     await page.close();

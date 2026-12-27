@@ -23,13 +23,14 @@ Future<String> sendBridgeRequest(
     final response = await Response.fromStream(await client.send(request));
     return jsonEncode(response.toJson(site: site, charset: charset));
   }
+  final sent = body is Map ? body.toMapStringString : body;
   final response = await switch (method) {
     'HEAD' => client.head(uri, headers: headers),
     'GET' => client.get(uri, headers: headers),
-    'POST' => client.post(uri, headers: headers, body: body),
-    'PUT' => client.put(uri, headers: headers, body: body),
-    'DELETE' => client.delete(uri, headers: headers, body: body),
-    _ => client.patch(uri, headers: headers, body: body),
+    'POST' => client.post(uri, headers: headers, body: sent),
+    'PUT' => client.put(uri, headers: headers, body: sent),
+    'DELETE' => client.delete(uri, headers: headers, body: sent),
+    _ => client.patch(uri, headers: headers, body: sent),
   };
   return jsonEncode(response.toJson(site: site, charset: charset));
 }
@@ -65,8 +66,7 @@ extension ResponseExtexsion on Response {
     if (declared != null && declared != utf8) {
       try {
         return declared.decode(bodyBytes);
-      } on FormatException {
-      }
+      } on FormatException catch (_) {}
     }
     try {
       return utf8.decode(bodyBytes);

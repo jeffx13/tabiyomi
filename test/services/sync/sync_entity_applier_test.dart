@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -16,6 +15,7 @@ import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/read_aloud/speech_rules.dart';
 import 'package:mangayomi/providers/settings_invalidation.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
@@ -267,6 +267,10 @@ void main() {
       expect(rows.single.clientId, 1);
       expect(rows.single.link, 'Novels/Series');
       expect(rows.single.favorite, isTrue);
+      expect(
+        isar.chapters.where().findAllSync().single.archivePath,
+        'Novels/Series/Vol 1.epub',
+      );
     });
 
     test('a title outside the library does not make a row here', () async {

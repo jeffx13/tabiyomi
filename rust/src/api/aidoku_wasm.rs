@@ -64,10 +64,10 @@ impl AidokuSource {
                         dart_future
                     });
 
-                let print_h = print_handler.clone();
+                let prints_h = print_handler.clone();
+                let prints_rt = tokio_handle.clone();
                 let print_fn = Box::new(move |msg: String| {
-                    let h = print_h.clone();
-                    drop(h(msg));
+                    prints_rt.spawn(prints_h(msg));
                 });
 
                 let defaults_h = print_handler.clone();

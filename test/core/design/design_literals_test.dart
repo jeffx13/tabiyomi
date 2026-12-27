@@ -11,7 +11,7 @@ const _patterns = {
       r'BorderRadius\.circular\(\s*[0-9]',
   'animation duration (duration: Duration(milliseconds: n))':
       r'\b\w*[dD]uration\w*\s*[:=]\s*(?:const\s+)?'
-      r'Duration\(\s*milliseconds:\s*[0-9]',
+      r'Duration\(\s*milliseconds:\s*(?:[0-9]|[^,()]*\?\s*[0-9])',
   'tonal button': r'\.(?:tonal|tonalIcon|filledTonal)\(',
 };
 

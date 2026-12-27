@@ -250,6 +250,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get manage_repositories => '仓库';
 
   @override
+  String get extensions_repositories_hidden => '你的仓库已被隐藏，因此不显示其中的扩展。';
+
+  @override
+  String get extensions_all_nsfw =>
+      '它们全部标为 NSFW，已被隐藏。请在“设置 > 来源”中开启 NSFW 来源以显示。';
+
+  @override
   String get migrate => '更换来源';
 
   @override
@@ -316,17 +323,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String mass_migration_found_matches(int count) {
-    return '找到匹配：$count';
+    return '找到 $count 部';
   }
 
   @override
   String mass_migration_no_matches(int count) {
-    return '无匹配：$count';
+    return '$count 部未找到';
   }
 
   @override
   String mass_migration_selected_to_migrate(int count) {
-    return '将更换：$count';
+    return '已选 $count 部';
   }
 
   @override
@@ -395,8 +402,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mass_migration_no_destination_episodes => '新来源没有任何剧集，无法更换此作品的来源。';
 
   @override
-  String mass_migration_query(Object query) {
-    return '搜索词：$query';
+  String mass_migration_query(String query) {
+    return '搜索词：“$query”';
   }
 
   @override
@@ -479,15 +486,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get clean_database => '清理数据库';
-
-  @override
   String cleaned_database(num x) {
     return '数据库已清理，移除了 $x 部作品';
   }
-
-  @override
-  String get clean_database_desc => '移除不在书架中的作品及其历史记录。本地文件保留。';
 
   @override
   String get incognito_mode => '无痕模式';
@@ -892,12 +893,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get yesterday => '昨天';
-
-  @override
-  String get a_week_ago => '一周前';
-
-  @override
-  String get next_week => '下周';
 
   @override
   String get add_to_library => '加入书架';
@@ -1510,6 +1505,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get full_screen_player => '使用全屏';
 
   @override
+  String get full_screen_player_phone => '视频以横屏打开';
+
+  @override
   String episode_progress(Object n) {
     return '看到 $n';
   }
@@ -1703,6 +1701,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cancel_all_for_this_series => '取消此作品的全部下载';
 
   @override
+  String get cancel_download => '取消下载';
+
+  @override
   String get move_to_top => '移到顶部';
 
   @override
@@ -1724,6 +1725,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get email_adress => '电子邮件地址';
+
+  @override
+  String get username => '用户名';
 
   @override
   String get wrong_email_or_password => '邮箱或密码错误';
@@ -1923,6 +1927,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get use_for_all_anime => '用于所有动画';
 
   @override
+  String get use_for_all_audio => '用于所有动画和有声书';
+
+  @override
   String get default_order_changed => '默认顺序已更改';
 
   @override
@@ -1950,7 +1957,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get skip_read_chapters => '跳过已读章节';
 
   @override
-  String get skip_read_chapters_subtitle => '切换到下一章或上一章时，跳过已读的章节。';
+  String get skip_read_chapters_subtitle => '切换到下一章或上一章时，跳过已读的章节';
 
   @override
   String get skip_filtered_chapters => '跳过被筛选的章节';
@@ -1960,16 +1967,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get skip_duplicate_chapters_subtitle =>
-      '每个章节号只阅读一份；有多个版本时，优先选择同一汉化组的版本。';
+      '每个章节号只阅读一份；有多个版本时，优先选择同一汉化组的版本';
 
   @override
   String get default_playback_speed_length => '默认播放速度';
 
   @override
-  String get updateProgressAfterReading => '阅读后更新进度';
+  String get updateProgressAfterReading => '阅读或观看后更新进度';
 
   @override
   String get no_sources_installed => '未安装任何来源';
+
+  @override
+  String get sources_all_hidden => '来源都已隐藏';
 
   @override
   String get show_extensions => '显示扩展';
@@ -2304,21 +2314,36 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String n_day_ago(Object day) {
-    return '$day 天前';
+  String get storage => '存储';
+
+  @override
+  String storage_total(String size, String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': '此 iPhone 上',
+      'ipad': '此 iPad 上',
+      'computer': '此电脑上',
+      'other': '此设备上',
+    });
+    return '$_temp0已用 $size';
   }
 
   @override
-  String get now => '现在';
+  String get storage_measuring => '正在计算…';
 
   @override
-  String get storage => '存储';
+  String get storage_cache => '缓存';
+
+  @override
+  String get downloads_largest_first => '按作品列出，占用最大的在前';
 
   @override
   String get cache_cleared => '缓存已清除';
 
   @override
   String get clear_cache => '清除缓存';
+
+  @override
+  String get clear_cache_subtitle => '页面、封面和书籍文件；需要时会重新加载';
 
   @override
   String get backup_source_accounts_info => '在来源设置中填写的账号只有在备份设有密码时才会保存';
@@ -2632,9 +2657,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get you_have_finished_reading => '你已读完';
 
   @override
-  String get return_to_the_list_of_chapters => '返回章节列表';
-
-  @override
   String get read_next => '接下来读';
 
   @override
@@ -2679,9 +2701,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get track_library_add_confirm => '将这部作品加入书架？';
-
-  @override
-  String get tracker_not_signed_in => '未登录。请在“设置 > 追踪”中登录。';
 
   @override
   String tracker_linked(String tracker) {
@@ -2872,7 +2891,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String tracker_episode_range(int first, int last) {
-    return '$first 至 $last';
+    return '第 $first 至 $last 集';
   }
 
   @override
@@ -2895,9 +2914,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tracker_tab_series_movies => '剧集和电影';
-
-  @override
-  String get track_library_switch => '切换到另一个追踪器';
 
   @override
   String get go_back => '返回';
@@ -2924,7 +2940,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get custom_buttons_need_mpv => '仅在此项开启时，自定义按钮才会运行。点按打开高级设置。';
 
   @override
-  String get mpv_info => '支持 mpv/scripts/ 下的 .js 脚本';
+  String get mpv_info => '运行 mpv/scripts/ 下的 Lua 脚本';
 
   @override
   String get mpv_redownload => '恢复 mpv 文件';
@@ -3082,20 +3098,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '日期由来源、Bangumi 或 AniList 提供。都没有时，日期是根据以往的更新时间推测的。';
 
   @override
-  String in_n_day(Object days) {
-    return '$days 天后';
-  }
-
-  @override
-  String in_n_days(Object days) {
-    return '$days 天后';
-  }
-
-  @override
   String get clear_library => '清空书架';
-
-  @override
-  String get clear_library_desc => '移除全部漫画、动画或小说';
 
   @override
   String watch_order_source_community_list(String name, String author) {
@@ -3144,12 +3147,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rescan_local_folder => '立即重新扫描所有本地文件夹';
-
-  @override
-  String get clear_local_library => '清空本地书架';
-
-  @override
-  String get clear_local_library_desc => '从书架中移除本地文件夹和压缩包中的作品';
 
   @override
   String get clear_local_library_msg =>
@@ -3686,6 +3683,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get story_up_to_page => '截至本页';
 
   @override
+  String get story_kept_only => '仅依据在此读过或下载的章节';
+
+  @override
   String story_up_to(String chapter) {
     return '截至“$chapter”';
   }
@@ -4028,6 +4028,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String retry_failed_sources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '重试 $count 个失败的来源',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String sources_answered(int done, int total) {
     return '$done/$total 个来源已回应';
   }
@@ -4107,9 +4117,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get import_mode_title => '如何导入此备份？';
-
-  @override
   String get import_mode_message => '选择将此备份合并到当前书架，还是用它替换整个书架。';
 
   @override
@@ -4153,13 +4160,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get source_conflict_message =>
-      '备份中的这些来源没有对应的已安装扩展。可保留原名（导入后没有可用来源），或迁移到已安装的扩展，以便继续更新这些作品。';
+      '备份中有些作品的来源尚未安装。可以改用其他来源，也可以保留原来源：这些作品会照常恢复，但要等安装该来源后才能更新。';
 
   @override
-  String get source_conflict_keep => '保留原名（无可用来源）';
-
-  @override
-  String get import_summary_title => '准备导入';
+  String get source_conflict_keep => '保留原来源';
 
   @override
   String import_summary_message(
@@ -4167,11 +4171,8 @@ class AppLocalizationsZh extends AppLocalizations {
     num updatedSeries,
     num newChapters,
   ) {
-    return '将导入 $newSeries 部新作品，更新 $updatedSeries 部已有作品，并添加 $newChapters 个章节。书架中已有的内容不会删除。';
+    return '将添加 $newSeries 部新作品和 $newChapters 个章节，并更新 $updatedSeries 部已有作品。书架中已有的内容不会删除。';
   }
-
-  @override
-  String get import_summary_confirm => '导入';
 
   @override
   String restore_preview_kinds(Object manga, Object anime, num novels) {
@@ -4240,7 +4241,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get delete_source_title => '删除来源及其作品';
 
   @override
-  String get delete_source_subtitle => '选择一个来源，从书架中删除它的所有作品（含章节、下载、历史和追踪）';
+  String get delete_source_subtitle => '选择一个来源，删除来自它的所有作品（含章节、下载、历史和追踪）';
 
   @override
   String get delete_source_pick_title => '选择要删除的来源';
@@ -5000,9 +5001,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pause => '暂停';
 
   @override
-  String get switch_tracker => '切换追踪器';
-
-  @override
   String get rename => '重命名';
 
   @override
@@ -5229,6 +5227,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get download_subtitles_missing => '字幕未获取';
+
+  @override
+  String get download_subtitles_none => '来源现在没有提供这个视频的字幕';
 
   @override
   String get download_danmaku_missing => '弹幕未获取';
@@ -5540,6 +5541,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '在这里查看你的 AniList、MyAnimeList 或 Kitsu 列表。';
 
   @override
+  String get tracker_lists_empty => '你的列表里还没有作品';
+
+  @override
   String get edit_metadata => '编辑元数据';
 
   @override
@@ -5642,7 +5646,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get volume_keys_paging => '用音量键翻页';
 
   @override
-  String get volume_keys_paging_ios => '阅读时音量保持在一半，以便两个按键都能使用，离开时恢复原样。';
+  String get volume_keys_paging_ios => '阅读时音量保持在一半，以便两个按键都能使用，离开时恢复原样';
 
   @override
   String get volume_keys_inverted => '反转音量键';
@@ -6414,7 +6418,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get warn_missing_chapters => '提醒缺失的章节';
 
   @override
-  String get warn_missing_chapters_subtitle => '在前往下一章之前，提示会跳过哪些章节编号。';
+  String get warn_missing_chapters_subtitle => '在前往下一章之前，提示会跳过哪些章节编号';
 
   @override
   String get danmaku => '弹幕';
@@ -6581,9 +6585,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get show_in_files => '在“文件”中显示';
-
-  @override
   String get remove_from_library => '从书架移除';
 
   @override
@@ -6615,6 +6616,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get picture_not_available => '图片还没有加载完';
+
+  @override
+  String get picture_enlarge => '放大图片';
 
   @override
   String get downloads_stay_where_they_are =>
@@ -6667,61 +6671,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shelf_search_results => '搜索结果';
 
   @override
-  String get shelf_continue_watching_series => '继续观看剧集';
+  String get shelf_airing => '正在播出';
 
   @override
-  String get shelf_continue_watching_movies => '继续观看电影';
+  String get shelf_trending => '近期热门';
 
   @override
-  String get shelf_watchlist_series => '待看剧集';
+  String get shelf_upcoming => '即将推出';
 
   @override
-  String get shelf_watchlist_movies => '待看电影';
+  String get shelf_all_time => '历史最佳';
 
   @override
-  String get shelf_trending_series => '近期热门剧集';
+  String get shelf_watchlist_movies => '计划观看的电影';
 
   @override
   String get shelf_trending_movies => '近期热门电影';
 
   @override
-  String get shelf_popular_series => '热门剧集';
-
-  @override
   String get shelf_popular_movies => '热门电影';
 
   @override
-  String get shelf_top_series => '历史最佳剧集';
-
-  @override
   String get shelf_top_movies => '历史最佳电影';
-
-  @override
-  String get shelf_airing_series => '正在播出的剧集';
-
-  @override
-  String get shelf_airing_anime => '正在播出的动画';
-
-  @override
-  String get shelf_popular_anime => '热门动画';
-
-  @override
-  String get shelf_upcoming_anime => '即将播出的动画';
-
-  @override
-  String get shelf_latest_anime => '最新动画';
-
-  @override
-  String get shelf_best_rated_anime => '高分动画';
-
-  @override
-  String get shelf_trending_anime => '近期热门动画';
-
-  @override
-  String get shelf_continue_reading => '继续阅读';
-
-  @override
-  String get shelf_popular_manga => '热门漫画';
 
   @override
   String get shelf_top_manga => '历史最佳漫画';
@@ -6731,24 +6702,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get shelf_top_manhua => '历史最佳国漫';
-
-  @override
-  String get shelf_upcoming_manga => '即将发行的漫画';
-
-  @override
-  String get shelf_trending_manga => '近期热门漫画';
-
-  @override
-  String get shelf_latest_manga => '最新漫画';
-
-  @override
-  String get shelf_best_rated_manga => '高分漫画';
-
-  @override
-  String get shelf_trending_novels => '近期热门小说';
-
-  @override
-  String get shelf_popular_novels => '热门小说';
 
   @override
   String get shelf_best_rated => '评分最高';
@@ -6850,9 +6803,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bar_names_info => '阅读器和播放器中';
 
   @override
-  String get bar_always_there => '始终显示';
-
-  @override
   String get bar_pages => '页面';
 
   @override
@@ -6886,10 +6836,45 @@ class AppLocalizationsZh extends AppLocalizations {
       '此设备上所有已下载的章节和剧集都会被删除，下载队列也会清空。书架中的作品会保留。';
 
   @override
+  String get all_downloads => '全部下载内容';
+
+  @override
+  String all_downloads_subtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': '此 iPhone 上',
+      'ipad': '此 iPad 上',
+      'computer': '此电脑上',
+      'other': '此设备上',
+    });
+    return '$_temp0的所有章节和剧集';
+  }
+
+  @override
+  String get titles_outside_library => '不在书架中的作品';
+
+  @override
+  String get titles_outside_library_subtitle => '连同历史记录一起移除。本地文件保留。';
+
+  @override
+  String get local_titles => '本地作品';
+
+  @override
+  String get local_titles_subtitle => '仅从书架中移除，文件保留';
+
+  @override
+  String get the_library => '整个书架';
+
+  @override
+  String get the_library_subtitle => '漫画、动画或小说，由你选择';
+
+  @override
   String get downloads_deleted => '下载已删除';
 
   @override
   String get local_folders_read => '已重新读取本地文件夹';
+
+  @override
+  String get local_folders_empty => '本地文件夹里没有作品';
 
   @override
   String local_folder_overlap(String name) {
@@ -7148,7 +7133,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String book_search_position(int current, int total) {
-    return '第 $current 个，共 $total 个';
+    return '$current/$total';
   }
 
   @override
@@ -7346,8 +7331,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String book_lookup_unreadable(String dictionary) {
-    return '$dictionary已响应，但无法解析其内容。';
+  String answer_unreadable(String name) {
+    return '$name已响应，但无法解析其内容。';
   }
 
   @override
@@ -8569,7 +8554,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get danmaku_delay_hint => '弹幕出现得太早就往 + 调，太晚就往 - 调。只对本作品生效，并会记住。';
 
   @override
-  String get fullscreen_phone_info => '阅读时隐藏时间和电量。';
+  String get fullscreen_phone_info => '阅读时隐藏时间和电量';
 
   @override
   String get restore_kotatsu_warning =>
@@ -9175,9 +9160,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String audio_time_left(String time) {
     return '剩余 $time';
   }
-
-  @override
-  String get downloads_by_title_info => '查看各作品占用的空间，删除章节或剧集';
 
   @override
   String get free_space => '释放空间';
@@ -9972,7 +9954,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String notify_new_chapters_subtitle(String system) {
-    return '在 $system 允许时每天检查几次，有新章节或新剧集时发送一条静默通知。';
+    return '在 $system 允许时每天检查几次，有新章节或新剧集时发送一条静默通知';
   }
 
   @override

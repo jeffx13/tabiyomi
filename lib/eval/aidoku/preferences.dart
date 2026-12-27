@@ -37,6 +37,21 @@ List<SourcePreference> aidokuPreferences(
 
     final currentVal = aidoku.SettingsStore.shared.object('$sourceKey.$key');
 
+    void addList(List<String> entries, List<String> values, int at) =>
+        preferences.add(
+          SourcePreference(
+            key: key,
+            sourceId: sourceId,
+            listPreference: ListPreference(
+              title: title,
+              summary: groupTitle,
+              entries: entries,
+              entryValues: values,
+              valueIndex: at < 0 ? 0 : at,
+            ),
+          ),
+        );
+
     if (val is aidoku.ToggleSetting) {
       final bool isChecked = currentVal is bool
           ? currentVal
@@ -60,21 +75,7 @@ List<SourcePreference> aidokuPreferences(
           currentVal?.toString() ??
           val.defaultValue ??
           (entryValues.isNotEmpty ? entryValues.first : '');
-      var idx = entryValues.indexOf(selectedVal);
-      if (idx < 0) idx = 0;
-      preferences.add(
-        SourcePreference(
-          key: key,
-          sourceId: sourceId,
-          listPreference: ListPreference(
-            title: title,
-            summary: groupTitle,
-            entries: entries,
-            entryValues: entryValues,
-            valueIndex: idx,
-          ),
-        ),
-      );
+      addList(entries, entryValues, entryValues.indexOf(selectedVal));
     } else if (val is aidoku.MultiSelectSetting) {
       final entries = val.titles ?? val.values;
       final entryValues = val.values;
@@ -113,21 +114,10 @@ List<SourcePreference> aidokuPreferences(
           : (int.tryParse(currentVal?.toString() ?? '') ??
                 val.defaultValue ??
                 0);
-      preferences.add(
-        SourcePreference(
-          key: key,
-          sourceId: sourceId,
-          listPreference: ListPreference(
-            title: title,
-            summary: groupTitle,
-            entries: entries,
-            entryValues: entryValues,
-            valueIndex: selectedIdx.clamp(
-              0,
-              entries.isNotEmpty ? entries.length - 1 : 0,
-            ),
-          ),
-        ),
+      addList(
+        entries,
+        entryValues,
+        selectedIdx.clamp(0, entries.isNotEmpty ? entries.length - 1 : 0),
       );
     } else if (val is aidoku.TextSetting) {
       final textVal = currentVal?.toString() ?? val.defaultValue ?? '';
@@ -144,32 +134,48 @@ List<SourcePreference> aidokuPreferences(
         ),
       );
     } else if (val is aidoku.EditableListSetting) {
-      List<String> currentList;
-      if (currentVal is List) {
-        currentList = currentVal.map((e) => e.toString()).toList();
-      } else if (currentVal is String && currentVal.isNotEmpty) {
-        currentList = currentVal
-            .replaceAll('[', '')
-            .replaceAll(']', '')
-            .split(',')
-            .map((e) => e.trim())
-            .where((e) => e.isNotEmpty)
-            .toList();
-      } else {
-        currentList = val.defaultValue ?? [];
-      }
+      final entries = switch (currentVal) {
+        final List list => list.join(', '),
+        null => val.defaultValue?.join(', '),
+        _ => '$currentVal',
+      };
       preferences.add(
         SourcePreference(
           key: key,
           sourceId: sourceId,
-          multiSelectListPreference: MultiSelectListPreference(
+          editTextPreference: EditTextPreference(
             title: title,
-            summary: val.placeholder ?? groupTitle,
-            entries: currentList,
-            entryValues: currentList,
-            values: currentList,
+            summary: (entries ?? '').isEmpty
+                ? val.placeholder ?? groupTitle
+                : entries,
+            value: entries ?? '',
+            dialogTitle: title,
           ),
         ),
+      );
+    } else if (val is aidoku.PickerSetting) {
+      addList(
+        val.titles ?? val.values,
+        val.values,
+        val.values.indexOf('${currentVal ?? val.defaultValue}'),
+      );
+    } else if (val is aidoku.StepperSetting) {
+      final step = (val.stepValue ?? 0) > 0 ? val.stepValue! : 1.0;
+      double at(int i) =>
+          double.parse((val.minimumValue + i * step).toStringAsFixed(6));
+      final values = [for (var i = 0; at(i) <= val.maximumValue; i++) at(i)];
+      final chosen =
+          double.tryParse('$currentVal') ??
+          val.defaultValue ??
+          val.minimumValue;
+      final texts = [
+        for (final value in values)
+          value == value.roundToDouble() ? '${value.toInt()}' : '$value',
+      ];
+      addList(
+        texts,
+        texts,
+        values.indexWhere((value) => (value - chosen).abs() < step / 2),
       );
     }
   }

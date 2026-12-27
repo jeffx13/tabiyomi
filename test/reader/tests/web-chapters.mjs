@@ -133,6 +133,24 @@ test('a chapter that failed to load says so, until it is fetched again', async (
     assert.ok(!('failed' in r.fixed), 'still failed after the retry')
 })
 
+test("a chapter that came as the site's notice is filled anew once signed in", async (page, assert) => {
+    await page.evaluate(slowHelpers)
+    const r = await page.evaluate(async () => {
+        const notice = '<!DOCTYPE html><html><body><p>Sign in to read on.</p></body></html>'
+        let signedIn = false
+        await t.slowBook(['One', 'Two'], i => i === 0 && !signedIn ? notice : null)
+        const before = t.doc(0).body.textContent
+        signedIn = true
+        await reader.retry()
+        const plain = t.doc(0).body.textContent
+        await reader.retry(0)
+        return { before, plain, after: t.doc(0).body.textContent }
+    })
+    assert.match(r.before, /Sign in/)
+    assert.match(r.plain, /Sign in/)
+    assert.match(r.after, /Chapter 0/)
+})
+
 test('a chapter that fails as it opens keeps the place it was opened at', async (page, assert) => {
     const r = await page.evaluate(async () => {
         const sections = ['One', 'Two', 'Three'].map(title => ({ title }))

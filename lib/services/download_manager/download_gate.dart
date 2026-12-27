@@ -210,8 +210,8 @@ class DownloadGate {
     } else {
       _waiters.removeWhere((w) => w.id == id && w.start != null);
       _waiters.add(waiter);
-      _dispatch();
     }
+    _dispatch();
     return completer.future;
   }
 

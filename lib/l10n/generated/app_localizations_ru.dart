@@ -80,10 +80,12 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'This deletes all $count chapters',
-      one: 'This deletes the title\'s only chapter',
+      other: 'Будут удалены все главы тайтла ($count)',
+      many: 'Будут удалены все главы тайтла ($count)',
+      few: 'Будут удалены все главы тайтла ($count)',
+      one: 'Будут удалены все главы тайтла ($count)',
     );
-    return '$_temp0 and removes the title from your library. The files stay.';
+    return '$_temp0, а сам тайтл убран из библиотеки. Файлы останутся.';
   }
 
   @override
@@ -91,10 +93,12 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'This deletes all $count episodes',
-      one: 'This deletes the title\'s only episode',
+      other: 'Будут удалены все эпизоды тайтла ($count)',
+      many: 'Будут удалены все эпизоды тайтла ($count)',
+      few: 'Будут удалены все эпизоды тайтла ($count)',
+      one: 'Будут удалены все эпизоды тайтла ($count)',
     );
-    return '$_temp0 and removes the title from your library. The files stay.';
+    return '$_temp0, а сам тайтл убран из библиотеки. Файлы останутся.';
   }
 
   @override
@@ -252,6 +256,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get manage_repositories => 'Репозитории';
 
   @override
+  String get extensions_repositories_hidden =>
+      'Ваши репозитории скрыты, поэтому их расширения не показаны.';
+
+  @override
+  String get extensions_all_nsfw =>
+      'Все они помечены как NSFW и скрыты. Включите источники NSFW в Настройки > Источники, чтобы их увидеть.';
+
+  @override
   String get migrate => 'Сменить источник';
 
   @override
@@ -324,17 +336,17 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String mass_migration_found_matches(int count) {
-    return 'Найдено совпадений: $count';
+    return 'Найдено: $count';
   }
 
   @override
   String mass_migration_no_matches(int count) {
-    return 'Нет совпадений: $count';
+    return 'Не найдено: $count';
   }
 
   @override
   String mass_migration_selected_to_migrate(int count) {
-    return 'Выбрано для смены: $count';
+    return 'Выбрано: $count';
   }
 
   @override
@@ -408,15 +420,15 @@ class AppLocalizationsRu extends AppLocalizations {
       'В новом источнике нет эпизодов, поэтому сменить источник тайтла нельзя.';
 
   @override
-  String mass_migration_query(Object query) {
-    return 'Запрос: $query';
+  String mass_migration_query(String query) {
+    return 'Искали «$query»';
   }
 
   @override
   String get mass_migration_skip => 'Пропустить';
 
   @override
-  String get mass_migration_loading => 'Загрузка...';
+  String get mass_migration_loading => 'Загрузка…';
 
   @override
   String get loading => 'Загрузка';
@@ -426,7 +438,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String mass_migration_and_more_chapters(int count) {
-    return 'И ещё $count...';
+    return 'И ещё $count…';
   }
 
   @override
@@ -474,7 +486,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String migrate_loses_read(String chapters) {
-    return 'Your progress in $chapters not listed there will be lost.';
+    return 'Прогресс будет потерян для того, чего там нет: $chapters.';
   }
 
   @override
@@ -493,24 +505,17 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get clean_database => 'Очистить базу данных';
-
-  @override
   String cleaned_database(num x) {
     String _temp0 = intl.Intl.pluralLogic(
       x,
       locale: localeName,
-      other: '$x',
-      many: '$x',
-      few: '$x',
-      one: '$x',
+      other: 'удалено $x тайтла',
+      many: 'удалено $x тайтлов',
+      few: 'удалено $x тайтла',
+      one: 'удалён $x тайтл',
     );
-    return 'База данных очищена! Удалено записей: $_temp0';
+    return 'База данных очищена: $_temp0';
   }
-
-  @override
-  String get clean_database_desc =>
-      'Удаляет тайтлы, которых нет в библиотеке, вместе с их историей. Локальные файлы остаются.';
 
   @override
   String get incognito_mode => 'Режим инкогнито';
@@ -695,7 +700,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get add_category_error_exist =>
-      'Категория с этим именем уже существует!';
+      'Категория с этим именем уже существует';
 
   @override
   String get delete_category => 'Удалить категорию';
@@ -964,10 +969,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get share_app_logs => 'Поделиться журналами приложения';
 
   @override
-  String get no_app_logs => 'Файла logs.txt нет!';
+  String get no_app_logs => 'Журнала пока нет';
 
   @override
-  String get failed => 'Не удалось!';
+  String get failed => 'Не удалось';
 
   @override
   String n_days_ago(Object days) {
@@ -979,12 +984,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get yesterday => 'Вчера';
-
-  @override
-  String get a_week_ago => 'Неделю назад';
-
-  @override
-  String get next_week => 'На следующей неделе';
 
   @override
   String get add_to_library => 'Добавить в библиотеку';
@@ -1019,7 +1018,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get no_pages_available => 'Ошибка: нет доступных страниц';
+  String get no_pages_available => 'Источник не прислал страниц';
 
   @override
   String get set_categories => 'Установить категории';
@@ -1127,7 +1126,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get error_when_updating_source => 'Ошибка при обновлении источника';
 
   @override
-  String get cookies_deleted => 'Файлы cookie удалены!';
+  String get cookies_deleted => 'Файлы cookie удалены';
 
   @override
   String get delete_all_cookies => 'Удалить все cookie';
@@ -1255,7 +1254,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String subtitle_saved(Object char) {
-    return 'Завершённый $char';
+    return 'Сохранено: $char';
   }
 
   @override
@@ -1305,7 +1304,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get waiting_for_network => 'Ожидание сети';
 
   @override
-  String get waiting_for_sync => 'Waiting for the sync to finish';
+  String get waiting_for_sync => 'Ожидание окончания синхронизации';
 
   @override
   String get downloads_wait_for_network =>
@@ -1388,7 +1387,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get split_epub_chapters_description =>
-      'Импортировать каждую главу EPUB как отдельную запись';
+      'Импортировать каждую главу EPUB отдельно';
 
   @override
   String get dont_split_epub_chapters => 'Не разделять';
@@ -1450,7 +1449,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get syncing => 'Синхронизация';
 
   @override
-  String get sync_starting => 'Начало синхронизации...';
+  String get sync_starting => 'Начало синхронизации…';
 
   @override
   String get sync_finished => 'Синхронизация завершена';
@@ -1605,7 +1604,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get nav_order_help =>
-      'Перетащите, чтобы изменить порядок. «Библиотека» и «Активность» называются по разделу, если включён только он.';
+      'Перетащите, чтобы изменить порядок. Вкладка, в которой включён только один раздел, называется по нему.';
 
   @override
   String get tab_bar => 'Панель вкладок';
@@ -1628,6 +1627,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get full_screen_player => 'Использовать полноэкранный режим';
+
+  @override
+  String get full_screen_player_phone =>
+      'Видео открываются в альбомной ориентации';
 
   @override
   String episode_progress(Object n) {
@@ -1715,10 +1718,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get new_update_available => 'Доступно новое обновление';
 
   @override
-  String get searching_for_updates => 'Поиск обновлений...';
+  String get searching_for_updates => 'Проверка обновлений…';
 
   @override
-  String get no_new_updates_available => 'Новых обновлений нет';
+  String get no_new_updates_available => 'У вас последняя версия';
 
   @override
   String get uninstall => 'Удалить';
@@ -1739,7 +1742,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get show_nav_double_tap_tooltip_subtitle =>
-      'Показывать подсказку во вкладке «Библиотека» о том, что двойное касание открывает глобальный поиск';
+      'На вкладке «Библиотека» подсказывает, что двойное касание ищет по всем источникам';
 
   @override
   String already_in_library(Object source, Object title) {
@@ -1843,6 +1846,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get cancel_all_for_this_series => 'Отменить всё для этого тайтла';
 
   @override
+  String get cancel_download => 'Отменить загрузку';
+
+  @override
   String get move_to_top => 'Переместить в начало';
 
   @override
@@ -1864,6 +1870,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get email_adress => 'Адрес электронной почты';
+
+  @override
+  String get username => 'Имя пользователя';
 
   @override
   String get wrong_email_or_password => 'Неверный e-mail или пароль';
@@ -1983,18 +1992,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String get restore_sync_question_confirm => 'Да, синхронизировать';
 
   @override
-  String get restore_sync_disabled_question_title => 'Синхронизация отключена';
+  String get restore_sync_disabled_question_title => 'Синхронизация выключена';
 
   @override
   String get restore_sync_disabled_question_message =>
-      'Синхронизация выключена. Включить её и отправить восстановленные данные?';
+      'Включить её и отправить восстановленные данные?';
 
   @override
-  String get restore_sync_question_reenable =>
-      'Да, включить и синхронизировать';
+  String get restore_sync_question_reenable => 'Включить и синхронизировать';
 
   @override
-  String get restore_sync_question_keep_disabled => 'Оставить отключённой';
+  String get restore_sync_question_keep_disabled => 'Не включать';
 
   @override
   String get restore_sync_uploading => 'Синхронизация восстановленных данных…';
@@ -2071,6 +2079,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get use_for_all_anime => 'Для всего аниме';
 
   @override
+  String get use_for_all_audio => 'Использовать для всех аниме и аудиокниг';
+
+  @override
   String get default_order_changed => 'Порядок по умолчанию изменён';
 
   @override
@@ -2090,8 +2101,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get player => 'Плеер';
 
   @override
-  String get markEpisodeAsSeenSetting =>
-      'В какой момент отметить эпизод как просмотренный';
+  String get markEpisodeAsSeenSetting => 'Отмечать просмотренным при';
 
   @override
   String get mark_duplicate_chapters_read =>
@@ -2102,7 +2112,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get skip_read_chapters_subtitle =>
-      'Переход к следующей и предыдущей главе пропускает уже прочитанные.';
+      'Переход к следующей и предыдущей главе пропускает уже прочитанные';
 
   @override
   String get skip_filtered_chapters => 'Пропускать отфильтрованные главы';
@@ -2112,16 +2122,20 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get skip_duplicate_chapters_subtitle =>
-      'Читать одну копию каждой главы с одним номером, по возможности от той же группы переводчиков.';
+      'Читать одну копию каждой главы с одним номером, по возможности от той же группы переводчиков';
 
   @override
   String get default_playback_speed_length => 'Скорость по умолчанию';
 
   @override
-  String get updateProgressAfterReading => 'Обновить прогресс после чтения';
+  String get updateProgressAfterReading =>
+      'Обновлять прогресс после чтения или просмотра';
 
   @override
-  String get no_sources_installed => 'Источники не установлены!';
+  String get no_sources_installed => 'Источники не установлены';
+
+  @override
+  String get sources_all_hidden => 'Все ваши источники скрыты';
 
   @override
   String get show_extensions => 'Показать расширения';
@@ -2467,21 +2481,37 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String n_day_ago(Object day) {
-    return '$day день назад';
+  String get storage => 'Хранилище';
+
+  @override
+  String storage_total(String size, String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'iPhone',
+      'ipad': 'iPad',
+      'computer': 'компьютере',
+      'other': 'устройстве',
+    });
+    return '$size на этом $_temp0';
   }
 
   @override
-  String get now => 'сейчас';
+  String get storage_measuring => 'Подсчёт…';
 
   @override
-  String get storage => 'Хранилище';
+  String get storage_cache => 'Кэш';
+
+  @override
+  String get downloads_largest_first => 'По тайтлам, сначала самые большие';
 
   @override
   String get cache_cleared => 'Кэш очищен';
 
   @override
   String get clear_cache => 'Очистить кэш';
+
+  @override
+  String get clear_cache_subtitle =>
+      'Страницы, обложки и файлы книг; при необходимости загрузятся снова';
 
   @override
   String get backup_source_accounts_info =>
@@ -2625,7 +2655,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get undefined => 'Не определено';
 
   @override
-  String get remove_extensions_repo => 'Удалить URL репозитория';
+  String get remove_extensions_repo => 'Удалить репозиторий';
 
   @override
   String get url_cannot_be_empty => 'URL не может быть пустым';
@@ -2654,13 +2684,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Будут удалены все источники, включая установленные расширения и написанные вами в редакторе кода. Это нельзя отменить. Продолжить?';
 
   @override
-  String get sources_cleared => 'Источники удалены!';
+  String get sources_cleared => 'Источники удалены';
 
   @override
-  String get repo_added => 'Репозиторий источников добавлен!';
+  String get repo_added => 'Репозиторий добавлен';
 
   @override
-  String get repo_already_exists => 'Репозиторий уже существует!';
+  String get repo_already_exists => 'Этот репозиторий уже добавлен';
 
   @override
   String get add_repo => 'Добавить репозиторий?';
@@ -2682,10 +2712,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chapter_has_no_text => 'В этой главе нет текста.';
 
   @override
-  String get load_own_subtitles => 'Загрузить свои собственные субтитры...';
+  String get load_own_subtitles => 'Загрузить свои собственные субтитры…';
 
   @override
-  String get search_subtitles => 'Искать субтитры онлайн...';
+  String get search_subtitles => 'Искать субтитры онлайн…';
 
   @override
   String get find_subtitles => 'Найти субтитры';
@@ -2697,7 +2727,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get subtitle_hearing => 'для слабослышащих';
 
   @override
-  String get subtitle_on_page => 'opens the site\'s page';
+  String get subtitle_on_page => 'откроется страница сайта';
 
   @override
   String get subtitle_first_line => 'Первая строка';
@@ -2820,7 +2850,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Этот репозиторий не является поддерживаемым индексом расширений.';
 
   @override
-  String get adding_repo => 'Добавление репозитория...';
+  String get adding_repo => 'Добавление репозитория…';
 
   @override
   String get repo_unreachable =>
@@ -2844,9 +2874,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get you_have_finished_reading => 'Вы закончили чтение';
-
-  @override
-  String get return_to_the_list_of_chapters => 'Вернуться к списку глав';
 
   @override
   String get read_next => 'Читать дальше';
@@ -2894,10 +2921,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get track_library_add_confirm => 'Добавить этот тайтл в библиотеку?';
-
-  @override
-  String get tracker_not_signed_in =>
-      'Вход не выполнен. Войдите в Настройки > Отслеживание.';
 
   @override
   String tracker_linked(String tracker) {
@@ -3071,12 +3094,20 @@ class AppLocalizationsRu extends AppLocalizations {
     int number,
     String season,
   ) {
-    return 'Ваш $here-й — это $number-й из «$season»';
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'anime': 'Ваш эпизод $here — это эпизод $number в «$season»',
+      'other': 'Ваша глава $here — это глава $number в «$season»',
+    });
+    return '$_temp0';
   }
 
   @override
   String tracker_your_number(String kind, int here, int number) {
-    return 'Ваш $here-й здесь $number-й';
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'anime': 'Ваш эпизод $here там идёт под номером $number',
+      'other': 'Ваша глава $here там идёт под номером $number',
+    });
+    return '$_temp0';
   }
 
   @override
@@ -3112,7 +3143,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String tracker_episode_range(int first, int last) {
-    return '$first–$last';
+    return 'Эпизоды с $first по $last';
   }
 
   @override
@@ -3153,9 +3184,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tracker_tab_series_movies => 'Сериалы и фильмы';
 
   @override
-  String get track_library_switch => 'Переключиться на другой трекер';
-
-  @override
   String get go_back => 'Назад';
 
   @override
@@ -3184,7 +3212,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Свои кнопки работают, только пока это включено. Нажмите, чтобы открыть «Дополнительно».';
 
   @override
-  String get mpv_info => 'Поддерживает скрипты .js в mpv/scripts/';
+  String get mpv_info => 'Запускает скрипты Lua из mpv/scripts/';
 
   @override
   String get mpv_redownload => 'Восстановить файлы mpv';
@@ -3220,7 +3248,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get custom_buttons_add => 'Добавить кнопку';
 
   @override
-  String get custom_buttons_added => 'Кнопка добавлена!';
+  String get custom_buttons_added => 'Кнопка добавлена';
 
   @override
   String get custom_buttons_delete => 'Удалить кнопку';
@@ -3349,21 +3377,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Даты берутся из источника, Bangumi или AniList. Если они их не называют, дата рассчитана по прошлым выпускам.';
 
   @override
-  String in_n_day(Object days) {
-    return 'через $days день';
-  }
-
-  @override
-  String in_n_days(Object days) {
-    return 'через $days дн.';
-  }
-
-  @override
   String get clear_library => 'Очистить библиотеку';
-
-  @override
-  String get clear_library_desc =>
-      'Выберите очистку всех записей манги, аниме и/или ранобэ';
 
   @override
   String watch_order_source_community_list(String name, String author) {
@@ -3415,15 +3429,8 @@ class AppLocalizationsRu extends AppLocalizations {
       'Пересканировать все локальные папки сейчас';
 
   @override
-  String get clear_local_library => 'Очистить локальную библиотеку';
-
-  @override
-  String get clear_local_library_desc =>
-      'Удалить локальные папки и архивы из библиотеки';
-
-  @override
   String get clear_local_library_msg =>
-      'Локальные папки и архивы будут удалены из библиотеки. Прогресс чтения тайтлов из папок сохраняется, и следующее сканирование не добавит их снова. Импортированные тайтлы удаляются вместе с копиями их файлов, хранящимися в приложении; файлы в ваших папках останутся.';
+      'Тайтлы из локальных папок и архивов будут убраны из библиотеки. Прогресс чтения тайтлов из папок сохраняется, и следующее сканирование не добавит их снова. Импортированные тайтлы удаляются вместе с копиями их файлов, хранящимися в приложении; файлы в ваших папках останутся.';
 
   @override
   String get custom => 'Пользовательский';
@@ -3471,7 +3478,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get cloudflare_resolution_webview_server_start_failed =>
-      'Не удалось запустить сервер разрешения Cloudflare.';
+      'Не удалось запустить проверку Cloudflare';
 
   @override
   String get cloudflare_add_bypass_url =>
@@ -3479,11 +3486,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String tracker_token_expired(Object tracker) {
-    return 'Срок действия токена $tracker истёк';
+    return 'Срок входа в $tracker истёк';
   }
 
   @override
-  String get video_list_empty => 'Список видео пуст';
+  String get video_list_empty => 'Источник не прислал видео';
 
   @override
   String get video_ended_early => 'Видео закончилось раньше времени';
@@ -3579,7 +3586,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get app_locked => 'Tabiyomi заблокирован';
 
   @override
-  String get authenticating => 'Идёт аутентификация...';
+  String get authenticating => 'Разблокировка…';
 
   @override
   String get lock => 'Блокировка';
@@ -3797,15 +3804,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get entries => 'Тайтлы';
 
   @override
-  String get extension_server => 'Android прокси-сервер (Mihon)';
+  String get extension_server => 'Сервер расширений';
 
   @override
-  String get extension_server_subtitle =>
-      'Загрузите и настройте прокси-сервер, необходимый для использования расширений Mihon';
+  String get extension_server_subtitle => 'Нужен для расширений Mihon';
 
   @override
   String get extension_server_intro_with_jre =>
-      'Загрузите пакет прокси-сервера перед использованием расширений Mihon. Пакет включает в себя JRE и JAR-файл сервера расширений.';
+      'Чтобы пользоваться расширениями Mihon, загрузите сервер расширений вместе с нужной ему Java.';
 
   @override
   String get checking_files => 'Проверка файлов';
@@ -3827,7 +3833,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Обнаружить файлы в выбранной папке';
 
   @override
-  String get preparing_download => 'Подготовка к загрузке...';
+  String get preparing_download => 'Подготовка к загрузке…';
 
   @override
   String get install_location => 'Место установки';
@@ -3845,15 +3851,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get latest_version => 'Последняя версия';
 
   @override
-  String get extension_server_address => 'Установить адрес прокси';
+  String get extension_server_address => 'Адрес сервера расширений';
 
   @override
   String get no_newer_proxy_server_release_available =>
-      'Нет доступных новых версий прокси-сервера.';
+      'Установлена последняя версия сервера расширений.';
 
   @override
   String get could_not_check_proxy_server_updates =>
-      'Не удалось проверить обновления прокси-сервера.';
+      'Не удалось проверить, есть ли новая версия сервера расширений.';
 
   @override
   String get downloaded_bundle_missing_expected_files =>
@@ -3979,13 +3985,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String get story_up_to_page => 'До этой страницы';
 
   @override
+  String get story_kept_only =>
+      'только по главам, прочитанным или загруженным здесь';
+
+  @override
   String story_up_to(String chapter) {
-    return 'Up to “$chapter”';
+    return 'До «$chapter»';
   }
 
   @override
   String story_first_seen_in(String chapter) {
-    return 'first seen in “$chapter”';
+    return 'впервые в «$chapter»';
   }
 
   @override
@@ -4073,7 +4083,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String tts_azure_fallback(String message) {
-    return 'Голос Azure недоступен, читает системный: $message';
+    return 'Голос Azure недоступен, поэтому читает системный голос: $message';
   }
 
   @override
@@ -4177,7 +4187,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get split_wide_pages => 'Разделять двойные страницы';
 
   @override
-  String get dual_page_invert => 'Инвертировать разделенные половины страниц';
+  String get dual_page_invert => 'Поменять половины местами';
 
   @override
   String get dual_page_rotate_to_fit => 'Поворачивать для соответствия';
@@ -4234,7 +4244,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get flash_on_page_change_subtitle =>
-      'Помощник против выгорания AMOLED';
+      'Помогает избежать выгорания на OLED-экранах';
 
   @override
   String get flash_color => 'Цвет вспышки';
@@ -4286,7 +4296,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get download_delay_subtitle =>
-      'Выключена. Добавляет между главами паузу случайной длины, чтобы меньше нагружать источники.';
+      'Выключена. Пауза между главами меньше нагружает источники.';
 
   @override
   String get save_search => 'Сохранить поиск';
@@ -4349,6 +4359,19 @@ class AppLocalizationsRu extends AppLocalizations {
       many: '$count источников не загрузились',
       few: '$count источника не загрузились',
       one: '$count источник не загрузился',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retry_failed_sources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Повторить для $count источников с ошибкой',
+      many: 'Повторить для $count источников с ошибкой',
+      few: 'Повторить для $count источников с ошибкой',
+      one: 'Повторить для $count источника с ошибкой',
     );
     return '$_temp0';
   }
@@ -4436,9 +4459,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get import_mode_title => 'Как импортировать данные?';
-
-  @override
   String get import_mode_message =>
       'Выберите: объединить резервную копию с текущей библиотекой или полностью заменить её.';
 
@@ -4461,7 +4481,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String replace_summary_message(num currentCount, num backupCount) {
-    return 'Текущая библиотека будет удалена целиком (тайтлов: $currentCount) и заменена тайтлами из копии: $backupCount. Отменить можно только откатом.';
+    return 'Вся текущая библиотека будет удалена (тайтлов: $currentCount) и заменена тайтлами из этой копии (тайтлов: $backupCount). Отменить это можно только откатом.';
   }
 
   @override
@@ -4469,7 +4489,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String replace_result_message(num count) {
-    return 'Библиотека заменена. Тайтлов из копии: $count.';
+    return 'Библиотека заменена. Тайтлов из этой копии: $count.';
   }
 
   @override
@@ -4477,20 +4497,17 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get category_conflict_message =>
-      'В копии есть категории, которые у вас уже есть. Отмеченные примут её тайтлы; тайтлы остальных добавятся без категории.';
+      'Некоторые категории из копии у вас уже есть. В отмеченные тайтлы добавятся, а из остальных придут без категории.';
 
   @override
   String get source_conflict_title => 'Источники не найдены';
 
   @override
   String get source_conflict_message =>
-      'Эти источники из копии не соответствуют ни одному установленному расширению. Сохраните исходное название (импорт без рабочего источника) или перенесите на установленное расширение, чтобы тайтлы обновлялись.';
+      'В копии есть тайтлы из источников, которые не установлены. Выберите другой источник вместо них или оставьте исходный: такие тайтлы восстановятся, но не смогут обновляться, пока он не установлен.';
 
   @override
-  String get source_conflict_keep => 'Сохранить исходное название';
-
-  @override
-  String get import_summary_title => 'Готово к импорту';
+  String get source_conflict_keep => 'Оставить исходный';
 
   @override
   String import_summary_message(
@@ -4498,19 +4515,8 @@ class AppLocalizationsRu extends AppLocalizations {
     num updatedSeries,
     num newChapters,
   ) {
-    String _temp0 = intl.Intl.pluralLogic(
-      newChapters,
-      locale: localeName,
-      other: '$newChapters',
-      many: '$newChapters',
-      few: '$newChapters',
-      one: '$newChapters',
-    );
-    return 'Будет добавлено новых тайтлов: $newSeries, обновлено имеющихся: $updatedSeries, добавлено новых глав: $_temp0. Из библиотеки ничего не удалится.';
+    return 'Будет добавлено новых тайтлов: $newSeries и новых глав: $newChapters, а также обновлено имеющихся тайтлов: $updatedSeries. Из библиотеки ничего не удалится.';
   }
-
-  @override
-  String get import_summary_confirm => 'Импортировать';
 
   @override
   String restore_preview_kinds(Object manga, Object anime, num novels) {
@@ -4557,15 +4563,7 @@ class AppLocalizationsRu extends AppLocalizations {
     num updatedSeries,
     num newChapters,
   ) {
-    String _temp0 = intl.Intl.pluralLogic(
-      newChapters,
-      locale: localeName,
-      other: '$newChapters',
-      many: '$newChapters',
-      few: '$newChapters',
-      one: '$newChapters',
-    );
-    return 'Импортировано новых тайтлов: $newSeries, обновлено: $updatedSeries, добавлено новых глав: $_temp0.';
+    return 'Добавлено новых тайтлов: $newSeries, новых глав: $newChapters; обновлено тайтлов: $updatedSeries.';
   }
 
   @override
@@ -4573,7 +4571,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get roll_back_confirm_message =>
-      'Восстанавливает библиотеку до момента перед этим изменением.';
+      'Библиотека вернётся в то состояние, в котором была прямо перед этим изменением. Всё, что вы сделали после этого, тоже пропадёт.';
 
   @override
   String get restore_without_safety_copy_title => 'Нет страховочной копии';
@@ -4587,7 +4585,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get restore_without_safety_copy_confirm => 'Всё равно восстановить';
 
   @override
-  String get roll_back_done => 'Выполнен откат к предыдущему снимку.';
+  String get roll_back_done => 'Библиотека возвращена в прежнее состояние';
 
   @override
   String get roll_back_undo_description => 'До отката';
@@ -4600,7 +4598,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String roll_back_last_change_subtitle(Object date, Object description) {
-    return 'Снимок: $date — $description';
+    return 'Сохранено $date — $description';
   }
 
   @override
@@ -4613,7 +4611,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get delete_source_subtitle =>
-      'Выберите источник и уберите из библиотеки все его тайтлы вместе с главами, загрузками, историей и отслеживанием';
+      'Выберите источник и уберите все его тайтлы вместе с главами, загрузками, историей и отслеживанием';
 
   @override
   String get delete_source_pick_title => 'Выберите источник для удаления';
@@ -4634,6 +4632,14 @@ class AppLocalizationsRu extends AppLocalizations {
     num updateCount,
   ) {
     String _temp0 = intl.Intl.pluralLogic(
+      mangaCount,
+      locale: localeName,
+      other: '$mangaCount тайтла',
+      many: '$mangaCount тайтлов',
+      few: '$mangaCount тайтла',
+      one: '$mangaCount тайтл',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
       chapterCount,
       locale: localeName,
       other: '$chapterCount главы',
@@ -4641,7 +4647,7 @@ class AppLocalizationsRu extends AppLocalizations {
       few: '$chapterCount главы',
       one: '$chapterCount глава',
     );
-    String _temp1 = intl.Intl.pluralLogic(
+    String _temp2 = intl.Intl.pluralLogic(
       historyCount,
       locale: localeName,
       other: '$historyCount записи истории',
@@ -4649,7 +4655,7 @@ class AppLocalizationsRu extends AppLocalizations {
       few: '$historyCount записи истории',
       one: '$historyCount запись истории',
     );
-    String _temp2 = intl.Intl.pluralLogic(
+    String _temp3 = intl.Intl.pluralLogic(
       updateCount,
       locale: localeName,
       other: '$updateCount записи обновлений',
@@ -4657,7 +4663,7 @@ class AppLocalizationsRu extends AppLocalizations {
       few: '$updateCount записи обновлений',
       one: '$updateCount запись обновлений',
     );
-    return 'Будут безвозвратно удалены: тайтлы — $mangaCount, $_temp0, $_temp1 и $_temp2. Связи с трекерами сохраняются. Отменить можно только откатом.';
+    return 'Будет безвозвратно удалено: $_temp0, $_temp1, $_temp2 и $_temp3. Их привязка к трекерам здесь будет снята, а ваши списки на трекерах останутся. Отменить это можно только откатом.';
   }
 
   @override
@@ -4668,6 +4674,14 @@ class AppLocalizationsRu extends AppLocalizations {
     num updateCount,
   ) {
     String _temp0 = intl.Intl.pluralLogic(
+      mangaCount,
+      locale: localeName,
+      other: '$mangaCount тайтла',
+      many: '$mangaCount тайтлов',
+      few: '$mangaCount тайтла',
+      one: '$mangaCount тайтл',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
       chapterCount,
       locale: localeName,
       other: '$chapterCount эпизода',
@@ -4675,7 +4689,7 @@ class AppLocalizationsRu extends AppLocalizations {
       few: '$chapterCount эпизода',
       one: '$chapterCount эпизод',
     );
-    String _temp1 = intl.Intl.pluralLogic(
+    String _temp2 = intl.Intl.pluralLogic(
       historyCount,
       locale: localeName,
       other: '$historyCount записи истории',
@@ -4683,7 +4697,7 @@ class AppLocalizationsRu extends AppLocalizations {
       few: '$historyCount записи истории',
       one: '$historyCount запись истории',
     );
-    String _temp2 = intl.Intl.pluralLogic(
+    String _temp3 = intl.Intl.pluralLogic(
       updateCount,
       locale: localeName,
       other: '$updateCount записи обновлений',
@@ -4691,7 +4705,7 @@ class AppLocalizationsRu extends AppLocalizations {
       few: '$updateCount записи обновлений',
       one: '$updateCount запись обновлений',
     );
-    return 'Будут безвозвратно удалены: тайтлы — $mangaCount, $_temp0, $_temp1 и $_temp2. Связи с трекерами сохраняются. Отменить можно только откатом.';
+    return 'Будет безвозвратно удалено: $_temp0, $_temp1, $_temp2 и $_temp3. Их привязка к трекерам здесь будет снята, а ваши списки на трекерах останутся. Отменить это можно только откатом.';
   }
 
   @override
@@ -4761,7 +4775,21 @@ class AppLocalizationsRu extends AppLocalizations {
     num keptChapters,
     num duplicateTracks,
   ) {
-    return 'В других записях найдено глав: $totalChapters. Дубликаты ($duplicateChapters) будут отброшены (остаётся копия с прогрессом чтения), добавлено будет: $keptChapters. Также отбросятся повторные связи с трекерами: $duplicateTracks.';
+    String _temp0 = intl.Intl.pluralLogic(
+      duplicateChapters,
+      locale: localeName,
+      other:
+          'Дубликатов: $duplicateChapters, они отбрасываются (остаётся копия с прогрессом чтения)',
+      zero: 'Дубликатов нет',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      duplicateTracks,
+      locale: localeName,
+      other:
+          ' Повторных привязок к трекерам тоже будет отброшено: $duplicateTracks.',
+      zero: '',
+    );
+    return 'В других тайтлах найдено глав: $totalChapters. $_temp0; будет добавлено: $keptChapters.$_temp1';
   }
 
   @override
@@ -4771,7 +4799,21 @@ class AppLocalizationsRu extends AppLocalizations {
     num keptChapters,
     num duplicateTracks,
   ) {
-    return 'В других записях найдено эпизодов: $totalChapters. Дубликаты ($duplicateChapters) будут отброшены (остаётся копия с прогрессом просмотра), добавлено будет: $keptChapters. Также отбросятся повторные связи с трекерами: $duplicateTracks.';
+    String _temp0 = intl.Intl.pluralLogic(
+      duplicateChapters,
+      locale: localeName,
+      other:
+          'Дубликатов: $duplicateChapters, они отбрасываются (остаётся копия с прогрессом просмотра)',
+      zero: 'Дубликатов нет',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      duplicateTracks,
+      locale: localeName,
+      other:
+          ' Повторных привязок к трекерам тоже будет отброшено: $duplicateTracks.',
+      zero: '',
+    );
+    return 'В других тайтлах найдено эпизодов: $totalChapters. $_temp0; будет добавлено: $keptChapters.$_temp1';
   }
 
   @override
@@ -4779,7 +4821,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get memory_overlay_subtitle =>
-      'Индикатор использования памяти приложением в реальном времени. Для точного измерения на устройстве: наблюдайте за ним во время прокрутки библиотеки или чтения главы.';
+      'Показывает, сколько памяти использует приложение';
 
   @override
   String get error_reports => 'Отчёты об ошибках';
@@ -4800,11 +4842,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get error_cause_browser_check =>
-      'Источник защищён Cloudflare, и проверка не пройдена. Обычно помогает один раз открыть источник во встроенном браузере.';
+      'Источник защищён Cloudflare, и проверка не пройдена. Обычно помогает один раз открыть источник в веб-окне.';
 
   @override
   String get error_cause_network =>
-      'Приложение не смогло подключиться к сети, или источник был недоступен.';
+      'Приложение не смогло связаться с сетью или источником.';
 
   @override
   String get error_cause_timeout =>
@@ -4830,8 +4872,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'То, что запросило приложение, не реализовано на этой платформе.';
 
   @override
-  String get error_cause_app_bug =>
-      'Приложение ожидало найти то, чего на месте не оказалось. Это ошибка приложения.';
+  String get error_cause_app_bug => 'Это ошибка приложения, вы ни при чём.';
 
   @override
   String get error_reports_report => 'Сообщить на GitHub';
@@ -5080,7 +5121,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get auto_library_update_wifi_only_subtitle =>
-      'Автообновления и фоновые проверки ждут Wi-Fi';
+      'Автообновления и проверки, при открытии и в фоне, ждут Wi-Fi';
 
   @override
   String get library_update_restrictions => 'Пропускать при обновлении';
@@ -5175,7 +5216,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get sound_listen_elsewhere =>
-      'iPhone или Mac с версией 26 и новее может слушать вместе с EPUB или TXT книги.';
+      'Чтобы слушать книгу, нужна iOS 26 или macOS 26.';
 
   @override
   String get sound_listen_download =>
@@ -5479,9 +5520,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get pause => 'Пауза';
 
   @override
-  String get switch_tracker => 'Сменить трекер';
-
-  @override
   String get rename => 'Переименовать';
 
   @override
@@ -5718,6 +5756,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get download_subtitles_missing => 'Субтитры не получены';
+
+  @override
+  String get download_subtitles_none =>
+      'Сейчас источник не предлагает субтитров к этому видео';
 
   @override
   String get download_danmaku_missing => 'Danmaku не получены';
@@ -6051,6 +6093,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'Здесь видны ваши списки AniList, MyAnimeList или Kitsu.';
 
   @override
+  String get tracker_lists_empty => 'В ваших списках пока ничего нет';
+
+  @override
   String get edit_metadata => 'Изменить метаданные';
 
   @override
@@ -6160,7 +6205,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get volume_keys_paging_ios =>
-      'Во время чтения громкость держится на середине, чтобы работали обе кнопки, и возвращается к прежней при выходе.';
+      'Во время чтения громкость держится на середине, чтобы работали обе кнопки, и возвращается к прежней при выходе';
 
   @override
   String get volume_keys_inverted => 'Поменять кнопки громкости местами';
@@ -6232,7 +6277,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get autoplay_next_file_info => 'В аудиокнигах';
 
   @override
-  String get play_from_start => 'Play from the start';
+  String get play_from_start => 'Смотреть сначала';
 
   @override
   String get next_file => 'Следующий файл';
@@ -6946,7 +6991,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String sync_refused(String what) {
-    return 'Синхронизация отклонена из-за $what. Обновите Tabiyomi и сервер синхронизации, затем повторите попытку.';
+    return 'Синхронизация отклонена из-за $what. Обновите Tabiyomi и хост, затем повторите попытку.';
   }
 
   @override
@@ -6989,7 +7034,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get warn_missing_chapters_subtitle =>
-      'Перед переходом к следующей главе сообщать, какие номера глав пропускаются.';
+      'Перед переходом к следующей главе сообщать, какие номера глав пропускаются';
 
   @override
   String get danmaku => 'Данмаку';
@@ -7170,9 +7215,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get show_in_files => 'Показать в «Файлах»';
-
-  @override
   String get remove_from_library => 'Убрать из библиотеки';
 
   @override
@@ -7205,6 +7247,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get picture_not_available => 'Изображение ещё не загрузилось';
+
+  @override
+  String get picture_enlarge => 'Увеличить изображение';
 
   @override
   String get downloads_stay_where_they_are =>
@@ -7260,61 +7305,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get shelf_search_results => 'Результаты поиска';
 
   @override
-  String get shelf_continue_watching_series => 'Продолжить просмотр: сериалы';
+  String get shelf_airing => 'Сейчас выходят';
 
   @override
-  String get shelf_continue_watching_movies => 'Продолжить просмотр: фильмы';
+  String get shelf_trending => 'В тренде';
 
   @override
-  String get shelf_watchlist_series => 'Буду смотреть: сериалы';
+  String get shelf_upcoming => 'Скоро выйдут';
 
   @override
-  String get shelf_watchlist_movies => 'Буду смотреть: фильмы';
+  String get shelf_all_time => 'Лучшее за всё время';
 
   @override
-  String get shelf_trending_series => 'Сериалы в тренде';
+  String get shelf_watchlist_movies => 'Фильмы к просмотру';
 
   @override
   String get shelf_trending_movies => 'Фильмы в тренде';
 
   @override
-  String get shelf_popular_series => 'Популярные сериалы';
-
-  @override
   String get shelf_popular_movies => 'Популярные фильмы';
 
   @override
-  String get shelf_top_series => 'Лучшие сериалы всех времён';
-
-  @override
   String get shelf_top_movies => 'Лучшие фильмы всех времён';
-
-  @override
-  String get shelf_airing_series => 'Выходящие сериалы';
-
-  @override
-  String get shelf_airing_anime => 'Выходящее аниме';
-
-  @override
-  String get shelf_popular_anime => 'Популярное аниме';
-
-  @override
-  String get shelf_upcoming_anime => 'Скоро: аниме';
-
-  @override
-  String get shelf_latest_anime => 'Новинки аниме';
-
-  @override
-  String get shelf_best_rated_anime => 'Аниме с лучшими оценками';
-
-  @override
-  String get shelf_trending_anime => 'Аниме в тренде';
-
-  @override
-  String get shelf_continue_reading => 'Продолжить чтение';
-
-  @override
-  String get shelf_popular_manga => 'Популярная манга';
 
   @override
   String get shelf_top_manga => 'Лучшая манга';
@@ -7324,24 +7336,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get shelf_top_manhua => 'Лучшие маньхуа';
-
-  @override
-  String get shelf_upcoming_manga => 'Скоро: манга';
-
-  @override
-  String get shelf_trending_manga => 'Манга в тренде';
-
-  @override
-  String get shelf_latest_manga => 'Новинки манги';
-
-  @override
-  String get shelf_best_rated_manga => 'Манга с лучшими оценками';
-
-  @override
-  String get shelf_trending_novels => 'Ранобэ в тренде';
-
-  @override
-  String get shelf_popular_novels => 'Популярные ранобэ';
 
   @override
   String get shelf_best_rated => 'С лучшими оценками';
@@ -7370,7 +7364,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mihon_not_on_ios =>
-      'These are Mihon extensions, which don\'t run on iPhone and iPad.';
+      'Это расширения Mihon, а они не работают на iPhone и iPad.';
 
   @override
   String get check_for_extension_updates_subtitle =>
@@ -7452,9 +7446,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bar_names_info => 'В читалках и плеере';
 
   @override
-  String get bar_always_there => 'всегда на месте';
-
-  @override
   String get bar_pages => 'Страницы';
 
   @override
@@ -7488,10 +7479,46 @@ class AppLocalizationsRu extends AppLocalizations {
       'Все загруженные главы и эпизоды удалятся с устройства, очередь загрузок очистится. Тайтлы останутся в библиотеке.';
 
   @override
+  String get all_downloads => 'Все загрузки';
+
+  @override
+  String all_downloads_subtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'iPhone',
+      'ipad': 'iPad',
+      'computer': 'компьютере',
+      'other': 'устройстве',
+    });
+    return 'Все главы и эпизоды на этом $_temp0';
+  }
+
+  @override
+  String get titles_outside_library => 'Тайтлы вне библиотеки';
+
+  @override
+  String get titles_outside_library_subtitle =>
+      'Вместе с их историей. Локальные файлы останутся.';
+
+  @override
+  String get local_titles => 'Локальные тайтлы';
+
+  @override
+  String get local_titles_subtitle => 'Только из библиотеки, файлы останутся';
+
+  @override
+  String get the_library => 'Библиотеку';
+
+  @override
+  String get the_library_subtitle => 'Мангу, аниме или ранобэ на ваш выбор';
+
+  @override
   String get downloads_deleted => 'Загрузки удалены';
 
   @override
   String get local_folders_read => 'Локальные папки перечитаны';
+
+  @override
+  String get local_folders_empty => 'В ваших локальных папках нет тайтлов';
 
   @override
   String local_folder_overlap(String name) {
@@ -7997,8 +8024,8 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String book_lookup_unreadable(String dictionary) {
-    return '$dictionary ответил, но ответ не удалось прочитать.';
+  String answer_unreadable(String name) {
+    return '$name ответил, но ответ не удалось прочитать.';
   }
 
   @override
@@ -9381,17 +9408,17 @@ class AppLocalizationsRu extends AppLocalizations {
       'anime': 'ваше аниме',
       'other': 'ваши манга и аниме',
     });
-    return 'Будут удалены $_temp0 (тайтлов: $currentCount), а вместо них добавлены тайтлы из копии: $backupCount. Всё остальное, включая локальные книги, остаётся. Отменить можно только откатом.';
+    return 'Будут удалены $_temp0 (тайтлов: $currentCount) и заменены тайтлами из этой копии (тайтлов: $backupCount). Всё остальное, включая локальные книги, останется как есть. Отменить это можно только откатом.';
   }
 
   @override
   String replace_result_message_kinds(String kinds, int count) {
     String _temp0 = intl.Intl.selectLogic(kinds, {
-      'manga': 'манга',
-      'anime': 'аниме',
-      'other': 'манга и аниме',
+      'manga': 'Манга заменена',
+      'anime': 'Аниме заменено',
+      'other': 'Манга и аниме заменены',
     });
-    return 'Заменено: $_temp0. Тайтлов из копии: $count.';
+    return '$_temp0 тайтлами из копии ($count).';
   }
 
   @override
@@ -9405,8 +9432,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Для комментариев, что появляются слишком рано (+) или поздно (-). Запоминается для этого сериала.';
 
   @override
-  String get fullscreen_phone_info =>
-      'Скрывает часы и батарею во время чтения.';
+  String get fullscreen_phone_info => 'Скрывает часы и батарею во время чтения';
 
   @override
   String get restore_kotatsu_warning =>
@@ -10031,10 +10057,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get downloads_by_title_info =>
-      'Сколько занимает каждый тайтл; удаление глав и эпизодов';
-
-  @override
   String get free_space => 'Освободить место';
 
   @override
@@ -10136,8 +10158,10 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count sources work',
-      one: '1 source works',
+      other: '$count источника работают',
+      many: '$count источников работают',
+      few: '$count источника работают',
+      one: '$count источник работает',
     );
     return '$_temp0';
   }
@@ -10146,10 +10170,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get source_problem_empty => 'Ответ без тайтлов';
 
   @override
-  String get source_lists_no_chapters => 'The source lists no chapters now';
+  String get source_lists_no_chapters =>
+      'В источнике сейчас нет ни одной главы';
 
   @override
-  String get source_lists_no_episodes => 'The source lists no episodes now';
+  String get source_lists_no_episodes =>
+      'В источнике сейчас нет ни одного эпизода';
 
   @override
   String get source_problem_browser => 'Нужна проверка в браузере';
@@ -10499,7 +10525,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String extension_server_silent(int status) {
-    return 'Сервер расширений ничего не прислал (HTTP $status). Проверьте, что он запущен: Настройки > Обзор > Сервер расширений.';
+    return 'Сервер расширений ничего не прислал (HTTP $status). Проверьте, что он запущен: Настройки > Источники > Сервер расширений.';
   }
 
   @override
@@ -10800,8 +10826,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get cast_no_network => 'Подключитесь к Wi-Fi, чтобы транслировать';
 
   @override
-  String get backup_copy_to_sync =>
-      'Копировать автокопии на компьютер синхронизации';
+  String get backup_copy_to_sync => 'Копировать автокопии на хост';
 
   @override
   String get backup_copy_never => 'Копии ещё не отправлялись';
@@ -10813,26 +10838,25 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String backup_copy_too_large(String size) {
-    return 'Последняя копия слишком велика для компьютера синхронизации (лимит $size)';
+    return 'Последняя копия слишком велика для хоста (лимит $size)';
   }
 
   @override
   String get backup_copy_update_host =>
-      'Обновите компьютер синхронизации, чтобы хранить там копии';
+      'Обновите хост, чтобы хранить там копии';
 
   @override
   String get backup_copy_needs_auto => 'Автокопирование выключено';
 
   @override
-  String get settings_needs_sync_computer =>
-      'Видно при сопряжении с компьютером синхронизации';
+  String get settings_needs_sync_computer => 'Видно при сопряжении с хостом';
 
   @override
   String get settings_needs_paired =>
       'Появится, когда устройство будет связано';
 
   @override
-  String get sync_backups_title => 'На компьютере синхронизации';
+  String get sync_backups_title => 'На вашем хосте';
 
   @override
   String get sync_backups_loading => 'Поиск копий…';
@@ -10841,7 +10865,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sync_backups_none => 'Там пока нет копий';
 
   @override
-  String get sync_backups_unreachable => 'Компьютер синхронизации недоступен';
+  String get sync_backups_unreachable => 'Не удалось связаться с хостом';
 
   @override
   String sync_backups_this_device(String name) {
@@ -10862,8 +10886,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get sync_backups_gone =>
-      'Этой копии больше нет на компьютере синхронизации';
+  String get sync_backups_gone => 'Этой копии больше нет на хосте';
 
   @override
   String get device_sync_backups_section => 'Копии, хранящиеся здесь';
@@ -10895,7 +10918,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String notify_new_chapters_subtitle(String system) {
-    return 'Проверяет несколько раз в день, когда позволяет $system, и присылает одно тихое уведомление о новых главах и эпизодах.';
+    return 'Проверяет несколько раз в день, когда позволяет $system, и присылает одно тихое уведомление о новых главах и эпизодах';
   }
 
   @override
@@ -11253,10 +11276,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get files_elsewhere_advice =>
-      'Its files are on another device. Add them here, and it opens.';
+      'Его файлы на другом устройстве. Добавьте их здесь, и он откроется.';
 
   @override
-  String get local_elsewhere_badge => 'Not here';
+  String get local_elsewhere_badge => 'Не здесь';
 
   @override
   String get cannot_open_title => 'Не удаётся открыть';
@@ -11345,7 +11368,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get books_too => 'Книги тоже';
+  String get books_too => 'Синхронизировать и файлы книг';
 
   @override
   String get books_wifi_only => 'Книги только по Wi-Fi';
@@ -11355,7 +11378,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String books_in_storage(int count, String size) {
-    return 'Файлов: $count · $size; другие устройства скачивают файл при открытии';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count файла',
+      many: '$count файлов',
+      few: '$count файла',
+      one: '$count файл',
+    );
+    return '$_temp0 · $size; другие устройства скачивают файл при его открытии';
   }
 
   @override
@@ -11447,7 +11478,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String books_count(int count, String size) {
-    return 'Файлов: $count · $size';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count файла',
+      many: '$count файлов',
+      few: '$count файла',
+      one: '$count файл',
+    );
+    return '$_temp0 · $size';
   }
 
   @override

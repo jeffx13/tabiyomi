@@ -179,7 +179,7 @@ extension MangaExtensions on Manga {
     final chapterIds = data.map((c) => c.id).whereType<int>().toList();
     final downloadedIds = (filterDownloaded == 0 || chapterIds.isEmpty)
         ? const <int>{}
-        : downloadRepository.getDownloadedIdsAmong(chapterIds).toSet();
+        : downloadRepository.getDownloadedIdsAmong(chapterIds);
 
     return data
         .where(

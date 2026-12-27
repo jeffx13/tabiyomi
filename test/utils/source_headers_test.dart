@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/services/extension_preferences_service.dart';
 import 'package:mangayomi/utils/headers.dart';

@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
-import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart'
     show FlutterSecureStorage;
@@ -35,6 +34,7 @@ import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/services/backup_password_storage.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/services/sync_server.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 // ignore: depend_on_referenced_packages
 import 'package:shiori/shiori.dart';
@@ -150,7 +150,7 @@ Widget _welcome() => ProviderScope(
   child: MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
-    builder: BotToastInit(),
+    builder: MessageHost.over,
     home: Consumer(
       builder: (context, ref, _) => ref.watch(onboardingCompletedStateProvider)
           ? const Scaffold()
@@ -339,7 +339,7 @@ void main() {
     await _see(tester, _l10n.backup_differs('AniList, DeepL'));
     await _tap(tester, _l10n.backup_keep_device);
     await _tap(tester, _l10n.import_mode_keep_existing);
-    await _tap(tester, _l10n.import_summary_confirm);
+    await _tap(tester, _l10n.restore);
     await _see(tester, '1 sign-in: MyAnimeList');
     await _see(tester, _l10n.sources_need_repository(2));
     expect(find.text(_l10n.add_repository), findsOneWidget);

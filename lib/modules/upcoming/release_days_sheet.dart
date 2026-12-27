@@ -70,7 +70,7 @@ class _ReleaseDaysState extends ConsumerState<_ReleaseDays> {
     );
     final next = _workedOut.next;
     _days.addAll(pattern?.weekdays ?? const {});
-    _every = pattern?.every ?? 1;
+    _every = pattern?.monthDay != null ? 4 : pattern?.every ?? 1;
     if (_days.isEmpty) {
       final day = next == null
           ? history.days.lastOrNull ?? dayNumber(DateTime.now())
@@ -83,16 +83,15 @@ class _ReleaseDaysState extends ConsumerState<_ReleaseDays> {
   }
 
   void _save() {
-    if (_by == _By.person && _days.isEmpty) return;
     final plan = switch (_by) {
-      _By.app => null,
       _By.nobody => ReleasePlan.nothingMore,
-      _By.person => ReleasePlan(
+      _By.person when _days.isNotEmpty => ReleasePlan(
         _days,
         minute: _minute,
         every: _every,
         from: dayNumber(DateTime.now()),
       ),
+      _ => null,
     };
     unawaited(mangaRepository.setReleasePlan(widget.manga.id!, plan?.encode()));
   }

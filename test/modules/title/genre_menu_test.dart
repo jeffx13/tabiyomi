@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/modules/title/widgets/manga_info_header.dart';
+import 'package:mangayomi/modules/title/widgets/detail_genre_chip.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('genre chip opens its search menu', (tester) async {

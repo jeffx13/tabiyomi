@@ -226,9 +226,12 @@ void main() {
             Scaffold(
               body: GlobalSearchResultCard(
                 key: ValueKey(name),
-                manga: MManga(name: name, imageUrl: '', link: '/a'),
+                manga: MManga(
+                  name: name,
+                  imageUrl: 'https://new.example/a.jpg',
+                  link: '/a',
+                ),
                 source: other,
-                anySource: true,
                 width: 110,
                 height: 150,
                 padding: EdgeInsets.zero,
@@ -245,10 +248,12 @@ void main() {
       );
     }
 
+    ImageProvider cover() =>
+        tester.widget<RetriedCover>(find.byType(RetriedCover)).image;
     await show('Gintama°');
-    expect(find.byType(RetriedCover), findsOneWidget);
+    expect(cover(), coverProvider('https://new.example/a.jpg'));
     await show('Gintama');
-    expect(find.byType(RetriedCover), findsNothing);
+    expect(cover(), isNot(coverProvider('https://new.example/a.jpg')));
     await unmountAndClose(tester, db);
   });
 }

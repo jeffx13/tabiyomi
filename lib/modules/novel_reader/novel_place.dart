@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/modules/novel_reader/novel_reader_controller_provider.dart';
-import 'package:mangayomi/modules/novel_reader/utils/novel_progress.dart';
-import 'package:mangayomi/modules/novel_reader/utils/reading_time.dart';
+import 'package:mangayomi/modules/reader_common/novel_reader_controller_provider.dart';
+import 'package:mangayomi/modules/reader_common/novel_progress.dart';
+import 'package:mangayomi/modules/reader_common/reading_time.dart';
 import 'package:mangayomi/modules/read_aloud/speech_html.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
 import 'package:material_ui/material_ui.dart';
@@ -71,10 +71,13 @@ class NovelPlace {
   double get savedProgress => openAt ?? savedFraction(_chapter.lastPageRead);
 
   void at(double progress) {
-    final whole = maxOffset > 0 ? maxOffset : 100.0;
+    final whole = maxOffset > 0 ? maxOffset : 10000.0;
     offset = progress * whole;
     maxOffset = whole;
+    _atOpenedEnd = _atOpenedEnd && readToEnd(offset, maxOffset);
   }
+
+  late bool _atOpenedEnd = openAt == 1;
 
   void turned(double progress, {required bool scrubbing}) {
     at(progress);
@@ -83,13 +86,16 @@ class NovelPlace {
     _restSoon();
   }
 
-  void keepOffset() =>
-      _readerController.setChapterOffset(offset, maxOffset, true);
+  void keepOffset() {
+    if (_atOpenedEnd) return;
+    _readerController.setChapterOffset(offset, maxOffset, true);
+  }
 
   void onScroll() {
     if (!scrollController.hasClients) return;
     maxOffset = textScrollExtent;
     offset = math.min(scrollController.offset, maxOffset);
+    _atOpenedEnd = _atOpenedEnd && readToEnd(offset, maxOffset);
     rebuild.add(offset);
     _restSoon();
   }
@@ -122,11 +128,15 @@ class NovelPlace {
     Future.delayed(const Duration(milliseconds: 100), () {
       if (scrolled || _closed || !scrollController.hasClients) return;
       scrollController.jumpTo(textScrollExtent * savedProgress);
-      scrolled = true;
       onScroll();
-      _countedTo = fraction;
+      restored();
       done();
     });
+  }
+
+  void restored() {
+    scrolled = true;
+    _countedTo = fraction;
   }
 
   int get paragraphHere => maxOffset <= 0
@@ -163,9 +173,13 @@ class NovelPlace {
         : (characters: characters, words: words);
   }
 
-  void save() {
-    if (scrolled) {
-      final whole = maxOffset == 0;
+  /// Saving before the place is restored would write 0 over it
+  void save({bool leaving = false}) {
+    final whole = maxOffset == 0;
+    // Pictures have no height until loaded
+    final loading =
+        whole && PaintingBinding.instance.imageCache.pendingImageCount > 0;
+    if (scrolled && !loading && !_atOpenedEnd) {
       _readerController.setChapterOffset(
         whole ? 1 : offset,
         whole ? 1 : maxOffset,
@@ -178,11 +192,9 @@ class NovelPlace {
       elapsedSeconds: seconds - _countedSeconds,
       characters: characters,
       words: words,
-      glance: _left.glanced(
-        _chapter,
-        offset.round(),
-        seconds - _countedSeconds,
-      ),
+      glance:
+          _left.glanced(_chapter, offset.round(), seconds - _countedSeconds) ||
+          leaving,
     );
     _countedSeconds = seconds;
     unawaited(_left.saved(_chapter, offset.round(), written: written));

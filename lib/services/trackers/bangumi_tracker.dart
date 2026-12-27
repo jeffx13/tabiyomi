@@ -7,6 +7,7 @@ import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/core/navigation/app_navigator.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/services/discovery/bangumi.dart';
 import 'package:mangayomi/services/http/m_client.dart';
@@ -28,8 +29,13 @@ int? bangumiTokenDaysLeft(TrackPreference? account, {DateTime? now}) {
   if (until == null) return null;
   final left = DateTime.fromMillisecondsSinceEpoch(until)
       .difference(now ?? DateTime.now());
-  return left > _warnBefore ? null : (left.inHours / 24).ceil().clamp(0, 30);
+  if (left.isNegative) return -1;
+  return left > _warnBefore ? null : (left.inHours / 24).ceil();
 }
+
+String bangumiTokenText(AppLocalizations l10n, int days) => days < 0
+    ? l10n.tracker_token_expired('Bangumi')
+    : l10n.bangumi_token_runs_out(days);
 
 OAuth? _oAuthOf(TrackPreference? account) => switch (account?.oAuth) {
   final String kept => OAuth.fromJson(jsonDecode(kept) as Map<String, dynamic>),
@@ -126,10 +132,14 @@ class BangumiTracker extends _$BangumiTracker implements BaseTracker {
   @override
   Future<bool> checkRefresh() async {
     final days = bangumiTokenDaysLeft(_account);
+    if (days != null && days < 0) {
+      await _signOut();
+      return false;
+    }
     if (days != null && !_warned) {
       _warned = true;
       botToast(
-        localizedMessage((l10n) => l10n.bangumi_token_runs_out(days)),
+        localizedMessage((l10n) => bangumiTokenText(l10n, days)),
         second: 10,
         actions: [
           ShioriToastAction(
@@ -375,47 +385,58 @@ class BangumiTracker extends _$BangumiTracker implements BaseTracker {
           in (_answer(response) as Map)['data'] as List? ?? const [])
         subject as Map,
     ];
-    final novel = itemType == ItemType.novel;
     final names = {for (final subject in found) subject['name']};
     return [
       for (final subject in found)
-        if (!isManga ||
-            (subject['platform'] == '小说') == novel &&
-                !(_volume.hasMatch('${subject['name']}') &&
-                    names.contains(
-                      '${subject['name']}'.replaceFirst(_volume, ''),
-                    )))
+        if (_isOfKind(subject, isManga) &&
+            !(isManga &&
+                _volume.hasMatch('${subject['name']}') &&
+                names.contains('${subject['name']}'.replaceFirst(_volume, ''))))
           _entry(subject, itemType ?? ItemType.anime),
     ];
   }
 
   static final _volume = RegExp(r'\s*[(（][0-9]+[)）]$');
 
+  bool _isOfKind(Map subject, bool isManga) =>
+      !isManga || _isNovel(subject) == (itemType == ItemType.novel);
+
+  static bool _isNovel(Map subject) {
+    if (subject['platform'] case final String platform
+        when platform.isNotEmpty) {
+      return platform == '小说';
+    }
+    var novel = 0;
+    for (final tag in subject['tags'] as List? ?? const []) {
+      novel += switch (tag) {
+        {'name': '小说' || '轻小说' || '小说系列', 'count': final int count} => count,
+        {'name': '漫画' || '漫画系列', 'count': final int count} => -count,
+        _ => 0,
+      };
+    }
+    return novel > 0;
+  }
+
   @override
-  Future<List<TrackSearch>> fetchGeneralData({
-    bool isManga = true,
-    String rankingType = '',
-  }) async {
+  Future<List<TrackSearch>> ranked(String by, bool isManga) async {
     final response = await _call(
       'GET',
       '/v0/subjects',
       query: {
         'type': '${isManga ? bangumiBook : bangumiAnime}',
+        if (isManga) 'cat': itemType == ItemType.novel ? '1002' : '1001',
         'sort': 'rank',
-        'limit': '30',
+        'limit': '50',
       },
     );
     return [
       for (final subject
           in (_answer(response) as Map)['data'] as List? ?? const [])
-        _entry(subject as Map, isManga ? ItemType.manga : ItemType.anime),
+        _entry(subject as Map, itemType ?? ItemType.anime),
     ];
   }
 
   @override
-  Future<List<TrackSearch>> fetchUserData({bool isManga = true}) =>
-      listed(isManga ? TrackStatus.reading : TrackStatus.watching, isManga);
-
   Future<List<TrackSearch>> listed(TrackStatus status, bool isManga) async {
     final entries = <TrackSearch>[];
     for (final type in isManga ? [bangumiBook] : [bangumiAnime, bangumiLive]) {
@@ -445,9 +466,10 @@ class BangumiTracker extends _$BangumiTracker implements BaseTracker {
       ) as Map<String, dynamic>;
       final rows = answer['data'] as List? ?? const [];
       for (final row in rows.cast<Map>()) {
-        if (row['subject'] case final Map subject) {
+        if (row['subject'] case final Map subject
+            when _isOfKind(subject, isManga)) {
           entries.add(
-            _entry(subject, isManga ? ItemType.manga : ItemType.anime)
+            _entry(subject, itemType ?? ItemType.anime)
               ..status = status.name
               ..lastChapterRead = row['ep_status'] as int? ?? 0,
           );

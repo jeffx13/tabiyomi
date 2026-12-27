@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -10,26 +11,27 @@ void main() {
   setUp(() => dir = Directory.systemTemp.createTempSync('epub_cache_'));
   tearDown(() => dir.deleteSync(recursive: true));
 
-  test('a failed download is not cached', () async {
-    var status = 404;
-    final client = MockClient(
-      (_) async => http.Response('<html>nope</html>', status),
-    );
+  Future<String> asText(Uint8List bytes) async {
+    final text = String.fromCharCodes(bytes);
+    if (text.startsWith('<')) throw const FormatException('no epub');
+    return text;
+  }
 
-    await expectLater(
-      fetchEpubBytes(client, dir, 'https://x.test/a.epub', null),
-      throwsA(isA<HttpException>()),
-    );
+  test('neither a failed download nor one that is no book is kept', () async {
+    var (status, body) = (404, 'nope');
+    final client = MockClient((_) async => http.Response(body, status));
+    Future<String> read() =>
+        readEpub(client, dir, 'https://x.test/a.epub', null, asText);
+
+    await expectLater(read(), throwsA(isA<HttpException>()));
     expect(dir.listSync(), isEmpty);
 
-    status = 200;
-    final bytes = await fetchEpubBytes(
-      client,
-      dir,
-      'https://x.test/a.epub',
-      null,
-    );
-    expect(bytes, '<html>nope</html>'.codeUnits);
+    (status, body) = (200, '<html>sign in</html>');
+    await expectLater(read(), throwsFormatException);
+    expect(dir.listSync(), isEmpty);
+
+    body = 'book';
+    expect(await read(), 'book');
   });
 
   test('a download is kept once, inside the folder', () async {
@@ -40,12 +42,21 @@ void main() {
     });
     const url = 'https://x.test/../../library/Book.epub';
 
-    await fetchEpubBytes(client, dir, url, null);
-    await fetchEpubBytes(client, dir, url, null);
+    await readEpub(client, dir, url, null, asText);
+    expect(await readEpub(client, dir, url, null, asText), 'epub');
 
     expect(calls, 1);
     final files = dir.listSync(recursive: true).whereType<File>().toList();
     expect(files, hasLength(1));
     expect(files.single.parent.path, dir.path);
+  });
+
+  test('sections of one name are told apart', () {
+    expect(sectionNames(['Prologue', 'Part', 'Part', 'Part']), [
+      'Prologue',
+      'Part',
+      'Part (2)',
+      'Part (3)',
+    ]);
   });
 }

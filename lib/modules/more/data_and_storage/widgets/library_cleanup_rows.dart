@@ -1,3 +1,4 @@
+import 'package:mangayomi/modules/more/data_and_storage/providers/storage_usage.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,8 +21,8 @@ class LibraryCleanupRows extends ConsumerWidget {
       children: [
         ShioriSettingRow(
           icon: Symbols.cleaning_services_rounded,
-          title: l10n.clean_database,
-          subtitle: l10n.clean_database_desc,
+          title: l10n.titles_outside_library,
+          subtitle: l10n.titles_outside_library_subtitle,
           destructive: true,
           onTap: () => _wipe(context, ref, [
             for (final manga in mangaRepository.getNonFavorites())
@@ -29,16 +30,9 @@ class LibraryCleanupRows extends ConsumerWidget {
           ], hereOnly: true),
         ),
         ShioriSettingRow(
-          icon: Symbols.delete_rounded,
-          title: l10n.clear_library,
-          subtitle: l10n.clear_library_desc,
-          destructive: true,
-          onTap: () => _clearLibrary(context, ref),
-        ),
-        ShioriSettingRow(
           icon: Symbols.folder_delete_rounded,
-          title: l10n.clear_local_library,
-          subtitle: l10n.clear_local_library_desc,
+          title: l10n.local_titles,
+          subtitle: l10n.local_titles_subtitle,
           destructive: true,
           onTap: () => _wipe(
             context,
@@ -48,6 +42,13 @@ class LibraryCleanupRows extends ConsumerWidget {
             offerDownloads: false,
             keepFolderRecords: true,
           ),
+        ),
+        ShioriSettingRow(
+          icon: Symbols.delete_rounded,
+          title: l10n.the_library,
+          subtitle: l10n.the_library_subtitle,
+          destructive: true,
+          onTap: () => _clearLibrary(context, ref),
         ),
       ],
     );
@@ -80,6 +81,7 @@ Future<void> _wipe(
   bool hereOnly = false,
 }) async {
   final l10n = context.l10n;
+  final container = ProviderScope.containerOf(context, listen: false);
   var deleteDownloads = offerDownloads;
   final confirmed = await showDialog<bool>(
     context: context,
@@ -137,5 +139,6 @@ Future<void> _wipe(
       await deleteKeptCopies(manga.id!);
     }
   }
+  container.invalidate(storageUsageProvider);
   botToast(l10n.cleaned_database(mangas.length));
 }

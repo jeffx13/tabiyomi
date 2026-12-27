@@ -29,9 +29,6 @@ ChapterPlace? placeOf(Manga manga, Chapter chapter) {
       : (season: season, number: number);
 }
 
-String chapterNumberText(double number) =>
-    number == number.truncate() ? '${number.truncate()}' : '$number';
-
 class SourceChapters {
   const SourceChapters({
     required this.count,

@@ -20,16 +20,21 @@ void openSource(
   ItemType itemType, {
   required bool latest,
 }) {
-  final isLocal = source.name == "local" && source.lang == "";
+  final isLocal = isLocalSource(source);
   if (!isLocal) sourceRepository.markLastUsed(itemType, source.id);
   context.push('/mangaHome', extra: (source, latest));
+}
+
+void _turnPin(Source source) {
+  final pinned = !source.isPinned!;
+  sourceRepository.change([source], (s) => s.isPinned = pinned);
 }
 
 class SourceListTile extends StatelessWidget {
   final ItemType itemType;
   final Source source;
 
-  bool get isLocal => source.name == "local" && source.lang == "";
+  bool get isLocal => isLocalSource(source);
 
   const SourceListTile({
     super.key,
@@ -70,11 +75,7 @@ class SourceListTile extends StatelessWidget {
                     ),
                   IconButton(
                     padding: const EdgeInsets.all(0),
-                    onPressed: () {
-                      sourceRepository.save(
-                        source..isPinned = !source.isPinned!,
-                      );
-                    },
+                    onPressed: () => _turnPin(source),
                     tooltip: source.isPinned!
                         ? context.l10n.unpin
                         : context.l10n.pin,
@@ -109,7 +110,7 @@ class TvSourceRow extends StatelessWidget {
     this.pinNode,
   });
 
-  bool get isLocal => source.name == "local" && source.lang == "";
+  bool get isLocal => isLocalSource(source);
 
   @override
   Widget build(BuildContext context) {
@@ -173,9 +174,7 @@ class TvSourceRow extends StatelessWidget {
             const SizedBox(width: ShioriSpace.s8),
             TvRowButton(
               focusNode: pinNode,
-              onTap: () {
-                sourceRepository.save(source..isPinned = !source.isPinned!);
-              },
+              onTap: () => _turnPin(source),
               child: Padding(
                 padding: const EdgeInsets.all(ShioriSpace.s12),
                 child: Icon(

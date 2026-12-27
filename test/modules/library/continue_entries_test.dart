@@ -34,6 +34,9 @@ History _history(int chapterId, int mangaId, int at) => History(
   itemType: ItemType.manga,
 );
 
+List<T?> Function(List<int> ids) _of<T>(Map<int, T> all) =>
+    (ids) => [for (final id in ids) all[id]];
+
 void main() {
   final mangas = {1: _manga(1), 2: _manga(2), 3: _manga(3, favorite: false)};
   final chapters = {
@@ -45,9 +48,9 @@ void main() {
 
   test('most recent first, each series once, at its latest chapter', () {
     final out = continueEntries(
-      [_history(10, 1, 100), _history(20, 2, 200), _history(11, 1, 300)],
-      chapterById: chapters,
-      mangaById: mangas,
+      [_history(11, 1, 300), _history(20, 2, 200), _history(10, 1, 100)],
+      chaptersByIds: _of(chapters),
+      mangaByIds: _of(mangas),
     );
     expect(out.map((e) => e.manga.id), [1, 2]);
     expect(out.first.chapter.id, 11);
@@ -56,12 +59,12 @@ void main() {
   test('one taken off Continue is left out, older chapters and all', () {
     final out = continueEntries(
       [
-        _history(10, 1, 100),
         _history(11, 1, 300)..offContinue = true,
         _history(20, 2, 200),
+        _history(10, 1, 100),
       ],
-      chapterById: chapters,
-      mangaById: mangas,
+      chaptersByIds: _of(chapters),
+      mangaByIds: _of(mangas),
     );
     expect(out.map((e) => e.manga.id), [2]);
   });
@@ -69,8 +72,8 @@ void main() {
   test('a series no longer in the library is left out', () {
     final out = continueEntries(
       [_history(30, 3, 500), _history(20, 2, 100)],
-      chapterById: chapters,
-      mangaById: mangas,
+      chaptersByIds: _of(chapters),
+      mangaByIds: _of(mangas),
     );
     expect(out.map((e) => e.manga.id), [2]);
   });
@@ -81,8 +84,8 @@ void main() {
       ..link = 'Comics/Saga';
     final out = continueEntries(
       [_history(40, 4, 500), _history(20, 2, 100)],
-      chapterById: {40: _chapter(40, 4), ...chapters},
-      mangaById: {4: gone, ...mangas},
+      chaptersByIds: _of({40: _chapter(40, 4), ...chapters}),
+      mangaByIds: _of({4: gone, ...mangas}),
       removedFolders: {'Comics'},
     );
     expect(out.map((e) => e.manga.id), [2]);
@@ -91,8 +94,8 @@ void main() {
   test('a history row whose chapter is gone is skipped', () {
     final out = continueEntries(
       [_history(99, 1, 500)],
-      chapterById: chapters,
-      mangaById: mangas,
+      chaptersByIds: _of(chapters),
+      mangaByIds: _of(mangas),
     );
     expect(out, isEmpty);
   });
@@ -103,8 +106,8 @@ void main() {
     final finished = _chapter(20, 2)..isRead = true;
     final out = continueEntries(
       [_history(11, 1, 300), _history(20, 2, 200)],
-      chapterById: {11: read, 20: finished},
-      mangaById: mangas,
+      chaptersByIds: _of({11: read, 20: finished}),
+      mangaByIds: _of(mangas),
       pickUp: (manga, last) => last.id == 11 ? next : last,
       progressOf: (manga) => 1 / 4,
     );
@@ -114,8 +117,8 @@ void main() {
   test('a chapter that cannot be opened is left out', () {
     final out = continueEntries(
       [_history(11, 1, 300), _history(20, 2, 200)],
-      chapterById: chapters,
-      mangaById: mangas,
+      chaptersByIds: _of(chapters),
+      mangaByIds: _of(mangas),
       opens: (manga, chapter) => chapter.id == 20,
     );
     expect(out.map((e) => e.chapter.id), [20]);
@@ -123,42 +126,34 @@ void main() {
 
   test('stops at the limit', () {
     final out = continueEntries(
-      [_history(10, 1, 1), _history(20, 2, 2)],
-      chapterById: chapters,
-      mangaById: mangas,
+      [_history(20, 2, 2), _history(10, 1, 1)],
+      chaptersByIds: _of(chapters),
+      mangaByIds: _of(mangas),
       limit: 1,
     );
     expect(out, hasLength(1));
   });
 
-  test('resolves only as many history rows as the shelf needs', () {
+  test('reads on until the shelf is full, and no chapter past that', () {
     final asked = <int>[];
-    final rows = [
-      _history(10, 1, 600),
-      _history(11, 1, 500),
-      _history(20, 2, 400),
-      _history(99, 9, 300),
-      _history(98, 9, 200),
-      _history(97, 9, 100),
-    ];
-    final out = continueEntriesInBatches(
-      (count) => rows.take(count).toList(),
+    final out = continueEntries(
+      [
+        _history(99, 9, 600),
+        _history(10, 1, 500),
+        _history(30, 3, 400),
+        _history(20, 2, 300),
+        _history(98, 9, 200),
+      ],
       chaptersByIds: (ids) {
         asked.addAll(ids);
-        return {
-          for (final id in ids)
-            if (chapters[id] != null) id: chapters[id]!,
-        };
+        return _of(chapters)(ids);
       },
-      mangaByIds: (ids) => {
-        for (final id in ids)
-          if (mangas[id] != null) id: mangas[id]!,
-      },
+      mangaByIds: _of(mangas),
       limit: 2,
-      batch: 3,
+      batch: 2,
     );
     expect(out.map((e) => e.manga.id), [1, 2]);
-    expect(asked, [10, 11, 20]);
+    expect(asked, [99, 10, 30, 20]);
   });
 
   test("the icon's Continue passes over a removed folder's title", () async {

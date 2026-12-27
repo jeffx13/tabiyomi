@@ -1,5 +1,5 @@
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/modules/novel_reader/novel_reader_controller_provider.dart';
+import 'package:mangayomi/modules/reader_common/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_general_settings_tab.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_reader_settings_sheet.dart';
 import 'package:mangayomi/modules/read_aloud/tts_settings_tab.dart';

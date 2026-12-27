@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:mangayomi/modules/novel_reader/novel_pages.dart';
 import 'package:mangayomi/modules/novel_reader/novel_place.dart';
-import 'package:mangayomi/modules/novel_reader/utils/reading_time.dart';
+import 'package:mangayomi/modules/reader_common/reading_time.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';

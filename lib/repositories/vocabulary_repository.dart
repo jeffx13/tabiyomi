@@ -100,7 +100,11 @@ class VocabularyRepository {
     word.updatedAt = DateTime.now().millisecondsSinceEpoch;
     isar.writeTxnSync(() {
       isar.vocabularyWords.putSync(word);
-      changedPartRepository.withdraw(ActionType.removeWord, word.id);
+      changedPartRepository.withdraw(
+        ActionType.removeWord,
+        word.id,
+        word.clientId,
+      );
     });
   });
 }

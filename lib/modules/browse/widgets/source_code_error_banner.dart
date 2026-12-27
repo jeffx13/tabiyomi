@@ -10,9 +10,15 @@ import 'package:mangayomi/services/source_code_errors.dart';
 import 'package:shiori/shiori.dart';
 
 class SourceCodeErrorBanner extends ConsumerWidget {
-  const SourceCodeErrorBanner({super.key, required this.source});
+  const SourceCodeErrorBanner({
+    super.key,
+    required this.source,
+    required this.onEdited,
+  });
 
   final Source source;
+
+  final VoidCallback onEdited;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,17 +28,22 @@ class SourceCodeErrorBanner extends ConsumerWidget {
       builder: (context, errors, _) {
         final error = errors[source.id];
         if (error == null) return const SizedBox.shrink();
-        return _Banner(source: source, error: error);
+        return _Banner(source: source, error: error, onEdited: onEdited);
       },
     );
   }
 }
 
 class _Banner extends StatelessWidget {
-  const _Banner({required this.source, required this.error});
+  const _Banner({
+    required this.source,
+    required this.error,
+    required this.onEdited,
+  });
 
   final Source source;
   final SourceCodeError error;
+  final VoidCallback onEdited;
 
   @override
   Widget build(BuildContext context) {
@@ -124,8 +135,10 @@ class _Banner extends StatelessWidget {
                     style: TextButton.styleFrom(foregroundColor: fg),
                     icon: const Icon(Symbols.code_rounded),
                     label: Text(l10n.edit_code),
-                    onPressed: () =>
-                        context.push('/codeEditor', extra: source.id),
+                    onPressed: () async {
+                      await context.push('/codeEditor', extra: source.id);
+                      onEdited();
+                    },
                   ),
                 ],
               ),

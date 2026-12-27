@@ -73,17 +73,10 @@ class LocalTracker extends _$LocalTracker implements BaseTracker {
   }
 
   @override
-  Future<List<TrackSearch>> fetchGeneralData({
-    bool isManga = true,
-    String rankingType = '',
-  }) async => const [];
+  Future<List<TrackSearch>> ranked(String by, bool isManga) async => const [];
 
   @override
-  Future<List<TrackSearch>> fetchUserData({bool isManga = true}) async => [
-    for (final track in _held()) localTrackSearch(track, _cover(track)),
-  ];
-
-  List<TrackSearch> byStatus(TrackStatus status) => [
+  Future<List<TrackSearch>> listed(TrackStatus status, bool isManga) async => [
     for (final track in _held())
       if (track.status == status) localTrackSearch(track, _cover(track)),
   ];

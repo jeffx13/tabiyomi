@@ -9,97 +9,41 @@ part of 'storage_usage.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
-@ProviderFor(TotalChapterCacheSizeState)
-final totalChapterCacheSizeStateProvider =
-    TotalChapterCacheSizeStateProvider._();
+@ProviderFor(storageUsage)
+final storageUsageProvider = StorageUsageProvider._();
 
-final class TotalChapterCacheSizeStateProvider
-    extends $NotifierProvider<TotalChapterCacheSizeState, String> {
-  TotalChapterCacheSizeStateProvider._()
+final class StorageUsageProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<StorageUsage>,
+          StorageUsage,
+          FutureOr<StorageUsage>
+        >
+    with $FutureModifier<StorageUsage>, $FutureProvider<StorageUsage> {
+  StorageUsageProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'totalChapterCacheSizeStateProvider',
+        name: r'storageUsageProvider',
         isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$totalChapterCacheSizeStateHash();
+  String debugGetCreateSourceHash() => _$storageUsageHash();
 
   @$internal
   @override
-  TotalChapterCacheSizeState create() => TotalChapterCacheSizeState();
+  $FutureProviderElement<StorageUsage> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(String value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<String>(value),
-    );
+  @override
+  FutureOr<StorageUsage> create(Ref ref) {
+    return storageUsage(ref);
   }
 }
 
-String _$totalChapterCacheSizeStateHash() =>
-    r'f35b623f6760b8ba6881e3c51063598ffebcdae1';
-
-abstract class _$TotalChapterCacheSizeState extends $Notifier<String> {
-  String build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<String, String>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<String, String>,
-              String,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-/// The space downloads take in the download folder and the earlier ones,
-/// formatted.
-
-@ProviderFor(downloadsSize)
-final downloadsSizeProvider = DownloadsSizeProvider._();
-
-/// The space downloads take in the download folder and the earlier ones,
-/// formatted.
-
-final class DownloadsSizeProvider
-    extends $FunctionalProvider<AsyncValue<String>, String, FutureOr<String>>
-    with $FutureModifier<String>, $FutureProvider<String> {
-  /// The space downloads take in the download folder and the earlier ones,
-  /// formatted.
-  DownloadsSizeProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'downloadsSizeProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$downloadsSizeHash();
-
-  @$internal
-  @override
-  $FutureProviderElement<String> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<String> create(Ref ref) {
-    return downloadsSize(ref);
-  }
-}
-
-String _$downloadsSizeHash() => r'1e07ce51a172004bf4d58a4a39d2a6ef5e0d78b8';
+String _$storageUsageHash() => r'238a4d05c9d6c5c66c7533c524452f7b9591b6d5';

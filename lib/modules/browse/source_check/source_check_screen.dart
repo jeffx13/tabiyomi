@@ -16,6 +16,7 @@ import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
+import 'package:mangayomi/services/local_books/local_titles.dart';
 import 'package:mangayomi/services/extension_update.dart';
 import 'package:mangayomi/services/get_source_baseurl.dart';
 import 'package:mangayomi/services/http/m_client.dart';
@@ -46,11 +47,6 @@ class _SourceCheckScreenState extends ConsumerState<SourceCheckScreen> {
   void initState() {
     super.initState();
     check.load();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && check.lastRun == null) {
-        check.start(_checkable(sourceRepository.getAll()));
-      }
-    });
   }
 
   List<Source> _checkable(List<Source> sources) {
@@ -64,7 +60,7 @@ class _SourceCheckScreenState extends ConsumerState<SourceCheckScreen> {
               sourceRunsHere(s) &&
               (showNsfw || !(s.isNsfw ?? false)) &&
               !hidden.contains(libraryRouteFor(s.itemType)) &&
-              !(s.name == 'local' && s.lang == ''),
+              !isLocalSource(s),
         )
         .sortedBy((s) => (s.name ?? '').toLowerCase());
   }
@@ -119,32 +115,46 @@ class _SourceCheckScreenState extends ConsumerState<SourceCheckScreen> {
     ref.watch(hideItemsStateProvider);
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.source_check_title)),
-      body: StreamBuilder(
-        stream: installed,
-        builder: (context, snapshot) {
-          if (!snapshot.hasData) return const SizedBox.shrink();
-          final sources = _checkable(snapshot.data!);
-          if (sources.isEmpty) {
-            return ShioriEmptyState(
-              mood: ShioriMood.smiling,
-              title: context.l10n.no_sources_installed,
-              actionLabel: context.l10n.show_extensions,
-              onAction: () => showExtensionsPage(ref, context, ItemType.manga),
-            );
-          }
-          return ListenableBuilder(
-            listenable: check,
-            builder: (context, _) {
-              final rows = _rows(context, sources);
-              return ListView.builder(
-                padding: pageInsets(context),
-                itemCount: rows.length + 1,
-                itemBuilder: (context, i) =>
-                    i == 0 ? _header(context, sources) : rows[i - 1],
+      body: ListenableBuilder(
+        listenable: check,
+        builder: (context, _) => StreamBuilder(
+          stream: installed,
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) return const SizedBox.shrink();
+            final sources = _checkable(snapshot.data!);
+            if (sources.isEmpty) {
+              final hidden = snapshot.data!
+                  .where((s) => !(s.isActive ?? true) && sourceRunsHere(s))
+                  .firstOrNull;
+              return ShioriEmptyState(
+                mood: ShioriMood.smiling,
+                title: hidden == null
+                    ? context.l10n.no_sources_installed
+                    : context.l10n.sources_all_hidden,
+                actionLabel: hidden == null
+                    ? context.l10n.show_extensions
+                    : context.l10n.filter,
+                onAction: hidden == null
+                    ? () => showExtensionsPage(ref, context, ItemType.manga)
+                    : () =>
+                          context.push('/sourceFilter', extra: hidden.itemType),
               );
-            },
-          );
-        },
+            }
+            if (check.lastRun == null) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) check.start(sources);
+              });
+              return const SizedBox.shrink();
+            }
+            final rows = _rows(context, sources);
+            return ListView.builder(
+              padding: pageInsets(context),
+              itemCount: rows.length + 1,
+              itemBuilder: (context, i) =>
+                  i == 0 ? _header(context, sources) : rows[i - 1],
+            );
+          },
+        ),
       ),
     );
   }
@@ -366,15 +376,12 @@ class _FailedSource extends ConsumerWidget {
   }
 
   void _hide(AppLocalizations l10n) {
-    sourceRepository.save(source..isActive = false);
+    void hide(bool hidden) =>
+        sourceRepository.change([source], (s) => s.isActive = !hidden);
+    hide(true);
     botToast(
       l10n.source_hidden(source.name ?? ''),
-      actions: [
-        ShioriToastAction(
-          l10n.undo,
-          () => sourceRepository.save(source..isActive = true),
-        ),
-      ],
+      actions: [ShioriToastAction(l10n.undo, () => hide(false))],
     );
   }
 

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/modules/settings/browse/extension_server/extension_server_release.dart';
 import 'package:mangayomi/modules/settings/browse/extension_server/extension_server_release_service.dart';
@@ -13,6 +14,10 @@ import 'package:mangayomi/services/extension_update.dart';
 import 'package:mangayomi/services/m_extension_server.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:path/path.dart' as path;
+
+final extensionServerInstallProvider = Provider(
+  (ref) => ExtensionServerInstall(MExtensionServerPlatform(ref.container)),
+);
 
 class ExtensionServerInstall extends ChangeNotifier {
   ExtensionServerInstall(this._server);
@@ -33,7 +38,6 @@ class ExtensionServerInstall extends ChangeNotifier {
 
   String directory = '';
   ExtensionServerRelease? _latest;
-  bool _disposed = false;
 
   bool get isInstalled => serverExists && jreExists;
 
@@ -45,19 +49,11 @@ class ExtensionServerInstall extends ChangeNotifier {
   bool get canDownloadOrUpdate =>
       !isDownloading && _latest != null && (!isInstalled || hasUpdate);
 
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
-  }
-
-  void _changed() {
-    if (!_disposed) notifyListeners();
-  }
+  bool get checkFailed => !isChecking && _latest == null;
 
   Future<void> refresh(AppLocalizations l10n) async {
     isChecking = true;
-    _changed();
+    notifyListeners();
     try {
       final settings = settingsRepository.currentOrNull;
       final jre = settings?.jrePath ?? '';
@@ -80,7 +76,6 @@ class ExtensionServerInstall extends ChangeNotifier {
       } catch (_) {
         message = l10n.could_not_check_proxy_server_updates;
       }
-      if (_disposed) return;
       directory =
           extensionServerDirectoryFromPaths(
             jrePath: jre,
@@ -106,7 +101,7 @@ class ExtensionServerInstall extends ChangeNotifier {
       releaseCheckMessage = l10n.could_not_check_proxy_server_updates;
     }
     isChecking = false;
-    _changed();
+    notifyListeners();
   }
 
   Future<void> downloadOrUpdate(AppLocalizations l10n) async {
@@ -115,7 +110,7 @@ class ExtensionServerInstall extends ChangeNotifier {
     isDownloading = true;
     receivedBytes = 0;
     totalBytes = 0;
-    _changed();
+    notifyListeners();
     final wasInstalled = isInstalled;
     Directory? tempDir;
     try {
@@ -127,7 +122,7 @@ class ExtensionServerInstall extends ChangeNotifier {
         onProgress: (received, total) {
           receivedBytes = received;
           totalBytes = total;
-          _changed();
+          notifyListeners();
         },
       );
       final installDir = directory.isNotEmpty
@@ -143,9 +138,7 @@ class ExtensionServerInstall extends ChangeNotifier {
         error: error,
         stack: stack,
       );
-      if (!_disposed) {
-        botToast(l10n.extension_server_action_failed, second: 5);
-      }
+      botToast(l10n.extension_server_action_failed, second: 5);
       if (wasInstalled) {
         await _startServerAndRefresh(l10n);
       } else {
@@ -156,7 +149,7 @@ class ExtensionServerInstall extends ChangeNotifier {
         await tempDir.delete(recursive: true);
       }
       isDownloading = false;
-      _changed();
+      notifyListeners();
     }
   }
 
@@ -169,9 +162,9 @@ class ExtensionServerInstall extends ChangeNotifier {
       initialDirectory: initialDirectory,
       linuxOptions: const LinuxOptions(lockParentWindow: true),
     );
-    if (_disposed || selected == null || selected.isEmpty) return;
+    if (selected == null || selected.isEmpty) return;
     directory = selected;
-    _changed();
+    notifyListeners();
   }
 
   Future<void> useExisting(AppLocalizations l10n) async {
@@ -233,7 +226,7 @@ class ExtensionServerInstall extends ChangeNotifier {
         ..extensionServerPath = files.jar,
     );
     directory = installDirectory;
-    _changed();
+    notifyListeners();
   }
 
   Future<void> _startServerAndRefresh(AppLocalizations l10n) async {

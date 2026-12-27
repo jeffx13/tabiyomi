@@ -118,6 +118,7 @@ class ChapterCountHeader extends ConsumerWidget {
     required bool add,
     String? addWords,
     required String? order,
+    required int missing,
   }) {
     final tokens = context.shiori;
     final label = tokens.text.row.copyWith(fontWeight: FontWeight.w700);
@@ -128,7 +129,6 @@ class ChapterCountHeader extends ConsumerWidget {
           (icon ? tokens.scaled(20) + ShioriSpace.s8 : 0),
     );
     var counted = _textWidth(context, count, tokens.text.section);
-    final missing = manga.missingChapterRanges().numberCount;
     if (missing > 0) {
       final l10n = context.l10n;
       counted = math.max(
@@ -204,6 +204,7 @@ class ChapterCountHeader extends ConsumerWidget {
         ? l10n.shown_of_all(length, total)
         : countOfChapters(l10n, manga.itemType, length);
     final all = counted(total);
+    final missing = manga.missingChapterRanges();
     final section = context.shiori.text.section.copyWith(
       color: context.shiori.color.fg,
     );
@@ -224,7 +225,7 @@ class ChapterCountHeader extends ConsumerWidget {
               ],
             ),
           ),
-          MissingChaptersLabel(manga: manga),
+          MissingChaptersLabel(manga: manga, ranges: missing),
         ],
       ),
     );
@@ -258,6 +259,7 @@ class ChapterCountHeader extends ConsumerWidget {
                   add: add != null,
                   addWords: isAudio ? add : null,
                   order: order,
+                  missing: missing.numberCount,
                 );
             final addSaid =
                 isAudio &&
@@ -271,6 +273,7 @@ class ChapterCountHeader extends ConsumerWidget {
                       add: true,
                       addWords: add,
                       order: null,
+                      missing: missing.numberCount,
                     ));
             return Wrap(
               alignment: WrapAlignment.spaceBetween,

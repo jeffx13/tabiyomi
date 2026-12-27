@@ -4,43 +4,43 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/core/navigation/app_navigator.dart';
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/unified_restore.dart';
 import 'package:mangayomi/modules/onboarding/providers/onboarding_state_provider.dart';
-import 'package:mangayomi/providers/security_state_provider.dart';
-import 'package:mangayomi/services/local_books/local_file_classifier.dart';
-import 'package:mangayomi/core/navigation/app_navigator.dart';
-import 'package:mangayomi/utils/toast.dart';
-import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/modules/title/widgets/read_action.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
+import 'package:mangayomi/providers/security_state_provider.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/services/local_books/local_archive.dart';
+import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:mangayomi/services/local_books/opened_files.dart';
 import 'package:mangayomi/services/opened_videos.dart';
+import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/localized_message.dart';
-import 'package:mangayomi/utils/riverpod.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/riverpod.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:path/path.dart' as p;
 
 Future<void> pickAndOpenFiles(
   BuildContext context,
   WidgetRef ref, {
   bool videosOnly = false,
+  bool videos = true,
 }) async {
   final extensions = [
     if (!videosOnly) ...[
-      'cbz',
-      'zip',
+      ...archiveExtensions,
       ...bookExtensions,
       ...audioExtensions,
       ...backupExtensions,
       // Android has no type for backup files, so allow bin too
       if (isAndroid) 'bin',
     ],
-    ...videoExtensions,
+    if (videos) ...videoExtensions,
   ];
   final List<OpenedFile> files;
   if (isIOS || isAndroid && videosOnly) {

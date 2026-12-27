@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
-import 'package:mangayomi/modules/novel_reader/utils/reading_time.dart';
+import 'package:mangayomi/modules/reader_common/reading_time.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
 /// Foliate's minutes assume 1600 characters a minute

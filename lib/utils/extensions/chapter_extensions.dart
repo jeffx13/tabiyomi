@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
@@ -16,61 +15,51 @@ import 'package:mangayomi/providers/tracker_sync.dart';
 import 'package:mangayomi/providers/tracker_links.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/services/same_chapter.dart';
-import 'package:mangayomi/router/push_router.dart';
-import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
 import 'package:mangayomi/services/download_manager/m3u8/m3u8_downloader.dart';
 import 'package:path/path.dart' as p;
 
-extension ChapterExtension on Chapter {
-  Future<void> pushToReaderView(
-    BuildContext context, {
-    bool ignoreIsRead = false,
-  }) async {
-    if (ignoreIsRead || !isRead!) {
-      await pushMangaReaderView(context: context, chapter: this);
-    } else {
-      final filteredChaps = manga.value!.getChapterListForReading();
-      bool exist = false;
-      for (var filteredChap in filteredChaps) {
-        if (filteredChap.id == id) exist = true;
-        if (exist && !filteredChap.isRead!) {
-          await pushMangaReaderView(context: context, chapter: filteredChap);
-          return;
-        }
-      }
-      if (context.mounted) {
-        await pushMangaReaderView(context: context, chapter: this);
-      }
-    }
-  }
+Future<void> cancelDownloads(Iterable<Chapter> chapters) async {
+  final going = [
+    for (final chapter in chapters)
+      if (downloadRepository.getById(chapter.id!) case final record?
+          when record.isDownload != true)
+        chapter,
+  ];
+  _stop(going);
+  final files = {
+    for (final chapter in going) chapter: await chapter.downloadedFilesOnDisk(),
+  };
+  await downloadRepository.deleteAll([for (final c in going) c.id!]);
+  await _deleteLeft(files);
+}
 
-  void cancelDownloads(int? downloadId) {
+Future<void> stopDownloads(Map<Chapter, List<FileSystemEntity>> files) {
+  _stop(files.keys);
+  return _deleteLeft(files);
+}
+
+void _stop(Iterable<Chapter> chapters) {
+  for (final Chapter(:id) in chapters) {
     DownloadGate.instance.cancel(id!);
     DownloadIsolatePool.instance.cancelTask('$id');
     DownloadIsolatePool.instance.cancelTask('m3u8_$id');
-
-    final record = downloadRepository.getById(id!);
-    if (record == null || (record.isDownload ?? false)) {
-      downloadRepository.deleteAll([id!, ?downloadId]);
-      return;
-    }
-    unawaited(() async {
-      final leftovers = await downloadedFilesOnDisk();
-      await downloadRepository.deleteAll([id!, ?downloadId]);
-      // Stopped downloads may still be writing their last files
-      await Future<void>.delayed(const Duration(seconds: 1));
-      if (downloadRepository.getById(id!) != null) return;
-      for (final entity in leftovers) {
-        try {
-          if (entity.existsSync()) entity.deleteSync(recursive: true);
-        } catch (_) {}
-      }
-    }());
   }
+}
 
+Future<void> _deleteLeft(Map<Chapter, List<FileSystemEntity>> files) async {
+  if (files.values.every((left) => left.isEmpty)) return;
+  // Stopped downloads may still be writing their last files
+  await Future<void>.delayed(const Duration(seconds: 1));
+  for (final MapEntry(key: chapter, value: left) in files.entries) {
+    if (downloadRepository.getById(chapter.id!) != null) continue;
+    await chapter.deleteDownloadedEntities(left);
+  }
+}
+
+extension ChapterExtension on Chapter {
   Future<bool> hasDownloadedFiles() async {
     final names = downloadNames(this);
     for (final dir in await downloadDirectories(this)) {
@@ -104,10 +93,11 @@ extension ChapterExtension on Chapter {
   }
 
   Future<void> deleteDownloadedFiles() async {
-    final download = downloadRepository.getById(id!);
-    if (download == null) return;
+    final record = downloadRepository.getById(id!);
+    if (record == null) return;
     await deleteDownloadedEntities(await downloadedFilesOnDisk());
-    cancelDownloads(download.id);
+    if (record.isDownload ?? false) return downloadRepository.deleteAll([id!]);
+    unawaited(cancelDownloads([this]));
   }
 
   Future<List<FileSystemEntity>> downloadedFilesOnDisk() async {

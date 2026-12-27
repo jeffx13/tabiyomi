@@ -1,3 +1,4 @@
+import 'package:mangayomi/modules/reader_common/open_title_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -145,12 +146,6 @@ class ChapterTransitionPage extends ConsumerWidget {
             _buildEndOfMangaCard(context),
             const SizedBox(height: ShioriSpace.s24),
             _action(context),
-            const SizedBox(height: ShioriSpace.s12),
-            Text(
-              l10n.return_to_the_list_of_chapters,
-              style: context.shiori.caption,
-              textAlign: TextAlign.center,
-            ),
             _readNext(),
           ],
         ],
@@ -242,15 +237,16 @@ class ChapterTransitionPage extends ConsumerWidget {
         ),
         const SizedBox(height: ShioriSpace.s24),
         _action(context),
-        const SizedBox(height: ShioriSpace.s12),
-        Text(
-          nextChapter != null
-              ? l10n.continue_to_next_chapter
-              : l10n.return_to_the_list_of_chapters,
-          style: context.shiori.caption,
-          textAlign: TextAlign.center,
-        ),
-        if (nextChapter == null) _readNext(),
+        if (nextChapter == null)
+          _readNext()
+        else ...[
+          const SizedBox(height: ShioriSpace.s12),
+          Text(
+            l10n.continue_to_next_chapter,
+            style: context.shiori.caption,
+            textAlign: TextAlign.center,
+          ),
+        ],
       ],
     );
   }
@@ -295,7 +291,10 @@ class ChapterTransitionPage extends ConsumerWidget {
             : ShioriButton.secondary(
                 icon: Symbols.arrow_back_rounded,
                 label: l10n.back_to_series,
-                onPressed: () => Navigator.pop(context),
+                onPressed: () => openTitlePage(
+                  context,
+                  currentChapter.mangaId ?? currentChapter.manga.value!.id!,
+                ),
               ),
       ),
     );

@@ -1,3 +1,5 @@
+typedef PlaceInChapter = ({int page, double? spot});
+
 // The old reader is disposed late and must not exit fullscreen
 abstract final class ReaderChapterNavigation {
   static bool _isNavigatingToChapter = false;
@@ -9,6 +11,7 @@ abstract final class ReaderChapterNavigation {
   static void reset() {
     _isNavigatingToChapter = false;
     _openAt = null;
+    _place = null;
     _instant = false;
   }
 
@@ -29,6 +32,16 @@ abstract final class ReaderChapterNavigation {
   static double? consumeOpenAt() {
     final value = _openAt;
     _openAt = null;
+    return value;
+  }
+
+  static PlaceInChapter? _place;
+
+  static void openAgainAt(PlaceInChapter? place) => _place = place;
+
+  static PlaceInChapter? consumePlace() {
+    final value = _place;
+    _place = null;
     return value;
   }
 

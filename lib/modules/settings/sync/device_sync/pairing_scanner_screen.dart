@@ -1,3 +1,4 @@
+import 'package:mangayomi/modules/widgets/whole_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
@@ -46,7 +47,7 @@ class _PairingScannerScreenState extends State<PairingScannerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.device_sync_scan)),
+      appBar: AppBar(title: WholeText(context.l10n.device_sync_scan)),
       body: Stack(
         children: [
           MobileScanner(

@@ -194,7 +194,8 @@ Map<int, int> mergeBackupRows(
             ..date = tempHistory.date ?? existing.date
             ..updatedAt = now
             ..readingTimeSeconds = mergedTime
-            ..offContinue = tempHistory.offContinue;
+            ..offContinue = tempHistory.offContinue
+            ..offHistory = tempHistory.offHistory;
           historyRepository.putSync(existing);
           existing.chapter.saveSync();
         } else if (mergedTime > existingTime) {

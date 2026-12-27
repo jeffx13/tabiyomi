@@ -173,7 +173,7 @@ class ChapterPageDownload extends ConsumerWidget {
                     ShioriMenuItem(
                       label: l10n.cancel,
                       icon: Symbols.close_rounded,
-                      onSelected: () => _cancelTasks(downloadId: download.id),
+                      onSelected: () => cancelDownloads([chapter]),
                     ),
                   ],
                 );
@@ -281,10 +281,6 @@ class ChapterPageDownload extends ConsumerWidget {
   Widget _waitingIcon(BuildContext context) =>
       Icon(Symbols.schedule_rounded, color: context.shiori.color.fgMuted);
 
-  void _cancelTasks({int? downloadId}) {
-    chapter.cancelDownloads(downloadId);
-  }
-
   List<ShioriMenuItem> _activeItems(
     BuildContext context,
     WidgetRef ref,
@@ -299,7 +295,7 @@ class ChapterPageDownload extends ConsumerWidget {
     ShioriMenuItem(
       label: context.l10n.cancel,
       icon: Symbols.close_rounded,
-      onSelected: () => _cancelTasks(downloadId: download.id),
+      onSelected: () => cancelDownloads([chapter]),
     ),
   ];
 }

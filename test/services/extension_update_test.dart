@@ -5,16 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' show Response;
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
+import 'package:mangayomi/services/extension_install.dart';
 import 'package:mangayomi/services/extension_preferences_service.dart';
 import 'package:mangayomi/services/extension_update.dart';
 import 'package:mangayomi/services/fetch_item_sources.dart';
-import 'package:mangayomi/services/extension_install.dart';
 import 'package:mangayomi/services/fetch_sources_list.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -241,6 +241,35 @@ void main() {
       expect(stored().sourceCode, code);
     });
 
+    test('a pin made while the update installs stays', () async {
+      Source version(String number) =>
+          _installed(version: number, repo: _origin)
+            ..sourceCodeLanguage = SourceCodeLanguage.mihon
+            ..sourceCodeUrl = 'https://origin.test/source.apk'
+            ..preferenceList = '[]';
+      isar.writeTxnSync(() => isar.sources.putSync(version('1.0.0')));
+      var preferences = 0;
+      answerWeb((request) async {
+        if (request.url.host == 'origin.test') return Response.bytes([1], 200);
+        final method = jsonDecode(request.body)['method'];
+        if (method == 'preferencesManga' && ++preferences == 2) {
+          await sourceRepository.change([stored()], (s) => s.isPinned = true);
+        }
+        return Response(method == 'supportLatestManga' ? 'true' : '[]', 200);
+      });
+
+      await updateSource(
+        version('1.1.0'),
+        'https://server.test',
+        _origin,
+        ItemType.manga,
+      );
+
+      expect(preferences, 2);
+      expect(stored().version, '1.1.0');
+      expect(stored().isPinned, isTrue);
+    });
+
     test('a fork\'s update is kept with where it comes from', () async {
       isar.writeTxnSync(() => isar.sources.putSync(_installed(repo: _origin)));
       await apply([_offer(_origin, '1.0.0'), _offer(_fork, '1.1.0')]);
@@ -316,6 +345,26 @@ void main() {
       },
     );
 
+    test('a pin made while an update is looked for stays', () async {
+      isar.writeTxnSync(
+        () => isar.sources.putSync(
+          _installed(repo: _origin, versionLast: '1.1.0'),
+        ),
+      );
+      await installExtensionUpdate(
+        installed: stored(),
+        repos: [_origin],
+        androidProxyServer: '',
+        itemType: ItemType.manga,
+        fetchSources: ({required repo, required itemType}) async {
+          await sourceRepository.change([stored()], (s) => s.isPinned = true);
+          return const [];
+        },
+      );
+      expect(stored().versionLast, '1.0.0');
+      expect(stored().isPinned, isTrue);
+    });
+
     test('an automatic update that fails stays offered', () async {
       isar.writeTxnSync(() => isar.sources.putSync(_installed(repo: _origin)));
       final result = await applyExtensionUpdates(
@@ -340,18 +389,28 @@ void main() {
       expect(stored().updateRepo, _origin);
     });
 
-    test('another repository leaves a dropped extension obsolete', () async {
-      isar.writeTxnSync(() => isar.sources.putSync(_installed(repo: _origin)));
-      Future<void> read(Repo repo, int lists) =>
-          checkIfSourceIsObsolete([Source(id: lists)], repo, ItemType.manga);
+    test(
+      'obsolete is what no repository lists, once its own answered',
+      () async {
+        isar.writeTxnSync(
+          () => isar.sources.putSync(_installed(repo: _origin)),
+        );
+        Future<bool?> after(List<Repo> read, Set<int> offered) async {
+          await settleListings(
+            repos: [_origin, _fork],
+            read: read,
+            offered: offered,
+            itemType: ItemType.manga,
+          );
+          return stored().isObsolete;
+        }
 
-      await read(_origin, 2);
-      expect(stored().isObsolete, isTrue);
-      await read(_fork, 3);
-      expect(stored().isObsolete, isTrue);
-      await read(_fork, 1);
-      expect(stored().isObsolete, isFalse);
-    });
+        expect(await after([_fork], {3}), isNot(true));
+        expect(await after([_origin, _fork], {2, 3}), isTrue);
+        expect(await after([_fork], {3}), isTrue);
+        expect(await after([_origin, _fork], {1, 2}), isFalse);
+      },
+    );
 
     List<String> serve(Map<String, String> answers) {
       final asked = <String>[];
@@ -449,21 +508,19 @@ void main() {
     });
 
     test('the last source of a kind the repository drops is gone', () async {
+      Future<void> settle(Set<int> offered) => settleListings(
+        repos: [_origin],
+        read: [_origin],
+        offered: offered,
+        itemType: ItemType.manga,
+      );
       await recordRepoSources([listed('1.0.0')], _origin, ItemType.manga);
-      await recordRepoSources(const [], _origin, ItemType.manga);
+      await settle(const {});
       expect(isar.sources.getSync(1), isNull);
 
       isar.writeTxnSync(() => isar.sources.putSync(_installed(repo: _origin)));
-      await recordRepoSources(const [], _origin, ItemType.manga);
+      await settle(const {});
       expect(stored().isObsolete, isTrue);
-
-      await recordRepoSources(
-        const [],
-        _origin,
-        ItemType.manga,
-        offered: [listed('9.0.0')],
-      );
-      expect(stored().isObsolete, isFalse);
     });
 
     test(
@@ -550,9 +607,10 @@ void main() {
           () =>
               isar.sources.putAllSync([listing(1, _origin), listing(2, _fork)]),
         );
-        await removeListingsOfRemovedRepos(
+        await settleListings(
           repos: [_origin],
-          offeredIds: {1},
+          read: const [],
+          offered: {1},
           itemType: ItemType.manga,
         );
         expect(remaining(), [1]);
@@ -562,9 +620,10 @@ void main() {
         isar.writeTxnSync(
           () => isar.sources.putSync(listing(2, _fork, installed: true)),
         );
-        await removeListingsOfRemovedRepos(
+        await settleListings(
           repos: const [],
-          offeredIds: const {},
+          read: const [],
+          offered: const {},
           itemType: ItemType.manga,
         );
         expect(remaining(), [2]);
@@ -572,9 +631,10 @@ void main() {
 
       test('one a current repository still offers stays', () async {
         isar.writeTxnSync(() => isar.sources.putSync(listing(3, null)));
-        await removeListingsOfRemovedRepos(
+        await settleListings(
           repos: [_origin],
-          offeredIds: {3},
+          read: const [],
+          offered: {3},
           itemType: ItemType.manga,
         );
         expect(remaining(), [3]);
@@ -582,9 +642,10 @@ void main() {
 
       test('a repository that could not be read keeps its listings', () async {
         isar.writeTxnSync(() => isar.sources.putSync(listing(4, _origin)));
-        await removeListingsOfRemovedRepos(
+        await settleListings(
           repos: [_origin],
-          offeredIds: const {},
+          read: const [],
+          offered: const {},
           itemType: ItemType.manga,
         );
         expect(remaining(), [4]);
@@ -592,9 +653,10 @@ void main() {
 
       test('the address is the same with a slash or capitals', () async {
         isar.writeTxnSync(() => isar.sources.putSync(listing(5, _origin)));
-        await removeListingsOfRemovedRepos(
+        await settleListings(
           repos: [Repo(jsonUrl: 'HTTPS://origin.test/index.json/')],
-          offeredIds: const {},
+          read: const [],
+          offered: const {},
           itemType: ItemType.manga,
         );
         expect(remaining(), [5]);
@@ -642,6 +704,25 @@ void main() {
           expect(isForeignUpdate(stored()), isFalse);
         },
       );
+
+      test('hiding it while its address is looked up stays', () async {
+        isar.writeTxnSync(() => isar.sources.putSync(_installed(repo: legacy)));
+        await followMovedRepos(
+          repos: [moved],
+          offers: {
+            1: [_offer(moved, '1.1.0')],
+          },
+          itemType: ItemType.manga,
+          resolveIndexUrl: (url) async {
+            await sourceRepository.change([
+              stored(),
+            ], (s) => s.isActive = false);
+            return moved.jsonUrl;
+          },
+        );
+        expect(stored().repo, moved);
+        expect(stored().isActive, isFalse);
+      });
 
       test('an update already marked foreign is cleared by it', () async {
         isar.writeTxnSync(

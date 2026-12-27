@@ -1,13 +1,13 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:shiori/shiori.dart';
-import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/player/utils/track_list_builder.dart';
-import 'package:mangayomi/modules/player/widgets/unified_settings_sheet.dart';
+import 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/toast.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:shiori/shiori.dart';
 
 class SubtitleSectionWidget extends StatefulWidget {
   final Player player;

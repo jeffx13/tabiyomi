@@ -1,9 +1,68 @@
+import 'dart:convert';
+
+import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/aidoku/aidoku_ext_dart.dart';
+import 'package:mangayomi/eval/aidoku/filters.dart';
 import 'package:mangayomi/eval/aidoku/mapping.dart';
+import 'package:mangayomi/eval/aidoku/preferences.dart';
+import 'package:mangayomi/eval/aidoku/service.dart';
+import 'package:mangayomi/eval/model/filter.dart' show selectGenreFilter;
+import 'package:mangayomi/models/source.dart' as app;
 import 'package:mangayomi/utils/chapter_recognition.dart';
 
 void main() {
+  test('the filters a source made as it was installed stand before those of '
+      'its package', () {
+    final package = Archive()
+      ..addFile(
+        ArchiveFile.string(
+          'filters.json',
+          jsonEncode([
+            {'type': 'text', 'id': 'author', 'title': 'Author'},
+          ]),
+        ),
+      );
+    final made = appFiltersOf([
+      Filter.fromJson({
+        'type': 'multi-select',
+        'id': 'genre',
+        'title': 'Genre',
+        'options': ['Action'],
+      }),
+    ]);
+    final source = app.Source(id: 1, name: 'Own')
+      ..sourceCode = base64Encode(ZipEncoder().encode(package))
+      ..filterList = jsonEncode(made.toJson());
+    final filters = AidokuExtensionService(source).getFilterList().filters;
+    expect(selectGenreFilter(filters, 'Action'), isTrue);
+
+    source.filterList = null;
+    final own = AidokuExtensionService(source).getFilterList().filters;
+    expect(own.single.name, 'Author');
+  });
+
+  test('a stepper offers its last step too, in short numbers', () {
+    final row = aidokuPreferences(
+      [
+        Setting(
+          key: 'gap',
+          title: 'Gap',
+          value: const StepperSetting(
+            minimumValue: 0,
+            maximumValue: 0.3,
+            stepValue: 0.1,
+            defaultValue: 0.2,
+          ),
+        ),
+      ],
+      'k',
+      1,
+    ).single.listPreference!;
+    expect(row.entries, ['0', '0.1', '0.2', '0.3']);
+    expect(row.valueIndex, 2);
+  });
+
   test("a chapter's name tells its number, which the app reads from it", () {
     const small = 12.100000381469727;
     for (final (volume, number, title, name, read) in [

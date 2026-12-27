@@ -141,17 +141,19 @@ class QuarkUcExtractor {
   }
 
   Map<String, String>? getShareData(String url) {
-    RegExp regex;
-    if (cloudDriveType == CloudDriveType.quark) {
-      regex = RegExp(r'https://pan\.quark\.cn/s/([^\\|#/]+)');
-    } else {
-      regex = RegExp(r'https://drive\.uc\.cn/s/([^?]+)');
-    }
-    final matches = regex.firstMatch(url);
-    if (matches != null) {
-      return {'shareId': matches.group(1)!, 'folderId': '0'};
-    }
-    return null;
+    final host = cloudDriveType == CloudDriveType.quark
+        ? r'pan\.quark\.cn'
+        : r'drive\.uc\.cn';
+    final id = RegExp('https://$host/s/([^\\\\|#/?]+)')
+        .firstMatch(url)
+        ?.group(1);
+    if (id == null) return null;
+    final password = RegExp(r'[?&]pwd=([^&#]+)').firstMatch(url)?.group(1);
+    return {
+      'shareId': id,
+      'folderId': '0',
+      if (password != null) 'sharePwd': Uri.decodeComponent(password),
+    };
   }
 
   Future<void> getShareToken(
@@ -523,10 +525,13 @@ class QuarkUcExtractor {
   void pair(String name, List<dynamic> itemList, List<dynamic> subItemList) {
     for (var item in itemList) {
       final subName = removeExt(item.getName()).toLowerCase();
-      if (name.contains(subName) || subName.contains(name)) {
-        subItemList.add(item);
-      }
+      if (_holds(name, subName) || _holds(subName, name)) subItemList.add(item);
     }
+  }
+
+  static bool _holds(String name, String part) {
+    const uncut = '(?!(?<=[0-9])[0-9])';
+    return RegExp('$uncut${RegExp.escape(part)}$uncut').hasMatch(name);
   }
 
   String removeExt(String text) {

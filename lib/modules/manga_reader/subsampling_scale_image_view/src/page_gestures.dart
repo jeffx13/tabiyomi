@@ -36,6 +36,7 @@ class PageGestures {
   bool _alongPages = false;
 
   bool _afterPinch = false;
+  int _fingers = 0;
 
   final _turn = PageTurnDrag();
 
@@ -57,7 +58,12 @@ class PageGestures {
     _pages = pages;
     final doubleTap = doubleTapDuration != null;
     return Listener(
-      onPointerDown: (event) => _fingerDown = event.position,
+      onPointerDown: (event) {
+        _fingerDown = event.position;
+        if (_fingers++ == 0) _afterPinch = false;
+      },
+      onPointerUp: (_) => _fingers--,
+      onPointerCancel: (_) => _fingers--,
       child: GestureDetector(
         onScaleStart: _scaleStarted,
         onScaleUpdate: _scaleUpdated,

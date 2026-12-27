@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/book_reader/book_keeper.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
+import 'package:mangayomi/modules/read_aloud/speech_part.dart';
 import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_lock.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
@@ -74,6 +75,7 @@ class BookPhone {
     if (ref.read(keepScreenOnReaderStateProvider)) {
       KeepAwake.hold(KeepAwake.reading);
     }
+    if (covered) return;
     applyReaderScreenBrightness(ref.read(readerScreenBrightnessStateProvider));
   }
 
@@ -82,9 +84,12 @@ class BookPhone {
     keeper.pause();
     volumeKeys();
     applyReaderScreenBrightness(-1);
+    final fullScreen = !isDesktop && ref.read(fullScreenReaderStateProvider);
+    if (fullScreen) restoreSystemUI();
     await push;
     if (!context.mounted) return;
     covered = false;
+    take();
     keeper.resume();
     volumeKeys();
     applyReaderScreenBrightness(ref.read(readerScreenBrightnessStateProvider));

@@ -208,25 +208,23 @@ class UnreadableCard extends StatelessWidget {
         ),
       ),
     );
-    return Opacity(
-      opacity: 0.55,
-      child: CoverViewWidget(
-        onTap: onTap,
-        isComfortableGrid: isComfortableGrid,
-        bottomTextWidget: BottomTextWidget(
-          maxLines: 1,
-          text: name,
-          isComfortableGrid: true,
-        ),
-        children: [
-          if (isComfortableGrid)
-            Expanded(child: box)
-          else ...[
-            SizedBox.expand(child: box),
-            BottomTextWidget(text: name),
-          ],
-        ],
+    return CoverViewWidget(
+      onTap: onTap,
+      isComfortableGrid: isComfortableGrid,
+      bottomTextWidget: BottomTextWidget(
+        maxLines: 1,
+        text: name,
+        isComfortableGrid: true,
+        textColor: tokens.color.fgMuted,
       ),
+      children: [
+        if (isComfortableGrid)
+          Expanded(child: box)
+        else ...[
+          SizedBox.expand(child: box),
+          BottomTextWidget(text: name),
+        ],
+      ],
     );
   }
 }

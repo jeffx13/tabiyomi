@@ -8,7 +8,7 @@ import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/downloads/download_page_widget.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/widgets/deferred_cover_image.dart';
@@ -64,8 +64,10 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
 
   Chapter get _target => opens ?? chapter;
 
-  void _read(BuildContext context) => (_target..manga.value = manga)
-      .pushToReaderView(context, ignoreIsRead: true);
+  void _read(BuildContext context) => pushMangaReaderView(
+    context: context,
+    chapter: _target..manga.value = manga,
+  );
 
   ShioriListRow _row(
     BuildContext context,

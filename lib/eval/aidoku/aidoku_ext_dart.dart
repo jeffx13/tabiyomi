@@ -2,7 +2,6 @@ export 'src/interpreter/runner.dart';
 export 'src/interpreter/rust_runner.dart';
 export 'src/source.dart';
 export 'src/models/chapter.dart';
-export 'src/models/cookie.dart';
 export 'src/models/filter.dart';
 export 'src/models/filter_value.dart';
 export 'src/models/listing.dart';

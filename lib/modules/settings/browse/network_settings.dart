@@ -160,6 +160,7 @@ class _NetworkSettingsState extends ConsumerState<NetworkSettings> {
       message: context.l10n.user_agent_reset_hint,
       initialValue: current,
       hint: defaultUserAgent,
+      paste: true,
       maxLines: 3,
       allowEmpty: true,
     );

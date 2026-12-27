@@ -64,11 +64,6 @@ class StorageProvider {
     );
   }
 
-  Future<void> deleteTmpDirectory() async {
-    final tmpDir = Directory(await _tempDirectoryPath());
-    if (await tmpDir.exists()) await tmpDir.delete(recursive: true);
-  }
-
   Future<Directory?> getDefaultDirectory() async {
     Directory? directory;
     if (Platform.isAndroid) {

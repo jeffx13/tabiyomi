@@ -426,6 +426,83 @@ void main() {
     await unmountAndClose(tester, db);
   });
 
+  for (final tv in [false, true]) {
+    testWidgets("a title that takes another's place closes its page alone, "
+        '${tv ? 'on a TV' : 'on a phone'}', (tester) async {
+      debugIsTvOverride = tv;
+      addTearDown(() => debugIsTvOverride = null);
+      Source source(int id) => Source(
+        id: id,
+        name: 'Source $id',
+        lang: 'en',
+        itemType: ItemType.anime,
+        isAdded: true,
+        sourceCode: '',
+      );
+      Manga title(int source, {required bool favorite}) => testManga(
+        name: 'Show',
+        itemType: ItemType.anime,
+        sourceId: source,
+        source: 'Source $source',
+        link: '/$source',
+        favorite: favorite,
+      );
+      final held = title(1, favorite: true);
+      final found = title(2, favorite: false);
+      await tester.runAsync(
+        () => db.writeTxn(() async {
+          await db.sources.putAll([source(1), source(2)]);
+          await db.mangas.putAll([held, found]);
+        }),
+      );
+      useScreen(tester, tv ? const Size(960, 540) : const Size(400, 900));
+      final router = GoRouter(
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const Text('Browse page')),
+          GoRoute(path: '/list', builder: (_, _) => const Text('List page')),
+          GoRoute(
+            path: '/title',
+            builder: (_, _) => MangaReaderDetail(mangaId: found.id!),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          retry: (_, _) => null,
+          overrides: [
+            getDetailProvider.overrideWith(
+              (ref, args) async => MManga(
+                name: 'Show',
+                link: '/2',
+                chapters: [MChapter(name: 'Episode 1', url: '/2/1')],
+              ),
+            ),
+          ],
+          child: testRouterApp(router),
+        ),
+      );
+      unawaited(router.push('/list'));
+      await tester.pumpAndSettle();
+      unawaited(router.push('/title'));
+      final add = find.text('Add to library');
+      await pumpUntil(tester, () => add.hitTestable().evaluate().isNotEmpty);
+      await tester.tap(add);
+      final change = find.widgetWithText(ShioriButton, 'Change source');
+      await pumpUntil(tester, () => change.hitTestable().evaluate().isNotEmpty);
+      await tester.tap(change);
+      await pumpUntil(
+        tester,
+        () => find.byType(MangaReaderDetail).evaluate().isEmpty,
+        what: 'the page to close',
+      );
+      await tester.pump(const Duration(seconds: 30));
+      expect(find.text('List page').hitTestable(), findsOneWidget);
+      expect(db.mangas.getSync(held.id!)!.source, 'Source 2');
+      await unmountAndClose(tester, db);
+    });
+  }
+
   testWidgets('an imported title takes its page along, with Undo left', (
     tester,
   ) async {

@@ -6,42 +6,35 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:path/path.dart' as p;
 
+Future<bool> lacksMpvConfig(Directory dir) async =>
+    !await File(p.join(dir.path, 'mpv.conf')).exists() &&
+    !await File(p.join(dir.path, 'input.conf')).exists();
+
+Future<void> unpackMpvConfig(Directory dir) async {
+  final bytes = await rootBundle.load("assets/mangayomi_mpv.zip");
+  final archive = ZipDecoder().decodeBytes(bytes.buffer.asUint8List());
+  final folders = {
+    'shaders': const ['.glsl'],
+    'scripts': const ['.js', '.lua'],
+  };
+  for (final folder in folders.keys) {
+    await Directory(p.join(dir.path, folder)).create(recursive: true);
+  }
+  await Future.wait([
+    for (final file in archive.files)
+      if (const ['mpv.conf', 'input.conf'].contains(file.name) ||
+          (folders[p.posix.dirname(file.name)]?.contains(
+                p.posix.extension(file.name),
+              ) ??
+              false))
+        File(p.join(dir.path, file.name)).writeAsBytes(file.content),
+  ]);
+}
+
 Future<void> setupMpvConfig() async {
   try {
-    final provider = StorageProvider();
-    final dir = await provider.getMpvDirectory();
-    final mpvFile = File(p.join(dir!.path, 'mpv.conf'));
-    final inputFile = File(p.join(dir.path, 'input.conf'));
-    final filesMissing =
-        !(await mpvFile.exists()) && !(await inputFile.exists());
-    if (filesMissing) {
-      final bytes = await rootBundle.load("assets/mangayomi_mpv.zip");
-      final archive = ZipDecoder().decodeBytes(bytes.buffer.asUint8List());
-      final shadersDir = Directory(p.join(dir.path, 'shaders'));
-      final scriptsDir = Directory(p.join(dir.path, 'scripts'));
-      await Future.wait([
-        shadersDir.create(recursive: true),
-        scriptsDir.create(recursive: true),
-      ]);
-
-      final List<Future> writes = [];
-      for (final file in archive.files) {
-        final name = file.name;
-        if (name == "mpv.conf") {
-          writes.add(mpvFile.writeAsBytes(file.content));
-        } else if (name == "input.conf") {
-          writes.add(inputFile.writeAsBytes(file.content));
-        } else if (name.startsWith("shaders/") && name.endsWith(".glsl")) {
-          final shaderFile = File(p.join(shadersDir.path, p.basename(name)));
-          writes.add(shaderFile.writeAsBytes(file.content));
-        } else if (name.startsWith("scripts/") &&
-            (name.endsWith(".js") || name.endsWith(".lua"))) {
-          final scriptFile = File(p.join(scriptsDir.path, p.basename(name)));
-          writes.add(scriptFile.writeAsBytes(file.content));
-        }
-      }
-      await Future.wait(writes);
-    }
+    final dir = (await StorageProvider().getMpvDirectory())!;
+    if (await lacksMpvConfig(dir)) await unpackMpvConfig(dir);
   } catch (e) {
     // Android needs a permission granted later, so a later launch retries
     if (kDebugMode) debugPrint('mpv config setup skipped: $e');

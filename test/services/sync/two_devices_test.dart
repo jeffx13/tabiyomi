@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -16,14 +15,15 @@ import 'package:mangayomi/models/tracker_ids.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/providers/track_providers.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_merge.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/reading_day_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
-import 'package:mangayomi/services/sync_host/sync_host_providers.dart';
 import 'package:mangayomi/services/sync/pulled_places.dart';
+import 'package:mangayomi/services/sync_host/sync_host_providers.dart';
 import 'package:mangayomi/utils/client_id.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 
@@ -475,6 +475,54 @@ void main() {
       expect(each.library(), {'/a': 0});
       expect(place(each), 'Chapter 2');
     }
+  });
+
+  test('a line removed from History goes on the other device too, its time '
+      'stays', () async {
+    final phone = await devices.add(settingsAt: 100);
+    phone.add('/a', at: 100, favorite: true, chapters: 1);
+    final tablet = await devices.add(settingsAt: 100);
+    await phone.sync();
+    await tablet.sync();
+    Future<void> read(SyncDevice on, int seconds) {
+      isar = on.db;
+      final chapter = on.db.chapters.where().findFirstSync()!;
+      return historyRepository.readNow(
+        on.title('/a'),
+        chapter,
+        seconds: seconds,
+      );
+    }
+
+    Future<(int, int?)> history(SyncDevice on) async {
+      isar = on.db;
+      final times = await historyRepository.getReadingTimesByItemType(
+        ItemType.manga,
+      );
+      return (
+        historyRepository.page(ItemType.manga, offset: 0, limit: 9).length,
+        times.single,
+      );
+    }
+
+    await read(phone, 40);
+    await phone.sync();
+    await tablet.sync();
+    expect(await history(tablet), (1, 40));
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+    isar = tablet.db;
+    await historyRepository.takeOff(
+      await historyRepository.getIdsByItemType(ItemType.manga),
+    );
+    await tablet.sync();
+    await phone.sync();
+    expect(await history(phone), (0, 40));
+
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+    await read(phone, 5);
+    await phone.sync();
+    await tablet.sync();
+    expect(await history(tablet), (1, 45));
   });
 
   test('days set by hand and ids on trackers go along', () async {

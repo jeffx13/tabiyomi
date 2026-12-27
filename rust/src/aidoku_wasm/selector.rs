@@ -1,711 +1,559 @@
-//! Hand-written jsoup-style CSS + pseudo-class selector engine on top of
-//! `scraper`'s HTML tree. `scraper`'s own `Selector` (backed by Servo's
-//! `selectors` crate) only implements standard CSS, not jsoup extensions like
-//! `:contains()`, `:has()`, `:matches()`, `:eq()`/`:lt()`/`:gt()`, so rather
-//! than mixing two selector engines this implements the whole thing by hand
-//! (mirroring the design of the `pseudom` Dart/ANTLR package used elsewhere
-//! in this project, just hand-rolled instead of grammar-generated).
+//! Match like SwiftSoup, which sources expect. Bad selectors match nothing
+
+use std::cmp::Ordering;
 
 use ego_tree::NodeId;
 use regex::Regex;
-use scraper::{ElementRef, Html, Node};
+use scraper::{ElementRef, Html};
+
+use super::page_text::{data_of, own_text_of, text_of};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Combinator {
+enum Combinator {
     Descendant,
     Child,
     NextSibling,
     SubsequentSibling,
 }
 
-#[derive(Debug, Clone)]
-pub(crate) enum AttrMatcher {
+#[derive(Debug)]
+enum AttrMatcher {
+    AnyNamed,
     Exists,
-    Exact(String),
-    Includes(String),
+    Equal(String),
+    NotEqual(String),
     Dash(String),
     Prefix(String),
     Suffix(String),
     Substring(String),
-    NotEqual(String),
-    AnyAttr,
+    Matching(Regex),
 }
 
-#[derive(Debug, Clone)]
-pub(crate) struct AttrSelector {
-    pub name: String,
-    pub matcher: AttrMatcher,
+#[derive(Debug)]
+struct AttrSelector {
+    name: String,
+    matcher: AttrMatcher,
 }
 
-#[derive(Debug, Clone)]
-pub(crate) enum Pseudo {
+#[derive(Debug)]
+enum Pseudo {
     Empty,
-    FirstChild,
-    LastChild,
-    OnlyChild,
-    FirstOfType,
-    LastOfType,
-    OnlyOfType,
-    NthChild(String),
-    NthLastChild(String),
-    NthOfType(String),
-    NthLastOfType(String),
-    Contains(String),
-    IContains(String),
-    ContainsOwn(String),
-    IContainsOwn(String),
-    Matches(String),
-    MatchesOwn(String),
-    Has(String),
-    Not(String),
-    Is(String),
-    Eq(i64),
-    Lt(i64),
-    Gt(i64),
     Blank,
+    Root,
+    Only { of_type: bool },
+    Nth { step: i64, offset: i64, from_end: bool, of_type: bool },
+    Index(Ordering, i64),
+    Contains(String),
+    ContainsOwn(String),
+    ContainsData(String),
+    Matches(Regex),
+    MatchesOwn(Regex),
+    Has(Vec<Chain>),
+    Is(Vec<Chain>),
+    Not(Vec<Chain>),
+    Never,
 }
 
-#[derive(Debug, Clone, Default)]
-pub(crate) struct Compound {
-    pub tag: Option<String>,
-    pub id: Option<String>,
-    pub classes: Vec<String>,
-    pub attrs: Vec<AttrSelector>,
-    pub pseudos: Vec<Pseudo>,
+#[derive(Debug, Default)]
+struct Compound {
+    tag: Option<String>,
+    id: Option<String>,
+    classes: Vec<String>,
+    attrs: Vec<AttrSelector>,
+    pseudos: Vec<Pseudo>,
 }
 
-/// One `(combinator, compound)` step in a selector chain, e.g. `div > p.foo`
-/// parses to `[(Descendant, div), (Child, p.foo)]` (first combinator is
-/// always `Descendant`, meaning "search descendants of the context node").
-pub(crate) type Chain = Vec<(Combinator, Compound)>;
+type Chain = Vec<(Combinator, Compound)>;
 
-pub(crate) fn parse_groups(query: &str) -> Vec<Chain> {
-    split_top_level(query, ',')
-        .into_iter()
-        .map(|g| parse_chain(g.trim()))
-        .collect()
+fn parse(query: &str) -> Vec<Chain> {
+    let mut reader = Reader { chars: query.chars().collect(), at: 0 };
+    let mut groups = vec![reader.chain()];
+    while reader.peek().is_some() {
+        reader.at += 1;
+        groups.push(reader.chain());
+    }
+    groups
 }
 
-fn split_top_level(s: &str, sep: char) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut depth = 0i32;
-    let mut cur = String::new();
-    let mut in_quotes: Option<char> = None;
-    for c in s.chars() {
-        match c {
-            '\'' | '"' if in_quotes.is_none() => {
-                in_quotes = Some(c);
-                cur.push(c);
-            }
-            c2 if Some(c2) == in_quotes => {
-                in_quotes = None;
-                cur.push(c2);
-            }
-            '(' | '[' if in_quotes.is_none() => {
-                depth += 1;
-                cur.push(c);
-            }
-            ')' | ']' if in_quotes.is_none() => {
-                depth -= 1;
-                cur.push(c);
-            }
-            c2 if c2 == sep && depth == 0 && in_quotes.is_none() => {
-                out.push(std::mem::take(&mut cur));
-            }
-            c2 => cur.push(c2),
+struct Reader {
+    chars: Vec<char>,
+    at: usize,
+}
+
+impl Reader {
+    fn peek(&self) -> Option<char> {
+        self.chars.get(self.at).copied()
+    }
+
+    fn skip_spaces(&mut self) {
+        while self.peek().is_some_and(char::is_whitespace) {
+            self.at += 1;
         }
     }
-    if !cur.trim().is_empty() || out.is_empty() {
-        out.push(cur);
-    }
-    out
-}
 
-fn parse_chain(group: &str) -> Chain {
-    let mut chain = Vec::new();
-    let chars = group.chars().collect::<Vec<_>>();
-    let mut i = 0usize;
-    let mut buf = String::new();
-    let mut pending_combinator = Combinator::Descendant;
-    let mut depth = 0i32;
-
-    macro_rules! flush {
-        () => {
-            let seg = buf.trim();
-            if !seg.is_empty() {
-                chain.push((pending_combinator, parse_compound(seg)));
+    fn chain(&mut self) -> Chain {
+        let mut chain = Chain::new();
+        loop {
+            self.skip_spaces();
+            let combinator = match self.peek() {
+                Some('>') => Combinator::Child,
+                Some('+') => Combinator::NextSibling,
+                Some('~') => Combinator::SubsequentSibling,
+                _ => Combinator::Descendant,
+            };
+            if combinator != Combinator::Descendant {
+                self.at += 1;
+                self.skip_spaces();
             }
-            buf.clear();
-        };
-    }
-
-    while i < chars.len() {
-        let c = chars[i];
-        match c {
-            '(' | '[' => {
-                depth += 1;
-                buf.push(c);
+            if matches!(self.peek(), None | Some(',')) {
+                return chain;
             }
-            ')' | ']' => {
-                depth -= 1;
-                buf.push(c);
-            }
-            '>' if depth == 0 => {
-                flush!();
-                pending_combinator = Combinator::Child;
-            }
-            '+' if depth == 0 => {
-                flush!();
-                pending_combinator = Combinator::NextSibling;
-            }
-            '~' if depth == 0 => {
-                flush!();
-                pending_combinator = Combinator::SubsequentSibling;
-            }
-            c2 if c2.is_whitespace() && depth == 0 => {
-                if !buf.trim().is_empty() {
-                    flush!();
-                    pending_combinator = Combinator::Descendant;
-                }
-            }
-            c2 => buf.push(c2),
+            chain.push((combinator, self.compound()));
         }
-        i += 1;
     }
-    flush!();
-    chain
-}
 
-fn parse_compound(seg: &str) -> Compound {
-    let mut compound = Compound::default();
-    let chars = seg.chars().collect::<Vec<_>>();
-    let mut i = 0usize;
-    while i < chars.len() {
-        match chars[i] {
-            '#' => {
-                i += 1;
-                let (id, ni) = take_ident(&chars, i);
-                compound.id = Some(id);
-                i = ni;
-            }
-            '.' => {
-                i += 1;
-                let (class, ni) = take_ident(&chars, i);
-                compound.classes.push(class);
-                i = ni;
-            }
-            '[' => {
-                i += 1;
-                let (inner, ni) = take_until(&chars, i, ']');
-                compound.attrs.push(parse_attr(&inner));
-                i = ni;
-            }
-            ':' => {
-                i += 1;
-                let (name, ni) = take_ident(&chars, i);
-                i = ni;
-                let mut args = None;
-                if i < chars.len() && chars[i] == '(' {
-                    i += 1;
-                    let (inner, ni2) = take_balanced(&chars, i, '(', ')');
-                    args = Some(inner);
-                    i = ni2;
+    fn compound(&mut self) -> Compound {
+        let mut compound = Compound::default();
+        while let Some(c) = self.peek() {
+            match c {
+                '#' => {
+                    self.at += 1;
+                    compound.id = Some(self.ident());
                 }
-                if let Some(p) = build_pseudo(&name, args) {
-                    compound.pseudos.push(p);
+                '.' => {
+                    self.at += 1;
+                    compound.classes.push(self.ident());
                 }
-            }
-            '*' => {
-                i += 1;
-            }
-            _ => {
-                let (tag, ni) = take_ident(&chars, i);
-                if tag.is_empty() {
-                    i += 1;
-                } else {
-                    compound.tag = Some(tag.to_lowercase());
-                    i = ni;
+                '[' => compound.attrs.push(parse_attr(&self.bracketed(']'))),
+                ':' => {
+                    self.at += 1;
+                    let name = self.ident();
+                    let argument = (self.peek() == Some('(')).then(|| self.bracketed(')'));
+                    compound
+                        .pseudos
+                        .push(parse_pseudo(&name, argument).unwrap_or(Pseudo::Never));
+                }
+                '*' => self.at += 1,
+                ',' | '>' | '+' | '~' => break,
+                c if c.is_whitespace() => break,
+                _ => {
+                    let tag = self.ident();
+                    if tag.is_empty() {
+                        self.at += 1;
+                        compound.pseudos.push(Pseudo::Never);
+                    } else {
+                        compound.tag = Some(tag.to_lowercase());
+                    }
                 }
             }
         }
+        compound
     }
-    compound
-}
 
-fn take_ident(chars: &[char], mut i: usize) -> (String, usize) {
-    let mut out = String::new();
-    while i < chars.len() {
-        let c = chars[i];
-        if c.is_alphanumeric() || c == '-' || c == '_' {
-            out.push(c);
-            i += 1;
-        } else {
-            break;
-        }
-    }
-    (out, i)
-}
-
-fn take_until(chars: &[char], mut i: usize, end: char) -> (String, usize) {
-    let mut out = String::new();
-    while i < chars.len() {
-        if chars[i] == end {
-            i += 1;
-            break;
-        }
-        out.push(chars[i]);
-        i += 1;
-    }
-    (out, i)
-}
-
-fn take_balanced(chars: &[char], mut i: usize, open: char, close: char) -> (String, usize) {
-    let mut depth = 1i32;
-    let mut out = String::new();
-    while i < chars.len() {
-        let c = chars[i];
-        if c == open {
-            depth += 1;
-        } else if c == close {
-            depth -= 1;
-            if depth == 0 {
-                i += 1;
+    fn ident(&mut self) -> String {
+        let mut out = String::new();
+        while let Some(c) = self.peek() {
+            if c == '\\' {
+                self.at += 1;
+                out.extend(self.escaped());
+            } else if c.is_alphanumeric() || c == '-' || c == '_' {
+                self.at += 1;
+                out.push(c);
+            } else {
                 break;
             }
         }
-        out.push(c);
-        i += 1;
+        out
     }
-    (out, i)
+
+    fn escaped(&mut self) -> Option<char> {
+        let first = self.peek()?;
+        let digits: String = self.chars[self.at..]
+            .iter()
+            .take(6)
+            .take_while(|c| c.is_ascii_hexdigit())
+            .collect();
+        if digits.is_empty() {
+            self.at += 1;
+            return Some(first);
+        }
+        self.at += digits.len();
+        if self.peek().is_some_and(char::is_whitespace) {
+            self.at += 1;
+        }
+        char::from_u32(u32::from_str_radix(&digits, 16).ok()?)
+    }
+
+    fn bracketed(&mut self, close: char) -> String {
+        let open = self.chars[self.at];
+        self.at += 1;
+        let start = self.at;
+        let mut depth = 1;
+        while let Some(c) = self.peek() {
+            let before = self.chars[self.at - 1];
+            match c {
+                '\\' => self.at += 1,
+                '"' | '\'' if "(=,".contains(before) || before.is_whitespace() => {
+                    let rest = &self.chars[self.at + 1..];
+                    self.at += rest.iter().position(|q| *q == c).map_or(0, |i| i + 1);
+                }
+                c if c == open => depth += 1,
+                c if c == close => depth -= 1,
+                _ => {}
+            }
+            self.at += 1;
+            if depth == 0 {
+                return self.chars[start..self.at - 1].iter().collect();
+            }
+        }
+        self.chars[start..].iter().collect()
+    }
 }
 
-fn unquote(s: &str) -> String {
+fn unquote(s: &str) -> &str {
     let s = s.trim();
-    if s.len() >= 2 {
-        let first = s.chars().next().unwrap();
-        let last = s.chars().last().unwrap();
-        if (first == '"' && last == '"') || (first == '\'' && last == '\'') {
-            return s[1..s.len() - 1].to_string();
-        }
-    }
-    s.to_string()
+    ['"', '\'']
+        .into_iter()
+        .find_map(|quote| s.strip_prefix(quote)?.strip_suffix(quote))
+        .unwrap_or(s)
 }
 
 fn parse_attr(inner: &str) -> AttrSelector {
-    let inner = inner.trim();
-    if inner == "^" || inner == "*" {
-        return AttrSelector {
-            name: String::new(),
-            matcher: AttrMatcher::AnyAttr,
+    let named = |name: &str, matcher| AttrSelector {
+        name: name.trim().to_lowercase(),
+        matcher,
+    };
+    let Some((name, value)) = inner.split_once('=') else {
+        return match inner.trim().strip_prefix(['^', '*']) {
+            Some(prefix) => named(prefix, AttrMatcher::AnyNamed),
+            None => named(inner, AttrMatcher::Exists),
         };
-    }
-    if let Some(rest) = inner.strip_prefix('^') {
-        return AttrSelector {
-            name: rest.trim().to_string(),
-            matcher: AttrMatcher::AnyAttr,
-        };
-    }
-    for (op, ctor) in [
-        ("!=", AttrMatcher::NotEqual as fn(String) -> AttrMatcher),
-        ("^=", AttrMatcher::Prefix as fn(String) -> AttrMatcher),
-        ("$=", AttrMatcher::Suffix as fn(String) -> AttrMatcher),
-        ("*=", AttrMatcher::Substring as fn(String) -> AttrMatcher),
-        ("~=", AttrMatcher::Includes as fn(String) -> AttrMatcher),
-        ("|=", AttrMatcher::Dash as fn(String) -> AttrMatcher),
-        ("=", AttrMatcher::Exact as fn(String) -> AttrMatcher),
-    ] {
-        if let Some(idx) = inner.find(op) {
-            let name = inner[..idx].trim().to_string();
-            let value = unquote(inner[idx + op.len()..].trim());
-            return AttrSelector {
-                name,
-                matcher: ctor(value),
-            };
-        }
-    }
-    AttrSelector {
-        name: inner.to_string(),
-        matcher: AttrMatcher::Exists,
-    }
+    };
+    let value = unquote(value);
+    let lower = value.to_lowercase();
+    let Some((operator_at, operator)) = name.char_indices().last() else {
+        return named("", AttrMatcher::Equal(lower));
+    };
+    let matcher = match operator {
+        '!' => AttrMatcher::NotEqual(lower),
+        '^' => AttrMatcher::Prefix(lower),
+        '$' => AttrMatcher::Suffix(lower),
+        '*' => AttrMatcher::Substring(lower),
+        '|' => AttrMatcher::Dash(lower),
+        '~' => match Regex::new(value) {
+            Ok(pattern) => AttrMatcher::Matching(pattern),
+            Err(_) => AttrMatcher::Substring(lower),
+        },
+        _ => return named(name, AttrMatcher::Equal(lower)),
+    };
+    named(&name[..operator_at], matcher)
 }
 
-fn build_pseudo(name: &str, args: Option<String>) -> Option<Pseudo> {
-    let a = || args.clone().map(|s| unquote(&s)).unwrap_or_default();
+fn parse_pseudo(name: &str, argument: Option<String>) -> Option<Pseudo> {
+    let argument = argument.unwrap_or_default();
+    let words = || squash(unquote(&argument)).to_lowercase();
+    let pattern = || Regex::new(unquote(&argument)).ok();
+    let nth = |from_end, of_type| {
+        let (step, offset) = parse_nth(&argument)?;
+        Some(Pseudo::Nth { step, offset, from_end, of_type })
+    };
+    let first = |from_end, of_type| Pseudo::Nth { step: 0, offset: 1, from_end, of_type };
+    let index = |side| Some(Pseudo::Index(side, unquote(&argument).parse().ok()?));
     Some(match name {
         "empty" => Pseudo::Empty,
-        "first-child" | "first" | "firstChild" => Pseudo::FirstChild,
-        "last-child" | "last" | "lastChild" => Pseudo::LastChild,
-        "only-child" | "onlyChild" => Pseudo::OnlyChild,
-        "first-of-type" | "firstOfType" => Pseudo::FirstOfType,
-        "last-of-type" | "lastOfType" => Pseudo::LastOfType,
-        "only-of-type" | "onlyOfType" => Pseudo::OnlyOfType,
-        "nth-child" | "nthChild" => Pseudo::NthChild(a()),
-        "nth-last-child" | "nthLastChild" => Pseudo::NthLastChild(a()),
-        "nth-of-type" | "nthOfType" => Pseudo::NthOfType(a()),
-        "nth-last-of-type" | "nthLastOfType" => Pseudo::NthLastOfType(a()),
-        "contains" => Pseudo::Contains(a()),
-        "icontains" => Pseudo::IContains(a()),
-        "containsOwn" | "contains-own" => Pseudo::ContainsOwn(a()),
-        "icontainsOwn" | "icontains-own" => Pseudo::IContainsOwn(a()),
-        "matches" => Pseudo::Matches(a()),
-        "matchesOwn" | "matches-own" => Pseudo::MatchesOwn(a()),
-        "has" => Pseudo::Has(args.unwrap_or_default()),
-        "not" => Pseudo::Not(args.unwrap_or_default()),
-        "is" => Pseudo::Is(args.unwrap_or_default()),
-        "eq" => Pseudo::Eq(a().parse().unwrap_or(-1)),
-        "lt" => Pseudo::Lt(a().parse().unwrap_or(-1)),
-        "gt" => Pseudo::Gt(a().parse().unwrap_or(-1)),
         "blank" => Pseudo::Blank,
+        "root" => Pseudo::Root,
+        "first-child" | "first" | "firstChild" => first(false, false),
+        "last-child" | "last" | "lastChild" => first(true, false),
+        "first-of-type" | "firstOfType" => first(false, true),
+        "last-of-type" | "lastOfType" => first(true, true),
+        "only-child" | "onlyChild" => Pseudo::Only { of_type: false },
+        "only-of-type" | "onlyOfType" => Pseudo::Only { of_type: true },
+        "nth-child" | "nthChild" => nth(false, false)?,
+        "nth-last-child" | "nthLastChild" => nth(true, false)?,
+        "nth-of-type" | "nthOfType" => nth(false, true)?,
+        "nth-last-of-type" | "nthLastOfType" => nth(true, true)?,
+        "contains" | "icontains" => Pseudo::Contains(words()),
+        "containsOwn" | "contains-own" | "icontainsOwn" | "icontains-own" => {
+            Pseudo::ContainsOwn(words())
+        }
+        "containsData" => Pseudo::ContainsData(unquote(&argument).to_lowercase()),
+        "matches" => Pseudo::Matches(pattern()?),
+        "matchesOwn" | "matches-own" => Pseudo::MatchesOwn(pattern()?),
+        "has" => Pseudo::Has(parse(&argument)),
+        "not" => Pseudo::Not(parse(&argument)),
+        "is" => Pseudo::Is(parse(&argument)),
+        "eq" => index(Ordering::Equal)?,
+        "lt" => index(Ordering::Less)?,
+        "gt" => index(Ordering::Greater)?,
         _ => return None,
     })
 }
 
-/// Parses a `nth-*` argument (`odd`, `even`, `2n+1`, `-n+3`, `5`, ...) into
-/// `(a, b)` such that a 1-based `index` matches when `(index - b) % a == 0`
-/// (for `a == 0`, matches only `index == b`).
-fn parse_nth(expr: &str) -> (i64, i64) {
-    let cleaned: String = expr.chars().filter(|c| !c.is_whitespace()).collect();
-    let cleaned = cleaned.to_lowercase();
-    if cleaned == "odd" {
-        return (2, 1);
-    }
-    if cleaned == "even" {
-        return (2, 0);
-    }
-    if let Ok(re) = Regex::new(r"^([+-]?\d*)?n([+-]?\d+)?$") {
-        if let Some(caps) = re.captures(&cleaned) {
-            let a_str = caps.get(1).map(|m| m.as_str()).unwrap_or("");
-            let a: i64 = match a_str {
+fn parse_nth(argument: &str) -> Option<(i64, i64)> {
+    let written: String = argument.split_whitespace().collect();
+    match written.to_lowercase().as_str() {
+        "odd" => Some((2, 1)),
+        "even" => Some((2, 0)),
+        written => {
+            let Some((step, offset)) = written.split_once('n') else {
+                return Some((0, written.parse().ok()?));
+            };
+            let step = match step {
                 "" | "+" => 1,
                 "-" => -1,
-                s => s.parse().unwrap_or(1),
+                number => number.parse().ok()?,
             };
-            let b: i64 = caps
-                .get(2)
-                .map(|m| m.as_str().parse().unwrap_or(0))
-                .unwrap_or(0);
-            return (a, b);
+            let offset = if offset.is_empty() { 0 } else { offset.parse().ok()? };
+            Some((step, offset))
         }
     }
-    (0, cleaned.parse().unwrap_or(0))
 }
 
-fn matches_nth(a: i64, b: i64, index: i64) -> bool {
-    if a == 0 {
-        return index == b;
-    }
-    let diff = index - b;
-    if a > 0 {
-        diff >= 0 && diff % a == 0
-    } else {
-        diff <= 0 && diff % a == 0
-    }
+fn squash(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-// ---------------------------------------------------------------------------
-// Matching
-// ---------------------------------------------------------------------------
-
-fn elem(doc: &Html, id: NodeId) -> Option<ElementRef<'_>> {
-    ElementRef::wrap(doc.tree.get(id)?)
+fn before(e: ElementRef<'_>) -> impl Iterator<Item = ElementRef<'_>> {
+    e.prev_siblings().filter_map(ElementRef::wrap)
 }
 
-fn own_text(doc: &Html, id: NodeId) -> String {
-    let node_ref = match doc.tree.get(id) {
-        Some(n) => n,
-        None => return String::new(),
-    };
-    let mut buf = String::new();
-    for child in node_ref.children() {
-        if let Node::Text(t) = child.value() {
-            let trimmed = t.trim();
-            if !trimmed.is_empty() {
-                if !buf.is_empty() {
-                    buf.push(' ');
-                }
-                buf.push_str(trimmed);
-            }
-        }
-    }
-    buf
-}
-
-fn text_content(doc: &Html, id: NodeId) -> String {
-    elem(doc, id)
-        .map(|e| e.text().collect::<Vec<_>>().join(""))
-        .unwrap_or_default()
-}
-
-/// Element siblings (any tag) sharing the same parent as `id`, in document order.
-fn element_siblings_any(doc: &Html, id: NodeId) -> Vec<NodeId> {
-    let node = match doc.tree.get(id) {
-        Some(n) => n,
-        None => return Vec::new(),
-    };
-    let parent = match node.parent() {
-        Some(p) => p,
-        None => return vec![id],
-    };
-    parent
-        .children()
-        .filter(|c| ElementRef::wrap(*c).is_some())
-        .map(|c| c.id())
-        .collect()
-}
-
-/// Element siblings sharing the same tag name as `id`, in document order.
-fn element_siblings_same_tag(doc: &Html, id: NodeId) -> Vec<NodeId> {
-    let tag = elem(doc, id).map(|e| e.value().name().to_string());
-    element_siblings_any(doc, id)
-        .into_iter()
-        .filter(|s| elem(doc, *s).map(|e| e.value().name().to_string()) == tag)
-        .collect()
-}
-
-fn sibling_index(doc: &Html, id: NodeId) -> i64 {
-    element_siblings_any(doc, id)
-        .iter()
-        .position(|x| *x == id)
-        .map(|i| i as i64)
-        .unwrap_or(-1)
+fn after(e: ElementRef<'_>) -> impl Iterator<Item = ElementRef<'_>> {
+    e.next_siblings().filter_map(ElementRef::wrap)
 }
 
 fn matches_attr(e: ElementRef, sel: &AttrSelector) -> bool {
-    if matches!(sel.matcher, AttrMatcher::AnyAttr) {
-        if sel.name.is_empty() {
-            return e.value().attrs().next().is_some();
-        }
-        return e
-            .value()
-            .attrs()
-            .any(|(k, _)| k.starts_with(sel.name.as_str()));
+    if let AttrMatcher::AnyNamed = sel.matcher {
+        return e.value().attrs().any(|(name, _)| name.starts_with(&sel.name));
     }
-    let value = e.value().attr(&sel.name);
-    match &sel.matcher {
-        AttrMatcher::Exists => value.is_some(),
-        AttrMatcher::Exact(v) => value.map(|x| x.eq_ignore_ascii_case(v)).unwrap_or(false),
-        AttrMatcher::NotEqual(v) => value.map(|x| !x.eq_ignore_ascii_case(v)).unwrap_or(true),
-        AttrMatcher::Prefix(v) => value
-            .map(|x| x.to_lowercase().starts_with(&v.to_lowercase()))
-            .unwrap_or(false),
-        AttrMatcher::Suffix(v) => value
-            .map(|x| x.to_lowercase().ends_with(&v.to_lowercase()))
-            .unwrap_or(false),
-        AttrMatcher::Substring(v) => value
-            .map(|x| x.to_lowercase().contains(&v.to_lowercase()))
-            .unwrap_or(false),
-        AttrMatcher::Includes(v) => {
-            if sel.name.eq_ignore_ascii_case("class") {
-                e.value().classes().any(|c| c.eq_ignore_ascii_case(v))
-            } else {
-                value
-                    .map(|x| x.split_whitespace().any(|p| p.eq_ignore_ascii_case(v)))
-                    .unwrap_or(false)
-            }
-        }
-        AttrMatcher::Dash(v) => value
-            .map(|x| {
-                x.eq_ignore_ascii_case(v)
-                    || x.to_lowercase()
-                        .starts_with(&format!("{}-", v.to_lowercase()))
-            })
-            .unwrap_or(false),
-        AttrMatcher::AnyAttr => unreachable!(),
-    }
-}
-
-fn matches_pseudo(doc: &Html, id: NodeId, p: &Pseudo) -> bool {
-    match p {
-        Pseudo::Empty => doc
-            .tree
-            .get(id)
-            .map(|n| {
-                n.children().all(|c| match c.value() {
-                    Node::Text(t) => t.trim().is_empty(),
-                    Node::Element(_) => false,
-                    _ => true,
-                })
-            })
-            .unwrap_or(false),
-        Pseudo::Blank => text_content(doc, id).trim().is_empty(),
-        Pseudo::FirstChild => element_siblings_any(doc, id).first() == Some(&id),
-        Pseudo::LastChild => element_siblings_any(doc, id).last() == Some(&id),
-        Pseudo::OnlyChild => element_siblings_any(doc, id).len() == 1,
-        Pseudo::FirstOfType => element_siblings_same_tag(doc, id).first() == Some(&id),
-        Pseudo::LastOfType => element_siblings_same_tag(doc, id).last() == Some(&id),
-        Pseudo::OnlyOfType => element_siblings_same_tag(doc, id).len() == 1,
-        Pseudo::NthChild(expr) => {
-            let sibs = element_siblings_any(doc, id);
-            let (a, b) = parse_nth(expr);
-            match sibs.iter().position(|x| *x == id) {
-                Some(idx) => matches_nth(a, b, idx as i64 + 1),
-                None => false,
-            }
-        }
-        Pseudo::NthLastChild(expr) => {
-            let sibs = element_siblings_any(doc, id);
-            let (a, b) = parse_nth(expr);
-            match sibs.iter().position(|x| *x == id) {
-                Some(idx) => matches_nth(a, b, (sibs.len() - idx) as i64),
-                None => false,
-            }
-        }
-        Pseudo::NthOfType(expr) => {
-            let sibs = element_siblings_same_tag(doc, id);
-            let (a, b) = parse_nth(expr);
-            match sibs.iter().position(|x| *x == id) {
-                Some(idx) => matches_nth(a, b, idx as i64 + 1),
-                None => false,
-            }
-        }
-        Pseudo::NthLastOfType(expr) => {
-            let sibs = element_siblings_same_tag(doc, id);
-            let (a, b) = parse_nth(expr);
-            match sibs.iter().position(|x| *x == id) {
-                Some(idx) => matches_nth(a, b, (sibs.len() - idx) as i64),
-                None => false,
-            }
-        }
-        Pseudo::Contains(t) | Pseudo::IContains(t) => text_content(doc, id)
-            .to_lowercase()
-            .contains(&t.to_lowercase()),
-        Pseudo::ContainsOwn(t) | Pseudo::IContainsOwn(t) => {
-            own_text(doc, id).to_lowercase().contains(&t.to_lowercase())
-        }
-        Pseudo::Matches(re) => Regex::new(re)
-            .map(|r| r.is_match(&text_content(doc, id)))
-            .unwrap_or(false),
-        Pseudo::MatchesOwn(re) => Regex::new(re)
-            .map(|r| r.is_match(&own_text(doc, id)))
-            .unwrap_or(false),
-        Pseudo::Has(sel) => !select(doc, id, sel).is_empty(),
-        Pseudo::Not(sel) => !matches_any_group(doc, id, sel),
-        Pseudo::Is(sel) => matches_any_group(doc, id, sel),
-        Pseudo::Eq(n) => sibling_index(doc, id) == *n,
-        Pseudo::Lt(n) => sibling_index(doc, id) < *n,
-        Pseudo::Gt(n) => sibling_index(doc, id) > *n,
-    }
-}
-
-/// Whether `id` matches any single-compound group in `sel` (used by `:is()`/`:not()`).
-fn matches_any_group(doc: &Html, id: NodeId, sel: &str) -> bool {
-    parse_groups(sel)
-        .iter()
-        .any(|chain| chain.len() == 1 && matches_compound(doc, id, &chain[0].1))
-}
-
-pub(crate) fn matches_compound(doc: &Html, id: NodeId, compound: &Compound) -> bool {
-    let e = match elem(doc, id) {
-        Some(e) => e,
-        None => return false,
+    let Some(value) = e.value().attr(&sel.name) else {
+        return matches!(sel.matcher, AttrMatcher::NotEqual(_));
     };
-    if let Some(tag) = &compound.tag {
-        if e.value().name() != tag {
-            return false;
-        }
+    let lower = || value.trim().to_lowercase();
+    match &sel.matcher {
+        AttrMatcher::AnyNamed | AttrMatcher::Exists => true,
+        AttrMatcher::Equal(v) => lower() == *v,
+        AttrMatcher::NotEqual(v) => lower() != *v,
+        AttrMatcher::Prefix(v) => lower().starts_with(v),
+        AttrMatcher::Suffix(v) => lower().ends_with(v),
+        AttrMatcher::Substring(v) => lower().contains(v),
+        AttrMatcher::Matching(pattern) => pattern.is_match(value),
+        AttrMatcher::Dash(v) => lower()
+            .strip_prefix(v.as_str())
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('-')),
     }
-    if let Some(wanted_id) = &compound.id {
-        if e.value().id() != Some(wanted_id.as_str()) {
-            return false;
-        }
-    }
-    for class in &compound.classes {
-        if !e.value().classes().any(|c| c == class) {
-            return false;
-        }
-    }
-    for attr in &compound.attrs {
-        if !matches_attr(e, attr) {
-            return false;
-        }
-    }
-    for pseudo in &compound.pseudos {
-        if !matches_pseudo(doc, id, pseudo) {
-            return false;
-        }
-    }
-    true
 }
 
-fn descendants_of(doc: &Html, root: NodeId) -> Vec<NodeId> {
-    match doc.tree.get(root) {
-        Some(n) => n
+fn matches_pseudo(root: NodeId, e: ElementRef, pseudo: &Pseudo) -> bool {
+    let place = |from_end: bool, of_type: bool| {
+        let alike = |s: &ElementRef| !of_type || s.value().name() == e.value().name();
+        if from_end {
+            after(e).filter(alike).count() as i64
+        } else {
+            before(e).filter(alike).count() as i64
+        }
+    };
+    match pseudo {
+        Pseudo::Empty => e.children().all(|child| {
+            !child.value().is_element()
+                && child.value().as_text().is_none_or(|text| text.trim().is_empty())
+        }),
+        Pseudo::Blank => text_of(*e).is_empty(),
+        Pseudo::Root => {
+            e.id() == root
+                || e.parent().is_some_and(|p| p.id() == root && !p.value().is_element())
+        }
+        Pseudo::Only { of_type } => place(false, *of_type) + place(true, *of_type) == 0,
+        Pseudo::Nth { step, offset, from_end, of_type } => {
+            let past = place(*from_end, *of_type) + 1 - offset;
+            if *step == 0 {
+                past == 0
+            } else {
+                past % step == 0 && past / step >= 0
+            }
+        }
+        Pseudo::Index(side, n) => place(false, false).cmp(n) == *side,
+        Pseudo::Contains(words) => text_of(*e).to_lowercase().contains(words),
+        Pseudo::ContainsOwn(words) => own_text_of(*e).to_lowercase().contains(words),
+        Pseudo::ContainsData(words) => data_of(*e).to_lowercase().contains(words),
+        Pseudo::Matches(pattern) => pattern.is_match(&text_of(*e)),
+        Pseudo::MatchesOwn(pattern) => pattern.is_match(&own_text_of(*e)),
+        Pseudo::Has(groups) => e
             .descendants()
-            .filter(|d| d.id() != root)
-            .map(|d| d.id())
-            .collect(),
-        None => Vec::new(),
+            .skip(1)
+            .filter_map(ElementRef::wrap)
+            .any(|inner| matches_any(e.id(), inner, groups)),
+        Pseudo::Is(groups) => matches_any(root, e, groups),
+        Pseudo::Not(groups) => !matches_any(root, e, groups),
+        Pseudo::Never => false,
     }
 }
 
-fn direct_children(doc: &Html, root: NodeId) -> Vec<NodeId> {
-    match doc.tree.get(root) {
-        Some(n) => n.children().map(|c| c.id()).collect(),
-        None => Vec::new(),
-    }
+fn matches_compound(root: NodeId, e: ElementRef, compound: &Compound) -> bool {
+    compound.tag.as_ref().is_none_or(|tag| e.value().name() == tag)
+        && compound.id.as_ref().is_none_or(|id| e.value().id() == Some(id))
+        && compound
+            .classes
+            .iter()
+            .all(|class| e.value().classes().any(|c| c.eq_ignore_ascii_case(class)))
+        && compound.attrs.iter().all(|attr| matches_attr(e, attr))
+        && compound.pseudos.iter().all(|pseudo| matches_pseudo(root, e, pseudo))
 }
 
-fn all_following_siblings(doc: &Html, id: NodeId) -> Vec<NodeId> {
-    let mut out = Vec::new();
-    if let Some(n) = doc.tree.get(id) {
-        let mut cur = n.next_sibling();
-        while let Some(s) = cur {
-            out.push(s.id());
-            cur = s.next_sibling();
+fn matches_chain(root: NodeId, e: ElementRef, chain: &[(Combinator, Compound)]) -> bool {
+    let Some(((combinator, compound), rest)) = chain.split_last() else {
+        return false;
+    };
+    if !matches_compound(root, e, compound) {
+        return false;
+    }
+    if rest.is_empty() && *combinator == Combinator::Descendant {
+        return true;
+    }
+    if e.id() == root {
+        return false;
+    }
+    let leads = |to: ElementRef| {
+        if rest.is_empty() {
+            to.id() == root
+        } else {
+            matches_chain(root, to, rest)
         }
-    }
-    out
-}
-
-fn next_sibling(doc: &Html, id: NodeId) -> Option<NodeId> {
-    doc.tree.get(id)?.next_sibling().map(|s| s.id())
-}
-
-fn select_chain(doc: &Html, root: NodeId, chain: &Chain) -> Vec<NodeId> {
-    if chain.is_empty() {
-        return Vec::new();
-    }
-    let mut ordered: Vec<NodeId> = descendants_of(doc, root)
-        .into_iter()
-        .filter(|id| elem(doc, *id).is_some() && matches_compound(doc, *id, &chain[0].1))
-        .collect();
-
-    for (combinator, compound) in &chain[1..] {
-        let mut next = Vec::new();
-        let mut seen = std::collections::HashSet::new();
-        for &cand in &ordered {
-            let related: Vec<NodeId> = match combinator {
-                Combinator::Child => direct_children(doc, cand),
-                Combinator::Descendant => descendants_of(doc, cand),
-                Combinator::NextSibling => next_sibling(doc, cand).into_iter().collect(),
-                Combinator::SubsequentSibling => all_following_siblings(doc, cand),
-            };
-            for r in related {
-                if elem(doc, r).is_some() && matches_compound(doc, r, compound) && seen.insert(r) {
-                    next.push(r);
+    };
+    match combinator {
+        Combinator::Child => match e.parent() {
+            Some(parent) => match ElementRef::wrap(parent) {
+                Some(parent) => leads(parent),
+                None => rest.is_empty() && parent.id() == root,
+            },
+            None => false,
+        },
+        Combinator::Descendant => {
+            let mut above = e.ancestors().filter_map(ElementRef::wrap);
+            loop {
+                match above.next() {
+                    Some(one) if leads(one) => return true,
+                    Some(one) if one.id() != root => {}
+                    _ => return false,
                 }
             }
         }
-        ordered = next;
+        Combinator::NextSibling => before(e).next().is_some_and(leads),
+        Combinator::SubsequentSibling => before(e).any(leads),
     }
-    ordered
+}
+
+fn matches_any(root: NodeId, e: ElementRef, groups: &[Chain]) -> bool {
+    groups.iter().any(|chain| matches_chain(root, e, chain))
 }
 
 pub(crate) fn select(doc: &Html, root: NodeId, query: &str) -> Vec<NodeId> {
-    let groups = parse_groups(query);
-    let mut all = std::collections::HashSet::new();
-    for chain in &groups {
-        for id in select_chain(doc, root, chain) {
-            all.insert(id);
-        }
-    }
-    // Return results in document order for jsoup-like determinism.
-    descendants_of(doc, root)
-        .into_iter()
-        .filter(|id| all.contains(id))
-        .collect()
+    let groups = parse(query);
+    found(doc, root, &groups).collect()
 }
 
 pub(crate) fn select_first(doc: &Html, root: NodeId, query: &str) -> Option<NodeId> {
-    select(doc, root, query).into_iter().next()
+    let groups = parse(query);
+    let first = found(doc, root, &groups).next();
+    first
+}
+
+fn found<'a>(
+    doc: &'a Html,
+    root: NodeId,
+    groups: &'a [Chain],
+) -> impl Iterator<Item = NodeId> + 'a {
+    doc.tree
+        .get(root)
+        .into_iter()
+        .flat_map(|node| node.descendants())
+        .filter_map(ElementRef::wrap)
+        .filter(move |e| matches_any(root, *e, groups))
+        .map(|e| e.id())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PAGE: &str = r##"<!DOCTYPE html><html id="html"><head id="head">
+<script id="script">let chapters = [1]</script></head><body id="body">
+<div id="list" class="List md:flex"><p id="one" data-n="1">Chapter
+   <b id="b">One</b></p><div id="inner"><p id="two" lang="en-US">Don't stop, (yet)</p></div>
+<a id="link" href="/a?b!=c" title="x > y"></a></div>
+<ul id="ul"><li id="l1">1</li><li id="l2">2</li><li id="l3">3</li><li id="l4">4</li></ul>
+<input id="input" name="genre[]"></body></html>"##;
+
+    fn ids(root: &str, query: &str) -> String {
+        let doc = Html::parse_document(PAGE);
+        let node = match root {
+            "" => doc.tree.root().id(),
+            root => select_first(&doc, doc.tree.root().id(), &format!("#{root}")).unwrap(),
+        };
+        let id = |n| ElementRef::wrap(doc.tree.get(n).unwrap()).unwrap().value().id().unwrap();
+        let all: Vec<_> = select(&doc, node, query).into_iter().map(id).collect();
+        assert_eq!(select_first(&doc, node, query).map(id), all.first().copied(), "{query}");
+        all.join(" ")
+    }
+
+    #[test]
+    fn selectors_find_what_swiftsoup_finds() {
+        for (query, expected) in [
+            ("p", "one two"),
+            ("P, li:first-child", "one two l1"),
+            ("div p", "one two"),
+            ("div > p", "one two"),
+            ("#list > p", "one"),
+            ("#one + div p", "two"),
+            ("p ~ a", "link"),
+            (".list", "list"),
+            (r".md\:flex", "list"),
+            (r".\6d d\:flex > p", "one"),
+            ("[name='genre[]']", "input"),
+            ("a[href='/a?b!=c'][title*=\"> Y\"]", "link"),
+            ("[data-n]", "one"),
+            ("[^data-]", "one"),
+            ("[lang|=en]", "two"),
+            ("a[href~=b.=c$]", "link"),
+            ("p[lang!=en-us]", "one"),
+            ("li:nth-child(2n+1)", "l1 l3"),
+            ("li:nth-child( -n + 2 )", "l1 l2"),
+            ("li:nth-last-child(2)", "l3"),
+            ("li:eq(1), li:gt(2)", "l2 l4"),
+            ("li:lt(1)", "l1"),
+            ("li:last-of-type", "l4"),
+            ("p:contains(chapter one)", "one"),
+            ("p:contains(Don't stop, (yet)), li:last-child", "two l4"),
+            ("p:matches(^Chapter One$)", "one"),
+            ("p:containsOwn(one)", ""),
+            ("script:containsData(chapters)", "script"),
+            (":contains(chapters)", ""),
+            ("div:has(> p b)", "list"),
+            ("div:has(p):not(#list)", "inner"),
+            ("p:not(div div p)", "one"),
+            ("body > :is(ul, input)", "ul input"),
+            (":root", "html"),
+            ("p:hover", ""),
+            ("a::attr(href)", ""),
+            ("p:hover, a", "link"),
+            ("", ""),
+        ] {
+            assert_eq!(ids("", query), expected, "{query}");
+        }
+    }
+
+    #[test]
+    fn an_element_selects_itself_and_what_is_in_it() {
+        for (root, query, expected) in [
+            ("one", "p", "one"),
+            ("list", "div p", "one two"),
+            ("list", "> p", "one"),
+            ("inner", "#list p", ""),
+            ("list", "body p", ""),
+            ("one", "+ div", ""),
+            ("", "> html", "html"),
+        ] {
+            assert_eq!(ids(root, query), expected, "{root}: {query}");
+        }
+    }
 }

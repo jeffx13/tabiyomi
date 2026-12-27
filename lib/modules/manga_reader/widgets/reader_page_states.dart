@@ -10,7 +10,7 @@ import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/utils/retry_when_online.dart';
 
-class ReaderPageLoading extends StatefulWidget {
+class ReaderPageLoading extends StatelessWidget {
   const ReaderPageLoading({
     super.key,
     required this.progress,
@@ -24,33 +24,10 @@ class ReaderPageLoading extends StatefulWidget {
   static const defaultDelay = Duration(milliseconds: 250);
 
   @override
-  State<ReaderPageLoading> createState() => _ReaderPageLoadingState();
-}
+  Widget build(BuildContext context) =>
+      _ShownAfter(delay, child: _ring(context));
 
-class _ReaderPageLoadingState extends State<ReaderPageLoading> {
-  late bool _shown = widget.delay == Duration.zero;
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    if (!_shown) {
-      _timer = Timer(widget.delay, () {
-        if (mounted) setState(() => _shown = true);
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!_shown) return const SizedBox.shrink();
-    final progress = widget.progress;
+  Widget _ring(BuildContext context) {
     final tokens = context.shiori;
     final known = progress > 0 && progress.isFinite;
     return Center(
@@ -78,6 +55,58 @@ class _ReaderPageLoadingState extends State<ReaderPageLoading> {
       ),
     );
   }
+}
+
+class NextChapterLoading extends StatelessWidget {
+  const NextChapterLoading({super.key});
+
+  @override
+  Widget build(BuildContext context) => _ShownAfter(
+    ReaderPageLoading.defaultDelay,
+    child: IgnorePointer(
+      child: Semantics(
+        liveRegion: true,
+        child: ShioriOverlayLabel(
+          '${context.l10n.next_chapter} · ${context.l10n.loading}',
+        ),
+      ),
+    ),
+  );
+}
+
+class _ShownAfter extends StatefulWidget {
+  const _ShownAfter(this.delay, {required this.child});
+
+  final Duration delay;
+  final Widget child;
+
+  @override
+  State<_ShownAfter> createState() => _ShownAfterState();
+}
+
+class _ShownAfterState extends State<_ShownAfter> {
+  late bool _shown = widget.delay == Duration.zero;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_shown) {
+      _timer = Timer(widget.delay, () {
+        if (mounted) setState(() => _shown = true);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _shown ? widget.child : const SizedBox.shrink();
 }
 
 class ReaderPageRecovery extends InheritedWidget {

@@ -2,11 +2,9 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:fixnum/fixnum.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
@@ -22,8 +20,10 @@ import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupMa
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupMihon.pb.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/proto/BackupSource.pb.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/restore.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/local_books/local_folder_edits.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/restore_shell.dart';
 import '../../../support/test_db.dart';

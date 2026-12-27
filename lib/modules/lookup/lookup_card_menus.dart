@@ -71,7 +71,10 @@ Future<void> pickCardTranslator(
         .read(bookReaderOptionsProvider.notifier)
         .set((o) => o.translator = picked);
   }
-  if (pill.mounted) await open(() => pickTranslator(pill, ref));
+  if (!pill.mounted) return;
+  await open(
+    () => pickTranslator(pill, setUp: picked == cardMore ? null : picked),
+  );
 }
 
 Future<void> pickCardService(

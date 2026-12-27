@@ -33,6 +33,7 @@ export const applyLayout = () => {
     setAttribute(r, 'max-inline-size',
         o.maxWidth > 0 && !setsVertical() && !(wroteDown && !o.horizontal) ? `${o.maxWidth}px` : '9999px')
     setAttribute(r, 'max-column-count', o.view === 'scrolled' || o.spread === 'off' ? '1' : '2')
+    setAttribute(r, 'spread', view.isFixedLayout && o.spread === 'off' ? 'none' : null)
     setAttribute(r, 'no-continuous-scroll', o.view === 'scrolled' && !o.continuous ? '' : null)
     setAttribute(r, 'scroll-fade', o.view === 'scrolled' ? `${scrollFade}px` : null)
     const own = appCurl()

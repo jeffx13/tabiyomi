@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:mangayomi/modules/title/widgets/chapter_list_head.dart';
 import 'package:mangayomi/modules/title/add_to_library.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,7 +31,7 @@ import 'package:mangayomi/services/library_removal.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/services/sourceless_titles.dart';
 import 'package:mangayomi/utils/error_toast.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/utils.dart';
@@ -222,10 +223,13 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
                                             ),
                                       onPressed: () => _install(offer),
                                     ),
-                              onPlay: () => resume?.pushToReaderView(
-                                context,
-                                ignoreIsRead: true,
-                              ),
+                              onPlay: () {
+                                if (resume == null) return;
+                                pushMangaReaderView(
+                                  context: context,
+                                  chapter: resume,
+                                );
+                              },
                               onToggleLibrary: _toggleLibrary,
                               onCategories: _setCategories,
                               onTracking: _openTracking,
@@ -255,14 +259,20 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
                                   .reverse!,
                               resumeId: resume?.id,
                               loading: _refreshing && episodes.isEmpty,
+                              onClearFilters:
+                                  episodes.isEmpty && manga.chapters.isNotEmpty
+                                  ? () => setState(
+                                      () => clearChapterFilters(ref, manga.id!),
+                                    )
+                                  : null,
                               onExitLeft: () =>
                                   _actionFocus[_lastAction].requestFocus(),
                               filler: ref
                                   .watch(chapterFactsProvider(manga.id!))
                                   .filler,
-                              onOpen: (c) => c.pushToReaderView(
-                                context,
-                                ignoreIsRead: true,
+                              onOpen: (c) => pushMangaReaderView(
+                                context: context,
+                                chapter: c,
                               ),
                               nameOf: (c) => chapterDisplayName(
                                 c,

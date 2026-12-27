@@ -494,7 +494,10 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     undo: skipUndo,
     onSkip: skipPart,
     onUndo: undoSkip,
+    remoteBusy: _remoteBusy,
   );
+
+  bool _remoteBusy() => controlsShown.value || _tvSettingsOpen;
 
   VoidCallback? get _onServers => !isLocal && videos.length > 1
       ? () => openPlayerSettings(context, section: PlayerSection.quality)
@@ -681,6 +684,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
                       endsIn: endsIn,
                       goesOn: () => goesOn,
                       next: streamController.getNextEpisode,
+                      remoteBusy: _remoteBusy,
                       onPlayNow: playOn,
                       onStay: () {
                         stayOnEpisode.value = true;

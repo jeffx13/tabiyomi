@@ -1,45 +1,46 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:mangayomi/modules/title/widgets/chapter_list_head.dart';
-import 'package:mangayomi/modules/title/widgets/chapter_selection_bar.dart';
-import 'package:mangayomi/modules/title/widgets/chapter_selection_reset_scope.dart';
-import 'package:mangayomi/modules/widgets/chapter_range_chips.dart';
-import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
 import 'package:mangayomi/modules/title/detail_overflow_actions.dart';
 import 'package:mangayomi/modules/title/providers/isar_providers.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/title/tv/tv_anime_detail_view.dart';
+import 'package:mangayomi/modules/title/widgets/audio_rows.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_filter_sort_bottom_sheet.dart';
+import 'package:mangayomi/modules/title/widgets/chapter_list_head.dart';
+import 'package:mangayomi/modules/title/widgets/chapter_list_tile_widget.dart';
+import 'package:mangayomi/modules/title/widgets/chapter_selection_bar.dart';
+import 'package:mangayomi/modules/title/widgets/chapter_selection_reset_scope.dart';
 import 'package:mangayomi/modules/title/widgets/detail_app_bar.dart';
 import 'package:mangayomi/modules/title/widgets/detail_banner.dart';
 import 'package:mangayomi/modules/title/widgets/go_to_number_sheet.dart';
-import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/modules/title/widgets/local_missing_banner.dart';
 import 'package:mangayomi/modules/title/widgets/manga_info_header.dart';
-import 'package:mangayomi/repositories/chapter_repository.dart';
-import 'package:mangayomi/repositories/history_repository.dart';
-import 'package:mangayomi/modules/title/widgets/chapter_list_tile_widget.dart';
-import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
+import 'package:mangayomi/modules/title/widgets/read_action.dart';
+import 'package:mangayomi/modules/widgets/chapter_range_chips.dart';
+import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/history_repository.dart';
+import 'package:mangayomi/services/book_voice/book_voice.dart';
+import 'package:mangayomi/services/local_books/audio_title.dart';
+import 'package:mangayomi/services/local_books/file_scanner.dart';
+import 'package:mangayomi/services/reader/next_chapter.dart';
+import 'package:mangayomi/utils/chapter_marks.dart';
+import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
-import 'package:mangayomi/modules/title/widgets/read_action.dart';
-import 'package:mangayomi/modules/title/widgets/audio_rows.dart';
-import 'package:mangayomi/services/book_voice/book_voice.dart';
-import 'package:mangayomi/services/local_books/audio_title.dart';
-import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/utils/chapter_marks.dart';
-import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
-import 'package:mangayomi/services/local_books/file_scanner.dart';
 
 class MangaDetailView extends ConsumerStatefulWidget {
   final Widget titleDescription;
@@ -158,7 +159,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
   (int?, String?)? _readWhenCovered;
 
   (int?, String?) _lastRead() {
-    final history = historyRepository.findByMangaId(widget.manga!.id!);
+    final history = historyRepository.findListed(widget.manga!.id!);
     return (history?.chapterId, history?.date);
   }
 

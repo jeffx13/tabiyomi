@@ -9,9 +9,9 @@ import 'package:mangayomi/modules/book_reader/book_keeper.dart';
 import 'package:mangayomi/modules/book_reader/book_page.dart';
 import 'package:mangayomi/modules/book_reader/book_themes.dart';
 import 'package:mangayomi/modules/book_reader/open_book.dart';
-import 'package:mangayomi/modules/lookup/book_extras.dart';
+import 'package:mangayomi/modules/widgets/note_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/modules/novel_reader/utils/chapter_finished.dart';
+import 'package:mangayomi/modules/reader_common/chapter_finished.dart';
 
 class BookNotes {
   BookNotes(
@@ -98,11 +98,11 @@ class BookNotes {
   }
 
   Future<void> edit(Map<String, dynamic> a) async {
-    final text = await editBookNote(
+    final text = await editNote(
       context,
       text: '${a['text'] ?? ''}',
       note: '${a['note'] ?? ''}',
-      color: highlightColors[a['color']],
+      color: highlightColors[a['color']] ?? highlightColors['yellow']!,
     );
     if (text == null) return;
     final next = {

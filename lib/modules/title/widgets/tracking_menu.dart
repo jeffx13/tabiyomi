@@ -353,6 +353,7 @@ class _SeasonCardsState extends State<_SeasonCards> {
                         seasons: widget.seasons,
                         row: row,
                         looked: widget.looked,
+                        underRow: true,
                       ),
                   ],
                 ],
@@ -450,54 +451,73 @@ class _SeasonRow extends ConsumerWidget {
             horizontal: ShioriSpace.s16,
             vertical: ShioriSpace.s12,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Row(
             spacing: ShioriSpace.s8,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                spacing: ShioriSpace.s12,
-                children: [
-                  Expanded(
-                    child: Text(
-                      seasonLabel(l10n, season),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: tokens.text.row.copyWith(color: tokens.color.fg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: ShioriSpace.s8,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      spacing: ShioriSpace.s12,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            seasonLabel(l10n, season),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: tokens.text.row.copyWith(
+                              color: tokens.color.fg,
+                            ),
+                          ),
+                        ),
+                        if (state != null)
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.sizeOf(context).width * 0.45,
+                            ),
+                            child: Text(
+                              state,
+                              textAlign: TextAlign.end,
+                              style: tokens.caption,
+                            ),
+                          ),
+                      ],
                     ),
-                  ),
-                  if (state != null)
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: MediaQuery.sizeOf(context).width * 0.45,
-                      ),
-                      child: Text(
-                        state,
-                        textAlign: TextAlign.end,
-                        style: tokens.caption,
-                      ),
+                    Row(
+                      spacing: ShioriSpace.s12,
+                      children: [
+                        SizedBox(
+                          width: column,
+                          child: Text(
+                            range,
+                            maxLines: 1,
+                            style: tokens.caption,
+                          ),
+                        ),
+                        Expanded(
+                          child: ShioriProgressBar(
+                            value: done
+                                ? 1
+                                : total > 0
+                                ? (read / total).clamp(0, 1)
+                                : 0,
+                            height: 4,
+                          ),
+                        ),
+                      ],
                     ),
-                ],
+                  ],
+                ),
               ),
-              Row(
-                spacing: ShioriSpace.s12,
-                children: [
-                  SizedBox(
-                    width: column,
-                    child: Text(range, maxLines: 1, style: tokens.caption),
-                  ),
-                  Expanded(
-                    child: ShioriProgressBar(
-                      value: done
-                          ? 1
-                          : total > 0
-                          ? (read / total).clamp(0, 1)
-                          : 0,
-                      height: 4,
-                    ),
-                  ),
-                ],
+              Icon(
+                open
+                    ? Symbols.expand_less_rounded
+                    : Symbols.expand_more_rounded,
+                color: tokens.color.fgMuted,
               ),
             ],
           ),
@@ -514,12 +534,15 @@ class _SeasonCard extends StatelessWidget {
     required this.seasons,
     required this.row,
     required this.looked,
+    this.underRow = false,
   });
 
   final Manga manga;
   final TitleSeasons seasons;
   final Track row;
   final Future<void>? looked;
+
+  final bool underRow;
 
   @override
   Widget build(BuildContext context) {
@@ -535,7 +558,7 @@ class _SeasonCard extends StatelessWidget {
         syncId: row.syncId!,
         trackRes: row,
         itemType: manga.itemType,
-        headline: listed.length > 1
+        headline: listed.length > 1 && !underRow
             ? '$tracker · ${seasonLabel(l10n, listed[place])}'
             : tracker,
         line: watched > 0 && listed.placeOf(watched) == place
@@ -544,6 +567,8 @@ class _SeasonCard extends StatelessWidget {
                 watched,
                 watched - listed[place].begins + 1,
               )
+            : underRow
+            ? null
             : _range(l10n, listed, place),
         looked: looked,
         allSeasons: true,

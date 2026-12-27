@@ -49,15 +49,28 @@ class ReaderMenus {
 
   final void Function(VoidCallback change) rebuild;
 
+  bool covering = false;
+
+  Future<void> _over(Future<void> Function() open) async {
+    covering = true;
+    try {
+      await open();
+    } finally {
+      covering = false;
+    }
+  }
+
   void bookmark() => rebuild(chapters.toggleBookmark);
 
-  void pageMenu(UChapDataPreload page) => ImageActionsDialog.show(
-    context: at.context,
-    data: page,
-    manga: at.controller.getManga(),
-    translating: PageWords.translating,
-    onTranslate: words.toggleTranslate,
-    onLoadAgain: () => unawaited(loadAgain(page)),
+  Future<void> pageMenu(UChapDataPreload page) => _over(
+    () => ImageActionsDialog.show(
+      context: at.context,
+      data: page,
+      manga: at.controller.getManga(),
+      translating: PageWords.translating,
+      onTranslate: words.toggleTranslate,
+      onLoadAgain: () => unawaited(loadAgain(page)),
+    ),
   );
 
   Future<void> loadAgain(UChapDataPreload page) async {
@@ -91,7 +104,7 @@ class ReaderMenus {
     });
   }
 
-  void pages() {
+  Future<void> pages() async {
     final numbers = <int>{};
     final all = [
       for (final page in at.pages)
@@ -102,28 +115,32 @@ class ReaderMenus {
           page,
     ];
     final second = at.pages[at.math.lastActualIndexOnSpread(at.readIndex)];
-    showPageGrid(
-      at.context,
-      pages: all,
-      shown: {
-        counter.number.value,
-        if (second.chapter?.id == at.chapter.id) ?second.index,
-      },
-      rtl: at.mode.value.isRTL,
-      strip: at.mode.value.isContinuous,
-      fetch: feed.fetch,
-      onPick: (number) {
-        if (at.context.mounted) counter.jumpTo(number);
-      },
+    await _over(
+      () => showPageGrid(
+        at.context,
+        pages: all,
+        shown: {
+          counter.number.value,
+          if (second.chapter?.id == at.chapter.id) ?second.index,
+        },
+        rtl: at.mode.value.isRTL,
+        strip: at.mode.value.isContinuous,
+        fetch: feed.fetch,
+        onPick: (number) {
+          if (at.context.mounted) counter.jumpTo(number);
+        },
+      ),
     );
   }
 
   Future<void> chapterList() async {
-    await showChapterListPanel(
-      at.context,
-      title: at.context.l10n.chapters,
-      chapter: at.chapter,
-      here: (page: counter.number.value + 1, of: at.urlModel.pageUrls.length),
+    await _over(
+      () => showChapterListPanel(
+        at.context,
+        title: at.context.l10n.chapters,
+        chapter: at.chapter,
+        here: (page: counter.number.value + 1, of: at.urlModel.pageUrls.length),
+      ),
     );
     if (at.context.mounted) rebuild(chapters.look);
   }

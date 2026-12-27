@@ -1,27 +1,25 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mangayomi/modules/browse/sourceless/missing_sources.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/services/book_voice/book_voice.dart';
-import 'package:mangayomi/utils/chapter_marks.dart';
+import 'package:mangayomi/modules/browse/sourceless/missing_sources.dart';
 import 'package:mangayomi/modules/title/providers/isar_providers.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/services/book_voice/book_voice.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/services/reader/chapter_progress.dart';
 import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:mangayomi/services/sourceless_titles.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/utils/chapter_marks.dart';
+import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
-
-export 'package:mangayomi/services/reader/next_chapter.dart';
 
 ({Chapter chapter, bool again})? namedChapterOf(
   Manga manga,
@@ -132,10 +130,13 @@ class ReadActionButton extends ConsumerWidget {
                   '${_named(named.chapter, l10n, again: named.again)}',
         onPressed: ref.watch(isLongPressedStateProvider)
             ? null
-            : () => named != null
-                  ? named.chapter.pushToReaderView(context, ignoreIsRead: true)
-                  : (firstUnreadChapterFor(manga) ?? chapters.first)
-                        .pushToReaderView(context),
+            : () => pushMangaReaderView(
+                context: context,
+                chapter:
+                    named?.chapter ??
+                    firstUnreadChapterFor(manga) ??
+                    chapters.first,
+              ),
       ),
     );
     return padded(

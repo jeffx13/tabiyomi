@@ -1,21 +1,21 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mangayomi/modules/widgets/desktop_keys.dart';
-import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/main_view/current_kind.dart';
 import 'package:mangayomi/modules/main_view/nav_groups.dart';
-import 'package:mangayomi/modules/title/widgets/read_action.dart';
+import 'package:mangayomi/modules/widgets/desktop_keys.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/services/reader/next_chapter.dart';
+import 'package:mangayomi/utils/toast.dart';
+import 'package:material_ui/material_ui.dart';
 
 bool isNotHiddenLibOnTv(String nav) =>
     nav != "/MangaLibrary" && nav != "/NovelLibrary";

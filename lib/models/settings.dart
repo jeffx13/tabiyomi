@@ -355,8 +355,6 @@ class Settings {
 
   List<String>? keyboardShortcuts;
 
-  bool? clearChapterCacheOnAppLaunch;
-
   String? lastTrackerLibraryLocation;
 
   bool? showNavDoubleTapTooltip;
@@ -566,8 +564,6 @@ class Settings {
   int? secureScreen;
 
   int? appLockDelayMinutes;
-
-  bool? splitTallImages;
 
   bool? skipReadChapters;
 
@@ -781,7 +777,6 @@ class Settings {
     this.navigationOrder,
     this.hideItems,
     this.keyboardShortcuts,
-    this.clearChapterCacheOnAppLaunch = false,
     this.mangaExtensionsRepo,
     this.animeExtensionsRepo,
     this.novelExtensionsRepo,
@@ -902,7 +897,6 @@ class Settings {
     this.audioDelayMs = 0,
     this.secureScreen = 0,
     this.appLockDelayMinutes = 0,
-    this.splitTallImages = false,
     this.skipReadChapters = false,
     this.skipFilteredChapters = true,
     this.skipDuplicateChapters = true,
@@ -1198,7 +1192,6 @@ class Settings {
     if (json['keyboardShortcuts'] != null) {
       keyboardShortcuts = (json['keyboardShortcuts'] as List).cast<String>();
     }
-    clearChapterCacheOnAppLaunch = json['clearChapterCacheOnAppLaunch'];
     if (json['mangaExtensionsRepo'] != null) {
       mangaExtensionsRepo = json['mangaExtensionsRepo'] is String
           ? [Repo(jsonUrl: json['mangaExtensionsRepo'])]
@@ -1344,7 +1337,6 @@ class Settings {
     audioDelayMs = json['audioDelayMs'];
     secureScreen = json['secureScreen'];
     appLockDelayMinutes = json['appLockDelayMinutes'];
-    splitTallImages = json['splitTallImages'];
     skipReadChapters = json['skipReadChapters'];
     skipFilteredChapters = json['skipFilteredChapters'];
     skipDuplicateChapters = json['skipDuplicateChapters'];
@@ -1563,7 +1555,6 @@ class Settings {
     'navigationOrder': navigationOrder,
     'hideItems': hideItems,
     'keyboardShortcuts': keyboardShortcuts,
-    'clearChapterCacheOnAppLaunch': clearChapterCacheOnAppLaunch,
     'mangaExtensionsRepo': mangaExtensionsRepo?.map((e) => e.toJson()).toList(),
     'animeExtensionsRepo': animeExtensionsRepo?.map((e) => e.toJson()).toList(),
     'novelExtensionsRepo': novelExtensionsRepo?.map((e) => e.toJson()).toList(),
@@ -1686,7 +1677,6 @@ class Settings {
     'audioDelayMs': audioDelayMs,
     'secureScreen': secureScreen,
     'appLockDelayMinutes': appLockDelayMinutes,
-    'splitTallImages': splitTallImages,
     'skipReadChapters': skipReadChapters,
     'skipFilteredChapters': skipFilteredChapters,
     'skipDuplicateChapters': skipDuplicateChapters,

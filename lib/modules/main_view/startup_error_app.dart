@@ -42,12 +42,7 @@ class StartupErrorApp extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Symbols.error_outline_rounded,
-                      fill: 1,
-                      size: 64,
-                      color: theme.colorScheme.error,
-                    ),
+                    const ShioriFace(ShioriMood.worried),
                     const SizedBox(height: 16),
                     Text(
                       l10n.startup_failed,

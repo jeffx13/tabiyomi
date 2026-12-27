@@ -9,6 +9,7 @@ import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:mangayomi/services/local_books/local_identity.dart';
+import 'package:mangayomi/services/local_books/scan_rules.dart' show isStoredId;
 import 'package:mangayomi/services/local_books/scan_run.dart';
 import 'package:mangayomi/services/local_books/scan_titles.dart';
 import 'package:mangayomi/utils/manga_cover_actions.dart';
@@ -45,12 +46,14 @@ Future<void> readAudioRows(
   if (read.length < found.length) return;
 
   final order = listeningOrder(read);
-  BookVoice.instance.keepMarks({
-    for (final file in order)
-      if (file.tags.duration != null)
-        for (final c in byPath[file.path] ?? const <Chapter>[])
-          if (c.mangaId != null) c: file.tags.chapters,
-  });
+  if (isStoredId(plan.manga.id)) {
+    BookVoice.instance.keepMarks({
+      for (final file in order)
+        if (file.tags.duration != null)
+          for (final c in byPath[file.path] ?? const <Chapter>[])
+            c: file.tags.chapters,
+    });
+  }
   var number = 0;
   for (final file in order) {
     number++;

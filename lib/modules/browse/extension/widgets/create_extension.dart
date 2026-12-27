@@ -61,7 +61,7 @@ class _CreateExtensionState extends State<CreateExtension> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditMode ? "Edit Extension" : l10n.create_extension),
+        title: Text(_isEditMode ? l10n.edit_metadata : l10n.create_extension),
       ),
       body: SingleChildScrollView(
         child: Padding(
@@ -193,7 +193,7 @@ class _CreateExtensionState extends State<CreateExtension> {
                       : () {
                           try {
                             if (_isEditMode) {
-                              final source = widget.editSource!
+                              Source edited(Source s) => s
                                 ..baseUrl = _baseUrl
                                 ..apiUrl = _apiUrl
                                 ..iconUrl = _iconUrl
@@ -201,8 +201,9 @@ class _CreateExtensionState extends State<CreateExtension> {
                                 ..isNsfw = _isNsfw
                                 ..typeSource =
                                     _sourceTypeValues[_sourceTypeIndex];
-                              sourceRepository.save(source);
-                              Navigator.pop(context, source);
+                              final source = widget.editSource!;
+                              sourceRepository.change([source], edited);
+                              Navigator.pop(context, edited(source));
                               botToast(l10n.source_updated_successfully);
                               return;
                             }
@@ -231,11 +232,13 @@ class _CreateExtensionState extends State<CreateExtension> {
                               )..sourceCodeLanguage = _sourceCodeLanguage;
                               source = source
                                 ..isLocal = true
-                                ..sourceCode =
-                                    _sourceCodeLanguage ==
-                                        SourceCodeLanguage.dart
-                                    ? dartExtensionTemplate
-                                    : jsExtensionTemplate(source);
+                                ..sourceCode = switch (_sourceCodeLanguage) {
+                                  SourceCodeLanguage.dart =>
+                                    dartExtensionTemplate,
+                                  SourceCodeLanguage.lnreader =>
+                                    lnReaderPluginTemplate(source),
+                                  _ => jsExtensionTemplate(source),
+                                };
                               sourceRepository.save(source);
                               Navigator.pop(context);
                               botToast(l10n.source_created_successfully);

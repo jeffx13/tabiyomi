@@ -9,6 +9,34 @@ test('the book opens on its first chapter', async (page, assert) => {
     assert.match(r.text, /^The coaches left London at dawn/)
 })
 
+test('a book opened twice at once opens once', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const at = t.at()
+        await Promise.all([1, 2].map(() => reader.open({ url: '/book/fixed.epub' })))
+        return { opened: t.since(at, 'opened').length, failed: t.since(at, 'failed').length,
+            views: document.querySelectorAll('foliate-view').length, text: !!t.view().renderer.getContents().length }
+    })
+    assert.deepEqual(r, { opened: 1, failed: 0, views: 1, text: true })
+})
+
+test('a book laid out fixed shows two pages, or one, as it is told', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const shown = async spread => {
+            await reader.open({ url: '/book/fixed.epub', options: { spread } })
+            await reader.goToFraction?.(1)
+            await t.sleep(300)
+            return t.view().renderer.getContents().length
+        }
+        const told = async spread => {
+            reader.setOptions({ spread })
+            await t.sleep(300)
+            return t.view().renderer.getContents().length
+        }
+        return [await shown('off'), await shown('auto'), await told('off'), await told('auto')]
+    })
+    assert.deepEqual(r, [1, 2, 1, 2])
+})
+
 test('an option that changes nothing lays nothing out again', async (page, assert) => {
     const r = await page.evaluate(() => {
         const renderer = t.view().renderer

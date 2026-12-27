@@ -249,11 +249,16 @@ class PlayerScreenSettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final iPad = isIOS && MediaQuery.sizeOf(context).shortestSide >= 600;
     return ShioriSettingsGroup(
       children: [
         ShioriSwitchRow(
           title: l10n.full_screen_player,
-          subtitle: isLinuxWayland ? l10n.fullscreen_wayland_info : null,
+          subtitle: isLinuxWayland
+              ? l10n.fullscreen_wayland_info
+              : isDesktop || isTv || iPad
+              ? null
+              : l10n.full_screen_player_phone,
           value: ref.watch(fullScreenPlayerStateProvider),
           onChanged: (v) =>
               ref.read(fullScreenPlayerStateProvider.notifier).set(v),

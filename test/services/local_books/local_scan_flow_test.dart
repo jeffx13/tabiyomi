@@ -17,6 +17,7 @@ import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/services/local_books/local_archive.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:mangayomi/services/local_books/local_folder_providers.dart';
+import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/local_books/local_titles.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:path/path.dart' as p;

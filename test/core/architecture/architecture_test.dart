@@ -74,6 +74,11 @@ const _rules = [
     'the kinds of media stand apart',
   ),
   (_ofNovels, [..._ofManga, ..._ofVideo], 'the kinds of media stand apart'),
+  (
+    ['modules/book_reader', 'modules/read_aloud'],
+    ['modules/novel_reader/'],
+    'the old reader is built only where there is no web view',
+  ),
 ];
 
 const _backup = 'lib/modules/more/data_and_storage/providers/backup.dart';

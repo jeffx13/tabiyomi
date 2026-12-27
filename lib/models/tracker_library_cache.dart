@@ -11,7 +11,9 @@ class TrackerLibraryCache {
 
   List<TrackSearch> tracks = [];
 
-  DateTime? savedAt;
+  late DateTime savedAt;
+
+  bool due = false;
 }
 
 /// FNV-1a 64-bit, Isar's recommended string to Id hash

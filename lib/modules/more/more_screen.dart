@@ -57,6 +57,7 @@ class MoreScreenState extends ConsumerState<MoreScreen> {
       ref.invalidate(readingSummaryProvider);
       setState(() {});
     });
+    ref.watch(todayProvider);
     final wordsDue = reviewQueue(
       ref.watch(vocabularyProvider).value ?? const [],
       DateTime.now(),
@@ -65,7 +66,7 @@ class MoreScreenState extends ConsumerState<MoreScreen> {
       for (final account in ref.watch(_accountsProvider).value ?? const [])
         if (account != TrackerProviders.local.syncId)
           account == TrackerProviders.myAnimeList.syncId
-              ? TrackerProviders.myAnimeList.name
+              ? 'MAL'
               : trackInfos(account).$2,
     ];
     final categories = ref.watch(_categoryCountProvider).value;

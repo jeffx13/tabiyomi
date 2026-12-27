@@ -1,10 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/providers/settings_invalidation.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
-
-export 'package:mangayomi/models/settings.dart' show UpdateError;
 
 List<UpdateError> mergeUpdateErrors(
   List<UpdateError> errors,

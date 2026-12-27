@@ -99,7 +99,7 @@ Future<bool?> chooseImportMode(BuildContext context, {Set<ItemType>? kinds}) {
   ];
   return showShioriChoice<bool>(
     context,
-    title: l10n.import_mode_title,
+    title: l10n.restore_backup,
     message: kinds == null
         ? l10n.import_mode_message
         : l10n.import_mode_message_kinds(kindsChoice(kinds)),
@@ -138,62 +138,60 @@ Future<Map<String, int>?> resolveSourceConflicts(
   final selections = <String, int>{
     for (final name in unmatched.keys) name: keep,
   };
-  return showDialog<Map<String, int>>(
-    context: context,
-    builder: (dialogContext) {
-      return StatefulBuilder(
-        builder: (dialogContext, setState) {
-          return ShioriDialog(
-            title: l10n.source_conflict_title,
-            content: SizedBox(
-              width: double.maxFinite,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(l10n.source_conflict_message),
-                  const SizedBox(height: ShioriSpace.s8),
-                  Flexible(
-                    child: ListView(
-                      shrinkWrap: true,
-                      children: [
-                        for (final MapEntry(key: name, value: itemType)
-                            in unmatched.entries)
-                          ShioriValueRow<int>(
-                            title: name,
-                            value: selections[name]!,
-                            options: [
-                              ShioriChoice(keep, l10n.source_conflict_keep),
-                              for (final source in installedSourcesFor(
-                                itemType,
-                              ))
-                                ShioriChoice(
-                                  source.id!,
-                                  "${source.name} (${source.lang})",
-                                ),
-                            ],
-                            onChanged: (v) =>
-                                setState(() => selections[name] = v),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+  return showShioriSheet<Map<String, int>>(
+    context,
+    title: l10n.source_conflict_title,
+    scrollable: false,
+    builder: (sheetContext) => StatefulBuilder(
+      builder: (sheetContext, setState) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
+            child: Text(
+              l10n.source_conflict_message,
+              style: sheetContext.shiori.caption,
             ),
-            actions: dialogCancelConfirmActions(
-              dialogContext: dialogContext,
-              confirmLabel: l10n.restore,
-              onCancel: () => Navigator.pop(dialogContext, null),
-              onConfirm: () => Navigator.pop(dialogContext, {
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.only(top: ShioriSpace.s8),
+              children: [
+                for (final MapEntry(key: name, value: itemType)
+                    in unmatched.entries)
+                  ShioriValueRow<int>(
+                    title: name,
+                    value: selections[name]!,
+                    options: [
+                      ShioriChoice(keep, l10n.source_conflict_keep),
+                      for (final source in installedSourcesFor(itemType))
+                        ShioriChoice(
+                          source.id!,
+                          "${source.name} (${source.lang})",
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => selections[name] = v),
+                  ),
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.all(ShioriSpace.s16),
+            child: ShioriButton(
+              label: l10n.restore,
+              expand: true,
+              onPressed: () => Navigator.pop(sheetContext, {
                 for (final e in selections.entries)
                   if (e.value != keep) e.key: e.value,
               }),
             ),
-          );
-        },
-      );
-    },
+          ),
+        ],
+      ),
+    ),
   );
 }
 
@@ -204,7 +202,7 @@ Future<bool?> confirmImportSummary(
   final l10n = context.l10n;
   return showShioriConfirm(
     context,
-    title: l10n.import_summary_title,
+    title: l10n.restore_backup,
     message: _withContents(
       l10n,
       l10n.import_summary_message(
@@ -214,7 +212,7 @@ Future<bool?> confirmImportSummary(
       ),
       preview,
     ),
-    confirmLabel: l10n.import_summary_confirm,
+    confirmLabel: l10n.restore,
   );
 }
 

@@ -55,7 +55,7 @@ class LookupSettings extends ConsumerWidget {
             row(
               l10n.book_translator,
               translatorLabel(context, o.translator, o),
-              () => pickTranslator(context, ref),
+              () => pickTranslator(context),
             ),
             row(
               l10n.book_translate_into,

@@ -1,13 +1,11 @@
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/services/discovery/search_target.dart';
 import 'package:mangayomi/services/discovery/trakt_models.dart';
-import 'package:mangayomi/services/discovery/western_watch_order_plan.dart';
+import 'package:mangayomi/services/discovery/watch_order_plan.dart';
 
-List<WesternWatchOrderItem> rootCenteredRows(
-  List<WesternWatchOrderItem> rows,
-  int max,
-) {
-  final groups = <List<WesternWatchOrderItem>>[];
+List<WatchOrderItem> rootCenteredRows(List<WatchOrderItem> rows, int max) {
+  final groups = <List<WatchOrderItem>>[];
   for (final row in rows) {
     if (row.depth == 0) {
       groups.add([row]);
@@ -16,7 +14,7 @@ List<WesternWatchOrderItem> rootCenteredRows(
     }
   }
   final currentGroup = groups.indexWhere(
-    (group) => group.first.role == WesternWatchOrderItemRole.current,
+    (group) => group.first.role == WatchOrderRole.current,
   );
   if (currentGroup == -1 || groups.isEmpty) return const [];
 
@@ -27,7 +25,7 @@ List<WesternWatchOrderItem> rootCenteredRows(
     start = groups.length - groupCount;
   }
   final selected = groups.sublist(start, start + groupCount);
-  final retained = <int, List<WesternWatchOrderItem>>{
+  final retained = <int, List<WatchOrderItem>>{
     for (var index = 0; index < selected.length; index++)
       index: [selected[index].first],
   };
@@ -51,7 +49,7 @@ List<WesternWatchOrderItem> rootCenteredRows(
   ]);
 }
 
-List<WesternWatchOrderItem> seasonRows(
+List<WatchOrderItem> seasonRows(
   List<TraktSeason> seasons, {
   required ItemType itemType,
   required String anchorKey,
@@ -60,18 +58,15 @@ List<WesternWatchOrderItem> seasonRows(
     ..sort((a, b) => a.number.compareTo(b.number));
   return List.unmodifiable([
     for (final season in ordered)
-      WesternWatchOrderItem(
+      WatchOrderItem(
         key: '$anchorKey:season:${season.number}',
-        title: season.title ?? '',
-        kind: WesternWatchOrderItemKind.season,
+        name: season.title ?? '',
         depth: 1,
-        role: WesternWatchOrderItemRole.neutral,
         searchTarget: SearchTarget(
           query: season.show.title,
           itemType: itemType,
         ),
-        ids: season.ids,
-        image: season.show.posterUrl,
+        image: season.show.posterUrl ?? '',
         year: season.firstAired?.year,
         seasonNumber: season.number,
         episodeCount: season.episodeCount,
@@ -79,127 +74,107 @@ List<WesternWatchOrderItem> seasonRows(
   ]);
 }
 
-WesternWatchOrderItem titleRow(
+WatchOrderItem titleRow(
   TraktRootMedia media,
   ItemType itemType, {
   String? keySuffix,
 }) {
-  return WesternWatchOrderItem(
+  return WatchOrderItem(
     key: keySuffix == null ? media.stableKey : '${media.stableKey}:$keySuffix',
-    title: media.title,
-    kind: media.type == TraktMediaType.movie
-        ? WesternWatchOrderItemKind.movie
-        : WesternWatchOrderItemKind.show,
-    depth: 0,
-    role: WesternWatchOrderItemRole.neutral,
+    name: media.title,
     searchTarget: SearchTarget(query: media.title, itemType: itemType),
-    ids: media.ids,
-    image: media.posterUrl,
+    ids: [
+      if (media.ids.trakt case final trakt?)
+        (TrackerProviders.trakt.syncId, trakt),
+    ],
+    image: media.posterUrl ?? '',
     year: media.year,
   );
 }
 
-WesternWatchOrderItem explicitSeasonRow(
+WatchOrderItem explicitSeasonRow(
   TraktListItem item, {
   required TraktRootMedia parent,
   required ItemType itemType,
 }) {
   final number = item.seasonNumber!;
-  return WesternWatchOrderItem(
+  return WatchOrderItem(
     key: '${parent.stableKey}:season:$number:${item.ids.trakt ?? item.rank}',
-    title: item.title,
-    kind: WesternWatchOrderItemKind.season,
+    name: item.title,
     depth: 1,
-    role: WesternWatchOrderItemRole.neutral,
     searchTarget: SearchTarget(query: parent.title, itemType: itemType),
-    ids: item.ids,
-    image: parent.posterUrl,
+    image: parent.posterUrl ?? '',
     year: item.year,
     seasonNumber: number,
   );
 }
 
-WesternWatchOrderItem syntheticSeasonRow(
+WatchOrderItem syntheticSeasonRow(
   TraktRootMedia parent,
   int seasonNumber, {
   required ItemType itemType,
   String? keySuffix,
 }) {
-  return WesternWatchOrderItem(
+  return WatchOrderItem(
     key:
         '${parent.stableKey}:season:$seasonNumber:group${keySuffix == null ? '' : ':$keySuffix'}',
-    title: '',
-    kind: WesternWatchOrderItemKind.season,
+    name: '',
     depth: 1,
-    role: WesternWatchOrderItemRole.neutral,
     searchTarget: SearchTarget(query: parent.title, itemType: itemType),
-    ids: const TraktIds(),
-    image: parent.posterUrl,
+    image: parent.posterUrl ?? '',
     seasonNumber: seasonNumber,
   );
 }
 
-WesternWatchOrderItem episodeRow(
+WatchOrderItem episodeRow(
   TraktListItem item, {
   required TraktRootMedia parent,
   required ItemType itemType,
 }) {
-  return WesternWatchOrderItem(
+  return WatchOrderItem(
     key:
         '${parent.stableKey}:season:${item.seasonNumber}:episode:${item.episodeNumber}:${item.ids.trakt ?? item.rank}',
-    title: item.title,
-    kind: WesternWatchOrderItemKind.episode,
+    name: item.title,
     depth: 2,
-    role: WesternWatchOrderItemRole.neutral,
     searchTarget: SearchTarget(query: parent.title, itemType: itemType),
-    ids: item.ids,
-    image: parent.posterUrl,
+    image: parent.posterUrl ?? '',
     year: item.year,
     seasonNumber: item.seasonNumber,
     episodeNumber: item.episodeNumber,
   );
 }
 
-List<WesternWatchOrderItem> assignTopLevelRoles(
-  List<WesternWatchOrderItem> rows,
-  TraktRootMedia root,
+List<WatchOrderItem> assignTopLevelRoles(
+  List<WatchOrderItem> rows,
+  Set<String> ofRoot,
 ) {
-  bool matchesRoot(WesternWatchOrderItem row) =>
-      row.depth == 0 &&
-      _typeMatches(row.kind, root.type) &&
-      _idsMatch(row.ids, root.ids);
-
+  bool isRoot(WatchOrderItem row) => ofRoot.contains(row.key);
   var currentIndex = rows.indexWhere(
-    (row) => matchesRoot(row) && !row.key.contains(':group:'),
+    (row) => isRoot(row) && !row.key.contains(':group:'),
   );
-  if (currentIndex == -1) currentIndex = rows.indexWhere(matchesRoot);
+  if (currentIndex == -1) currentIndex = rows.indexWhere(isRoot);
   if (currentIndex == -1) return List.unmodifiable(rows);
 
   return List.unmodifiable([
-    for (var index = 0; index < rows.length; index++)
-      if (rows[index].depth != 0)
-        rows[index].withRole(WesternWatchOrderItemRole.neutral)
-      else if (matchesRoot(rows[index]) && index != currentIndex)
-        rows[index].withRole(WesternWatchOrderItemRole.neutral)
-      else if (index < currentIndex)
-        rows[index].withRole(WesternWatchOrderItemRole.previous)
-      else if (index == currentIndex)
-        rows[index].withRole(WesternWatchOrderItemRole.current)
-      else
-        rows[index].withRole(WesternWatchOrderItemRole.next),
+    for (final (index, row) in rows.indexed)
+      row.withRole(
+        index == currentIndex
+            ? WatchOrderRole.current
+            : row.depth != 0 || isRoot(row)
+            ? WatchOrderRole.neutral
+            : index < currentIndex
+            ? WatchOrderRole.previous
+            : WatchOrderRole.next,
+      ),
   ]);
 }
 
-bool _typeMatches(WesternWatchOrderItemKind kind, TraktMediaType type) {
-  return (kind == WesternWatchOrderItemKind.movie &&
-          type == TraktMediaType.movie) ||
-      (kind == WesternWatchOrderItemKind.show && type == TraktMediaType.show);
-}
-
-bool _idsMatch(TraktIds first, TraktIds second) {
-  return (first.trakt != null && first.trakt == second.trakt) ||
-      (first.tmdb != null && first.tmdb == second.tmdb) ||
-      (first.tvdb != null && first.tvdb == second.tvdb) ||
-      (first.imdb != null && first.imdb == second.imdb) ||
-      (first.slug != null && first.slug == second.slug);
+bool isSameTitle(TraktRootMedia a, TraktRootMedia b) {
+  final (first, second) = (a.ids, b.ids);
+  return a.type == b.type &&
+      ((first.trakt != null && first.trakt == second.trakt) ||
+          (first.tmdb != null && first.tmdb == second.tmdb) ||
+          (first.tvdb != null && first.tvdb == second.tvdb) ||
+          (first.imdb != null && first.imdb == second.imdb) ||
+          (first.slug != null && first.slug == second.slug));
 }

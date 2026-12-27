@@ -1,17 +1,14 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
-import 'package:mangayomi/modules/title/counting.dart';
 import 'package:mangayomi/modules/library/library_screen.dart';
 import 'package:mangayomi/modules/main_view/nav_groups.dart';
+import 'package:mangayomi/modules/title/counting.dart';
 import 'package:mangayomi/modules/title/detail_overflow_actions.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/title/widgets/detail_genre_chip.dart';
@@ -24,18 +21,18 @@ import 'package:mangayomi/modules/title/widgets/tracking_menu.dart';
 import 'package:mangayomi/modules/widgets/bottom_select_bar.dart';
 import 'package:mangayomi/modules/widgets/cover_hero.dart';
 import 'package:mangayomi/modules/widgets/whole_text.dart';
-import 'package:mangayomi/services/discovery/title_match.dart';
-import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
+import 'package:mangayomi/services/discovery/title_match.dart';
+import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
+import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/headers.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/utils/utils.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
-
-export 'package:mangayomi/modules/title/widgets/detail_genre_chip.dart';
-export 'package:mangayomi/modules/title/widgets/edit_local_archive_dialog.dart';
 
 class MangaInfoHeader extends ConsumerStatefulWidget {
   final Manga manga;

@@ -4,8 +4,6 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
-import 'package:mangayomi/modules/book_reader/book_speech.dart'
-    show showVoicePicker;
 import 'package:mangayomi/modules/lookup/lookup_sources.dart';
 import 'package:mangayomi/modules/lookup/lookup_texts.dart';
 import 'package:mangayomi/modules/lookup/how_common.dart';
@@ -13,6 +11,7 @@ import 'package:mangayomi/modules/lookup/offline_dictionary.dart';
 import 'package:mangayomi/modules/lookup/own_dictionaries.dart';
 import 'package:mangayomi/modules/lookup/yomitan.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
+import 'package:mangayomi/modules/read_aloud/voice_picker.dart';
 import 'package:mangayomi/modules/read_aloud/voices.dart';
 import 'package:mangayomi/modules/widgets/row_handle.dart';
 import 'package:mangayomi/modules/widgets/swipe_to_delete.dart';

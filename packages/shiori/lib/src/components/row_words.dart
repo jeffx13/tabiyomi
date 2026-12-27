@@ -5,14 +5,21 @@ import 'package:flutter/widgets.dart';
 
 import '../tokens.dart';
 
-enum RowPart { title, value, note }
+enum RowPart { title, value, note, arrow }
 
 class RowWords extends SlottedMultiChildRenderObjectWidget<RowPart, RenderBox> {
-  const RowWords({super.key, required this.title, this.value, this.note});
+  const RowWords({
+    super.key,
+    required this.title,
+    this.value,
+    this.note,
+    this.arrow,
+  });
 
   final Widget title;
   final Widget? value;
   final Widget? note;
+  final Widget? arrow;
 
   @override
   Iterable<RowPart> get slots => RowPart.values;
@@ -22,6 +29,7 @@ class RowWords extends SlottedMultiChildRenderObjectWidget<RowPart, RenderBox> {
     RowPart.title => title,
     RowPart.value => value,
     RowPart.note => note,
+    RowPart.arrow => arrow,
   };
 
   @override
@@ -46,6 +54,7 @@ class _RenderRowWords extends RenderBox
   _RenderRowWords(this._textDirection, this._large);
 
   static const _between = ShioriSpace.s16, _under = 2.0;
+  static const _beforeArrow = ShioriSpace.s4;
 
   static const _narrow = 0.4;
 
@@ -75,13 +84,17 @@ class _RenderRowWords extends RenderBox
         title.getMaxIntrinsicWidth(double.infinity) + _between + wide <= width;
   }
 
-  double _place(double width, Size Function(RenderBox, BoxConstraints) size) {
+  double _place(double whole, Size Function(RenderBox, BoxConstraints) size) {
     final title = childForSlot(RowPart.title)!;
     final value = childForSlot(RowPart.value);
     final note = childForSlot(RowPart.note);
+    final arrow = childForSlot(RowPart.arrow);
     final measured = <RenderBox, Size>{};
     Size lay(RenderBox box, double width) =>
         measured[box] = size(box, BoxConstraints(maxWidth: width));
+    final width = arrow == null
+        ? whole
+        : whole - lay(arrow, whole).width - _beforeArrow;
 
     final beside = _beside(width);
     final room = beside ? width - lay(value!, width).width - _between : width;
@@ -95,11 +108,11 @@ class _RenderRowWords extends RenderBox
       height += _under + lay(box, room).height;
     }
     final head = beside ? math.max(height, measured[value]!.height) : height;
-    final whole = long ? head + _under + lay(note, width).height : head;
+    final words = long ? head + _under + lay(note, width).height : head;
 
     void at(RenderBox box, double x, double y) {
       final left = _textDirection == TextDirection.rtl
-          ? width - x - measured[box]!.width
+          ? whole - x - measured[box]!.width
           : x;
       (box.parentData! as BoxParentData).offset = Offset(left, y);
     }
@@ -114,7 +127,11 @@ class _RenderRowWords extends RenderBox
       at(value!, width - wide, (head - high) / 2);
     }
     if (long) at(note, 0, head + _under);
-    return whole;
+    if (arrow != null) {
+      final Size(width: wide, height: high) = measured[arrow]!;
+      at(arrow, whole - wide, (head - high) / 2);
+    }
+    return words;
   }
 
   @override
@@ -154,11 +171,12 @@ class _RenderRowWords extends RenderBox
   double computeMaxIntrinsicWidth(double height) {
     double wide(RowPart slot) =>
         childForSlot(slot)?.getMaxIntrinsicWidth(double.infinity) ?? 0;
-    final value = wide(RowPart.value);
+    final value = wide(RowPart.value), arrow = wide(RowPart.arrow);
     return math.max(
-      wide(RowPart.title) + (value == 0 ? 0 : _between + value),
-      wide(RowPart.note),
-    );
+          wide(RowPart.title) + (value == 0 ? 0 : _between + value),
+          wide(RowPart.note),
+        ) +
+        (arrow == 0 ? 0 : _beforeArrow + arrow);
   }
 
   @override

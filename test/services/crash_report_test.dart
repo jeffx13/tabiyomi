@@ -334,8 +334,10 @@ void main() {
       final report = CrashReports.latest!;
 
       expect(CrashReports.wasReported(report), false);
+      expect(CrashReports.count.value, 1);
       CrashReports.markReported(report);
       expect(CrashReports.wasReported(report), true);
+      expect(CrashReports.count.value, 0);
     });
 
     test('matches the same fault across runs, ids and all', () {

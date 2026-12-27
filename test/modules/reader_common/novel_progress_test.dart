@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/modules/novel_reader/utils/novel_progress.dart';
+import 'package:mangayomi/modules/reader_common/novel_progress.dart';
 
 void main() {
   test('a chapter is read only at its real end', () {

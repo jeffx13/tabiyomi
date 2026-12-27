@@ -91,7 +91,7 @@ ReleaseOutlook outlookOf(
   }
 
   if (manga.nextUpdate case final at?
-      when dayNumber(DateTime.fromMillisecondsSinceEpoch(at)) >= today) {
+      when dayNumber(DateTime.fromMillisecondsSinceEpoch(at)) >= first) {
     return told(ReleaseWord.source, timed: false, [
       (at: DateTime.fromMillisecondsSinceEpoch(at), number: count(0)),
     ]);

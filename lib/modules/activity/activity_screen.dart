@@ -291,9 +291,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         return _closeSearch();
       },
       child: PopScope(
-        canPop: !selecting,
+        canPop: !selecting && !_searches.containsKey(_part),
         onPopInvokedWithResult: (popped, _) {
-          if (!popped) _clearSelection();
+          if (popped) return;
+          selecting ? _clearSelection() : _closeSearch();
         },
         child: page,
       ),
@@ -330,6 +331,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       scrolledUnderElevation: 0,
       backgroundColor: Colors.transparent,
       centerTitle: false,
+      automaticallyImplyLeading: search == null,
       titleSpacing: widget.pushed ? 0 : null,
       leadingWidth: widget.pushed ? kMinInteractiveDimension : null,
       title: search != null

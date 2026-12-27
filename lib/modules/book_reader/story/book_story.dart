@@ -82,6 +82,11 @@ class BookStory {
 
   void turned() => offered = false;
 
+  void drop() {
+    offered = false;
+    changed();
+  }
+
   void showStory() => _show(null);
 
   void showWho(String name) => _show(name);
@@ -127,7 +132,7 @@ class BookStory {
     final rows = book.rows.take(current).toList();
     final downloaded = downloadRepository.getDownloadedIdsAmong([
       for (final row in rows) row.id!,
-    ]).toSet();
+    ]);
     for (final (i, row) in rows.indexed) {
       final folder = downloaded.contains(row.id)
           ? await downloadedTextDirectory(row)

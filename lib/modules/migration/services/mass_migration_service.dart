@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -24,6 +25,7 @@ import 'package:mangayomi/repositories/manga_merge.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
+import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/services/listed_chapters.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/services/same_chapter.dart';
@@ -74,8 +76,11 @@ Future<void> migrateLibraryItem({
   });
   for (final e in oldFiles.entries) {
     await e.key.deleteDownloadedEntities(e.value);
-    e.key.cancelDownloads(e.key.id);
   }
+  await stopDownloads({
+    for (final e in oldFiles.entries)
+      if (isDownloadScheduled(e.key.id)) e.key: e.value,
+  });
   final twins = mangaRepository.twinsOf(title, {
     ?selectedManga.link,
     ?title.link,
@@ -94,6 +99,7 @@ class _MigrationSnapshot {
     this.historyChapter,
     this.historyDate,
     this.offContinue,
+    this.offHistory,
     this.readingSeconds = 0,
   });
 
@@ -105,7 +111,7 @@ class _MigrationSnapshot {
 
   final Chapter? historyChapter;
   final String? historyDate;
-  final bool? offContinue;
+  final bool? offContinue, offHistory;
   final int readingSeconds;
 }
 
@@ -114,9 +120,8 @@ _MigrationSnapshot _captureMigrationSnapshot(Manga oldManga) {
   final sourceTitle = oldManga.name ?? '';
 
   final histories = historyRepository.getAllByMangaIdSortedByDate(oldManga.id);
-  final historyChapter = histories.lastOrNull?.chapter.value;
-  final historyDate = histories.lastOrNull?.date;
-  final offContinue = histories.lastOrNull?.offContinue;
+  final last = histories.lastOrNull;
+  final historyChapter = last?.chapter.value;
   for (final history in histories) {
     historyRepository.deleteSync(history.id!);
     changedPartRepository.recordRemoval(
@@ -151,8 +156,9 @@ _MigrationSnapshot _captureMigrationSnapshot(Manga oldManga) {
     source: oldManga.source,
     link: oldManga.link,
     historyChapter: historyChapter,
-    historyDate: historyDate,
-    offContinue: offContinue,
+    historyDate: last?.date,
+    offContinue: last?.offContinue,
+    offHistory: last?.offHistory,
     readingSeconds: histories.map((h) => h.readingTimeSeconds ?? 0).sum,
   );
 }
@@ -338,6 +344,7 @@ void _restoreMigrationProgress({
         updatedAt: DateTime.now().millisecondsSinceEpoch,
         readingTimeSeconds: snapshot.readingSeconds,
         offContinue: snapshot.offContinue,
+        offHistory: snapshot.offHistory,
       )..chapter.value = historyChapter,
     );
   }

@@ -2,7 +2,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/discovery/media_lookup_context.dart';
 import 'package:mangayomi/services/discovery/trakt_discovery.dart';
 import 'package:mangayomi/services/discovery/trakt_models.dart';
-import 'package:mangayomi/services/discovery/western_watch_order_plan.dart';
+import 'package:mangayomi/services/discovery/watch_order_plan.dart';
 import 'package:mangayomi/services/discovery/western_watch_order_rows.dart';
 
 final class WesternWatchOrderPlanner {
@@ -17,9 +17,9 @@ final class WesternWatchOrderPlanner {
   final Map<String, Future<List<TraktListCandidate>>> _candidateCache = {};
   final Map<String, Future<List<TraktSeason>>> _seasonCache = {};
 
-  Future<WesternWatchOrderPlan?> build(
+  Future<WatchOrderPlan?> build(
     MediaLookupContext context, {
-    String? selectedCandidateKey,
+    String? selectedOptionKey,
     TraktRootMedia? resolvedRoot,
   }) async {
     final type = _rootType(context.kind);
@@ -32,7 +32,7 @@ final class WesternWatchOrderPlanner {
     final candidates = await _loadCandidates(root);
     if (candidates.isNotEmpty) {
       final selected = candidates.firstWhere(
-        (candidate) => candidate.stableKey == selectedCandidateKey,
+        (candidate) => candidate.stableKey == selectedOptionKey,
         orElse: () => candidates.first,
       );
       final (items, cut) = await _buildListItems(
@@ -41,19 +41,27 @@ final class WesternWatchOrderPlanner {
         itemType: context.itemType,
       );
       if (items.isNotEmpty) {
-        return WesternWatchOrderPlan(
-          source: WesternWatchOrderSource(
-            kind: WesternWatchOrderSourceKind.publicList,
+        return WatchOrderPlan(
+          source: WatchOrderSource(
+            kind: selected.isOfficial
+                ? WatchOrderSourceKind.traktOfficialList
+                : WatchOrderSourceKind.traktCommunityList,
+            service: 'Trakt',
             name: selected.name,
             author: selected.author,
-            isOfficial: selected.isOfficial,
           ),
           items: items,
-          cut: cut,
-          options: List.unmodifiable(
-            candidates.map(WesternWatchOrderOption.fromCandidate),
-          ),
-          selectedCandidateKey: selected.stableKey,
+          partial: cut,
+          options: [
+            for (final candidate in candidates)
+              WatchOrderOption(
+                key: candidate.stableKey,
+                name: candidate.name,
+                author: candidate.author,
+                isOfficial: candidate.isOfficial,
+              ),
+          ],
+          selectedOptionKey: selected.stableKey,
         );
       }
     }
@@ -108,7 +116,7 @@ final class WesternWatchOrderPlanner {
     );
   }
 
-  Future<(List<WesternWatchOrderItem>, bool)> _buildListItems(
+  Future<(List<WatchOrderItem>, bool)> _buildListItems(
     List<TraktListItem> sourceItems, {
     required TraktRootMedia root,
     required ItemType itemType,
@@ -122,10 +130,18 @@ final class WesternWatchOrderPlanner {
       for (final entry in sorted)
         if (entry.$2.parentShow case final TraktRootMedia show) show.stableKey,
     };
-    final rows = <WesternWatchOrderItem>[];
+    final rows = <WatchOrderItem>[];
+    final ofRoot = <String>{};
     final expansions = <String, TraktRootMedia>{};
     String? activeShowKey;
     int? activeSeasonNumber;
+
+    WatchOrderItem addTitle(TraktRootMedia media, String keySuffix) {
+      final row = titleRow(media, itemType, keySuffix: keySuffix);
+      rows.add(row);
+      if (isSameTitle(media, root)) ofRoot.add(row.key);
+      return row;
+    }
 
     for (final entry in sorted) {
       final item = entry.$2;
@@ -133,14 +149,13 @@ final class WesternWatchOrderPlanner {
         case TraktMediaType.movie:
           final media = item.media;
           if (media == null) continue;
-          rows.add(titleRow(media, itemType, keySuffix: 'item:${entry.$1}'));
+          addTitle(media, 'item:${entry.$1}');
           activeShowKey = null;
           activeSeasonNumber = null;
         case TraktMediaType.show:
           final media = item.media;
           if (media == null) continue;
-          final row = titleRow(media, itemType, keySuffix: 'item:${entry.$1}');
-          rows.add(row);
+          final row = addTitle(media, 'item:${entry.$1}');
           activeShowKey = media.stableKey;
           activeSeasonNumber = null;
           if (explicitChildren.contains(activeShowKey)) continue;
@@ -151,9 +166,7 @@ final class WesternWatchOrderPlanner {
           if (parent == null || number == null) continue;
           final parentKey = parent.stableKey;
           if (activeShowKey != parentKey) {
-            rows.add(
-              titleRow(parent, itemType, keySuffix: 'group:${entry.$1}'),
-            );
+            addTitle(parent, 'group:${entry.$1}');
             activeShowKey = parentKey;
           }
           activeSeasonNumber = number;
@@ -167,9 +180,7 @@ final class WesternWatchOrderPlanner {
           }
           final parentKey = parent.stableKey;
           if (activeShowKey != parentKey) {
-            rows.add(
-              titleRow(parent, itemType, keySuffix: 'group:${entry.$1}'),
-            );
+            addTitle(parent, 'group:${entry.$1}');
             activeShowKey = parentKey;
             activeSeasonNumber = null;
           }
@@ -189,7 +200,7 @@ final class WesternWatchOrderPlanner {
     }
 
     final capped = rootCenteredRows(
-      assignTopLevelRoles(rows, root),
+      assignTopLevelRoles(rows, ofRoot),
       maxRenderedItems,
     );
     var cut = capped.length < rows.length;
@@ -199,7 +210,7 @@ final class WesternWatchOrderPlanner {
     }
 
     final currentIndex = capped.indexWhere(
-      (row) => row.role == WesternWatchOrderItemRole.current,
+      (row) => row.role == WatchOrderRole.current,
     );
     final expansionKeys =
         expansions.keys
@@ -208,16 +219,14 @@ final class WesternWatchOrderPlanner {
           ..sort((a, b) {
             final aIndex = capped.indexWhere((row) => row.key == a);
             final bIndex = capped.indexWhere((row) => row.key == b);
-            final aCurrent =
-                capped[aIndex].role == WesternWatchOrderItemRole.current;
-            final bCurrent =
-                capped[bIndex].role == WesternWatchOrderItemRole.current;
+            final aCurrent = capped[aIndex].role == WatchOrderRole.current;
+            final bCurrent = capped[bIndex].role == WatchOrderRole.current;
             if (aCurrent != bCurrent) return aCurrent ? -1 : 1;
             return (aIndex - currentIndex).abs().compareTo(
               (bIndex - currentIndex).abs(),
             );
           });
-    final expanded = <String, List<WesternWatchOrderItem>>{};
+    final expanded = <String, List<WatchOrderItem>>{};
     final loaded = await Future.wait([
       for (final key in expansionKeys) _loadSeasons(expansions[key]!),
     ]);
@@ -231,32 +240,32 @@ final class WesternWatchOrderPlanner {
     }
 
     return (
-      List<WesternWatchOrderItem>.unmodifiable([
+      List<WatchOrderItem>.unmodifiable([
         for (final row in capped) ...[row, ...?expanded[row.key]],
       ]),
       cut,
     );
   }
 
-  Future<WesternWatchOrderPlan> _buildShowFallback(
+  Future<WatchOrderPlan> _buildShowFallback(
     TraktRootMedia root,
     ItemType itemType,
   ) async {
-    final rows = <WesternWatchOrderItem>[titleRow(root, itemType)];
+    final rows = [titleRow(root, itemType)];
     final seasons = await _loadSeasons(root);
     _appendSeasons(rows, seasons, itemType: itemType);
-    return WesternWatchOrderPlan(
-      source: WesternWatchOrderSource(
-        kind: WesternWatchOrderSourceKind.showSeasons,
+    return WatchOrderPlan(
+      source: WatchOrderSource(
+        kind: WatchOrderSourceKind.traktSeasons,
+        service: 'Trakt',
         name: '${root.title} seasons',
       ),
-      items: assignTopLevelRoles(rows, root),
-      options: const [],
+      items: assignTopLevelRoles(rows, {rows.first.key}),
     );
   }
 
   void _appendSeasons(
-    List<WesternWatchOrderItem> rows,
+    List<WatchOrderItem> rows,
     List<TraktSeason> seasons, {
     required ItemType itemType,
   }) {

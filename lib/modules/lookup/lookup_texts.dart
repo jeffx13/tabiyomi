@@ -95,7 +95,7 @@ String dictionaryFailureText(BuildContext context, Object? error, String name) {
   return switch (dictionaryFailureKind(error)) {
     'blocked' => l10n.book_lookup_blocked(name),
     'timeout' => l10n.book_lookup_timeout(name),
-    'unreadable' => l10n.book_lookup_unreadable(name),
+    'unreadable' => l10n.answer_unreadable(name),
     _ => l10n.book_lookup_unreachable(name),
   };
 }

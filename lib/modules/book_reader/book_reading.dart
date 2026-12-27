@@ -150,7 +150,7 @@ class BookReading {
     if (!book.web) return null;
     final ids = downloadRepository.getDownloadedIdsAmong([
       for (final row in book.rows) row.id!,
-    ]).toSet();
+    ]);
     return (
       here: {
         for (final (i, row) in book.rows.indexed)
@@ -228,8 +228,11 @@ class BookReading {
   }
 
   Future<void> openWebView() async {
-    if (await source.open(keeper.row ?? book.opened)) {
-      unawaited(page.call('retry'));
+    final row = keeper.row ?? book.opened;
+    if (!await source.open(row)) return;
+    unawaited(page.call('retry'));
+    if (await book.webTexts.changed(row)) {
+      unawaited(page.call('retry', [book.rows.indexOf(row)]));
     }
   }
 

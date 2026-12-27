@@ -223,10 +223,15 @@ Future<void> downloadChapter(
     startAgain |=
         isDownloadCancelled(chapter) &&
         downloadRepository.getById(chapter.id!)?.isStartDownload == true;
+    final despitePause =
+        downloadsPaused.value && !isDownloadPausedFor(chapter.id);
     unscheduleDownload(chapter.id);
     forgetDownloadProgress(chapter.id!);
     unawaited(settleDownloadRound(container));
     keepAlive.close();
-    if (startAgain) restartQueue(container);
+    if (startAgain) {
+      if (despitePause) startDespitePause(chapter.id!);
+      restartQueue(container);
+    }
   }
 }

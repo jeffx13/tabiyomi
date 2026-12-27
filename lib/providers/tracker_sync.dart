@@ -249,7 +249,7 @@ class TrackerSync extends _$TrackerSync {
               second: 5,
             );
           } finally {
-            await trackerLibraryCacheRepository.deleteByTracker(old.syncId!);
+            await trackerLibraryCacheRepository.expireOwnLists(old.syncId!);
           }
         }),
       );
@@ -285,18 +285,16 @@ class TrackerSync extends _$TrackerSync {
     };
   }
 
-  Future<void> _takeOff(int mangaId, int syncId, bool off) async {
-    final manga = mangaRepository.findById(mangaId);
-    if (manga == null) return;
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final ids = withTrackerTakenOff(manga.trackerIds, syncId, off, now);
-    if (ids == manga.trackerIds) return;
-    await mangaRepository.save(
-      manga
-        ..trackerIds = ids
-        ..updatedAt = now,
-    );
-  }
+  Future<void> _takeOff(int mangaId, int syncId, bool off) =>
+      mangaRepository.setTrackerIds(
+        mangaId,
+        (ids) => withTrackerTakenOff(
+          ids,
+          syncId,
+          off,
+          DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
 
   Future<void> look(Track row, ItemType itemType) =>
       _look(row, itemType, (asked) => _state(asked, itemType).findManga());
@@ -490,7 +488,7 @@ class TrackerSync extends _$TrackerSync {
       _keptForLater(rows);
       return true;
     } finally {
-      await trackerLibraryCacheRepository.deleteByTracker(rows.first.syncId!);
+      await trackerLibraryCacheRepository.expireOwnLists(rows.first.syncId!);
     }
   }
 
@@ -569,7 +567,7 @@ class TrackerSync extends _$TrackerSync {
         _keptForLater([row]);
       }
     } finally {
-      await trackerLibraryCacheRepository.deleteByTracker(syncId);
+      await trackerLibraryCacheRepository.expireOwnLists(syncId);
     }
     if (next != null) await _keepSent(row, next, itemType);
   }

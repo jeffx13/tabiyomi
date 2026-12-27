@@ -1,15 +1,16 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/services/local_books/local_folder_providers.dart';
-import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/services/local_books/folder_rules.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
+import 'package:mangayomi/services/local_books/local_folder_providers.dart';
+import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/local_books/scan_report.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/toast.dart';
 
 /// iOS: only its own picker, cancelling another opens a second one
 Future<String?> pickFolderPath(BuildContext context) async => isIOS

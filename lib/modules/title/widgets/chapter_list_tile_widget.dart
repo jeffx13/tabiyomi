@@ -24,7 +24,7 @@ import 'package:mangayomi/providers/show_info_provider.dart';
 import 'package:mangayomi/services/episode_match.dart';
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:mangayomi/utils/date.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/title/widgets/go_to_number_sheet.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_swipe.dart';
@@ -432,7 +432,7 @@ class ChapterListTileWidget extends ConsumerWidget {
       tappedPlace = (chapter.id!, part.at ?? part.start);
     }
     try {
-      await chapter.pushToReaderView(context, ignoreIsRead: true);
+      await pushMangaReaderView(context: context, chapter: chapter);
     } finally {
       if (part != null) tappedPlace = null;
     }
@@ -526,24 +526,28 @@ class ChapterListTileWidget extends ConsumerWidget {
         top: ShioriSpace.s4,
         bottom: ShioriSpace.s4,
       ),
-      child: GestureDetector(
-        onTap: openable ? () => _openImage(context, imageProvider) : null,
-        child: SizedBox(
-          width: wide ? 96 : 50,
-          height: wide ? 54 : 65,
-          child: blurred
-              ? ClipRRect(
-                  borderRadius: BorderRadius.circular(ShioriShape.cover),
-                  child: ImageFiltered(
-                    imageFilter: ImageFilter.blur(
-                      sigmaX: 8,
-                      sigmaY: 8,
-                      tileMode: TileMode.clamp,
+      child: Semantics(
+        button: openable,
+        label: openable ? context.l10n.picture_enlarge : null,
+        child: GestureDetector(
+          onTap: openable ? () => _openImage(context, imageProvider) : null,
+          child: SizedBox(
+            width: wide ? 96 : 50,
+            height: wide ? 54 : 65,
+            child: blurred
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(ShioriShape.cover),
+                    child: ImageFiltered(
+                      imageFilter: ImageFilter.blur(
+                        sigmaX: 8,
+                        sigmaY: 8,
+                        tileMode: TileMode.clamp,
+                      ),
+                      child: picture,
                     ),
-                    child: picture,
-                  ),
-                )
-              : picture,
+                  )
+                : picture,
+          ),
         ),
       ),
     );

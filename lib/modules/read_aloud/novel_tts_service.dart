@@ -19,8 +19,6 @@ import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
-export 'package:mangayomi/modules/read_aloud/speech_part.dart';
-
 /// Each command bumps _run, older async work must give up
 class NovelTtsService extends ChangeNotifier {
   NovelTtsService({
@@ -88,7 +86,7 @@ class NovelTtsService extends ChangeNotifier {
   }
 
   void _keepAudio() {
-    for (final engine in {_engine, ?_quote?.$1}) {
+    for (final engine in {_engine, ?_narrator?.$1, ?_quote?.$1}) {
       engine.retain({?_part?.scope, ?_ahead?.scope});
     }
   }
@@ -290,6 +288,7 @@ class NovelTtsService extends ChangeNotifier {
   Future<void> _play(int run) async {
     // iOS suspends a background app in the silence before the next text
     final grace = SpeechGrace()..hold();
+    SpeechPart? keptFor;
     try {
       await _audio.claim();
       if (run != _run) return;
@@ -304,6 +303,10 @@ class NovelTtsService extends ChangeNotifier {
           if (narrator.$2 != _narrator?.$2) _pace.forget();
           _narrator = narrator;
           _quote = quote;
+          if (!identical(keptFor, _part)) {
+            keptFor = _part;
+            _keepAudio();
+          }
           for (final piece in _runs(spoken.text)) {
             if (piece.end <= from) continue;
             final (engine, voice) = piece.quoted ? quote! : narrator;
@@ -312,7 +315,6 @@ class NovelTtsService extends ChangeNotifier {
               await _engine.stop();
               if (run != _run) return;
               _engine = engine;
-              if (_ahead != null) _keepAudio();
             }
             _until = piece.end;
             _prepare(narrator, spoken.text, piece.end);

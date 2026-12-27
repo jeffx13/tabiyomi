@@ -1,59 +1,136 @@
 import 'dart:io';
+import 'dart:isolate';
 
-import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
-import 'package:mangayomi/repositories/settings_repository.dart';
-import 'package:mangayomi/utils/downloaded_page_file.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
-import 'package:mangayomi/utils/localized_message.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/chapter_cache.dart';
+import 'package:mangayomi/services/get_chapter_pages.dart';
+import 'package:mangayomi/services/local_books/local_file_classifier.dart';
+import 'package:mangayomi/services/local_books/local_folders.dart';
+import 'package:mangayomi/services/torrent_server.dart';
+import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'storage_usage.g.dart';
 
+typedef StorageUsage = ({
+  int downloads,
+  int own,
+  int cache,
+  int rest,
+
+  bool ownAreBooks,
+});
+
 @riverpod
-class TotalChapterCacheSizeState extends _$TotalChapterCacheSizeState {
-  @override
-  String build() {
-    _getTotalDiskSpace().then((value) {
-      if (!ref.mounted) return;
-      state = value.formattedFileSize();
-    });
-    return 0.formattedFileSize();
-  }
+Future<StorageUsage> storageUsage(Ref ref) async {
+  final storage = StorageProvider();
+  final home = (await storage.getDefaultDirectory())!.path;
+  final downloads = [
+    for (final folder in await _downloadFolders())
+      p.join(folder.path, 'downloads'),
+  ];
+  final own = [?(await getLocalLibrary())?.path, p.join(home, 'imports')];
+  final cache = [
+    ...await _cacheFolders(),
+    ...await _temporaryFolders(),
+    p.join(home, 'torrents'),
+  ];
+  final all = [
+    home,
+    (await getApplicationSupportDirectory()).path,
+    (await getApplicationCacheDirectory()).path,
+    ?(await storage.getDatabaseDirectory())?.path,
+  ];
+  return Isolate.run(() {
+    final (ownBytes, ownFiles) = _filesIn(own);
+    return (
+      downloads: _filesIn(downloads).$1,
+      own: ownBytes,
+      cache: _filesIn(cache).$1,
+      rest: _filesIn(all, without: [...downloads, ...own, ...cache]).$1,
+      ownAreBooks: !ownFiles.any(
+        (name) => isArchiveFile(name) || isVideoFile(name),
+      ),
+    );
+  });
+}
 
-  final _storage = StorageProvider();
-
-  static const _chapterCaches = ['cacheimagemanga', 'chapter_disk_cache'];
-  static const _coverCache = 'cacheimagecover';
-
-  Future<void> clearCache() async {
-    for (final name in [..._chapterCaches, _coverCache]) {
-      try {
-        final directory = await _storage.getCacheDirectory(name);
-        if (await directory.exists()) await directory.delete(recursive: true);
-      } catch (_) {}
-    }
+(int bytes, List<String> names) _filesIn(
+  List<String> folders, {
+  List<String> without = const [],
+}) {
+  var bytes = 0;
+  final names = <String>[];
+  final seen = {for (final path in without) p.canonicalize(path)};
+  void look(Directory folder) {
+    if (!seen.add(p.canonicalize(folder.path))) return;
+    final List<FileSystemEntity> entries;
     try {
-      final pageTmp = pageTempDirectory();
-      if (await pageTmp.exists()) await pageTmp.delete(recursive: true);
-    } catch (_) {}
-    try {
-      await _storage.deleteTmpDirectory();
-    } catch (_) {}
-    botToast(localizedMessage((l10n) => l10n.cache_cleared));
-    final left = await _getTotalDiskSpace();
-    if (ref.mounted) state = left.formattedFileSize();
+      entries = folder.listSync(followLinks: false);
+    } on FileSystemException {
+      return;
+    }
+    for (final entry in entries) {
+      if (entry is Directory) {
+        look(entry);
+      } else if (entry is File) {
+        try {
+          bytes += entry.lengthSync();
+          names.add(p.basename(entry.path));
+        } on FileSystemException catch (_) {}
+      }
+    }
   }
 
-  Future<int> _getTotalDiskSpace() async {
-    var total = 0;
-    for (final name in const [..._chapterCaches, _coverCache]) {
-      total += await _directorySize(await _storage.getCacheDirectory(name));
-    }
-    return total;
+  folders.map(Directory.new).forEach(look);
+  return (bytes, names);
+}
+
+Future<List<String>> _cacheFolders() async {
+  final storage = StorageProvider();
+  return [
+    for (final name in const [
+      'cacheimagemanga',
+      ChapterCache.cacheFolderName,
+      'cacheimagecover',
+    ])
+      (await storage.getCacheDirectory(name)).path,
+    p.join((await storage.getDirectory())!.path, 'tmp'),
+    pageTempDirectory().path,
+  ];
+}
+
+/// May be in use by an open chapter
+Future<List<String>> _temporaryFolders() async => [
+  (await archivePagesFolder()).path,
+  // Same names as ios/Runner/OpenedFiles.swift
+  if (Platform.isIOS)
+    for (final name in const ['Opened', 'Played'])
+      p.join(Directory.systemTemp.path, name),
+];
+
+Future<void> clearCache() async {
+  final open = chapterRepository.openIds().isNotEmpty;
+  for (final path in [
+    ...await _cacheFolders(),
+    if (!open) ...await _temporaryFolders(),
+  ]) {
+    try {
+      await for (final entry in Directory(path).list(followLinks: false)) {
+        try {
+          await entry.delete(recursive: true);
+        } on FileSystemException {
+          // Windows can't delete an open file
+        }
+      }
+    } on FileSystemException catch (_) {}
   }
+  await MTorrentServer().sweepLeftovers();
 }
 
 Future<List<Directory>> _downloadFolders() async {
@@ -64,15 +141,6 @@ Future<List<Directory>> _downloadFolders() async {
     for (final earlier in await storage.getEarlierDownloadSettings())
       ?await storage.getDirectory(settings: earlier),
   ];
-}
-
-@riverpod
-Future<String> downloadsSize(Ref ref) async {
-  var total = 0;
-  for (final dir in await _downloadFolders()) {
-    total += await _directorySize(Directory('${dir.path}/downloads'));
-  }
-  return total.formattedFileSize();
 }
 
 /// A folder the user chose may hold other files, only delete ours
@@ -100,17 +168,4 @@ Future<void> deleteAllDownloads() async {
       } catch (_) {}
     }
   }
-}
-
-Future<int> _directorySize(Directory directory) async {
-  try {
-    if (await directory.exists()) {
-      return await directory
-          .list(recursive: true, followLinks: false)
-          .where((entity) => entity is File)
-          .cast<File>()
-          .fold<int>(0, (total, file) => total + file.lengthSync());
-    }
-  } catch (_) {}
-  return 0;
 }

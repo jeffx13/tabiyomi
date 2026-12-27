@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/modules/read_aloud/speech_audio.dart';
+import 'package:mangayomi/modules/read_aloud/speech_part.dart';
 import 'package:mangayomi/services/now_playing.dart';
 
 class SpeechLockScreen {

@@ -3,6 +3,7 @@ import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/release_plan.dart';
 import 'package:mangayomi/services/discovery/anilist_discovery.dart';
+import 'package:mangayomi/services/releases/awaited_release.dart';
 import 'package:mangayomi/services/releases/release_history.dart';
 import 'package:mangayomi/services/releases/release_outlook.dart';
 
@@ -224,5 +225,27 @@ void main() {
     expect(stated(ms(9), [8, 19, 15]), ms(15));
     expect(stated(null, [11]), isNull);
     expect(of(stated: ms(10)).next!.at, DateTime(2026, 6, 10, 12));
+    final came = ReleaseHistory(
+      days: [for (var week = 2; week >= 0; week--) _today - 7 * week],
+      numbers: [for (var i = 1; i <= 3; i++) (first: i, last: i)],
+      newest: 3,
+      count: 3,
+    );
+    expect(of(stated: ms(10), history: came).next!.by, ReleaseWord.guess);
+  });
+
+  test('a stated day the source stops naming is kept while waited for', () {
+    int? kept(int day) => stillStated(
+      DateTime(2026, 6, day, 12).millisecondsSinceEpoch,
+      now: _now,
+    );
+    for (final (day, waited) in [
+      (11, false),
+      (10, true),
+      (7, true),
+      (6, false),
+    ]) {
+      expect(kept(day) != null, waited, reason: 'June $day');
+    }
   });
 }

@@ -94,12 +94,7 @@ class _MangaDetailsViewState extends ConsumerState<MangaDetailsView> {
             : DetailHeaderAction(
                 icon: Symbols.favorite_rounded,
                 label: l10n.add_to_library,
-                onPressed: () => addToLibraryFlow(
-                  context,
-                  ref,
-                  widget.manga,
-                  onMigrated: () => Navigator.pop(context),
-                ),
+                onPressed: () => addToLibraryFlow(context, ref, widget.manga),
               ),
         instead: widget.instead,
         manga: widget.manga,

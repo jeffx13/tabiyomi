@@ -25,20 +25,12 @@ class ExternalBrowser {
     settingsRepository.update((s) => s.externalBrowser = id);
   }
 
-  static List<BrowserApp> available() => _cache ??= _listBrowsers();
+  static List<BrowserApp> available() =>
+      _cache ??= Platform.isLinux ? _listBrowsersLinux() : const [];
 
   static void refreshAvailable() => _cache = null;
 
   static List<BrowserApp>? _cache;
-
-  static List<BrowserApp> _listBrowsers() {
-    if (Platform.isLinux) return _listBrowsersLinux();
-    if (Platform.isMacOS) return _listBrowsersDefault();
-    if (Platform.isWindows) return _listBrowsersDefault();
-    return _listBrowsersDefault();
-  }
-
-  static List<BrowserApp> _listBrowsersDefault() => const [];
 
   static List<BrowserApp> _listBrowsersLinux() {
     final apps = <BrowserApp>[];
@@ -70,12 +62,8 @@ class ExternalBrowser {
     return apps;
   }
 
-  static Future<bool> open(String url) {
-    if (Platform.isLinux) return _openLinux(url);
-    if (Platform.isMacOS) return _openDefault(url);
-    if (Platform.isWindows) return _openDefault(url);
-    return _openDefault(url);
-  }
+  static Future<bool> open(String url) =>
+      Platform.isLinux ? _openLinux(url) : _openDefault(url);
 
   static Future<bool> _openLinux(String url) async {
     final uri = Uri.parse(url);

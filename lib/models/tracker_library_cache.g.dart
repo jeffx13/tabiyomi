@@ -18,14 +18,15 @@ const TrackerLibraryCacheSchema = CollectionSchema(
   name: r'Tracker Library Cache',
   id: 5954674730608738374,
   properties: {
-    r'key': PropertySchema(id: 0, name: r'key', type: IsarType.string),
+    r'due': PropertySchema(id: 0, name: r'due', type: IsarType.bool),
+    r'key': PropertySchema(id: 1, name: r'key', type: IsarType.string),
     r'savedAt': PropertySchema(
-      id: 1,
+      id: 2,
       name: r'savedAt',
       type: IsarType.dateTime,
     ),
     r'tracks': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'tracks',
       type: IsarType.objectList,
 
@@ -72,10 +73,11 @@ void _trackerLibraryCacheSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeString(offsets[0], object.key);
-  writer.writeDateTime(offsets[1], object.savedAt);
+  writer.writeBool(offsets[0], object.due);
+  writer.writeString(offsets[1], object.key);
+  writer.writeDateTime(offsets[2], object.savedAt);
   writer.writeObjectList<TrackSearch>(
-    offsets[2],
+    offsets[3],
     allOffsets,
     TrackSearchSchema.serialize,
     object.tracks,
@@ -89,11 +91,12 @@ TrackerLibraryCache _trackerLibraryCacheDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = TrackerLibraryCache();
-  object.key = reader.readString(offsets[0]);
-  object.savedAt = reader.readDateTimeOrNull(offsets[1]);
+  object.due = reader.readBool(offsets[0]);
+  object.key = reader.readString(offsets[1]);
+  object.savedAt = reader.readDateTime(offsets[2]);
   object.tracks =
       reader.readObjectList<TrackSearch>(
-        offsets[2],
+        offsets[3],
         TrackSearchSchema.deserialize,
         allOffsets,
         TrackSearch(),
@@ -110,10 +113,12 @@ P _trackerLibraryCacheDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readString(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 1:
-      return (reader.readDateTimeOrNull(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 2:
+      return (reader.readDateTime(offset)) as P;
+    case 3:
       return (reader.readObjectList<TrackSearch>(
                 offset,
                 TrackSearchSchema.deserialize,
@@ -229,6 +234,15 @@ extension TrackerLibraryCacheQueryFilter
           TrackerLibraryCache,
           QFilterCondition
         > {
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterFilterCondition>
+  dueEqualTo(bool value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'due', value: value),
+      );
+    });
+  }
+
   QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterFilterCondition>
   idEqualTo(Id value) {
     return QueryBuilder.apply(this, (query) {
@@ -422,25 +436,7 @@ extension TrackerLibraryCacheQueryFilter
   }
 
   QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterFilterCondition>
-  savedAtIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'savedAt'),
-      );
-    });
-  }
-
-  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterFilterCondition>
-  savedAtIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'savedAt'),
-      );
-    });
-  }
-
-  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterFilterCondition>
-  savedAtEqualTo(DateTime? value) {
+  savedAtEqualTo(DateTime value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'savedAt', value: value),
@@ -449,7 +445,7 @@ extension TrackerLibraryCacheQueryFilter
   }
 
   QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterFilterCondition>
-  savedAtGreaterThan(DateTime? value, {bool include = false}) {
+  savedAtGreaterThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -462,7 +458,7 @@ extension TrackerLibraryCacheQueryFilter
   }
 
   QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterFilterCondition>
-  savedAtLessThan(DateTime? value, {bool include = false}) {
+  savedAtLessThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -476,8 +472,8 @@ extension TrackerLibraryCacheQueryFilter
 
   QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterFilterCondition>
   savedAtBetween(
-    DateTime? lower,
-    DateTime? upper, {
+    DateTime lower,
+    DateTime upper, {
     bool includeLower = true,
     bool includeUpper = true,
   }) {
@@ -574,6 +570,20 @@ extension TrackerLibraryCacheQueryLinks
 extension TrackerLibraryCacheQuerySortBy
     on QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QSortBy> {
   QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterSortBy>
+  sortByDue() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'due', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterSortBy>
+  sortByDueDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'due', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterSortBy>
   sortByKey() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'key', Sort.asc);
@@ -604,6 +614,20 @@ extension TrackerLibraryCacheQuerySortBy
 
 extension TrackerLibraryCacheQuerySortThenBy
     on QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QSortThenBy> {
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterSortBy>
+  thenByDue() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'due', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterSortBy>
+  thenByDueDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'due', Sort.desc);
+    });
+  }
+
   QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QAfterSortBy>
   thenById() {
     return QueryBuilder.apply(this, (query) {
@@ -650,6 +674,13 @@ extension TrackerLibraryCacheQuerySortThenBy
 extension TrackerLibraryCacheQueryWhereDistinct
     on QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QDistinct> {
   QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QDistinct>
+  distinctByDue() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'due');
+    });
+  }
+
+  QueryBuilder<TrackerLibraryCache, TrackerLibraryCache, QDistinct>
   distinctByKey({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'key', caseSensitive: caseSensitive);
@@ -672,13 +703,19 @@ extension TrackerLibraryCacheQueryProperty
     });
   }
 
+  QueryBuilder<TrackerLibraryCache, bool, QQueryOperations> dueProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'due');
+    });
+  }
+
   QueryBuilder<TrackerLibraryCache, String, QQueryOperations> keyProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'key');
     });
   }
 
-  QueryBuilder<TrackerLibraryCache, DateTime?, QQueryOperations>
+  QueryBuilder<TrackerLibraryCache, DateTime, QQueryOperations>
   savedAtProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'savedAt');

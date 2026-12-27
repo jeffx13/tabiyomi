@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use ego_tree::{NodeId, Tree};
@@ -5,6 +6,7 @@ use scraper::{Html, Node};
 use wasmi::{Caller, Linker};
 
 use super::memory;
+use super::page_text::{own_text_of, text_of};
 use super::selector;
 use super::store::{HtmlDoc, HtmlNode, StoredValue};
 use super::HostState;
@@ -356,18 +358,11 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                 None => return -1,
             };
             let doc = node.doc.html.lock();
-            let mut buf = String::new();
-            if let Some(nr) = doc.tree.get(node.id) {
-                for child in nr.children() {
-                    if let Node::Text(t) = child.value() {
-                        buf.push_str(&t.text);
-                    }
-                }
-            }
+            let text = doc.tree.get(node.id).map(own_text_of).unwrap_or_default();
             caller
                 .data_mut()
                 .store
-                .store(StoredValue::Bytes(buf.trim().to_string().into_bytes()))
+                .store(StoredValue::Bytes(text.into_bytes()))
         },
     )?;
 
@@ -833,13 +828,16 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                 return -5;
             }
             let mut out = Vec::new();
+            let mut seen = HashSet::new();
             for root in roots {
                 let doc = root.doc.html.lock();
                 for id in selector::select(&doc, root.id, &query) {
-                    out.push(HtmlNode {
-                        doc: root.doc.clone(),
-                        id,
-                    });
+                    if seen.insert((Arc::as_ptr(&root.doc), id)) {
+                        out.push(HtmlNode {
+                            doc: root.doc.clone(),
+                            id,
+                        });
+                    }
                 }
             }
             caller
@@ -880,26 +878,11 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "text",
         |mut caller: Caller<'_, HostState>, desc: i32| -> i32 {
             let t = match caller.data().store.get(desc) {
-                Some(StoredValue::HtmlDocRoot(doc)) => {
-                    let d = doc.html.lock();
-                    d.root_element().text().collect::<Vec<_>>().join(" ")
+                Some(StoredValue::HtmlDocRoot(doc)) => text_of(*doc.html.lock().root_element()),
+                Some(StoredValue::HtmlNode(n)) => node_text(n),
+                Some(StoredValue::HtmlNodeList(list)) => {
+                    list.iter().map(node_text).collect::<Vec<_>>().join(" ")
                 }
-                Some(StoredValue::HtmlNode(n)) => {
-                    let doc = n.doc.html.lock();
-                    element_of(&doc, n.id)
-                        .map(|e| e.text().collect::<Vec<_>>().join(" "))
-                        .unwrap_or_default()
-                }
-                Some(StoredValue::HtmlNodeList(list)) => list
-                    .iter()
-                    .map(|n| {
-                        let doc = n.doc.html.lock();
-                        element_of(&doc, n.id)
-                            .map(|e| e.text().collect::<Vec<_>>().join(" "))
-                            .unwrap_or_default()
-                    })
-                    .collect::<Vec<_>>()
-                    .join(" "),
                 _ => return -5,
             };
             caller
@@ -1045,6 +1028,11 @@ fn context_roots(caller: &Caller<'_, HostState>, desc: i32) -> Vec<HtmlNode> {
         Some(StoredValue::HtmlNodeList(list)) => list.clone(),
         _ => Vec::new(),
     }
+}
+
+fn node_text(node: &HtmlNode) -> String {
+    let doc = node.doc.html.lock();
+    doc.tree.get(node.id).map(text_of).unwrap_or_default()
 }
 
 fn element_of<'a>(doc: &'a Html, id: NodeId) -> Option<scraper::ElementRef<'a>> {

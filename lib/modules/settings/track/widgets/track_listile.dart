@@ -34,7 +34,7 @@ class TrackListile extends ConsumerWidget {
     return ShioriSettingRow(
       leading: TrackerLogo(syncId: id),
       title: trackInfos(id).$2,
-      subtitle: days == null ? null : l10n.bangumi_token_runs_out(days),
+      subtitle: days == null ? null : bangumiTokenText(l10n, days),
       value: !isLogged
           ? l10n.login
           : days == null

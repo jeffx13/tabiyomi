@@ -120,6 +120,8 @@ class _ShioriSearchFieldState extends State<ShioriSearchField> {
           hintMaxLines: 1,
           filled: true,
           fillColor: fill,
+          isDense: true,
+          constraints: BoxConstraints(minHeight: tokens.density.minTarget),
           border: border,
           enabledBorder: border,
           focusedBorder:

@@ -66,10 +66,12 @@ String lookupTerm(String text) => text.trim().replaceAll(
   '',
 );
 
+final _katakana = RegExp(r'^[\p{Script=Katakana}ー・]{1,20}$', unicode: true);
+
 /// Same rule as text.js on the book page, keep in sync
 bool lookupIsShort(String text) {
   final t = text.trim();
-  if (hasCjk(t)) return t.runes.length <= 8;
+  if (hasCjk(t)) return t.runes.length <= 8 || _katakana.hasMatch(t);
   return t.length <= 60 && t.split(RegExp(r'\s+')).length <= 3;
 }
 

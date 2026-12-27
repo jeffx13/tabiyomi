@@ -102,7 +102,13 @@ class BookTopBar extends ConsumerWidget {
                                 children: [
                                   Text(
                                     title,
-                                    maxLines: 1,
+                                    maxLines:
+                                        MediaQuery.textScalerOf(context)
+                                                .scale(1) >
+                                            1
+                                        ? 2
+                                        : 1,
+                                    textAlign: TextAlign.center,
                                     overflow: TextOverflow.ellipsis,
                                     style: tokens.text.row.copyWith(
                                       color: colors.fg,
@@ -138,7 +144,9 @@ class BookTopBar extends ConsumerWidget {
                 children: [
                   if (ready)
                     IconButton(
-                      tooltip: l10n.bookmark,
+                      tooltip: bookmarked
+                          ? l10n.remove_bookmark
+                          : l10n.bookmark,
                       constraints: side,
                       icon: Icon(
                         Symbols.bookmark_rounded,

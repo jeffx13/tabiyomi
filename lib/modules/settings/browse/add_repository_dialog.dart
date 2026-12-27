@@ -66,6 +66,7 @@ class _AddRepositoryDialogState extends State<_AddRepositoryDialog> {
   final _field = TextEditingController();
   String _url = '';
   bool _adding = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -81,10 +82,10 @@ class _AddRepositoryDialogState extends State<_AddRepositoryDialog> {
     final ref = widget.ref;
     final page = widget.page;
     final l10n = context.l10n;
-    void stay(String message) {
-      setState(() => _adding = false);
-      botToast(message);
-    }
+    void stay(String message) => setState(() {
+      _adding = false;
+      _error = message;
+    });
 
     setState(() => _adding = true);
     try {
@@ -114,6 +115,11 @@ class _AddRepositoryDialogState extends State<_AddRepositoryDialog> {
     if (mounted) Navigator.pop(context);
   }
 
+  void _typed(String value) => setState(() {
+    _url = value;
+    _error = null;
+  });
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -127,7 +133,8 @@ class _AddRepositoryDialogState extends State<_AddRepositoryDialog> {
         autofocus: !isTv,
         keyboardType: TextInputType.url,
         controller: _field,
-        onChanged: (value) => setState(() => _url = value),
+        onChanged: _typed,
+        forceErrorText: _error,
         validator: (value) {
           if (value == null || value.trim().isEmpty) {
             return l10n.url_cannot_be_empty;
@@ -141,9 +148,10 @@ class _AddRepositoryDialogState extends State<_AddRepositoryDialog> {
             labelText: l10n.repo_url,
             hintText: l10n.repo_url_hint,
             hintMaxLines: 2,
+            errorMaxLines: 3,
           ),
           _field,
-          onPasted: (value) => setState(() => _url = value),
+          onPasted: _typed,
         ),
       ),
       actions: [

@@ -158,63 +158,14 @@ class TrackState extends _$TrackState {
     return await tracker.findLibItem(track!, _isManga);
   }
 
-  Future<List<TrackSearch>?> search(String query) async {
-    final syncId = track!.syncId!;
-    final tracker = getNotifier(syncId);
-    return await tracker.search(query, _isManga);
-  }
+  Future<List<TrackSearch>> search(String query) =>
+      getNotifier(track!.syncId!).search(query, _isManga);
 
-  Future<List<TrackSearch>?> fetchGeneralData({String? rankingType}) async {
-    final syncId = track!.syncId!;
-    final tracker = getNotifier(syncId);
-    return rankingType != null
-        ? await tracker.fetchGeneralData(
-            isManga: _isManga,
-            rankingType: rankingType,
-          )
-        : await tracker.fetchGeneralData(isManga: _isManga);
-  }
+  Future<List<TrackSearch>> ranked(String by) =>
+      getNotifier(track!.syncId!).ranked(by, _isManga);
 
-  Future<List<TrackSearch>?> fetchUserData() async {
-    final syncId = track!.syncId!;
-    final tracker = getNotifier(syncId);
-    return await tracker.fetchUserData(isManga: _isManga);
-  }
-
-  Future<List<TrackSearch>?> fetchPlanningData() async {
-    final syncId = track!.syncId!;
-    if (syncId == TrackerProviders.bangumi.syncId) {
-      return (getNotifier(syncId) as BangumiTracker).listed(
-        _isManga ? TrackStatus.planToRead : TrackStatus.planToWatch,
-        _isManga,
-      );
-    }
-    if (syncId != TrackerProviders.anilist.syncId) return [];
-    final tracker = widgetRef.read(
-      anilistProvider(
-        syncId: syncId,
-        itemType: itemType,
-        widgetRef: widgetRef,
-      ).notifier,
-    );
-    return await tracker.fetchPlanningData(isManga: _isManga);
-  }
-
-  Future<List<TrackSearch>?> fetchWatchlistData() async {
-    final syncId = track!.syncId!;
-    if (syncId != TrackerProviders.trakt.syncId) return [];
-    final tracker = widgetRef.read(
-      traktTvProvider(
-        syncId: syncId,
-        itemType: itemType,
-        widgetRef: widgetRef,
-      ).notifier,
-    );
-    return await tracker.fetchWatchlistData(isManga: _isManga);
-  }
-
-  Future<List<TrackSearch>?> fetchListed(TrackStatus status) async =>
-      (getNotifier(track!.syncId!) as BangumiTracker).listed(status, _isManga);
+  Future<List<TrackSearch>> listed(TrackStatus status) =>
+      getNotifier(track!.syncId!).listed(status, _isManga);
 
   Future<bool> checkRefresh() async {
     final syncId = track!.syncId!;
@@ -224,23 +175,18 @@ class TrackState extends _$TrackState {
 }
 
 @riverpod
-class LastTrackerLibraryLocationState
-    extends _$LastTrackerLibraryLocationState {
+class LastTracker extends _$LastTracker {
   @override
-  (int, bool) build() {
+  int? build() {
     ref.watch(settingsRowProvider);
-    final value = settingsRepository.current.lastTrackerLibraryLocation;
-    if (value != null) {
-      final data = value.split(",");
-      return (int.parse(data[0]), bool.parse(data[1]));
-    }
-    return (TrackerProviders.myAnimeList.syncId, false);
+    return int.tryParse(
+      settingsRepository.current.lastTrackerLibraryLocation ?? '',
+    );
   }
 
-  void set((int, bool) value) {
-    final val = "${value.$1},${value.$2}";
-    state = value;
-    settingsRepository.update((s) => s.lastTrackerLibraryLocation = val);
+  void set(int syncId) {
+    state = syncId;
+    settingsRepository.update((s) => s.lastTrackerLibraryLocation = '$syncId');
   }
 }
 

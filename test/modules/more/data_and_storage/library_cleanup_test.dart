@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
@@ -14,7 +13,9 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/delete_source.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/library_cleanup_rows.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:shiori/shiori.dart';
@@ -86,7 +87,7 @@ Set<int> _filesLeft(Map<int, File> files) => {
 Future<void> _pumpRows(WidgetTester tester) => tester.pumpWidget(
   ProviderScope(
     child: MaterialApp(
-      builder: BotToastInit(),
+      builder: MessageHost.over,
       navigatorObservers: [BotToastNavigatorObserver()],
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -120,7 +121,7 @@ void main() {
   ) async {
     final files = (await tester.runAsync(_seed))!;
     await _pumpRows(tester);
-    await tester.tap(find.text('Clean database'));
+    await tester.tap(find.text('Titles outside the library'));
     await tester.pumpAndSettle();
     await _remove(tester, () => !_titles().contains(_browsed));
 
@@ -135,7 +136,7 @@ void main() {
       'downloads when asked to', (tester) async {
     final files = (await tester.runAsync(_seed))!;
     await _pumpRows(tester);
-    await tester.tap(find.text('Clear library'));
+    await tester.tap(find.text('The library'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Manga'));
     await tester.pump();
@@ -198,7 +199,7 @@ void main() {
     }
 
     await _pumpRows(tester);
-    await tester.tap(find.text('Clear local library'));
+    await tester.tap(find.text('Local titles'));
     await tester.pumpAndSettle();
     await _remove(tester, () => !copy(1).existsSync());
 

@@ -33,7 +33,6 @@ class GogoCdnExtractor {
           .attributes["class"]!
           .split('container-')
           .last;
-      RegExp(r'container-(\d+)').firstMatch(document)?.group(1);
       final decryptionKey = RegExp(r'videocontent-(\d+)')
           .firstMatch(document)
           ?.group(1);

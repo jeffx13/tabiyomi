@@ -1,10 +1,7 @@
-String traktCoverUrl(Map<dynamic, dynamic> entry, String? nested) {
-  for (final kind in const ['fanart', 'poster']) {
-    for (final holder in [entry, entry[nested]]) {
-      final images = holder is Map ? holder['images'] : null;
-      final list = images is Map ? images[kind] : null;
-      if (list is List && list.isNotEmpty) {
-        final url = '${list.first}';
+String traktCoverUrl(Map media) {
+  if (media['images'] case final Map images) {
+    for (final kind in const ['poster', 'fanart']) {
+      if (images[kind] case [final String url, ...]) {
         return url.startsWith('http') ? url : 'https://$url';
       }
     }
@@ -14,5 +11,4 @@ String traktCoverUrl(Map<dynamic, dynamic> entry, String? nested) {
 
 String simklFanartUrl(Object id) => 'https://simkl.in/fanart/${id}_medium.jpg';
 
-String simklPosterUrl(Object id, {String ext = 'webp'}) =>
-    'https://simkl.in/posters/${id}_m.$ext';
+String simklPosterUrl(Object id) => 'https://simkl.in/posters/${id}_m.webp';

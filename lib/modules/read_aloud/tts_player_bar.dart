@@ -1,16 +1,17 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
+import 'package:mangayomi/modules/read_aloud/read_aloud_skip_button.dart';
 import 'package:mangayomi/modules/read_aloud/speech_html.dart';
+import 'package:mangayomi/modules/read_aloud/speech_part.dart';
+import 'package:mangayomi/modules/widgets/whole_text.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
-import 'package:mangayomi/modules/read_aloud/read_aloud_skip_button.dart';
-import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
-import 'package:mangayomi/modules/widgets/whole_text.dart';
 import 'package:mangayomi/utils/toast.dart';
-import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
 
 class TtsPlayerBar extends ConsumerStatefulWidget {
   final String htmlContent;

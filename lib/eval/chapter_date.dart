@@ -41,26 +41,26 @@ class _WordSet {
 
 final Set<String> _initializedLocales = {};
 
+typedef DateShape = (String format, String locale);
+
 /// '' for unreadable dates, the caller then keeps the stored one
 List parseDates(List value, String dateFormat, String dateFormatLocale) {
   final val = [for (final e in value) e?.toString().trim() ?? ''];
   if (val.every((s) => s.isEmpty)) return [];
 
-  final valD = <String>[];
-
-  for (final date in val) {
-    valD.add(
+  DateShape? guessed;
+  return [
+    for (final date in val)
       date.isEmpty
           ? ''
-          : parseChapterDate(date, dateFormat, dateFormatLocale, (v) {
-              if (!v.$3) {
-                dateFormat = v.$1;
-                dateFormatLocale = v.$2;
-              }
-            }),
-    );
-  }
-  return valD;
+          : parseChapterDate(
+              date,
+              dateFormat,
+              dateFormatLocale,
+              (shape) => guessed = shape,
+              guessed: guessed,
+            ),
+  ];
 }
 
 final RegExp _digitsOnlyRegExp = RegExp(r'^\d+$');
@@ -302,7 +302,8 @@ String parseChapterDate(
   String date,
   String dateFormat,
   String dateFormatLocale,
-  Function((String, String, bool)) newLocale, {
+  void Function(DateShape shape) onGuess, {
+  DateShape? guessed,
   DateTime? now,
 }) {
   final clock = now ?? DateTime.now();
@@ -360,16 +361,15 @@ String parseChapterDate(
       ? trimmedDate.replaceAllMapped(_ordinalRegExp, (m) => m.group(1)!)
       : trimmedDate;
 
-  if (dateFormat.isNotEmpty) {
-    final formatter = _tryGetDateFormat(dateFormat, dateFormatLocale);
-    if (formatter != null) {
-      try {
-        return _dateIn(
-          formatter,
-          cleanedDate,
-        ).millisecondsSinceEpoch.toString();
-      } catch (_) {}
-    }
+  for (final (format, locale) in [
+    if (dateFormat.isNotEmpty) (dateFormat, dateFormatLocale),
+    ?guessed,
+  ]) {
+    final formatter = _tryGetDateFormat(format, locale);
+    if (formatter == null) continue;
+    try {
+      return _dateIn(formatter, cleanedDate).millisecondsSinceEpoch.toString();
+    } catch (_) {}
   }
 
   String? tried(List<String> formats, String locale) {
@@ -381,7 +381,7 @@ String parseChapterDate(
           formatter,
           cleanedDate,
         ).millisecondsSinceEpoch.toString();
-        newLocale((format, locale, false));
+        onGuess((format, locale));
         return ms;
       } catch (_) {}
     }
@@ -421,7 +421,6 @@ String parseChapterDate(
     return isoDate.millisecondsSinceEpoch.toString();
   }
 
-  newLocale((dateFormat, dateFormatLocale, true));
   return '';
 }
 

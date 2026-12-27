@@ -1,12 +1,12 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/player/providers/state_provider.dart';
+import 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
 import 'package:mangayomi/modules/player/widgets/subtitle_color_editor.dart';
 import 'package:mangayomi/modules/player/widgets/subtitle_view.dart';
-import 'package:mangayomi/modules/player/widgets/unified_settings_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
 
 class SubtitleAppearanceWidget extends ConsumerStatefulWidget {
   final bool hasSubtitleTrack;

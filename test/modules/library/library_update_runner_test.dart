@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/core/navigation/app_navigator.dart';
+import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
@@ -49,6 +51,7 @@ void main() {
     WidgetTester tester,
     List<String> sources, {
     ItemType kind = ItemType.manga,
+    List<ItemType>? kinds,
   }) async {
     useScreen(tester, const Size(400, 860));
     const channel = MethodChannel('dev.fluttercommunity.plus/connectivity');
@@ -61,10 +64,18 @@ void main() {
           id: i + 1,
           name: 'Title ${i + 1}',
           source: source,
-          itemType: kind,
-        ),
+          itemType: kinds?[i] ?? kind,
+        )..lastUpdate = kinds == null ? null : 1,
     ];
-    db.writeTxnSync(() => db.mangas.putAllSync(titles));
+    db.writeTxnSync(() {
+      db.mangas.putAllSync(titles);
+      for (final title in kinds == null ? const <Manga>[] : titles) {
+        db.chapters.putSync(
+          Chapter(mangaId: title.id, name: 'Chapter 1', url: '/1')
+            ..manga.value = title,
+        );
+      }
+    });
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
@@ -144,6 +155,25 @@ void main() {
       await unmountAndClose(tester, db);
     });
   }
+
+  testWidgets('titles of several kinds are told apart', (tester) async {
+    answer = (url) async => MManga(
+      name: 'Title',
+      link: url,
+      chapters: [
+        for (final n in [2, 1]) MChapter(name: 'Chapter $n', url: '/$n'),
+      ],
+    );
+    await open(
+      tester,
+      ['A', 'A', 'A'],
+      kinds: [ItemType.anime, ItemType.manga, ItemType.novel],
+    );
+    final said = find.text('2 new chapters in 2 titles\n1 new episode');
+    await pumpUntil(tester, () => said.evaluate().isNotEmpty);
+    await settle(tester);
+    await unmountAndClose(tester, db);
+  });
 
   testWidgets('what failed is said where one is, and shown when asked for', (
     tester,

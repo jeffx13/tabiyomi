@@ -8,7 +8,6 @@ import 'package:mangayomi/modules/manga_reader/utils/reading_kind.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_reader_settings_mixin.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
@@ -17,22 +16,6 @@ import 'package:mangayomi/services/reader/chapter_progress.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'reader_controller_provider.g.dart';
-
-@riverpod
-class CurrentIndex extends _$CurrentIndex {
-  @override
-  int build(Chapter chapter) {
-    final incognitoMode = ref.watch(incognitoModeStateProvider);
-    if (incognitoMode) return 0;
-    return ref
-        .read(readerControllerProvider(chapter: chapter).notifier)
-        .getPageIndex();
-  }
-
-  void setCurrentIndex(int currentIndex) {
-    state = currentIndex;
-  }
-}
 
 BoxFit getBoxFit(ScaleType scaleType) {
   return switch (scaleType) {

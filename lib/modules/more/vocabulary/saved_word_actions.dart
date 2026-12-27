@@ -1,3 +1,4 @@
+import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/toast.dart';
 
 import 'dart:async';
@@ -23,7 +24,6 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/local_books/local_sync.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/share.dart';
 import 'package:material_ui/material_ui.dart';
@@ -129,7 +129,7 @@ Future<void> goToPlace(BuildContext context, VocabularyWord w) async {
     pendingPlace = (chapterId: chapter.id!, place: place);
   }
   try {
-    await chapter.pushToReaderView(context, ignoreIsRead: true);
+    await pushMangaReaderView(context: context, chapter: chapter);
   } finally {
     pendingPlace = null;
   }

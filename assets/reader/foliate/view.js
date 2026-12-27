@@ -676,8 +676,13 @@ export class View extends HTMLElement {
         const { sections } = this.book
         for (const [index, { createDocument }] of sections.entries()) {
             if (!createDocument) continue
-            const doc = await createDocument()
-            const subitems = Array.from(matcher(doc, query), match => this.#toSearchMatch(index, match))
+            let subitems = []
+            try {
+                const doc = await createDocument()
+                subitems = Array.from(matcher(doc, query), match => this.#toSearchMatch(index, match))
+            } catch (e) {
+                console.warn(e)
+            }
             const progress = (index + 1) / sections.length
             yield { progress }
             if (subitems.length) yield { index, subitems }

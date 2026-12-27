@@ -1,13 +1,14 @@
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/main_view/widgets/mode_bars.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
-import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/test_app.dart';
@@ -36,7 +37,7 @@ void main() {
       ProviderScope(
         child: MaterialApp(
           navigatorKey: navigatorKey,
-          builder: BotToastInit(),
+          builder: MessageHost.over,
           theme: testTheme(brightness: Brightness.dark),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,

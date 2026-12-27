@@ -32,9 +32,10 @@ class ListeningMemoryNotifier extends Notifier<ListeningMemory> {
   }
 
   Future<File?> _read() async {
+    File? file;
     try {
       final support = await getApplicationSupportDirectory();
-      final file = File(p.join(support.path, 'read_aloud.json'));
+      file = File(p.join(support.path, 'read_aloud.json'));
       if (file.existsSync()) {
         final json = jsonDecode(file.readAsStringSync()) as Map;
         state = (
@@ -42,11 +43,10 @@ class ListeningMemoryNotifier extends Notifier<ListeningMemory> {
           slept: _set.contains('slept') ? state.slept : _placeIn(json['slept']),
         );
       }
-      return file;
     } catch (error) {
       AppLogger.log('read aloud: $error', logLevel: LogLevel.warning);
-      return null;
     }
+    return file;
   }
 
   static HeardPlace? _placeIn(Object? json) => switch (json) {
@@ -85,13 +85,16 @@ class ListeningMemoryNotifier extends Notifier<ListeningMemory> {
     state = next;
     unawaited(
       _file.then((file) {
+        if (file == null) return;
         try {
-          file?.writeAsStringSync(
-            jsonEncode({
-              'last': _json(state.last),
-              'slept': _json(state.slept),
-            }),
-          );
+          File('${file.path}.tmp')
+            ..writeAsStringSync(
+              jsonEncode({
+                'last': _json(state.last),
+                'slept': _json(state.slept),
+              }),
+            )
+            ..renameSync(file.path);
         } catch (error) {
           AppLogger.log('read aloud: $error', logLevel: LogLevel.warning);
         }

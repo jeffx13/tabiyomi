@@ -2,20 +2,28 @@ library;
 
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 
-final _groups = RegExp(r'\([^)]*\)|\[[^\]]*\]');
+final _groups = RegExp(r'\([^)]*\)|\[[^\]]*\]|（[^）]*）|［[^］]*］');
+final _corners = RegExp('【[^】]*】');
 final _volumeWords = RegExp(
   r'(?:\b(?:vol(?:ume)?|v|book|bk|part|pt|no|ch(?:apter)?|#)\.?\s*)\d+(?:\.\d+)?',
   caseSensitive: false,
 );
-final _cjkVolume = RegExp(r'第\s*\d+\s*[巻卷册冊話话部集]|[巻卷册冊]\s*\d+');
-final _trailingNumber = RegExp(r'[\s_.\-]+\d+(?:\.\d+)?$');
+const _digits = '[0-9０-９〇零一二三四五六七八九十百]+';
+final _cjkVolume = RegExp(
+  '第\\s*$_digits\\s*[巻卷册冊話话部集]|[巻卷册冊]\\s*$_digits|[上中下][巻卷册冊]',
+);
+final _trailingNumber = RegExp(r'[\s_.\-]+[0-9０-９]+(?:\.\d+)?$');
+final _number = RegExp(r'^[0-9０-９.]*$');
 final _edges = RegExp(r'^[\s_.\-:,]+|[\s_.\-:,]+$');
 
 String _stem(String name) {
-  var stem = nameWithoutEnding(name)
-      .replaceAll(_groups, ' ')
-      .replaceAll(_cjkVolume, ' ')
-      .replaceAll(_volumeWords, ' ');
+  final bare = nameWithoutEnding(name).replaceAll(_groups, ' ');
+  final stem = _withoutVolume(bare.replaceAll(_corners, ' '));
+  return _number.hasMatch(stem) ? _withoutVolume(bare) : stem;
+}
+
+String _withoutVolume(String name) {
+  var stem = name.replaceAll(_cjkVolume, ' ').replaceAll(_volumeWords, ' ');
   stem = stem.replaceAll(RegExp(r'\s+'), ' ').replaceAll(_edges, '');
   return stem.replaceAll(_trailingNumber, '').replaceAll(_edges, '');
 }

@@ -71,15 +71,7 @@ class Source {
     runnerFactory,
     String? defaultLanguage,
   }) async {
-    AidokuLogger.log(
-      'Source',
-      'loadFromAix: reading file ${aixFile.path} (exists: ${aixFile.existsSync()})',
-    );
     final bytes = await aixFile.readAsBytes();
-    AidokuLogger.debug(
-      'Source',
-      'loadFromAix: read ${bytes.length} bytes from ${aixFile.path}',
-    );
     return await loadFromAixBytes(
       bytes,
       runnerFactory: runnerFactory,
@@ -96,15 +88,7 @@ class Source {
     runnerFactory,
     String? defaultLanguage,
   }) async {
-    AidokuLogger.log(
-      'Source',
-      'loadFromAixBytes: decoding archive (${aixBytes.length} bytes)...',
-    );
     final archive = ZipDecoder().decodeBytes(aixBytes);
-    AidokuLogger.debug(
-      'Source',
-      'loadFromAixBytes: archive contains ${archive.files.length} files',
-    );
 
     ArchiveFile? findFile(String name) {
       for (final file in archive.files) {
@@ -131,10 +115,6 @@ class Source {
     final sourceJsonStr = utf8.decode(sourceJsonFile.content as List<int>);
     final sourceJson = jsonDecode(sourceJsonStr) as Map<String, dynamic>;
     final sourceInfo = SourceInfo.fromJson(sourceJson);
-    AidokuLogger.log(
-      'Source',
-      'loadFromAixBytes: loaded metadata for "${sourceInfo.info.name}" (id: ${sourceInfo.info.id}, v${sourceInfo.info.version})',
-    );
 
     final wasmFile = findFile('main.wasm');
     if (wasmFile == null) {
@@ -145,10 +125,6 @@ class Source {
       throw const FormatException('Invalid .aix archive: main.wasm not found');
     }
     final wasmBytes = Uint8List.fromList(wasmFile.content as List<int>);
-    AidokuLogger.debug(
-      'Source',
-      'loadFromAixBytes: found main.wasm (${wasmBytes.length} bytes)',
-    );
 
     final runner = await runnerFactory(
       wasmBytes,
@@ -165,10 +141,6 @@ class Source {
           staticFilters = filtersJson
               .map((e) => Filter.fromJson(e as Map<String, dynamic>))
               .toList();
-          AidokuLogger.debug(
-            'Source',
-            'loadFromAixBytes: loaded ${staticFilters.length} static filters from filters.json',
-          );
         }
       } catch (e, st) {
         AidokuLogger.error(
@@ -190,10 +162,6 @@ class Source {
           staticSettings = settingsJson
               .map((e) => Setting.fromJson(e as Map<String, dynamic>))
               .toList();
-          AidokuLogger.debug(
-            'Source',
-            'loadFromAixBytes: loaded ${staticSettings.length} static settings from settings.json',
-          );
         }
       } catch (e, st) {
         AidokuLogger.error(
@@ -209,10 +177,6 @@ class Source {
     if (sourceInfo.info.url != null) allUrls.add(sourceInfo.info.url!);
     if (sourceInfo.info.urls != null) allUrls.addAll(sourceInfo.info.urls!);
 
-    AidokuLogger.log(
-      'Source',
-      'loadFromAixBytes: completed loading source "${sourceInfo.info.name}" (${sourceInfo.info.id})',
-    );
     return Source(
       key: sourceInfo.info.id,
       name: sourceInfo.info.name,
@@ -237,10 +201,6 @@ class Source {
     String key, {
     String? defaultLanguage,
   }) {
-    AidokuLogger.debug(
-      'Source',
-      'initSettings: initializing settings for source "$key" (languages: ${languages.length}, urls: ${urls.length}, baseSettings: ${baseSettings.length}, defaultLanguage: $defaultLanguage)',
-    );
     final extra = <Setting>[];
     if (languages.length > 1) {
       final isSingle = config?.languageSelectType == LanguageSelectType.single;
@@ -332,65 +292,38 @@ class Source {
         final def =
             v.defaultValue ?? (v.values.isNotEmpty ? v.values.first : null);
         if (def != null) {
-          AidokuLogger.debug(
-            'Source',
-            '_loadDefaults: registered SelectSetting "$key" = "$def"',
-          );
           setIfNull(key, def);
         }
       } else if (v is MultiSelectSetting) {
         final def = v.defaultValue;
         if (def != null) {
-          AidokuLogger.debug(
-            'Source',
-            '_loadDefaults: registered MultiSelectSetting "$key" = "$def"',
-          );
           setIfNull(key, def);
         }
       } else if (v is ToggleSetting) {
-        AidokuLogger.debug(
-          'Source',
-          '_loadDefaults: registered ToggleSetting "$key" = "${v.defaultValue}"',
-        );
         setIfNull(key, v.defaultValue);
       } else if (v is StepperSetting) {
-        final def = v.defaultValue ?? v.minimumValue;
-        AidokuLogger.debug(
-          'Source',
-          '_loadDefaults: registered StepperSetting "$key" = "$def"',
-        );
-        setIfNull(key, def);
+        SettingsStore.shared.readWith('$sourceKey.$key', double.tryParse);
+        setIfNull(key, v.defaultValue ?? v.minimumValue);
       } else if (v is SegmentSetting) {
-        final def = v.defaultValue ?? 0;
-        AidokuLogger.debug(
-          'Source',
-          '_loadDefaults: registered SegmentSetting "$key" = "$def"',
-        );
-        setIfNull(key, def);
+        SettingsStore.shared.readWith('$sourceKey.$key', int.tryParse);
+        setIfNull(key, v.defaultValue ?? 0);
       } else if (v is TextSetting) {
         if (v.defaultValue != null) {
-          AidokuLogger.debug(
-            'Source',
-            '_loadDefaults: registered TextSetting "$key" = "${v.defaultValue}"',
-          );
           setIfNull(key, v.defaultValue);
         }
       } else if (v is EditableListSetting) {
-        if (v.defaultValue != null) {
-          AidokuLogger.debug(
-            'Source',
-            '_loadDefaults: registered EditableListSetting "$key" = "${v.defaultValue}"',
-          );
-          setIfNull(key, v.defaultValue);
-        }
+        SettingsStore.shared.readWith(
+          '$sourceKey.$key',
+          (text) => [
+            for (final entry in text.split(','))
+              if (entry.trim() case final entry when entry.isNotEmpty) entry,
+          ],
+        );
+        setIfNull(key, v.defaultValue);
       } else if (v is PickerSetting) {
         final def =
             v.defaultValue ?? (v.values.isNotEmpty ? v.values.first : null);
         if (def != null) {
-          AidokuLogger.debug(
-            'Source',
-            '_loadDefaults: registered PickerSetting "$key" = "$def"',
-          );
           setIfNull(key, def);
         }
       }
@@ -402,10 +335,6 @@ class Source {
     int page,
     List<FilterValue> filters,
   ) async {
-    AidokuLogger.log(
-      'Source',
-      'getSearchMangaList: query="$query", page=$page, filters=${filters.length} for source "$key"',
-    );
     final activeFilters =
         (query != null &&
             query.isNotEmpty &&
@@ -413,10 +342,6 @@ class Source {
         ? <FilterValue>[]
         : filters;
     final result = await runner.getSearchMangaList(query, page, activeFilters);
-    AidokuLogger.debug(
-      'Source',
-      'getSearchMangaList: returned ${result.entries.length} items (hasNext: ${result.hasNextPage})',
-    );
     return result;
   }
 
@@ -425,93 +350,48 @@ class Source {
     bool needsDetails = false,
     bool needsChapters = false,
   }) async {
-    AidokuLogger.log(
-      'Source',
-      'getMangaUpdate: manga="${manga.title}" (key: ${manga.key}), needsDetails=$needsDetails, needsChapters=$needsChapters for source "$key"',
-    );
     final updated = await runner.getMangaUpdate(
       manga,
       needsDetails: needsDetails,
       needsChapters: needsChapters,
     );
     updated.sourceKey = key;
-    AidokuLogger.debug(
-      'Source',
-      'getMangaUpdate: updated manga "${updated.title}", chapters=${updated.chapters?.length ?? 0}',
-    );
     return updated;
   }
 
   Future<List<Page>> getPageList(Manga manga, Chapter chapter) async {
-    AidokuLogger.log(
-      'Source',
-      'getPageList: manga="${manga.title}", chapter="${chapter.title}" (${chapter.chapterNumber}) for source "$key"',
-    );
     final pages = await runner.getPageList(manga, chapter);
-    AidokuLogger.debug('Source', 'getPageList: returned ${pages.length} pages');
     return pages;
   }
 
   Future<MangaPageResult> getMangaList(Listing listing, int page) async {
-    AidokuLogger.log(
-      'Source',
-      'getMangaList: listing="${listing.name}" (id: ${listing.id}), page=$page for source "$key"',
-    );
     final result = await runner.getMangaList(listing, page);
-    AidokuLogger.debug(
-      'Source',
-      'getMangaList: returned ${result.entries.length} items (hasNext: ${result.hasNextPage})',
-    );
     return result;
   }
 
   Future<List<Listing>> getListings() async {
-    AidokuLogger.log(
-      'Source',
-      'getListings: fetching listings (features.dynamicListings: ${features.dynamicListings})',
-    );
     if (features.dynamicListings) {
       final dynamicListings = await runner.getListings();
       final all = [...staticListings, ...dynamicListings];
-      AidokuLogger.debug(
-        'Source',
-        'getListings: returned ${all.length} total listings (${staticListings.length} static + ${dynamicListings.length} dynamic)',
-      );
       return all;
     }
     return staticListings;
   }
 
   Future<List<Filter>> getSearchFilters() async {
-    AidokuLogger.log(
-      'Source',
-      'getSearchFilters: fetching search filters (features.dynamicFilters: ${features.dynamicFilters})',
-    );
     if (features.dynamicFilters) {
       final dynamicFilters = await runner.getSearchFilters();
       final all = [...staticFilters, ...dynamicFilters];
-      AidokuLogger.debug(
-        'Source',
-        'getSearchFilters: returned ${all.length} total filters (${staticFilters.length} static + ${dynamicFilters.length} dynamic)',
-      );
       return all;
     }
     return staticFilters;
   }
 
   List<Setting> getSettingsSync() {
-    AidokuLogger.debug(
-      'Source',
-      'getSettingsSync: returning ${staticSettings.length} static settings',
-    );
     return staticSettings;
   }
 
   List<Filter> getSearchFiltersSync() {
-    AidokuLogger.debug(
-      'Source',
-      'getSearchFiltersSync: returning ${staticFilters.length} static filters',
-    );
     return staticFilters;
   }
 
@@ -519,17 +399,11 @@ class Source {
     String url, {
     PageContext? context,
   }) async {
-    AidokuLogger.log(
-      'Source',
-      'getImageRequest: resolving image request url="$url"',
-    );
     final result = await runner.getImageRequest(url, context: context);
-    AidokuLogger.debug('Source', 'getImageRequest: returned result -> $result');
     return result;
   }
 
   void dispose() {
-    AidokuLogger.log('Source', 'dispose: disposing source "$key"');
     runner.dispose();
   }
 }

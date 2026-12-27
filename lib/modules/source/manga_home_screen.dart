@@ -300,17 +300,24 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
         context.push("/mangawebview", extra: {'url': baseUrl, 'title': ''});
       }
     } else {
-      final res = await context.push('/extension_detail', extra: source);
-      if (!mounted) return;
-      setState(() {
-        if (res != null) {
-          source = res as Source;
-          filters = getFilterList(source: source);
-        }
-        _pages.restart();
-      });
-      _retry();
+      await context.push('/extension_detail', extra: source);
+      await _mayHaveChanged();
     }
+  }
+
+  Future<void> _mayHaveChanged() async {
+    final now = await sourceRepository.latest(source.id!);
+    if (!mounted) return;
+    if (now == null || !(now.isAdded ?? false)) {
+      if (ModalRoute.isCurrentOf(context) ?? false) Navigator.pop(context);
+      return;
+    }
+    setState(() {
+      source = now;
+      filters = getFilterList(source: source);
+      _pages.restart();
+    });
+    _retry();
   }
 
   Future<void> _onTab(int index) async {
@@ -444,7 +451,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
       ),
       body: Column(
         children: [
-          SourceCodeErrorBanner(source: source),
+          SourceCodeErrorBanner(source: source, onEdited: _mayHaveChanged),
           if (widget.creator case final creator? when _shown == 2)
             _creatorBar(creator.name),
           Expanded(

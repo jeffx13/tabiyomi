@@ -227,9 +227,154 @@ void main() {
     );
     expect((added as TrackerHttpException).isRefusal, isTrue);
     expect(
-      '${await failure(() => kitsu.fetchGeneralData(rankingType: "x"))}',
+      '${await failure(() => kitsu.ranked('x', true))}',
       'Kitsu: Down (HTTP 503)',
     );
+  });
+
+  test("a list says how far a series is and what is out, and Trakt's leaves "
+      'finished ones to theirs', () async {
+    Map<String, Object> seen(int season, int count) => {
+      'number': season,
+      'episodes': [
+        for (var i = 1; i <= count; i++) {'number': i},
+      ],
+    };
+    Map<String, Object> show(String title, String status, int aired) => {
+      'title': title,
+      'status': status,
+      'aired_episodes': aired,
+      'ids': {'trakt': 1, 'slug': title},
+    };
+    final asked = <String>[];
+    _answer((request) {
+      asked.add(request.url.path);
+      return switch (request.url.path) {
+        '/sync/all-items/anime/watching' => {
+          'anime': [
+            {
+              'last_watched_at': '2026-01-01T00:00:00Z',
+              'watched_episodes_count': 3,
+              'total_episodes_count': 12,
+              'show': {
+                'title': 'Over',
+                'ids': {'simkl': 1},
+              },
+            },
+            {
+              'last_watched_at': '2026-02-01T00:00:00Z',
+              'watched_episodes_count': 9,
+              'total_episodes_count': 12,
+              'not_aired_episodes_count': 1,
+              'show': {
+                'title': 'Weekly',
+                'ids': {'simkl': 2},
+              },
+            },
+          ],
+        },
+        '/sync/all-items/movies/plantowatch' => http.Response('null', 200),
+        '/sync/watched/shows' => [
+          {
+            'last_watched_at': '2026-01-01T00:00:00Z',
+            'show': show('Weekly', 'returning series', 15),
+            'seasons': [seen(0, 2), seen(1, 12), seen(2, 1)],
+          },
+          {
+            'last_watched_at': '2026-02-01T00:00:00Z',
+            'show': show('Done', 'ended', 6),
+            'seasons': [seen(1, 6)],
+          },
+        ],
+        '/sync/watchlist/movies' => [
+          {
+            'listed_at': '2026-01-01T00:00:00Z',
+            'movie': {
+              'title': 'Film',
+              'ids': {'trakt': 3},
+            },
+          },
+        ],
+        final path => http.Response('$path is not asked', 404),
+      };
+    });
+
+    Future<List<Object?>> list(
+      BaseTracker tracker,
+      TrackStatus status, {
+      bool films = false,
+    }) async => [
+      for (final entry in await tracker.listed(status, films))
+        (entry.title, entry.lastChapterRead, entry.totalChapter, entry.aired),
+    ];
+
+    expect(await list(_simkl(), TrackStatus.watching), [
+      ('Weekly', 9, 12, 11),
+      ('Over', 3, 12, null),
+    ]);
+    expect(await list(_simkl(), TrackStatus.planToWatch, films: true), isEmpty);
+    expect(await list(_trakt(), TrackStatus.watching), [('Weekly', 13, 0, 15)]);
+    expect(await list(_trakt(), TrackStatus.completed), [('Done', 6, 6, null)]);
+    expect(await list(_trakt(), TrackStatus.planToWatch, films: true), [
+      ('Film', 0, 1, null),
+    ]);
+    asked.clear();
+    expect(await list(_trakt(), TrackStatus.dropped), isEmpty);
+    expect(asked, isEmpty);
+  });
+
+  test('a list of books holds the manga or the novels', () async {
+    _answer((request) {
+      if (request.url.host.contains('kitsu')) {
+        return {
+          'data': [
+            for (final id in const [1, 2])
+              {
+                'id': '10$id',
+                'attributes': {'status': 'current', 'progress': 4},
+                'relationships': {
+                  'manga': {
+                    'data': {'type': 'manga', 'id': '$id'},
+                  },
+                },
+              },
+          ],
+          'included': [
+            for (final (id, kind) in const [(1, 'manga'), (2, 'novel')])
+              {
+                'id': '$id',
+                'attributes': {'canonicalTitle': 'a $kind', 'subtype': kind},
+              },
+          ],
+        };
+      }
+      return {
+        'data': [
+          for (final (id, kind) in const [(1, 'manga'), (2, 'light_novel')])
+            {
+              'node': {
+                'id': id,
+                'title': 'a ${kind.split('_').last}',
+                'media_type': kind,
+              },
+              'list_status': {'status': 'reading', 'num_chapters_read': 4},
+            },
+        ],
+      };
+    });
+    for (final (kind, title) in const [
+      (ItemType.manga, 'a manga'),
+      (ItemType.novel, 'a novel'),
+    ]) {
+      for (final tracker in <BaseTracker>[_mal(kind), _kitsu(kind)]) {
+        final entries = await tracker.listed(TrackStatus.reading, true);
+        expect(
+          [for (final entry in entries) (entry.title, entry.lastChapterRead)],
+          [(title, 4)],
+          reason: '${tracker.runtimeType}',
+        );
+      }
+    }
   });
 
   test('a list longer than one AniList page is read to its end', () async {
@@ -255,7 +400,8 @@ void main() {
       };
     });
 
-    final planned = await _anilist(ItemType.manga).fetchPlanningData();
+    final planned = await _anilist(ItemType.manga)
+        .listed(TrackStatus.planToRead, true);
 
     expect([for (final entry in planned) entry.mediaId], [1, 2, 3]);
   });

@@ -57,12 +57,15 @@ class MangaChapterPageGallery extends ConsumerStatefulWidget {
     required this.chapter,
     required this.chapterUrlModel,
     this.atEnd = false,
+    this.place,
   });
   final GetChapterPagesModel chapterUrlModel;
 
   final Chapter chapter;
 
   final bool atEnd;
+
+  final PlaceInChapter? place;
 
   @override
   ConsumerState createState() {
@@ -79,14 +82,10 @@ class _MangaChapterPageGalleryState
     chapter: widget.chapter,
     urlModel: widget.chapterUrlModel,
     atEnd: widget.atEnd,
+    place: widget.place,
     visit: pageOfPlace(takePendingPlace(widget.chapter.id)),
   );
-  late final ReaderViews views = ReaderViews(
-    at,
-    openSpot: widget.atEnd || at.visit != null
-        ? null
-        : widget.chapter.spotToResume(),
-  );
+  late final ReaderViews views = ReaderViews(at, openSpot: at.openedSpot);
   late final PlaceKeeper place = PlaceKeeper(at);
   late final ReaderChrome chrome = ReaderChrome(ref)
     ..addListener(() => setState(() {}));
@@ -184,7 +183,9 @@ class _MangaChapterPageGalleryState
   @override
   bool get canAutoScroll => at.mode.value.isVerticalContinuous;
   @override
-  bool get autoScrollWaits => words.reading;
+  bool get autoScrollWaits => words.reading || menus.covering;
+  @override
+  bool get autoScrollGoesOn => feed.loadingNext;
 
   @override
   void onAutoScrollChanged() {
@@ -204,6 +205,7 @@ class _MangaChapterPageGalleryState
       chrome.hint(chapter: false);
       screen.take();
       downloadAhead(ref, at.chapter);
+      panels.opened(atEnd: widget.atEnd);
     });
 
     final saved = at.openedAt;
@@ -282,8 +284,8 @@ class _MangaChapterPageGalleryState
     chapters.dispose();
     panels.dispose();
     words.dispose();
-    if (!switching) PageWords.translating = false;
-    place.close();
+    // Must run before anything else writes, see [LeftPlace]
+    place.close(switching: switching);
 
     feed.dispose();
     screen.dispose();
@@ -574,7 +576,7 @@ class _MangaChapterPageGalleryState
                       chrome: chrome,
                       counter: counter,
                       layout: layout,
-                      betweenChapters: feed.transitionOnShow,
+                      feed: feed,
                       chapterTitle: chapterTitle,
                       fullScreen: fullScreen,
                       onUnlock: _toggleBars,

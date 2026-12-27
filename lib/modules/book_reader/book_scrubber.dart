@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:collection/collection.dart';
@@ -35,6 +36,8 @@ class BookScrubber extends StatefulWidget {
 class _BookScrubberState extends State<BookScrubber> {
   double? _held;
 
+  Timer? _letGo;
+
   @override
   void didUpdateWidget(BookScrubber old) {
     super.didUpdateWidget(old);
@@ -53,6 +56,7 @@ class _BookScrubberState extends State<BookScrubber> {
 
   @override
   void dispose() {
+    _letGo?.cancel();
     if (_held != null) {
       final onHeld = widget.onHeld;
       WidgetsBinding.instance.addPostFrameCallback((_) => onHeld(null));
@@ -63,9 +67,11 @@ class _BookScrubberState extends State<BookScrubber> {
   void _jumpTo(double v) {
     setState(() => _held = v);
     widget.onJump(v);
-    Future.delayed(const Duration(seconds: 1), () {
-      if (mounted) setState(() => _held = null);
-    });
+    _letGo?.cancel();
+    _letGo = Timer(
+      const Duration(seconds: 1),
+      () => setState(() => _held = null),
+    );
   }
 
   @override
@@ -109,6 +115,7 @@ class _BookScrubberState extends State<BookScrubber> {
                 activeColor: colors.link,
                 inactiveColor: colors.fg.withValues(alpha: 0.15),
                 onChanged: (v) {
+                  _letGo?.cancel();
                   setState(() => _held = v);
                   widget.onHeld(said(v));
                 },

@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
-import 'package:media_kit/media_kit.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/cast/casting.dart';
 import 'package:mangayomi/modules/player/lines/player_lines.dart';
@@ -18,9 +17,11 @@ import 'package:mangayomi/providers/security_state_provider.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:mangayomi/services/now_playing.dart';
+import 'package:mangayomi/utils/chapter_marks.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:media_kit/media_kit.dart';
 
 bool? isSoundOnly(Tracks tracks) {
   bool real(String id) => id != 'auto' && id != 'no';

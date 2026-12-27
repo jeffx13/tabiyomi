@@ -1,10 +1,10 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/player/utils/video_prefs.dart';
-import 'package:mangayomi/modules/player/widgets/unified_settings_sheet.dart';
+import 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:shiori/shiori.dart';
 
 class AudioSectionWidget extends StatelessWidget {
   final List<VideoPrefs> audioOptions;
@@ -44,6 +44,7 @@ class AudioSectionWidget extends StatelessWidget {
             SettingsStepperRow(
               label: context.l10n.audio_delay,
               controller: delay,
+              suffix: 'ms',
               keyboardType: const TextInputType.numberWithOptions(signed: true),
               onDecrement: () => _stepDelay(delay, -50),
               onIncrement: () => _stepDelay(delay, 50),

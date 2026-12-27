@@ -119,26 +119,28 @@ void main() {
     });
   });
 
-  group('ShioriSegmentedControl badge', () {
-    testWidgets('shows a count after the label, and nothing at zero', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        pageHost(
-          ShioriSegmentedControl<int>(
-            segments: const [
-              ShioriSegment(value: 0, label: 'Manga'),
-              ShioriSegment(value: 1, label: 'Anime', badge: 4),
-            ],
-            selected: 0,
-            onSelected: (_) {},
-          ),
+  testWidgets('a segment is tapped at the very edge of its track too', (
+    tester,
+  ) async {
+    final taps = <int>[];
+    await tester.pumpWidget(
+      pageHost(
+        ShioriSegmentedControl<int>(
+          segments: const [
+            ShioriSegment(value: 0, label: 'Manga'),
+            ShioriSegment(value: 1, label: 'Anime'),
+          ],
+          selected: 0,
+          onSelected: taps.add,
         ),
-      );
-
-      expect(find.text('4'), findsOneWidget);
-      expect(find.byType(ShioriBadge), findsOneWidget);
-    });
+      ),
+    );
+    final track = tester.getRect(find.byType(ShioriSegmentedControl<int>));
+    final x = tester.getCenter(find.text('Anime')).dx;
+    for (final y in [track.top + 1, track.center.dy, track.bottom - 1]) {
+      await tester.tapAt(Offset(x, y));
+    }
+    expect(taps, [1, 1, 1]);
   });
 
   testWidgets('a tab bar starts at the margin and scrolls what is too wide', (

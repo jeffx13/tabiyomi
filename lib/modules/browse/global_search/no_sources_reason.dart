@@ -1,5 +1,6 @@
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -8,19 +9,16 @@ import 'package:mangayomi/modules/settings/settings_pages.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum NoSourcesReason {
-  noneInstalled,
-
-  nonePinned,
-
-  allNsfw,
-}
+enum NoSourcesReason { noneInstalled, allHidden, nonePinned, allNsfw }
 
 NoSourcesReason noSourcesReason({
   required int installed,
   required bool pinnedOnly,
+  required bool hidden,
 }) {
-  if (installed == 0) return NoSourcesReason.noneInstalled;
+  if (installed == 0) {
+    return hidden ? NoSourcesReason.allHidden : NoSourcesReason.noneInstalled;
+  }
   if (pinnedOnly) return NoSourcesReason.nonePinned;
   return NoSourcesReason.allNsfw;
 }
@@ -43,12 +41,14 @@ class NoSourcesState extends ConsumerWidget {
     final reason = noSourcesReason(
       installed: installed,
       pinnedOnly: pinnedOnly,
+      hidden: sourceRepository.anyHidden(itemType),
     );
-    final (String message, String hint) = switch (reason) {
+    final (String message, String? hint) = switch (reason) {
       NoSourcesReason.noneInstalled => (
         l10n.global_search_no_sources(itemType.localized(l10n)),
         l10n.global_search_no_sources_hint,
       ),
+      NoSourcesReason.allHidden => (l10n.sources_all_hidden, null),
       NoSourcesReason.nonePinned => (
         l10n.global_search_only_pinned(installed),
         l10n.global_search_only_pinned_hint,
@@ -62,12 +62,23 @@ class NoSourcesState extends ConsumerWidget {
       mood: ShioriMood.worried,
       title: message,
       message: hint,
-      actionLabel: reason == NoSourcesReason.noneInstalled
-          ? l10n.show_extensions
-          : l10n.settings,
-      onAction: reason == NoSourcesReason.noneInstalled
-          ? () => showExtensionsPage(ref, context, itemType)
-          : () => context.push(SettingsPage.sources.route),
+      actionLabel: switch (reason) {
+        NoSourcesReason.noneInstalled => l10n.show_extensions,
+        NoSourcesReason.allHidden => l10n.filter,
+        _ => l10n.settings,
+      },
+      onAction: switch (reason) {
+        NoSourcesReason.noneInstalled => () => showExtensionsPage(
+          ref,
+          context,
+          itemType,
+        ),
+        NoSourcesReason.allHidden => () => context.push(
+          '/sourceFilter',
+          extra: itemType,
+        ),
+        _ => () => context.push(SettingsPage.sources.route),
+      },
     );
   }
 }

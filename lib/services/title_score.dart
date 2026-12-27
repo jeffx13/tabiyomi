@@ -198,6 +198,10 @@ query(\$name: String) {
           Uri.https('kitsu.app', '/api/edge/${anime ? 'anime' : 'manga'}/$id'),
         )
         .timeout(const Duration(seconds: 15));
+    if (response.statusCode == 404) return null;
+    if (response.statusCode != 200) {
+      throw HttpException('Kitsu answered ${response.statusCode}');
+    }
     final data = jsonDecode(utf8.decode(response.bodyBytes));
     return kitsuRatingOutOfTen(data?['data']?['attributes']?['averageRating']);
   }

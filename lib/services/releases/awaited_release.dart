@@ -55,5 +55,5 @@ int? stillStated(int? stated, {DateTime? now}) {
   final days =
       dayNumber(now ?? DateTime.now()) -
       dayNumber(DateTime.fromMillisecondsSinceEpoch(stated));
-  return days > 0 && days <= _waitedDays ? stated : null;
+  return days >= 0 && days <= _waitedDays ? stated : null;
 }

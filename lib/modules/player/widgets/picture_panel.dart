@@ -66,7 +66,12 @@ class _PicturePlace extends StatelessWidget {
         color: context.shiori.color.ink1,
         borderRadius: BorderRadius.circular(ShioriShape.sheet),
         clipBehavior: Clip.antiAlias,
-        child: child,
+        child: MediaQuery.removePadding(
+          context: context,
+          removeLeft: true,
+          removeRight: true,
+          child: child,
+        ),
       ),
     );
     return Align(

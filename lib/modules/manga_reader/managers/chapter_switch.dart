@@ -111,7 +111,11 @@ class ReaderChapterSwitch {
     if (!at.context.mounted) return;
     at.ref.invalidate(getChapterPagesProvider(chapter: chapter));
     if (chapter.id case final id?) at.ref.invalidate(mangaReaderProvider(id));
-    final atEnd = at.controller.onlyEndShown && chapter.id == at.chapter.id;
+    final same = chapter.id == at.chapter.id;
+    final atEnd = same && at.controller.onlyEndShown;
+    if (same && !atEnd && !at.controller.visiting) {
+      ReaderChapterNavigation.openAgainAt(place.here);
+    }
     _replaceWith(chapter, atEnd: atEnd);
   }
 

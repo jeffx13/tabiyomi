@@ -34,8 +34,7 @@ class LibraryUpdateResult {
     this.waiting = 0,
     this.attempted = const [],
     this.queued = 0,
-    this.newChapters = 0,
-    this.newTitles = 0,
+    this.found = const {},
     this.skipped = 0,
     this.stopped = false,
     this.cutOffAt,
@@ -49,8 +48,7 @@ class LibraryUpdateResult {
 
   final int queued;
 
-  final int newChapters;
-  final int newTitles;
+  final Map<ItemType, ({int chapters, int titles})> found;
 
   final int skipped;
 
@@ -144,7 +142,8 @@ class LibraryUpdateNotifier extends Notifier<bool> {
     final left = {...mangaList};
     final stalls = <String?, (int, Object)>{};
     final checks = <String?, (String, Object)>{};
-    var queued = 0, newChapters = 0, newTitles = 0, waiting = 0;
+    var queued = 0, waiting = 0;
+    final came = <ItemType, ({int chapters, int titles})>{};
     int? cutOffAt;
     Future<bool> cutOff() async {
       if (mayGoOn == null || await mayGoOn()) return false;
@@ -195,8 +194,12 @@ class LibraryUpdateNotifier extends Notifier<bool> {
             ? const <Chapter>[]
             : newChaptersSince(manga, before);
         if (found.isNotEmpty) {
-          newChapters += found.length;
-          newTitles++;
+          final (:chapters, :titles) =
+              came[manga.itemType] ?? (chapters: 0, titles: 0);
+          came[manga.itemType] = (
+            chapters: chapters + found.length,
+            titles: titles + 1,
+          );
         }
         if (downloads) {
           final added = await downloadRepository.enqueueAll(
@@ -266,8 +269,7 @@ class LibraryUpdateNotifier extends Notifier<bool> {
       waiting: waiting,
       attempted: attempted,
       queued: queued,
-      newChapters: newChapters,
-      newTitles: newTitles,
+      found: came,
       skipped: asked - mangaList.length,
       stopped: stop.isCompleted,
       cutOffAt: cutOffAt,
@@ -394,6 +396,7 @@ class _SourceMissing implements Exception {
 }
 
 List<Chapter> newChaptersSince(Manga manga, Set<int> before) {
+  if (before.containsAll(chapterRepository.countedIdsOf(manga.id))) return [];
   final settings = settingsRepository.current;
   final hidden = settings.filterScanlatorList
       ?.where((f) => f.mangaId == manga.id)

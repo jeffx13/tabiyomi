@@ -5,7 +5,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/novel_reader/novel_pages.dart';
 import 'package:mangayomi/modules/novel_reader/novel_place.dart';
-import 'package:mangayomi/modules/novel_reader/novel_reader_controller_provider.dart';
+import 'package:mangayomi/modules/reader_common/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_font_size_sheet.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_progress_slider.dart';
 import 'package:mangayomi/modules/reader_common/widgets/btn_chapter_list_dialog.dart';

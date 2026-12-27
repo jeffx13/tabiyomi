@@ -49,6 +49,8 @@ object NewChapters {
     private var appChannel: MethodChannel? = null
     private var engine: FlutterEngine? = null
     private var engineChannel: MethodChannel? = null
+
+    private var acting = false
     private var job: Pair<JobService, JobParameters>? = null
 
     private val actions = mutableListOf<Pair<Map<String, Any>, () -> Unit>>()
@@ -271,7 +273,7 @@ object NewChapters {
             app.invokeMethod("act", request, answered(done))
         } else {
             actions.add(request to done)
-            if (engine == null) next(service.applicationContext) else stop()
+            if (engine == null) next(service.applicationContext) else if (!acting) stop()
         }
         return true
     }
@@ -329,6 +331,7 @@ object NewChapters {
         }
         this.engine = engine
         engineChannel = channel
+        acting = "action" in request
         engine.dartExecutor.executeDartEntrypoint(
             DartExecutor.DartEntrypoint(
                 FlutterInjector.instance().flutterLoader().findAppBundlePath(),

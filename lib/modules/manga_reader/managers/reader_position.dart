@@ -8,6 +8,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/manga_reader/managers/chapter_preload_manager.dart';
 import 'package:mangayomi/modules/manga_reader/providers/reader_controller_provider.dart';
 import 'package:mangayomi/modules/manga_reader/utils/reader_page_index_math.dart';
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
 import 'package:mangayomi/services/reader/page_ground.dart';
@@ -21,6 +22,7 @@ class ReaderPosition {
     required this.chapter,
     required this.urlModel,
     required this.atEnd,
+    this.place,
     this.visit,
   }) {
     // Load pages before any index is read, double page mode needs them
@@ -33,6 +35,8 @@ class ReaderPosition {
   final BuildContext context;
 
   final bool atEnd;
+
+  final PlaceInChapter? place;
 
   final int? visit;
 
@@ -79,8 +83,14 @@ class ReaderPosition {
   late final int openedAt = _within(
     atEnd
         ? urlModel.uChapDataPreload.length
-        : visit ?? controller.getPageIndex(),
+        : visit ?? place?.page ?? controller.getPageIndex(),
   );
+
+  double? get openedSpot {
+    if (atEnd || visit != null) return null;
+    if (place case final place?) return place.spot;
+    return controller.incognitoMode ? null : chapter.spotToResume();
+  }
 
   late final int readingPlace = _within(controller.getPageIndex());
 

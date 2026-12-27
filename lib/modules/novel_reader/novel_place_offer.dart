@@ -1,4 +1,4 @@
-import 'package:mangayomi/modules/novel_reader/utils/novel_progress.dart';
+import 'package:mangayomi/modules/reader_common/novel_progress.dart';
 import 'package:mangayomi/modules/reader_common/other_places.dart';
 import 'package:mangayomi/modules/reader_common/widgets/other_place_offer.dart';
 import 'package:mangayomi/services/sync/pulled_places.dart';

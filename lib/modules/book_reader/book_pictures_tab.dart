@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/book_reader/book_search_tab.dart';
 import 'package:mangayomi/modules/book_reader/book_way_back.dart';
-import 'package:mangayomi/modules/lookup/book_extras.dart';
+import 'package:mangayomi/modules/book_reader/book_picture_view.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
 

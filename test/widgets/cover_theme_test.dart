@@ -101,4 +101,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(accent, app);
   });
+
+  testWidgets('a color fades in on a page that stands, and is there at once on '
+      'one still sliding in', (tester) async {
+    final (red, blue) = (await tester.runAsync(
+      () async => (
+        await _cover(const Color(0xFFB02020)),
+        await _cover(const Color(0xFF2020B0)),
+      ),
+    ))!;
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final drawn = <Color>[];
+    Widget page(Manga manga) => CoverTheme(
+      manga: manga,
+      child: Builder(
+        builder: (context) {
+          drawn.add(context.shiori.color.accent);
+          return const SizedBox();
+        },
+      ),
+    );
+    late StateSetter change;
+    var standing = _title(1, null);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: container.read(lightThemeProvider),
+          home: StatefulBuilder(
+            builder: (context, setState) {
+              change = setState;
+              return page(standing);
+            },
+          ),
+        ),
+      ),
+    );
+    Future<void> untilColored() async {
+      for (var i = 0; i < 500 && drawn.toSet().length < 2; i++) {
+        await aMoment(tester);
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+      await tester.pumpAndSettle(const Duration(milliseconds: 16));
+    }
+
+    change(() => standing = _title(4, red));
+    await untilColored();
+    expect(drawn.toSet().length, greaterThan(3));
+
+    drawn.clear();
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(MaterialPageRoute<void>(builder: (_) => page(_title(5, blue))));
+    await tester.pump();
+    await untilColored();
+    expect(drawn.toSet().length, 2);
+  });
 }

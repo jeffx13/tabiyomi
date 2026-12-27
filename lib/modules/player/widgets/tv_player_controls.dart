@@ -84,7 +84,6 @@ class _TvPlayerControlsState extends State<TvPlayerControls> {
     // Controls consume keys, a keyboard handler sees every press
     HardwareKeyboard.instance.addHandler(_onAnyKey);
     _startHideTimer();
-    OverVideo.controlsShow = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !OverVideo.keepsRemote) _playFocus.requestFocus();
     });
@@ -93,7 +92,6 @@ class _TvPlayerControlsState extends State<TvPlayerControls> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onAnyKey);
-    OverVideo.controlsShow = false;
     widget.revealControls.removeListener(_reveal);
     _hideTimer?.cancel();
     _scope.dispose();
@@ -112,7 +110,7 @@ class _TvPlayerControlsState extends State<TvPlayerControls> {
   void _reveal() {
     if (!mounted) return;
     final wasHidden = !_visible;
-    if (wasHidden) setState(() => OverVideo.controlsShow = _visible = true);
+    if (wasHidden) setState(() => _visible = true);
     _startHideTimer();
     if (wasHidden &&
         !_scope.hasFocus &&
@@ -143,7 +141,7 @@ class _TvPlayerControlsState extends State<TvPlayerControls> {
   void _hideNow() {
     _hideTimer?.cancel();
     if (!mounted || !_visible) return;
-    setState(() => OverVideo.controlsShow = _visible = false);
+    setState(() => _visible = false);
     if (!OverVideo.takeRemote()) _rootFocus.requestFocus();
   }
 

@@ -150,8 +150,9 @@ class CardWord extends ChangeNotifier {
       _saving = _toggle(l10n, quiet: quiet);
 
   Future<void> _toggle(AppLocalizations l10n, {required bool quiet}) async {
-    final was = saved;
-    if (was != null) {
+    if (saved case final shown?) {
+      final was =
+          vocabularyRepository.find(shown.word, shown.sentence) ?? shown;
       saved = null;
       _changed();
       _removed = was;

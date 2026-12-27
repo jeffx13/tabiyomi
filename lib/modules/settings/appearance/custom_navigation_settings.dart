@@ -1,3 +1,4 @@
+import 'package:mangayomi/modules/widgets/whole_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
@@ -53,7 +54,7 @@ class _CustomNavigationSettingsState
     final blocks = isTv ? null : _blocks(navigationOrder, hideItems);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.reorder_navigation)),
+      appBar: AppBar(title: WholeText(l10n.reorder_navigation)),
       body: ReorderableListView.builder(
         padding: pageInsets(context),
         header: isTv

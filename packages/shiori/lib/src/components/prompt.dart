@@ -13,7 +13,6 @@ Future<String?> showShioriPrompt(
   String initialValue = '',
   String? label,
   String? hint,
-  bool obscure = false,
   bool allowEmpty = false,
   bool paste = false,
   int maxLines = 1,
@@ -29,7 +28,6 @@ Future<String?> showShioriPrompt(
       initialValue: initialValue,
       label: label,
       hint: hint,
-      obscure: obscure,
       allowEmpty: allowEmpty,
       paste: paste,
       maxLines: maxLines,
@@ -47,7 +45,6 @@ class _Prompt extends StatefulWidget {
     required this.initialValue,
     required this.label,
     required this.hint,
-    required this.obscure,
     required this.allowEmpty,
     required this.paste,
     required this.maxLines,
@@ -61,7 +58,6 @@ class _Prompt extends StatefulWidget {
   final String initialValue;
   final String? label;
   final String? hint;
-  final bool obscure;
   final bool allowEmpty;
   final bool paste;
   final int maxLines;
@@ -128,9 +124,11 @@ class _PromptState extends State<_Prompt> {
           TextField(
             controller: _controller,
             autofocus: true,
-            obscureText: widget.obscure,
-            maxLines: widget.obscure ? 1 : widget.maxLines,
+            maxLines: widget.maxLines,
             keyboardType: widget.keyboardType,
+            autocorrect: !widget.paste,
+            smartDashesType: widget.paste ? SmartDashesType.disabled : null,
+            smartQuotesType: widget.paste ? SmartQuotesType.disabled : null,
             textInputAction: widget.maxLines == 1
                 ? TextInputAction.done
                 : TextInputAction.newline,

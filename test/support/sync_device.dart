@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -22,6 +21,7 @@ import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
@@ -29,6 +29,7 @@ import 'package:mangayomi/services/sync_host/host_row.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi/utils/client_id.dart';
 
+import 'test_db.dart';
 import 'test_paths.dart';
 
 typedef SyncTransport = ({
@@ -40,13 +41,7 @@ class SyncDevices {
   SyncDevices(this.transport) {
     setUpAll(() async {
       TestWidgetsFlutterBinding.ensureInitialized();
-      final overrides = HttpOverrides.current;
-      HttpOverrides.global = null;
-      try {
-        await Isar.initializeIsarCore(download: true);
-      } finally {
-        HttpOverrides.global = overrides;
-      }
+      await loadIsar();
     });
     setUp(() {
       FlutterSecureStorage.setMockInitialValues({});

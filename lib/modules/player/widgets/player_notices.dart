@@ -57,12 +57,15 @@ class SkipOfferPill extends riv.ConsumerWidget {
     required this.undo,
     required this.onSkip,
     required this.onUndo,
+    required this.remoteBusy,
   });
 
   final ValueListenable<SkipSpan?> offer;
   final ValueNotifier<({SkipSpan span, Duration from})?> undo;
   final ValueChanged<SkipSpan> onSkip;
   final VoidCallback onUndo;
+
+  final bool Function() remoteBusy;
 
   @override
   Widget build(BuildContext context, riv.WidgetRef ref) => ListenableBuilder(
@@ -74,7 +77,7 @@ class SkipOfferPill extends riv.ConsumerWidget {
       if (offer.value case final span?) {
         return OverVideo(
           key: ValueKey(span),
-          waits: true,
+          busy: remoteBusy,
           child: SkipPill(
             label: switch (span.part) {
               SkipPart.opening => l10n.skip_opening,
@@ -94,7 +97,7 @@ class SkipOfferPill extends riv.ConsumerWidget {
         };
         return OverVideo(
           key: ValueKey(skip),
-          waits: true,
+          busy: remoteBusy,
           child: SkipPill(
             label: '$skipped · ${l10n.undo}',
             seconds: seconds,
@@ -117,10 +120,13 @@ class UpNextOffer extends riv.ConsumerWidget {
     required this.onPlayNow,
     required this.onStay,
     required this.next,
+    required this.remoteBusy,
     this.sound = false,
   });
 
   final bool sound;
+
+  final bool Function() remoteBusy;
 
   final Listenable stay;
   final ValueListenable<int?> endsIn;
@@ -144,7 +150,7 @@ class UpNextOffer extends riv.ConsumerWidget {
               builder: (context, seconds, _) => seconds == null
                   ? const SizedBox.shrink()
                   : OverVideo(
-                      waits: true,
+                      busy: remoteBusy,
                       child: riv.Consumer(
                         builder: (_, ref, _) => _card(ref, seconds),
                       ),

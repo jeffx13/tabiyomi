@@ -89,6 +89,7 @@ object NowPlaying {
         channel = MethodChannel(messenger, "com.kodjodevf.mangayomi.now_playing").also {
             it.setMethodCallHandler(::handle)
         }
+        if (session == null) notifications.cancel(NOTIFICATION)
     }
 
     fun detach(from: BinaryMessenger) {

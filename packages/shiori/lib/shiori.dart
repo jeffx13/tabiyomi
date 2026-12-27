@@ -9,6 +9,7 @@ export 'src/components/button.dart';
 export 'src/components/chips.dart';
 export 'src/components/choice.dart';
 export 'src/components/dialog.dart';
+export 'src/components/edge_fade.dart';
 export 'src/components/empty_state.dart';
 export 'src/components/face.dart';
 export 'src/components/glass.dart';

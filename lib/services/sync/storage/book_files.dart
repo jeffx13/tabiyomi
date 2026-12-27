@@ -10,6 +10,7 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/services/local_books/local_directory_resolver.dart';
+import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/local_books/local_identity.dart'
     show relativeKey;
 import 'package:mangayomi/services/local_books/local_titles.dart';

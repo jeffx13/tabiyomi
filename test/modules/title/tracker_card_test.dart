@@ -169,7 +169,7 @@ void main() {
     expect(find.text('Season 1'), findsNothing);
     await tester.tap(find.text('2 other seasons'));
     await tester.pumpAndSettle();
-    expect(find.text('1 to 3'), findsOneWidget);
+    expect(find.text('Episodes 1 to 3'), findsOneWidget);
     expect(find.text('Completed'), findsOneWidget);
     expect(find.text('Not on your list'), findsOneWidget);
 
@@ -201,7 +201,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Season 1'));
     await tester.pumpAndSettle();
-    expect(find.text('AniList · Season 1'), findsOneWidget);
+    expect(find.text('AniList'), findsOneWidget);
 
     final rows = db.tracks.where().findAllSync()..[0].mediaId = 201;
     final seasons = db.mangas.getSync(1)!.listedSeasons;
@@ -218,7 +218,7 @@ void main() {
     await pumpUntil(tester, () => written, what: 'the other entry');
     await pumpUntil(
       tester,
-      () => find.text('AniList · Season 1').evaluate().isNotEmpty,
+      () => find.text('AniList').evaluate().isNotEmpty,
       what: 'the card of the other entry',
     );
     await tester.pumpAndSettle();

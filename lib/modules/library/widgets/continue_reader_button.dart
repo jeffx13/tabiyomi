@@ -1,13 +1,13 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
-import 'package:mangayomi/modules/title/widgets/read_action.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/services/reader/next_chapter.dart';
+import 'package:mangayomi/router/push_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 class ContinueReaderButton extends ConsumerWidget {
@@ -77,9 +77,9 @@ class ContinueReaderButton extends ConsumerWidget {
           incognito: ref.read(incognitoModeStateProvider),
         ) ??
         firstUnreadChapterFor(entry);
-    (chapter ?? entry.chapters.first).pushToReaderView(
-      context,
-      ignoreIsRead: true,
+    pushMangaReaderView(
+      context: context,
+      chapter: chapter ?? entry.chapters.first,
     );
   }
 }

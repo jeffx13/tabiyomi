@@ -76,6 +76,13 @@ class WholeText extends StatelessWidget {
     );
   }
 
+  TextStyle _drawn(BuildContext context) {
+    final look = DefaultTextStyle.of(context).style.merge(style);
+    return MediaQuery.boldTextOf(context)
+        ? look.copyWith(fontWeight: FontWeight.bold)
+        : look;
+  }
+
   static final _kept = <Object, String>{};
 
   String _keepingEnd(
@@ -84,10 +91,7 @@ class WholeText extends StatelessWidget {
     int lines,
     TextScaler scaler,
   ) {
-    var look = DefaultTextStyle.of(context).style.merge(style);
-    if (MediaQuery.boldTextOf(context)) {
-      look = look.copyWith(fontWeight: FontWeight.bold);
-    }
+    final look = _drawn(context);
     final key = (text, room, lines, scaler, look);
     if (_kept[key] case final known?) return known;
     if (_kept.length > 500) _kept.clear();
@@ -156,10 +160,7 @@ class WholeText extends StatelessWidget {
 
   double _longestWord(BuildContext context) {
     final painter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: DefaultTextStyle.of(context).style.merge(style),
-      ),
+      text: TextSpan(text: text, style: _drawn(context)),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();

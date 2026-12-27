@@ -130,7 +130,7 @@ class ChapterListHead extends ConsumerWidget {
             ? l10n.refresh
             : null,
         onAction: filtering
-            ? () => _clearFilters(ref)
+            ? () => clearChapterFilters(ref, manga.id!)
             : searched
             ? () => context.push(
                 '/globalSearch',
@@ -142,18 +142,15 @@ class ChapterListHead extends ConsumerWidget {
       ),
     );
   }
+}
 
-  void _clearFilters(WidgetRef ref) {
-    final id = manga.id!;
-    ref.read(chapterFilterUnreadStateProvider(mangaId: id).notifier).setType(0);
-    ref
-        .read(chapterFilterBookmarkedStateProvider(mangaId: id).notifier)
-        .setType(0);
-    ref
-        .read(chapterFilterDownloadedStateProvider(mangaId: id).notifier)
-        .setType(0);
-    ref
-        .read(scanlatorsFilterStateProvider(mangaId: manga.id!).notifier)
-        .set([]);
-  }
+void clearChapterFilters(WidgetRef ref, int id) {
+  ref.read(chapterFilterUnreadStateProvider(mangaId: id).notifier).setType(0);
+  ref
+      .read(chapterFilterBookmarkedStateProvider(mangaId: id).notifier)
+      .setType(0);
+  ref
+      .read(chapterFilterDownloadedStateProvider(mangaId: id).notifier)
+      .setType(0);
+  ref.read(scanlatorsFilterStateProvider(mangaId: id).notifier).set([]);
 }

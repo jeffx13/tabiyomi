@@ -8,7 +8,7 @@ class PageUrl {
   PageUrl(this.url, {this.fileName, this.headers});
   factory PageUrl.fromJson(Map<String, dynamic> json) {
     return PageUrl(
-      json['url'].toString().trim(),
+      json['url']?.toString().trim() ?? '',
       headers: (json['headers'] as Map?)?.toMapStringString,
     );
   }

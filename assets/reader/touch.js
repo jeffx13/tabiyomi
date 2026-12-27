@@ -146,7 +146,11 @@ const onKey = e => {
         case 'PageUp': e.preventDefault(); prev(); break
         case 'PageDown': e.preventDefault(); next(); break
         case ' ': e.preventDefault(); e.shiftKey ? prev() : next(); break
-        case 'Escape': hideMenu(); closeNote(); post('escape'); break
+        case 'Escape': {
+            const closed = [hideMenu(), closeNote()]
+            if (!closed.includes(true)) post('escape')
+            break
+        }
     }
 }
 addEventListener('keydown', onKey)

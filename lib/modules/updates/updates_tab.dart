@@ -232,13 +232,9 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
     return next;
   }
 
-  String _dayOf(Update update) => dateFormat(
-    update.date!,
-    context: context,
-    ref: ref,
-    forHistoryValue: true,
-    useRelativeTimesTamps: false,
-  );
+  static String _dayOf(Update update) => DateUtils.dateOnly(
+    DateTime.fromMillisecondsSinceEpoch(int.parse(update.date!)),
+  ).toString();
 
   List<Chapter> _unreadOf(Iterable<Update> all, String day) => chapterRepository
       .getAllByIds([

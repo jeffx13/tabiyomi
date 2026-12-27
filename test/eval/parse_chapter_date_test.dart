@@ -179,6 +179,16 @@ void main() {
       expect(res.skip(1), ['', '', '']);
     });
 
+    test("an odd date leaves the source's own format to the rest", () {
+      final [_, odd, next] = parseDates(
+        ['12/03/2023', '12/25/2023', '11/03/2023'],
+        'dd/MM/yyyy',
+        'en',
+      );
+      expect(int.parse(odd), DateTime(2023, 12, 25).millisecondsSinceEpoch);
+      expect(int.parse(next), DateTime(2023, 3, 11).millisecondsSinceEpoch);
+    });
+
     test('one unreadable date leaves the dates after it readable', () {
       final res = parseDates(
         ['2023-10-03', 'Coming soon', '2023-10-01'],

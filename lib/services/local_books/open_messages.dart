@@ -1,6 +1,8 @@
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/services/local_books/open_rules.dart';
+import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/localized_message.dart';
+import 'package:path/path.dart' as p;
 
 class LocalFileUnavailable implements Exception {
   const LocalFileUnavailable(this.problem, this.folder);
@@ -27,6 +29,11 @@ class LocalFileUnavailable implements Exception {
   ),
   _ => (l10n.cannot_open_title, localFileProblemMessage(l10n, problem, folder)),
 };
+
+String comingFileText(AppLocalizations l10n, String path, int? size) =>
+    size == null
+    ? l10n.book_downloading_name(p.basename(path))
+    : l10n.book_downloading(p.basename(path), size.formattedFileSize());
 
 String localFileProblemMessage(
   AppLocalizations l10n,

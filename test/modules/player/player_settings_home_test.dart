@@ -1,8 +1,9 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/modules/player/widgets/settings/settings_drilldown.dart';
 import 'package:mangayomi/modules/player/widgets/unified_settings_sheet.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/test_app.dart';
 

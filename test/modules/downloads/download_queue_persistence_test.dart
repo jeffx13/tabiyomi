@@ -104,6 +104,51 @@ void main() {
     expect([for (final record in queue) record.byItself], [false, true, true]);
   });
 
+  test('one that runs begins again as it is asked for now, whatever holds the '
+      'queue', () async {
+    final chapter = Chapter(id: 1, mangaId: 1, name: 'Part 1');
+    database.writeTxnSync(() {
+      database.settings.putSync(Settings());
+      database.chapters.putSync(chapter);
+    });
+    final runs = <({bool? useWifi, Completer<void> ends})>[];
+    final container = ProviderContainer(
+      overrides: [
+        downloadChapterProvider.overrideWith((ref, argument) async {
+          final id = argument.chapter.id!;
+          scheduleDownload(id);
+          final run = (useWifi: argument.useWifi, ends: Completer<void>());
+          runs.add(run);
+          await DownloadGate.instance.acquire(
+            id: id,
+            sourceKey: 'source',
+            maxConcurrent: 1,
+            delaySeconds: 0,
+          );
+          await run.ends.future;
+          DownloadGate.instance.release('source');
+          unscheduleDownload(id);
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    downloadsPaused.value = true;
+    addTearDown(() => downloadsPaused.value = false);
+
+    await startDownload(container, chapter);
+    await pumpEventQueue();
+    final again = startDownload(container, chapter, useWifi: false);
+    await pumpEventQueue();
+    expect(runs, hasLength(1), reason: 'the first one is still ending');
+
+    runs.single.ends.complete();
+    await again;
+    expect([for (final run in runs) run.useWifi], [null, false]);
+    expect(isDownloadPausedFor(1), isFalse);
+    runs.last.ends.complete();
+    await pumpEventQueue();
+  });
+
   test('a long queue makes only the downloads that get a turn', () async {
     final chapters = [
       for (var i = 1; i <= 100; i++)

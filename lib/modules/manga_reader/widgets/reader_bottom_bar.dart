@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/bar_buttons.dart';
-import 'package:mangayomi/modules/manga_reader/widgets/custom_value_indicator_shape.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart';
 import 'package:mangayomi/modules/widgets/bar_buttons_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -171,9 +170,7 @@ class ReaderBottomBar extends StatelessWidget {
           inactiveTrackColor: context.shiori.color.fg.withValues(
             alpha: Alphas.hairline,
           ),
-          valueIndicatorShape: CustomValueIndicatorShape(
-            tranform: isReverseHorizontal,
-          ),
+          showValueIndicator: ShowValueIndicator.never,
         ),
         child: Slider(
           padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s12),
@@ -181,7 +178,6 @@ class ReaderBottomBar extends StatelessWidget {
           onChangeEnd: (value) => onSliderChangeEnd(value.round()),
           divisions: totalPages <= 1 ? null : totalPages - 1,
           value: min(page.toDouble(), last),
-          label: currentIndexLabel(page),
           semanticFormatterCallback: (v) =>
               '${currentIndexLabel(v.round())} / $totalPages',
           min: 0,

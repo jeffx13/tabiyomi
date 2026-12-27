@@ -36,15 +36,15 @@ class MChapter {
   });
   factory MChapter.fromJson(Map<String, dynamic> json) {
     return MChapter(
-      name: json['name'],
-      url: json['url'],
-      dateUpload: json['dateUpload'],
-      scanlator: json['scanlator'],
+      name: json['name']?.toString(),
+      url: json['url']?.toString(),
+      dateUpload: json['dateUpload']?.toString(),
+      scanlator: json['scanlator']?.toString(),
       isFiller: json['isFiller'] ?? false,
-      thumbnailUrl: json['thumbnailUrl'],
-      description: json['description'],
-      downloadSize: json['downloadSize'],
-      duration: json['duration'],
+      thumbnailUrl: json['thumbnailUrl']?.toString(),
+      description: json['description']?.toString(),
+      downloadSize: json['downloadSize']?.toString(),
+      duration: json['duration']?.toString(),
       number: (json['number'] as num?)?.toDouble(),
       extra: json['extra'] == true,
     );

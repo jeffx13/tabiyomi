@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
@@ -17,6 +18,7 @@ import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:mangayomi/utils/language.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
@@ -135,14 +137,32 @@ class _CompareDialogState extends ConsumerState<_CompareDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: ShioriSpace.s12,
           children: [
-            Text(
-              _picked.name ?? l10n.mass_migration_unknown_title,
-              style: context.shiori.text.row.copyWith(
-                color: context.shiori.color.fg,
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: ShioriSpace.s4,
+              children: [
+                Text(
+                  _picked.name ?? l10n.mass_migration_unknown_title,
+                  style: context.shiori.text.row.copyWith(
+                    color: context.shiori.color.fg,
+                  ),
+                ),
+                Text(
+                  [
+                    widget.source.name ?? '',
+                    languageName(context, widget.source.lang ?? ''),
+                  ].where((part) => part.isNotEmpty).join(' · '),
+                  style: context.shiori.caption,
+                ),
+              ],
             ),
             if (widget.compare && hasDownloadsToLose(widget.manga))
-              Text(l10n.migrate_deletes_downloads(1)),
+              Text(
+                l10n.migrate_deletes_downloads(1),
+                style: context.shiori.caption.copyWith(
+                  color: context.shiori.color.error.foreground,
+                ),
+              ),
             if (widget.compare)
               if (preview case AsyncData(value: final preview)) ...[
                 Text(_compared(preview), style: context.shiori.caption),

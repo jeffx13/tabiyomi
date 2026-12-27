@@ -1,7 +1,7 @@
+import 'package:mangayomi/modules/reader_common/widgets/page_color_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/novel_reader/novel_pages.dart';
 import 'package:mangayomi/modules/novel_reader/novel_place.dart';
-import 'package:mangayomi/modules/novel_reader/widgets/novel_html_content.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -42,14 +42,14 @@ class NovelProgressBanner extends StatelessWidget {
               children: [
                 Expanded(
                   child: Container(
-                    color: parseNovelColor(background),
+                    color: parsePageColor(background),
                     child: Center(
                       child: Padding(
                         padding: const EdgeInsets.all(ShioriSpace.s4),
                         child: Text(
                           label,
                           style: TextStyle(
-                            color: parseNovelColor(text),
+                            color: parsePageColor(text),
                             fontSize: context.shiori.text.row.fontSize,
                             fontWeight: FontWeight.bold,
                           ),

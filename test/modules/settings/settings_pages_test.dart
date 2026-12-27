@@ -1,15 +1,14 @@
 // ignore_for_file: depend_on_referenced_packages
-import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar_community/isar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/l10n/generated/app_localizations_en.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/modules/more/categories/widgets/default_category_row.dart';
 import 'package:mangayomi/modules/settings/player/custom_button_screen.dart';
 import 'package:mangayomi/modules/settings/setting_segments.dart';
@@ -26,6 +25,7 @@ import 'package:shiori/shiori.dart';
 import '../../support/pump_until.dart';
 import '../../support/shots.dart';
 import '../../support/test_app.dart';
+import '../../support/test_db.dart';
 import '../../support/test_paths.dart';
 
 class _Options extends BookReaderOptionsNotifier {
@@ -46,13 +46,7 @@ void main() {
       buildNumber: '1',
       buildSignature: '',
     );
-    final overrides = HttpOverrides.current;
-    HttpOverrides.global = null;
-    try {
-      await Isar.initializeIsarCore(download: true);
-    } finally {
-      HttpOverrides.global = overrides;
-    }
+    await loadIsar();
     app.isar = await StorageProvider().initDB(dir.path);
     app.isar.writeTxnSync(
       () => app.isar.categorys.putSync(
@@ -197,6 +191,41 @@ void main() {
     }
   }
 
+  testWidgets('the sync tab has the rows search names, however it syncs', (
+    tester,
+  ) async {
+    debugPlatformOverride = TargetPlatform.iOS;
+    const page = SettingsPage.backup;
+    const tab = SettingsTab.sync;
+    addTearDown(
+      () => app.isar.writeTxnSync(() => app.isar.syncPreferences.clearSync()),
+    );
+    for (final prefs in [
+      SyncPreference(
+        syncId: 1,
+        server: 'https://10.0.0.2:53319',
+        hostFingerprint: 'ab',
+      ),
+      for (final storage in [SyncPreference.webDav, SyncPreference.googleDrive])
+        SyncPreference(
+          syncId: 1,
+          server: 'https://files.test',
+          storage: storage,
+        ),
+    ]) {
+      app.isar.writeTxnSync(() => app.isar.syncPreferences.putSync(prefs));
+      await open(
+        tester,
+        SettingsPageView(page, target: const SettingsTarget(tab: tab)),
+        shows: () => missing(tester, page, tab).isEmpty,
+      );
+      expect(missing(tester, page, tab), isEmpty, reason: '${prefs.storage}');
+      await tester.pumpWidget(const SizedBox());
+      rows.clear();
+    }
+    await close(tester);
+  });
+
   testWidgets('default categories are offered in the person\'s order', (
     tester,
   ) async {
@@ -251,11 +280,11 @@ void main() {
       tester,
       const CustomButtonScreen(),
       size: const Size(393, 852),
-      shows: () => find.byType(FloatingActionButton).evaluate().isNotEmpty,
+      shows: () => find.text('Add custom button').evaluate().isNotEmpty,
     );
 
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.text('Add custom button'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(1), 'mp.command("x")');
     await tester.pump();

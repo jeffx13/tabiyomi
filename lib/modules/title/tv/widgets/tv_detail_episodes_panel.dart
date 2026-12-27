@@ -21,6 +21,7 @@ class TvDetailEpisodesPanel extends StatefulWidget {
     required this.loading,
     required this.onExitLeft,
     required this.onOpen,
+    this.onClearFilters,
     this.nameOf,
     this.filler = const {},
   });
@@ -35,6 +36,8 @@ class TvDetailEpisodesPanel extends StatefulWidget {
   final bool loading;
   final VoidCallback onExitLeft;
   final ValueChanged<Chapter> onOpen;
+
+  final VoidCallback? onClearFilters;
 
   final String Function(Chapter)? nameOf;
 
@@ -90,6 +93,14 @@ class _TvDetailEpisodesPanelState extends State<TvDetailEpisodesPanel> {
         Expanded(
           child: loading
               ? const SizedBox.shrink()
+              : widget.onClearFilters != null
+              ? ShioriEmptyState(
+                  mood: ShioriMood.searching,
+                  title: context.l10n.no_chapters_match_filters,
+                  compact: true,
+                  actionLabel: context.l10n.clear_filters,
+                  onAction: widget.onClearFilters,
+                )
               : episodes.isEmpty
               ? Center(
                   child: Text(

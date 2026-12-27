@@ -164,19 +164,18 @@ enum TrackStatus {
 }
 
 enum TrackerProviders {
-  myAnimeList(syncId: 1, name: "MAL"),
-  anilist(syncId: 2, name: "AL"),
-  kitsu(syncId: 3, name: "Kitsu"),
-  simkl(syncId: 4, name: "Simkl"),
-  trakt(syncId: 5, name: "Trakt"),
+  myAnimeList(1),
+  anilist(2),
+  kitsu(3),
+  simkl(4),
+  trakt(5),
 
-  local(syncId: 6, name: "Local"),
-  bangumi(syncId: 7, name: "BGM");
+  local(6),
+  bangumi(7);
 
-  const TrackerProviders({required this.syncId, required this.name});
+  const TrackerProviders(this.syncId);
 
   final int syncId;
-  final String name;
 
   static TrackerProviders? of(int? syncId) {
     for (final tracker in values) {
@@ -184,6 +183,9 @@ enum TrackerProviders {
     }
     return null;
   }
+
+  bool knows(ItemType itemType) =>
+      itemType == ItemType.anime || this != simkl && this != trakt;
 
   /// Bangumi's API can't remove list entries or set dates
   bool get canRemove => this != bangumi;

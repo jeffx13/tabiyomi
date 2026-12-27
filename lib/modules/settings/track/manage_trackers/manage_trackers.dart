@@ -20,10 +20,7 @@ class ManageTrackersScreen extends StatelessWidget {
       body: StreamBuilder<List<TrackPreference>>(
         stream: trackRepository.watchAllWithSyncId(),
         builder: (context, snapshot) {
-          final trackers =
-              (snapshot.data ?? trackRepository.getAllPreferences())
-                  .where((p) => p.syncId != -1)
-                  .toList();
+          final trackers = snapshot.data ?? trackRepository.getAllPreferences();
           if (trackers.isEmpty) {
             return ShioriEmptyState(
               mood: ShioriMood.asleep,
@@ -39,11 +36,11 @@ class ManageTrackersScreen extends StatelessWidget {
               for (final pref in trackers)
                 ShioriListRow(
                   leading: TrackerLogo(syncId: pref.syncId!),
-                  title: trackInfos(pref.syncId!).$2,
-                  subtitle: [
-                    ?pref.accountLabel,
-                    l10n.n_tracked(trackRepository.countBySyncId(pref.syncId!)),
-                  ].join(' · '),
+                  title: trackerName(l10n, pref.syncId!),
+                  subtitle: pref.accountLabel,
+                  detail: l10n.n_tracked(
+                    trackRepository.countBySyncId(pref.syncId!),
+                  ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     spacing: ShioriSpace.s8,

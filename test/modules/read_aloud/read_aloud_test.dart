@@ -8,21 +8,22 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/utils/sleep_timer.dart';
-import 'package:mangayomi/providers/tab_bar_style_provider.dart';
-import 'package:mangayomi/main.dart' as app;
+import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/modules/main_view/widgets/listening_bar.dart';
-import 'package:mangayomi/modules/title/providers/isar_providers.dart';
 import 'package:mangayomi/modules/book_reader/section_text.dart';
-import 'package:mangayomi/providers/listening_memory.dart';
+import 'package:mangayomi/modules/main_view/widgets/listening_bar.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/modules/read_aloud/read_aloud.dart';
 import 'package:mangayomi/modules/read_aloud/speech_engine.dart';
+import 'package:mangayomi/modules/title/providers/isar_providers.dart';
+import 'package:mangayomi/providers/listening_memory.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/providers/tab_bar_style_provider.dart';
+import 'package:mangayomi/repositories/db.dart' as app;
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/sleep_timer.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -30,6 +31,8 @@ import '../../support/fake_speech_engine.dart';
 import '../../support/read_aloud_settings.dart';
 import '../../support/test_app.dart';
 
+import 'package:mangayomi/modules/read_aloud/speech_part.dart';
+import 'package:mangayomi/modules/read_aloud/spoken.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 
 import '../../support/pump_until.dart';
@@ -62,6 +65,7 @@ SpokenBook _book(
   Set<int> notes = const {},
   Map<int, Future<void>> slow = const {},
   bool incognito = true,
+  String language = 'en',
 }) {
   final title = _manga(manga);
   final rows = {
@@ -82,7 +86,7 @@ SpokenBook _book(
     sectionIds: [for (final i in sections.indexed) 's${i.$1}'],
     linear: [for (final i in sections.indexed) !notes.contains(i.$1)],
     starts: [for (var i = 0; i <= sections.length; i++) i / sections.length],
-    language: 'en',
+    language: language,
     incognito: incognito,
     textOf: (i) async {
       await slow[i];
@@ -121,6 +125,9 @@ void main() {
       tabBarStyleProvider.overrideWithValue(TabBarStyle.glass),
     ],
   );
+
+  final service = NovelTtsService.instance;
+  tearDownAll(() => NovelTtsService.instance = service);
 
   setUp(() {
     debugPlatformOverride = TargetPlatform.windows;
@@ -428,6 +435,40 @@ void main() {
     unawaited(tts().stop());
     await tester.pump(const Duration(seconds: 1));
     expect((kept().last, kept().slept!.chapterId), (null, 1));
+  });
+
+  for (final (named, heard) in [('en', 'en'), ('und', 'ja')]) {
+    testWidgets('a default language chosen while a book in "$named" is read', (
+      tester,
+    ) async {
+      unawaited(start(_book(const [(1, 'One.')], language: named), 0));
+      await tester.pump(const Duration(seconds: 1));
+      providers.read(ttsLanguageStateProvider.notifier).set('ja');
+      await tester.pump(const Duration(seconds: 1));
+      expect(providers.read(readAloudProvider)!.language, heard);
+    });
+  }
+
+  testWidgets('a damaged memory of the listening is written anew', (
+    tester,
+  ) async {
+    final support = Directory.systemTemp.createTempSync('mangayomi-heard-');
+    const paths = MethodChannel('plugins.flutter.io/path_provider');
+    messenger.setMockMethodCallHandler(paths, (_) async => support.path);
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(paths, null);
+      support.deleteSync(recursive: true);
+    });
+    final file = File('${support.path}/read_aloud.json')
+      ..writeAsStringSync('{"last": {"chap');
+    final first = ProviderContainer();
+    addTearDown(first.dispose);
+    first.read(listeningMemoryProvider.notifier).keepLast((
+      chapterId: 7,
+      place: {'after': 'One.'},
+    ));
+    await tester.pump();
+    expect(file.readAsStringSync(), contains('"chapter":7'));
   });
 
   testWidgets('the mini bar stands in for a closed reader', (tester) async {

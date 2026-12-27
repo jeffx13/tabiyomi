@@ -209,9 +209,11 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
       body: manga.when(
         data: (manga) {
           if (manga == null) {
-            if (_hadManga) {
+            final route = ModalRoute.of(context);
+            bool onTop() => route?.isCurrent ?? true;
+            if (_hadManga && onTop()) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted && context.canPop()) context.pop();
+                if (mounted && onTop() && context.canPop()) context.pop();
               });
             }
             return const ShioriLoading();

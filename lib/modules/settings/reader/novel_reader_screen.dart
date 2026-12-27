@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/more/vocabulary/anki_settings.dart';
 import 'package:mangayomi/modules/lookup/book_lookup_settings.dart';
 import 'package:mangayomi/modules/book_reader/book_options_sheet.dart';
-import 'package:mangayomi/modules/book_reader/book_speech.dart';
+import 'package:mangayomi/modules/read_aloud/voice_picker.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/modules/read_aloud/tts_settings_tab.dart';
 import 'package:mangayomi/modules/read_aloud/voices.dart';

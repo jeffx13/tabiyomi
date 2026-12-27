@@ -51,6 +51,21 @@ void main() {
       },
     );
 
+    test('E1 is not given what belongs to E10', () async {
+      final eps = await extractor.getVodFile(
+        [_item('Show E1.mkv', 'v1'), _item('Show E10.mkv', 'v10')],
+        [_item('Show E1.zh.srt', 's1'), _item('Show E10.srt', 's10')],
+      );
+      expect(
+        [
+          for (final ep in eps)
+            for (final sub in ep['url']!.split('++')[5].split('+'))
+              sub.split('@@@')[2],
+        ],
+        ['s1', 's10'],
+      );
+    });
+
     test('attaches no subtitle that does not match the episode', () async {
       final eps = await extractor.getVodFile(
         [_item('ep1.mkv', 'v1')],
@@ -58,6 +73,21 @@ void main() {
       );
       expect(eps.single['url']!.split('++'), hasLength(5));
     });
+  });
+
+  test('a share is read out of its address, with its password', () {
+    final quark = QuarkUcExtractor()..cloudDriveType = CloudDriveType.quark;
+    final uc = QuarkUcExtractor()..cloudDriveType = CloudDriveType.uc;
+    expect(quark.getShareData('https://pan.quark.cn/s/ab12?pwd=x%2By#/list'), {
+      'shareId': 'ab12',
+      'folderId': '0',
+      'sharePwd': 'x+y',
+    });
+    expect(uc.getShareData('https://drive.uc.cn/s/cd34?public=1'), {
+      'shareId': 'cd34',
+      'folderId': '0',
+    });
+    expect(uc.getShareData('https://pan.quark.cn/s/ab12'), isNull);
   });
 
   group('share token', () {

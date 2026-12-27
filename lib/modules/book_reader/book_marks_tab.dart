@@ -56,7 +56,7 @@ class _MarksState extends ConsumerState<BookMarksTab> {
     final marks =
         [
           for (final n in widget.notes.all)
-            if (_shown.holds(n.$1)) n,
+            if (_shown.holds(n.$1) && !_removed.containsKey(n.$1.id)) n,
           for (final n in _removed.values)
             if (_shown.holds(n.$1)) n,
         ]..sort(

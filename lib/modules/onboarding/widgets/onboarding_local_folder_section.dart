@@ -69,7 +69,7 @@ class _OnboardingLocalFolderSectionState
   }
 
   Future<void> _openFiles() async {
-    await pickAndOpenFiles(context, ref);
+    await pickAndOpenFiles(context, ref, videos: false);
     if (mounted && !mangaRepository.isLibraryEmpty()) {
       widget.onFolderChanged?.call(true);
     }

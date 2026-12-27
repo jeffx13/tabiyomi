@@ -1,83 +1,81 @@
-import 'package:mangayomi/modules/settings/changed_lately.dart';
-import 'package:mangayomi/modules/main_view/nav_groups.dart';
-import 'package:mangayomi/modules/title/widgets/tracker_search_widget.dart';
-import 'package:mangayomi/providers/tracker_links.dart';
-import 'package:mangayomi/services/discovery/search_target.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/models/track_search.dart';
-import 'package:mangayomi/modules/player/anime_player_view.dart';
+import 'package:mangayomi/modules/activity/activity_part.dart';
+import 'package:mangayomi/modules/activity/activity_screen.dart';
+import 'package:mangayomi/modules/book_reader/book_reader_view.dart';
+import 'package:mangayomi/modules/browse/browse_screen.dart';
 import 'package:mangayomi/modules/browse/extension/edit_code.dart';
 import 'package:mangayomi/modules/browse/extension/extension_detail.dart';
+import 'package:mangayomi/modules/browse/extension/extension_lang.dart';
 import 'package:mangayomi/modules/browse/extension/widgets/create_extension.dart';
+import 'package:mangayomi/modules/browse/global_search/global_search_screen.dart';
+import 'package:mangayomi/modules/browse/source_check/source_check_screen.dart';
+import 'package:mangayomi/modules/browse/sourceless/sourceless_titles_screen.dart';
 import 'package:mangayomi/modules/browse/sources/sources_filter_screen.dart';
-import 'package:mangayomi/modules/migration/change_source_screen.dart';
 import 'package:mangayomi/modules/downloads/download_page_widget.dart';
-import 'package:mangayomi/modules/reader_common/widgets/btn_chapter_list_dialog.dart';
-import 'package:mangayomi/modules/reader_common/widgets/noted_reader.dart';
-import 'package:mangayomi/modules/migration/mass_migration_source_selection_screen.dart';
-import 'package:mangayomi/modules/title/widgets/related_screen.dart';
-import 'package:mangayomi/modules/more/data_and_storage/create_backup.dart';
-import 'package:mangayomi/modules/settings/appearance/custom_navigation_settings.dart';
-import 'package:mangayomi/modules/settings/browse/source_repositories.dart';
-import 'package:mangayomi/modules/settings/player/custom_button_screen.dart';
-import 'package:mangayomi/providers/reader_state_provider.dart';
-import 'package:mangayomi/modules/more/statistics/statistics_screen.dart';
+import 'package:mangayomi/modules/downloads/downloads_page.dart';
+import 'package:mangayomi/modules/library/library_screen.dart';
 import 'package:mangayomi/modules/lookup/dictionaries_screen.dart';
 import 'package:mangayomi/modules/lookup/dictionary_screen.dart';
+import 'package:mangayomi/modules/main_view/main_screen.dart';
+import 'package:mangayomi/modules/main_view/nav_groups.dart';
+import 'package:mangayomi/modules/main_view/widgets/shell_tabs.dart';
+import 'package:mangayomi/modules/manga_reader/manga_reader_view.dart';
+import 'package:mangayomi/modules/migration/change_source_screen.dart';
+import 'package:mangayomi/modules/migration/mass_migration_source_selection_screen.dart';
+import 'package:mangayomi/modules/more/about/error_reports_screen.dart';
+import 'package:mangayomi/modules/more/about/licenses_screen.dart';
+import 'package:mangayomi/modules/more/categories/categories_screen.dart';
+import 'package:mangayomi/modules/more/data_and_storage/create_backup.dart';
+import 'package:mangayomi/modules/more/more_screen.dart';
+import 'package:mangayomi/modules/more/statistics/statistics_screen.dart';
 import 'package:mangayomi/modules/more/vocabulary/review_screen.dart';
 import 'package:mangayomi/modules/more/vocabulary/vocabulary_screen.dart';
 import 'package:mangayomi/modules/novel_reader/novel_reader_view.dart';
-import 'package:mangayomi/modules/book_reader/book_reader_view.dart';
-import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/modules/tracker_library/discover_view.dart';
-import 'package:mangayomi/modules/tracker_library/tracker_library_screen.dart';
-import 'package:mangayomi/modules/activity/activity_part.dart';
-import 'package:mangayomi/modules/activity/activity_screen.dart';
-import 'package:mangayomi/modules/more/categories/categories_screen.dart';
+import 'package:mangayomi/modules/player/anime_player_view.dart';
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
+import 'package:mangayomi/modules/reader_common/widgets/btn_chapter_list_dialog.dart';
+import 'package:mangayomi/modules/reader_common/widgets/noted_reader.dart';
+import 'package:mangayomi/modules/settings/appearance/custom_navigation_settings.dart';
+import 'package:mangayomi/modules/settings/browse/extension_server_screen.dart';
+import 'package:mangayomi/modules/settings/browse/source_repositories.dart';
+import 'package:mangayomi/modules/settings/changed_lately.dart';
+import 'package:mangayomi/modules/settings/player/custom_button_screen.dart';
+import 'package:mangayomi/modules/settings/settings_highlight.dart';
+import 'package:mangayomi/modules/settings/settings_pages.dart';
+import 'package:mangayomi/modules/settings/settings_screen.dart';
 import 'package:mangayomi/modules/settings/sync/device_sync/device_sync_screen.dart';
 import 'package:mangayomi/modules/settings/sync/drive_screen.dart';
 import 'package:mangayomi/modules/settings/sync/storage_books.dart';
 import 'package:mangayomi/modules/settings/sync/webdav_screen.dart';
 import 'package:mangayomi/modules/settings/track/manage_trackers/manage_trackers.dart';
 import 'package:mangayomi/modules/settings/track/manage_trackers/tracking_detail.dart';
+import 'package:mangayomi/modules/source/local_source_screen.dart';
+import 'package:mangayomi/modules/source/manga_home_screen.dart';
+import 'package:mangayomi/modules/title/manga_detail_main.dart';
+import 'package:mangayomi/modules/title/widgets/related_screen.dart';
+import 'package:mangayomi/modules/title/widgets/tracker_search_widget.dart';
+import 'package:mangayomi/modules/tracker_library/discover_view.dart';
+import 'package:mangayomi/modules/tracker_library/tracker_library_screen.dart';
 import 'package:mangayomi/modules/webview/webview.dart';
 import 'package:mangayomi/modules/widgets/clear_of_cutout.dart';
 import 'package:mangayomi/modules/widgets/still_while_hidden.dart';
-import 'package:mangayomi/modules/browse/browse_screen.dart';
-import 'package:mangayomi/modules/browse/extension/extension_lang.dart';
-import 'package:mangayomi/modules/browse/global_search/global_search_screen.dart';
-import 'package:mangayomi/modules/browse/source_check/source_check_screen.dart';
-import 'package:mangayomi/modules/browse/sourceless/sourceless_titles_screen.dart';
-import 'package:mangayomi/modules/main_view/main_screen.dart';
-import 'package:mangayomi/modules/main_view/widgets/shell_tabs.dart';
-import 'package:mangayomi/modules/library/library_screen.dart';
-import 'package:mangayomi/modules/title/manga_detail_main.dart';
-import 'package:mangayomi/modules/source/local_source_screen.dart';
-import 'package:mangayomi/modules/source/manga_home_screen.dart';
-import 'package:mangayomi/services/local_books/local_titles.dart'
-    show isLocalSource;
-import 'package:mangayomi/modules/manga_reader/manga_reader_view.dart';
-import 'package:mangayomi/modules/more/about/error_reports_screen.dart';
-import 'package:mangayomi/modules/more/about/licenses_screen.dart';
-import 'package:mangayomi/modules/downloads/downloads_page.dart';
-import 'package:mangayomi/modules/more/more_screen.dart';
-import 'package:mangayomi/modules/settings/browse/extension_server_screen.dart';
-import 'package:mangayomi/modules/settings/settings_highlight.dart';
-import 'package:mangayomi/modules/settings/settings_pages.dart';
-import 'package:mangayomi/modules/settings/settings_screen.dart';
-import 'package:mangayomi/core/navigation/app_navigator.dart';
+import 'package:mangayomi/providers/reader_state_provider.dart';
+import 'package:mangayomi/providers/tracker_links.dart';
 import 'package:mangayomi/router/missing_extra_page.dart';
 import 'package:mangayomi/services/crash_screen.dart';
+import 'package:mangayomi/services/discovery/search_target.dart';
+import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/services/local_books/local_titles.dart'
+    show isLocalSource;
+import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
-export 'package:mangayomi/core/navigation/app_navigator.dart'
-    show navigatorKey, onboardingNavigatorKey;
 part 'router.g.dart';
 
 @riverpod
@@ -162,9 +160,18 @@ class RouterNotifier extends ChangeNotifier {
         ),
         StatefulShellBranch(
           routes: [
-            _genericRoute(
-              name: "trackerLibrary",
-              child: const TrackerLibraryScreen(),
+            GoRoute(
+              path: '/trackerLibrary',
+              name: 'trackerLibrary',
+              pageBuilder: (context, state) => transitionPage(
+                key: state.pageKey,
+                name: 'trackerLibrary',
+                child: ClearOfCutout(
+                  child: TrackerLibraryScreen(
+                    pushed: state.pageKey.value != '/trackerLibrary',
+                  ),
+                ),
+              ),
             ),
           ],
         ),

@@ -54,7 +54,7 @@ class ReaderSliderPreviewOverlay extends ConsumerWidget {
                 context,
                 names: ref.watch(barNamesProvider),
               ) +
-              MediaQuery.textScalerOf(context).scale(ShioriSpace.s24),
+              ShioriSpace.s8,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: ReaderBars.maxWidth),

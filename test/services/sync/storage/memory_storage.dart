@@ -2,14 +2,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:mangayomi/services/sync/storage/sync_storage.dart';
-import 'package:mangayomi/services/sync/sync_transport.dart';
 
 class MemoryStorage implements SyncStorage {
   final files = <String, Uint8List>{};
 
   final asked = <String>[];
-
-  var down = false;
 
   var full = false;
 
@@ -20,10 +17,7 @@ class MemoryStorage implements SyncStorage {
   var _clock = DateTime(2026);
   final _written = <String, DateTime>{};
 
-  void _ask(String what) {
-    if (down) throw SyncHostUnreachable('down');
-    asked.add(what);
-  }
+  void _ask(String what) => asked.add(what);
 
   List<String> get names => [
     for (final path in files.keys)

@@ -264,7 +264,8 @@ class _DayBars extends StatelessWidget {
         .scale((labels.fontSize ?? 12) * (labels.height ?? 1.4));
     String number(int s) => stretch == Stretch.year
         ? '${s > 0 && s < 3600 ? '<1' : (s / 3600).round()}'
-        : '${s > 0 && s < 60 ? 1 : (s / 60).round()}';
+        : '${wholeMinutes(s)}';
+    bool toCome(DateTime bar) => bar.isAfter(today);
     String? under(DateTime bar) => switch (stretch) {
       Stretch.week => DateFormat.E(locale).format(bar),
       Stretch.month => bar.day % 7 == 1 ? '${bar.day}' : null,
@@ -286,14 +287,15 @@ class _DayBars extends StatelessWidget {
         for (final (i, bar) in bars.indexed)
           Expanded(
             child: Semantics(
-              button: true,
-              label:
-                  '${stretch == Stretch.year ? DateFormat.yMMMM(locale).format(bar) : DateFormat.MMMEd(locale).format(bar)}, '
-                  '${durationText(l10n, seconds[i])}',
+              button: !toCome(bar),
+              label: toCome(bar)
+                  ? null
+                  : '${stretch == Stretch.year ? DateFormat.yMMMM(locale).format(bar) : DateFormat.MMMEd(locale).format(bar)}, '
+                        '${durationText(l10n, seconds[i])}',
               excludeSemantics: true,
-              onTap: () => onTap(bar),
+              onTap: toCome(bar) ? null : () => onTap(bar),
               child: InkWell(
-                onTap: () => onTap(bar),
+                onTap: toCome(bar) ? null : () => onTap(bar),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: _gap / 2),
                   child: Column(
@@ -307,7 +309,9 @@ class _DayBars extends StatelessWidget {
                           spacing: ShioriSpace.s4,
                           children: [
                             free(
-                              stretch != Stretch.month || bar == strong
+                              !toCome(bar) &&
+                                      (stretch != Stretch.month ||
+                                          bar == strong)
                                   ? number(seconds[i])
                                   : '',
                             ),

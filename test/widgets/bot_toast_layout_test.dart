@@ -1,12 +1,12 @@
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/utils/toast.dart';
-import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/services/after_undo.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/utils/tv_keys.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 void main() {
@@ -19,7 +19,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigatorKey,
-        builder: BotToastInit(),
+        builder: MessageHost.over,
         navigatorObservers: [BotToastNavigatorObserver()],
         home: Scaffold(
           bottomNavigationBar: NavigationBar(
@@ -84,7 +84,7 @@ void main() {
     Future<void> show(List<Widget> pages) => tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigatorKey,
-        builder: BotToastInit(),
+        builder: MessageHost.over,
         navigatorObservers: [BotToastNavigatorObserver()],
         home: Stack(children: pages),
       ),
@@ -125,7 +125,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           navigatorKey: navigatorKey,
-          builder: BotToastInit(),
+          builder: MessageHost.over,
           navigatorObservers: [BotToastNavigatorObserver()],
           home: const Scaffold(),
         ),
@@ -156,7 +156,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigatorKey,
-        builder: BotToastInit(),
+        builder: MessageHost.over,
         navigatorObservers: [BotToastNavigatorObserver()],
         home: Scaffold(
           body: Column(
@@ -202,7 +202,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigatorKey,
-        builder: BotToastInit(),
+        builder: MessageHost.over,
         navigatorObservers: [BotToastNavigatorObserver()],
         home: const Scaffold(body: SizedBox.expand()),
       ),
@@ -252,7 +252,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigatorKey,
-        builder: BotToastInit(),
+        builder: MessageHost.over,
         navigatorObservers: [BotToastNavigatorObserver()],
         home: const Scaffold(body: SizedBox.expand()),
       ),
@@ -308,7 +308,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigatorKey,
-        builder: BotToastInit(),
+        builder: MessageHost.over,
         navigatorObservers: [BotToastNavigatorObserver()],
         home: const Scaffold(body: SizedBox.expand()),
       ),

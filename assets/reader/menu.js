@@ -202,10 +202,12 @@ const clearSelection = doc => {
 }
 
 export const hideMenu = () => {
-    if (!menu.hidden) changed('shown')
+    const shown = !menu.hidden
+    if (shown) changed('shown')
     menu.hidden = true
     menu.classList.remove('stack')
     menuFor = null
+    return shown
 }
 
 export const showAnnotationMenu = (a, { range } = {}) => {

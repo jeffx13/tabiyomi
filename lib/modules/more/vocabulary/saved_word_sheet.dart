@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
-import 'package:mangayomi/modules/lookup/book_extras.dart' show editBookNote;
+import 'package:mangayomi/modules/widgets/note_sheet.dart';
 import 'package:mangayomi/modules/lookup/lookup_card_parts.dart'
     show SavedSentence;
 import 'package:mangayomi/modules/more/vocabulary/anki_send.dart';
@@ -140,7 +140,7 @@ Future<VocabularyWord?> editSavedWord(
   required bool note,
 }) async {
   final old = note ? w.note ?? '' : w.meaning;
-  final text = await editBookNote(
+  final text = await editNote(
     sheet,
     text: w.word,
     note: old,

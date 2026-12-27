@@ -36,7 +36,7 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi/utils/date.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/stream_throttle.dart';
@@ -54,7 +54,7 @@ Future<void> confirmClearHistory(BuildContext context, ItemType kind) async {
     destructive: true,
   );
   if (!confirmed) return;
-  await historyRepository.deleteAll(
+  await historyRepository.takeOff(
     await historyRepository.getIdsByItemType(kind),
   );
 }
@@ -111,7 +111,7 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
   @override
   void dispose() {
     _keep?.call();
-    if (_undoable.isNotEmpty) _deleteRemoved();
+    if (_undoable.isNotEmpty) _takeOffRemoved();
     _changes.cancel();
     _reads?.cancel();
     super.dispose();
@@ -384,9 +384,9 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
     final (:history, :chapter, :manga) = line;
     final id = history.id!;
     final next = _opens(line);
-    void open() => (next..manga.value = manga).pushToReaderView(
-      context,
-      ignoreIsRead: true,
+    void open() => pushMangaReaderView(
+      context: context,
+      chapter: next..manga.value = manga,
     );
     final selecting = selected.isNotEmpty;
     final picked = selected.contains(id);
@@ -459,7 +459,7 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
     });
     _keep = toastWithUndo(
       l10n.history_lines_removed(all.length),
-      act: _deleteRemoved,
+      act: _takeOffRemoved,
       undo: () {
         _keep = null;
         _undoable = {};
@@ -469,13 +469,12 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
     );
   }
 
-  Future<void> _deleteRemoved() async {
+  Future<void> _takeOffRemoved() async {
     _keep = null;
     final removed = _undoable;
     _undoable = {};
-    final readSince = await historyRepository.deleteUnchanged(removed);
-    if (readSince.isEmpty) return;
-    _removed.removeAll(readSince);
+    await historyRepository.takeOffUnchanged(removed);
+    _removed.removeAll(removed.keys);
     _changed();
   }
 }

@@ -6,6 +6,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/player_audio_state_provider.dart';
 import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/reorder.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -51,9 +52,6 @@ class _AudioLanguagesState extends ConsumerState<_AudioLanguages> {
   void _set(List<String> codes) =>
       ref.read(audioPreferredLangStateProvider.notifier).set(codes.join(','));
 
-  void _move(List<String> codes, int from, int to) =>
-      _set([...codes]..insert(to, codes.removeAt(from)));
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -84,7 +82,7 @@ class _AudioLanguagesState extends ConsumerState<_AudioLanguages> {
         ),
         SliverReorderableList(
           itemCount: chosen.length,
-          onReorderItem: (from, to) => _move([...chosen], from, to),
+          onReorderItem: (from, to) => _set(moveItem(chosen, from, to)),
           itemBuilder: (context, i) => Material(
             key: ValueKey(chosen[i]),
             type: MaterialType.transparency,
@@ -98,7 +96,7 @@ class _AudioLanguagesState extends ConsumerState<_AudioLanguages> {
                   IconButton(
                     tooltip: WidgetsLocalizations.of(context).reorderItemUp,
                     icon: const Icon(Symbols.keyboard_arrow_up_rounded),
-                    onPressed: () => _move([...chosen], i, i - 1),
+                    onPressed: () => _set(moveItem(chosen, i, i - 1)),
                   ),
                 IconButton(
                   tooltip: l10n.remove,

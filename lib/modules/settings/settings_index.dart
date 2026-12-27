@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/models/sync_preference.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/services/sync/storage/drive_sign_in.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
@@ -931,7 +932,7 @@ List<SettingsEntry> _downloads() {
       (ref) => ref.watch(downloadHoursStateProvider).only,
     ),
   ];
-  String cleanup(AppLocalizations l) => l.group_cleanup;
+  String delete(AppLocalizations l) => l.delete;
   final needsDelete = [
     SettingsNeed.on(
       (l) => l.delete_download_after_reading,
@@ -1030,24 +1031,58 @@ List<SettingsEntry> _downloads() {
       (l) => l.clear_cache,
       words: 'chapter episode cover cache space storage 章节 剧集 封面 缓存 空间',
     ),
-    row(storage, (l) => l.delete_all_downloads, words: 'space storage 空间'),
-    _group(page, cleanup, tab: storage, words: 'delete remove 清理 删除'),
-    row(storage, (l) => l.clean_database, group: cleanup),
-    row(storage, (l) => l.clear_library, group: cleanup),
-    row(storage, (l) => l.clear_local_library, group: cleanup),
+    _group(page, delete, tab: storage, words: 'clean clear remove 清理 清空'),
+    row(
+      storage,
+      (l) => l.all_downloads,
+      group: delete,
+      words: 'space storage 空间',
+    ),
+    row(
+      storage,
+      (l) => l.titles_outside_library,
+      group: delete,
+      words: 'clean database 清理数据库',
+    ),
+    row(
+      storage,
+      (l) => l.local_titles,
+      group: delete,
+      words: 'clear local library 清空',
+    ),
+    row(
+      storage,
+      (l) => l.the_library,
+      group: delete,
+      words: 'clear library 清空',
+    ),
   ];
 }
 
-const _syncComputer = SettingsNeed(
-  _deviceSync,
-  _hasSyncComputer,
-  _needsSyncComputer,
-  tab: SettingsTab.sync,
+List<SettingsNeed> _syncsThrough(
+  SettingsText way,
+  bool Function(SyncPreference prefs) on, {
+  SettingsText? note,
+}) {
+  SyncPreference prefs(WidgetRef ref) => ref.watch(synchingProvider(syncId: 1));
+  String said(AppLocalizations l) =>
+      note?.call(l) ?? l.settings_needs_on(way(l));
+  return [
+    SettingsNeed(
+      (l) => l.sync_other_way,
+      (ref, _) => on(prefs(ref)) || !prefs(ref).isConnected,
+      said,
+      tab: SettingsTab.sync,
+    ),
+    SettingsNeed(way, (ref, _) => on(prefs(ref)), said, tab: SettingsTab.sync),
+  ];
+}
+
+final _syncComputer = _syncsThrough(
+  (l) => l.sync_pair_with,
+  (prefs) => prefs.hostFingerprint != null,
+  note: (l) => l.settings_needs_sync_computer,
 );
-String _deviceSync(AppLocalizations l) => l.sync_pair_with;
-bool _hasSyncComputer(WidgetRef ref, BuildContext context) =>
-    ref.watch(synchingProvider(syncId: 1)).hostFingerprint != null;
-String _needsSyncComputer(AppLocalizations l) => l.settings_needs_sync_computer;
 
 List<SettingsEntry> _backup() {
   const page = SettingsPage.backup;
@@ -1069,17 +1104,12 @@ List<SettingsEntry> _backup() {
   const sync = SettingsTab.sync;
   String restore(AppLocalizations l) => l.backup_and_restore;
   final paired = SettingsNeed(
-    _deviceSync,
+    (l) => l.sync_pair_with,
     (ref, _) => ref.watch(synchingProvider(syncId: 1)).isConnected,
     (l) => l.settings_needs_paired,
     tab: sync,
   );
-  final storage = SettingsNeed(
-    (l) => 'WebDAV',
-    (ref, _) => ref.watch(synchingProvider(syncId: 1)).storage != null,
-    (l) => l.settings_needs_on('WebDAV'),
-    tab: sync,
-  );
+  final storage = _syncsThrough((l) => 'WebDAV', (p) => p.storage != null);
   final unpaired = SettingsNeed(
     (l) => l.sync_other_way,
     (ref, _) => !ref.watch(synchingProvider(syncId: 1)).isConnected,
@@ -1124,14 +1154,14 @@ List<SettingsEntry> _backup() {
       group: (l) => l.sync_backups_title,
       isGroup: true,
       words: 'sync computer restore 同步 备份',
-      needs: const [_syncComputer],
+      needs: _syncComputer,
     ),
     row(
       backup,
       (l) => l.backup_copy_to_sync,
       group: (l) => l.sync_backups_title,
       words: 'auto upload 自动备份',
-      needs: const [_syncComputer],
+      needs: _syncComputer,
     ),
     row(
       sync,
@@ -1153,7 +1183,15 @@ List<SettingsEntry> _backup() {
       words: 'nextcloud nas cloud storage 网盘 云 存储',
       needs: [unpaired],
     ),
-    row(sync, (l) => l.webdav_change, words: 'webdav', needs: [storage]),
+    row(
+      sync,
+      (l) => l.webdav_change,
+      words: 'webdav',
+      needs: _syncsThrough(
+        (l) => 'WebDAV',
+        (p) => p.storage == SyncPreference.webDav,
+      ),
+    ),
     if (GoogleClient.of(isIos: isIOS) != null) ...[
       row(
         sync,
@@ -1165,13 +1203,16 @@ List<SettingsEntry> _backup() {
         sync,
         (l) => l.drive_sign_in_again,
         words: 'google',
-        needs: [storage],
+        needs: _syncsThrough(
+          (l) => 'Google Drive',
+          (p) => p.storage == SyncPreference.googleDrive,
+        ),
       ),
     ],
     row(sync, (l) => l.sync_other_way, words: 'webdav pair', needs: [paired]),
-    row(sync, (l) => l.stop_syncing, needs: [storage]),
-    row(sync, (l) => l.books_too, words: 'epub txt 书', needs: [storage]),
-    row(sync, (l) => l.books_wifi_only, words: 'epub txt 书', needs: [storage]),
+    row(sync, (l) => l.stop_syncing, needs: storage),
+    row(sync, (l) => l.books_too, words: 'epub txt 书', needs: storage),
+    row(sync, (l) => l.books_wifi_only, words: 'epub txt 书', needs: storage),
     row(sync, (l) => l.sync_on, words: 'enable 启用', needs: [paired]),
     row(sync, (l) => l.sync_auto, words: 'auto sync 自动同步', needs: [paired]),
     row(sync, (l) => l.sync_devices, words: 'pair unpair 设备', needs: [paired]),

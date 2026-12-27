@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter_qjs/flutter_qjs.dart';
 import 'package:mangayomi/eval/javascript/epub_cache.dart';
 import 'package:mangayomi/eval/javascript/js_common.dart';
-import 'package:flutter_qjs/quickjs/ffi.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/src/rust/api/epub.dart';
@@ -86,15 +85,13 @@ class JsUtils {
       return jsonEncode({
         "title": book.name,
         "author": book.author,
-        "chapters": [for (final chapter in book.chapters) chapter.name],
+        "chapters": _sectionsOf(book),
       });
     });
     runtime.onMessage('parseEpubChapter', (dynamic args) async {
       final book = await _openBook(args);
-      final chapter = book.chapters.firstWhereOrNull(
-        (element) => element.name == args[3],
-      );
-      return chapter?.content;
+      final at = _sectionsOf(book).indexOf('${args[3]}');
+      return at < 0 ? null : book.chapters[at].content;
     });
 
     runtime.evaluate('''
@@ -173,6 +170,9 @@ async function parseEpubChapter(bookName, url, headers, chapterTitle) {
 ''');
   }
 
+  static List<String> _sectionsOf(EpubNovel book) =>
+      sectionNames([for (final chapter in book.chapters) chapter.name]);
+
   Future<EpubNovel> _openBook(List args) async {
     final url = args[1] as String;
     final pending = _books[url] ??= _loadBook(
@@ -193,12 +193,12 @@ async function parseEpubChapter(bookName, url, headers, chapterTitle) {
       final nomedia = File(p.join(tmpDirectory.path, ".nomedia"));
       if (!await nomedia.exists()) await nomedia.create();
     }
-    final bytes = await fetchEpubBytes(
-      MClient.init(),
+    return readEpub(
+      MClient.init(reqcopyWith: const {'timeout': 30 * 60}),
       tmpDirectory,
       url,
       headers,
+      (bytes) => parseEpubFromBytes(epubBytes: bytes, fullData: true),
     );
-    return parseEpubFromBytes(epubBytes: bytes, fullData: true);
   }
 }

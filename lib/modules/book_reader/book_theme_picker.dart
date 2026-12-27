@@ -1,11 +1,10 @@
+import 'package:mangayomi/modules/reader_common/widgets/page_color_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/modules/book_reader/book_look.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/book_reader/book_themes.dart';
-import 'package:mangayomi/modules/novel_reader/widgets/novel_settings_controls.dart';
-import 'package:mangayomi/modules/widgets/text_lines_height.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
 
@@ -25,30 +24,50 @@ Map<String, String> _themeNames(AppLocalizations l10n) => {
   'custom': l10n.book_theme_custom,
 };
 
-class BookThemePicker extends ConsumerWidget {
+class BookThemePicker extends ConsumerStatefulWidget {
   const BookThemePicker({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BookThemePicker> createState() => _BookThemePickerState();
+}
+
+class _BookThemePickerState extends ConsumerState<BookThemePicker> {
+  final _chosen = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_chosen.currentContext case final chosen? when chosen.mounted) {
+        Scrollable.ensureVisible(chosen, alignment: 0.5);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final o = ref.watchLook(context);
     final names = _themeNames(context.l10n);
-    return SizedBox(
-      height: 68 + textLinesHeight(context, context.shiori.text.meta, 1),
-      child: ListView(
+    return EdgeFade(
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        children: [
-          for (final id in names.keys)
-            _ThemeSwatch(
-              label: names[id]!,
-              colors: o.colorsOf(id),
-              auto: id == 'auto'
-                  ? (o.colorsOf(o.lightTheme).bg, o.colorsOf(o.darkTheme).bg)
-                  : null,
-              selected: o.theme == id,
-              onTap: () => ref.setLook(context, (x) => x.theme = id),
-            ),
-        ],
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final id in names.keys)
+              _ThemeSwatch(
+                key: o.theme == id ? _chosen : null,
+                label: names[id]!,
+                colors: o.colorsOf(id),
+                auto: id == 'auto'
+                    ? (o.colorsOf(o.lightTheme).bg, o.colorsOf(o.darkTheme).bg)
+                    : null,
+                selected: o.theme == id,
+                onTap: () => ref.setLook(context, (x) => x.theme = id),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -106,7 +125,7 @@ class BookThemeRows extends ConsumerWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: NovelColorPicker(
+                  child: PageColorPicker(
                     label: l10n.background,
                     color: _hex(o.customBg),
                     onColorChanged: (c) => set((x) => x.customBg = _argb(c)),
@@ -114,7 +133,7 @@ class BookThemeRows extends ConsumerWidget {
                 ),
                 const SizedBox(width: ShioriSpace.s8),
                 Expanded(
-                  child: NovelColorPicker(
+                  child: PageColorPicker(
                     label: l10n.text,
                     color: _hex(o.customFg),
                     onColorChanged: (c) => set((x) => x.customFg = _argb(c)),
@@ -130,6 +149,7 @@ class BookThemeRows extends ConsumerWidget {
 
 class _ThemeSwatch extends StatelessWidget {
   const _ThemeSwatch({
+    super.key,
     required this.label,
     required this.colors,
     required this.auto,

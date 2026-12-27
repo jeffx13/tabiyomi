@@ -176,65 +176,89 @@ class _SleepPanelState extends ConsumerState<SleepPanel> {
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        ShioriSpace.s16,
+        _edge,
         ShioriSpace.s8,
-        ShioriSpace.s16,
+        _edge,
         ShioriSpace.s12,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          MergeSemantics(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.book_sleep_timer,
-                    style: tokens.text.section.copyWith(color: c.fg),
+          _inMargin([
+            MergeSemantics(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.book_sleep_timer,
+                      style: tokens.text.section.copyWith(color: c.fg),
+                    ),
+                  ),
+                  Switch(
+                    value: sleep != null,
+                    onChanged: (on) =>
+                        widget.onSet(on ? Sleep.after(last) : null),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: ShioriSpace.s4),
+            if (large)
+              ...facts
+            else
+              LayoutBuilder(
+                builder: (context, room) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minWidth: room.maxWidth),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      spacing: ShioriSpace.s16,
+                      children: facts,
+                    ),
                   ),
                 ),
-                Switch(
-                  value: sleep != null,
-                  onChanged: (on) =>
-                      widget.onSet(on ? Sleep.after(last) : null),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: ShioriSpace.s4),
-          if (large)
-            ...facts
-          else
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              spacing: ShioriSpace.s8,
-              children: [for (final fact in facts) Flexible(child: fact)],
-            ),
+              ),
+          ]),
           _slider(context, shown, left ?? dragged ?? last),
-          if (ends.isNotEmpty) ...[
-            const SizedBox(height: ShioriSpace.s4),
-            Text(l10n.sleep_or_at_end, style: tokens.caption),
-            const SizedBox(height: ShioriSpace.s8),
-            if (large)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: ShioriSpace.s8,
-                children: ends,
-              )
-            else
-              IntrinsicHeight(
-                child: Row(
+          if (ends.isNotEmpty)
+            _inMargin([
+              const SizedBox(height: ShioriSpace.s4),
+              Text(l10n.sleep_or_at_end, style: tokens.caption),
+              const SizedBox(height: ShioriSpace.s8),
+              if (large)
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: ShioriSpace.s8,
-                  children: [for (final end in ends) Expanded(child: end)],
+                  children: ends,
+                )
+              else
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: ShioriSpace.s8,
+                    children: [for (final end in ends) Expanded(child: end)],
+                  ),
                 ),
-              ),
-          ],
+            ]),
         ],
       ),
     );
   }
+
+  static const _edge = ShioriSpace.s4;
+  static const _past = ShioriSpace.s12;
+
+  Widget _inMargin(List<Widget> children) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: _past),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
 
   Widget _slider(BuildContext context, Sleep? sleep, Duration time) {
     final c = context.shiori.color;
@@ -245,25 +269,19 @@ class _SleepPanelState extends ConsumerState<SleepPanel> {
     final less = _stops.lastIndexWhere((stop) => stop < minutes);
     final more = _stops.indexWhere((stop) => stop > minutes + 1);
     String said(int minutes) => listeningTime(l10n, Duration(minutes: minutes));
-    Widget step(IconData icon, String name, int to, double shift) =>
-        Transform.translate(
-          offset: Offset(
-            Directionality.of(context) == TextDirection.rtl ? -shift : shift,
-            0,
-          ),
-          child: IconButton(
-            tooltip: name,
-            color: c.fgMuted,
-            onPressed: to < 1 ? null : () => _setMinutes(_stops[to]),
-            icon: Icon(icon),
-          ),
-        );
+    Widget step(IconData icon, String name, int to) => IconButton(
+      tooltip: name,
+      color: c.fgMuted,
+      onPressed: to < 1 ? null : () => _setMinutes(_stops[to]),
+      icon: Icon(icon),
+    );
     final set = sleep == null || sleep.end != null
         ? null
         : _placeOf(sleep.length!);
     return Row(
       children: [
-        step(Symbols.remove_rounded, l10n.decrease, less, -ShioriSpace.s12),
+        step(Symbols.remove_rounded, l10n.decrease, less),
+        const SizedBox(width: _past),
         Expanded(
           child: TweenAnimationBuilder<double>(
             tween: Tween(end: left),
@@ -315,7 +333,8 @@ class _SleepPanelState extends ConsumerState<SleepPanel> {
             ),
           ),
         ),
-        step(Symbols.add_rounded, l10n.increase, more, ShioriSpace.s12),
+        const SizedBox(width: _past),
+        step(Symbols.add_rounded, l10n.increase, more),
       ],
     );
   }
@@ -374,13 +393,9 @@ class _Fact extends StatelessWidget {
                 children: [names, number],
               ),
             )
-          : FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [names, number],
-              ),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [names, number],
             ),
     );
   }

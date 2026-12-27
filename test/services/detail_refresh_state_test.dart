@@ -28,7 +28,7 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/modules/downloads/providers/download_provider.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/modules/manga_reader/providers/reader_controller_provider.dart';
-import 'package:mangayomi/modules/novel_reader/novel_reader_controller_provider.dart';
+import 'package:mangayomi/modules/reader_common/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/player/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
 import 'package:mangayomi/services/chapter_cache.dart';

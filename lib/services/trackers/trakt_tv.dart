@@ -119,106 +119,86 @@ class TraktTv extends _$TraktTv
     }
   }
 
+  static int _lengthOf(Map show) =>
+      const ['ended', 'canceled'].contains(show['status'])
+      ? show['aired_episodes'] as int? ?? 0
+      : 0;
+
+  TrackSearch _entry(Map node, {required bool film}) {
+    final length = film ? 1 : _lengthOf(node);
+    return TrackSearch(
+      mediaId: node['ids']?['trakt'],
+      syncId: syncId,
+      title: node['title'] ?? '',
+      summary: node['overview'] ?? '',
+      totalChapter: length,
+      aired: length > 0 ? null : node['aired_episodes'],
+      coverUrl: traktCoverUrl(node),
+      score: (node['rating'] as num?)?.toDouble(),
+      startDate: '${node['year'] ?? ''}',
+      publishingType: film ? 'movie' : 'show',
+      publishingStatus: node['status'],
+      trackingUrl:
+          'https://trakt.tv/${film ? 'movies' : 'shows'}/${node['ids']?['slug']}',
+    );
+  }
+
   @override
-  Future<List<TrackSearch>> fetchGeneralData({
-    bool isManga = true,
-    String rankingType = "trending",
-  }) async {
-    final type = isManga ? "movies" : "shows";
-    final accessToken = await getAccessToken();
-    final url = Uri.parse('$_baseApiUrl/$type/$rankingType').replace(
+  Future<List<TrackSearch>> ranked(String by, bool isManga) async {
+    final kind = isManga ? 'movie' : 'show';
+    final url = Uri.parse('$_baseApiUrl/${kind}s/$by').replace(
       queryParameters: {
         'extended': 'full,images',
         'clientId': _clientId,
-        'limit': '15',
+        'limit': '50',
       },
     );
-    final result = await _makeGetRequest(url, accessToken);
-    final data = jsonDecode(result.body) as List?;
-    return data?.map((e) {
-          final type = isManga ? "movie" : "show";
-          final typeName = type == 'movie' ? 'movies' : 'shows';
-          return TrackSearch(
-            mediaId: e['ids']?['trakt'] ?? e[type]?['ids']?['trakt'],
-            summary: e['overview'] ?? e[type]?['overview'] ?? '',
-            totalChapter:
-                e['aired_episodes'] ?? e[type]?['aired_episodes'] ?? 1,
-            coverUrl: traktCoverUrl(e, type),
-            title: e['title'] ?? e[type]?['title'] ?? '',
-            score: double.tryParse(
-              (e["rating"] ?? e[type]?["rating"] as num?)
-                      ?.toDouble()
-                      .toStringAsFixed(2) ??
-                  "",
-            ),
-            startDate: e["first_aired"] ?? e[type]?["first_aired"] ?? "",
-            publishingType: type,
-            publishingStatus: e["status"] ?? e[type]["status"],
-            trackingUrl:
-                "https://trakt.tv/$typeName/${e['ids']?['slug'] ?? e[type]?['ids']?['slug']}",
-            syncId: syncId,
-          );
-        }).toList() ??
-        [];
+    final result = await _makeGetRequest(url, await getAccessToken());
+    return [
+      for (final row in jsonDecode(result.body) as List? ?? const [])
+        _entry(row[kind] ?? row, film: isManga),
+    ];
   }
 
   @override
-  Future<List<TrackSearch>> fetchUserData({bool isManga = true}) async {
-    final type = isManga ? "movies" : "shows";
-    final accessToken = await getAccessToken();
-
-    final watchedUrl = Uri.parse('$_baseApiUrl/sync/watched/$type')
-        .replace(queryParameters: {"extended": "full,images"});
-    final watchedResult = await _makeGetRequest(watchedUrl, accessToken);
-    final watchedData = (jsonDecode(watchedResult.body) as List?) ?? [];
-
-    return _parseTraktItems(watchedData);
+  Future<List<TrackSearch>> listed(TrackStatus status, bool isManga) async {
+    final list = switch (status) {
+      TrackStatus.planToWatch => 'watchlist',
+      TrackStatus.watching || TrackStatus.completed => 'watched',
+      _ => null,
+    };
+    if (list == null) return const [];
+    final kind = isManga ? 'movie' : 'show';
+    final result = await _makeGetRequest(
+      Uri.parse('$_baseApiUrl/sync/$list/${kind}s?extended=full,images'),
+      await getAccessToken(),
+    );
+    final rows = [
+      for (final row in jsonDecode(result.body) as List? ?? const [])
+        if (row[kind] != null) row as Map,
+    ];
+    String changed(Map row) =>
+        '${row['last_watched_at'] ?? row['listed_at'] ?? ''}';
+    rows.sort((a, b) => changed(b).compareTo(changed(a)));
+    return [for (final row in rows) ?_listed(row, status, film: isManga)];
   }
 
-  Future<List<TrackSearch>> fetchWatchlistData({bool isManga = true}) async {
-    final type = isManga ? "movies" : "shows";
-    final accessToken = await getAccessToken();
-
-    final watchlistUrl = Uri.parse('$_baseApiUrl/sync/watchlist/$type')
-        .replace(queryParameters: {"extended": "full,images"});
-    final watchlistResult = await _makeGetRequest(watchlistUrl, accessToken);
-    final watchlistData = (jsonDecode(watchlistResult.body) as List?) ?? [];
-
-    return _parseTraktItems(watchlistData);
-  }
-
-  List<TrackSearch> _parseTraktItems(List items) {
-    final Set<int> seenMediaIds = {};
-    final List<TrackSearch> resultList = [];
-
-    for (final e in items) {
-      final itemType = e['movie'] != null ? "movie" : "show";
-      final typeName = itemType == 'movie' ? 'movies' : 'shows';
-      final mediaId = e[itemType]?['ids']?['trakt'] as int?;
-      if (mediaId == null || seenMediaIds.contains(mediaId)) continue;
-      seenMediaIds.add(mediaId);
-
-      resultList.add(
-        TrackSearch(
-          mediaId: mediaId,
-          summary: e[itemType]?['overview'] ?? '',
-          totalChapter: e[itemType]?['aired_episodes'] ?? 1,
-          coverUrl: traktCoverUrl(e, itemType),
-          title: e[itemType]['title'] ?? '',
-          score: double.tryParse(
-            (e[itemType]?["rating"] as num?)?.toDouble().toStringAsFixed(2) ??
-                "",
-          ),
-          startDate: e[itemType]?["first_aired"] ?? "",
-          publishingType: itemType,
-          publishingStatus: e[itemType]["status"],
-          trackingUrl:
-              "https://trakt.tv/$typeName/${e[itemType]?['ids']?['slug']}",
-          syncId: syncId,
-        ),
-      );
+  TrackSearch? _listed(Map row, TrackStatus status, {required bool film}) {
+    final entry = _entry(row[film ? 'movie' : 'show'], film: film);
+    if (status == TrackStatus.planToWatch) {
+      return entry
+        ..status = status.name
+        ..lastChapterRead = 0;
     }
-    return resultList;
+    final seen = film ? 1 : traktEpisodes(row['seasons'] ?? const []).length;
+    final all = entry.totalChapter!;
+    final now = all > 0 && seen >= all
+        ? TrackStatus.completed
+        : TrackStatus.watching;
+    if (now != status) return null;
+    return entry
+      ..status = status.name
+      ..lastChapterRead = seen;
   }
 
   @override
@@ -270,10 +250,7 @@ class TraktTv extends _$TraktTv
       Uri.parse('$_baseApiUrl/shows/$mediaId?extended=full'),
       accessToken,
     );
-    final show = jsonDecode(result.body) as Map<String, dynamic>;
-    return const ['ended', 'canceled'].contains(show['status'])
-        ? show['aired_episodes'] as int? ?? 0
-        : 0;
+    return _lengthOf(jsonDecode(result.body) as Map);
   }
 
   bool _isMovie(Track track) =>
@@ -301,31 +278,10 @@ class TraktTv extends _$TraktTv
       },
     );
     final result = await _makeGetRequest(url, accessToken);
-    final data = jsonDecode(result.body) as List?;
-    return data?.map((e) {
-          final type = e['type'];
-          final typeName = e['type'] == 'movie' ? 'movies' : 'shows';
-          return TrackSearch(
-            mediaId: e[type]?['ids']?['trakt'],
-            summary: e[type]?['overview'] ?? '',
-            totalChapter: e[type]?['aired_episodes'] ?? 1,
-            coverUrl: traktCoverUrl(e, type),
-            title: e[type]['title'] ?? '',
-            score: double.tryParse(
-              (e["rating"] ?? e[type]?["rating"] as num?)
-                      ?.toDouble()
-                      .toStringAsFixed(2) ??
-                  "",
-            ),
-            startDate: e[type]?["first_aired"] ?? "",
-            publishingType: type,
-            publishingStatus: e[type]["status"],
-            trackingUrl:
-                "https://trakt.tv/$typeName/${e[type]?['ids']?['slug']}",
-            syncId: syncId,
-          );
-        }).toList() ??
-        [];
+    return [
+      for (final row in jsonDecode(result.body) as List? ?? const [])
+        _entry(row[row['type']], film: row['type'] == 'movie'),
+    ];
   }
 
   @override

@@ -63,6 +63,84 @@ void main() {
     expect(store.object('s.en.token'), 'typed');
   });
 
+  test('a choice made on its page reaches a source as the kind it expects, '
+      'now and after a restart', () async {
+    final archive = Archive()
+      ..addFile(
+        ArchiveFile.string(
+          'source.json',
+          jsonEncode({
+            'info': {'id': 'kinds', 'name': 'Kinds', 'version': 1},
+          }),
+        ),
+      )
+      ..addFile(
+        ArchiveFile.string(
+          'settings.json',
+          jsonEncode([
+            {
+              'type': 'segment',
+              'key': 'quality',
+              'options': ['Low', 'High'],
+              'default': 0,
+            },
+            {
+              'type': 'stepper',
+              'key': 'columns',
+              'minimumValue': 1,
+              'maximumValue': 4,
+              'default': 2,
+            },
+            {
+              'type': 'picker',
+              'key': 'server',
+              'values': ['a', 'b'],
+              'titles': ['First', 'Second'],
+            },
+            {
+              'type': 'editable-list',
+              'key': 'blocked',
+              'default': ['Gore'],
+            },
+          ]),
+        ),
+      );
+    final source = Source()
+      ..id = 9
+      ..name = 'Kinds'
+      ..lang = 'en'
+      ..sourceCodeLanguage = SourceCodeLanguage.aidoku
+      ..sourceCode = base64Encode(ZipEncoder().encode(archive));
+    isar.writeTxnSync(() => isar.sources.putSync(source));
+    final store = SettingsStore.shared..clear();
+    final rows = {for (final row in preferencesOf(source)) row.key: row};
+    expect(rows['columns']!.listPreference!.entries, ['1', '2', '3', '4']);
+    expect(rows['server']!.listPreference!.entries, ['First', 'Second']);
+    expect(rows['blocked']!.editTextPreference!.value, 'Gore');
+
+    rows['quality']!.listPreference!.valueIndex = 1;
+    rows['columns']!.listPreference!.valueIndex = 2;
+    rows['server']!.listPreference!.valueIndex = 1;
+    rows['blocked']!.editTextPreference!.value = 'Gore, Mecha';
+    for (final row in rows.values) {
+      setPreferenceSetting(row, source);
+    }
+    await dbWriteQueue.run(() async {});
+    final key = AidokuPackage.settingsKeyOf(source)!;
+    void check() {
+      expect(store.object('$key.quality'), 1);
+      expect(store.object('$key.columns'), 3.0);
+      expect(store.object('$key.server'), 'b');
+      expect(store.object('$key.blocked'), ['Gore', 'Mecha']);
+    }
+
+    check();
+    store.clear();
+    AidokuDefaults(source).restore(key);
+    expect(AidokuPackage(source).settings.key, key);
+    check();
+  });
+
   test("a source's page shows what is stored before the source runs, and "
       'stores nothing', () async {
     final archive = Archive()

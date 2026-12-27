@@ -68,7 +68,6 @@ Future<void> recordRepoSources(
   List<Source> listed,
   Repo repo,
   ItemType itemType, {
-  Iterable<Source>? offered,
   List<Repo> repos = const [],
 }) async {
   if (repo.name == null ||
@@ -82,32 +81,28 @@ Future<void> recordRepoSources(
       repo.name = uri.pathSegments[1];
     }
   }
-  Set<String>? off;
-  for (final source in listed) {
-    final existing = await sourceRepository.findByIdAsync(source.id!);
-    final row = listedRow(source, repo, itemType);
-    if (existing == null) {
-      off ??= await _languagesOff(itemType);
-      await sourceRepository.save(
-        row..isActive = !off.contains(row.lang?.toLowerCase()),
-      );
-      continue;
-    }
-    if ((existing.isAdded ?? false) || (existing.isLocal ?? false)) continue;
-    final theirs =
-        existing.repo != null &&
-        !isSameRepo(existing.repo, repo) &&
-        (repos.isEmpty || repos.any((r) => isSameRepo(r, existing.repo))) &&
-        compareVersions(existing.version ?? '', source.version ?? '') >= 0;
-    if (theirs || _sameListing(existing, row)) continue;
-    await sourceRepository.save(
-      row
+  final off = await _languagesOff(itemType);
+  await sourceRepository.merge(
+    [for (final source in listed) listedRow(source, repo, itemType)],
+    (row, existing) {
+      if (existing == null) {
+        return row..isActive = !off.contains(row.lang?.toLowerCase());
+      }
+      if ((existing.isAdded ?? false) || (existing.isLocal ?? false)) {
+        return null;
+      }
+      final theirs =
+          existing.repo != null &&
+          !isSameRepo(existing.repo, repo) &&
+          (repos.isEmpty || repos.any((r) => isSameRepo(r, existing.repo))) &&
+          compareVersions(existing.version ?? '', row.version ?? '') >= 0;
+      if (theirs || _sameListing(existing, row)) return null;
+      return row
         ..isActive = existing.isActive
         ..isPinned = existing.isPinned
-        ..lastUsed = existing.lastUsed,
-    );
-  }
-  await checkIfSourceIsObsolete(offered ?? listed, repo, itemType);
+        ..lastUsed = existing.lastUsed;
+    },
+  );
 }
 
 Future<Set<String>> _languagesOff(ItemType itemType) async {
@@ -143,21 +138,35 @@ List<Object?> _listingOf(Source s) => [
 bool _sameListing(Source a, Source b) =>
     const ListEquality<Object?>().equals(_listingOf(a), _listingOf(b));
 
-Future<void> removeListingsOfRemovedRepos({
+Future<void> settleListings({
   required List<Repo> repos,
-  required Set<int> offeredIds,
+  required Iterable<Repo> read,
+  required Set<int> offered,
   required ItemType itemType,
 }) async {
-  final orphans = (await sourceRepository.getNonLocalByItemType(itemType))
-      .where(
-        (s) =>
-            !(s.isAdded ?? false) &&
-            !offeredIds.contains(s.id) &&
-            !repos.any((r) => isSameRepo(r, s.repo)),
-      )
-      .map((s) => s.id!)
-      .toList();
-  if (orphans.isNotEmpty) await sourceRepository.deleteAll(orphans);
+  final gone = <int>[];
+  final changed = <Source>[];
+  for (final source in await sourceRepository.getNonLocalByItemType(itemType)) {
+    final obsolete = !offered.contains(source.id);
+    final installed = source.isAdded ?? false;
+    if (obsolete && !read.any((r) => isSameRepo(r, source.repo))) {
+      final orphan = !repos.any((r) => isSameRepo(r, source.repo));
+      if (orphan && !installed) gone.add(source.id!);
+      continue;
+    }
+    if (obsolete && !installed) {
+      gone.add(source.id!);
+    } else if (source.isObsolete != obsolete) {
+      changed.add(source);
+    }
+  }
+  if (changed.isNotEmpty) {
+    await sourceRepository.change(
+      changed,
+      (s) => s.isObsolete = !offered.contains(s.id),
+    );
+  }
+  if (gone.isNotEmpty) await sourceRepository.deleteAll(gone);
 }
 
 /// Trust only the old address's redirect, never a matching repo name
@@ -176,10 +185,10 @@ Future<void> followMovedRepos({
         .where((r) => isSameRepo(r, Repo(jsonUrl: resolved)))
         .firstOrNull;
     if (current == null) continue;
-    for (final source in installed) {
-      if (source.repo?.jsonUrl != url) continue;
-      await sourceRepository.save(source..repo = current);
-    }
+    await sourceRepository.change(
+      installed.where((s) => s.repo?.jsonUrl == url),
+      (s) => s.repo = current,
+    );
   }
 }
 
@@ -218,39 +227,3 @@ Source listedRow(Source source, Repo? repo, ItemType itemType) => Source()
   ..notes = source.notes
   ..repo = repo
   ..updatedAt = DateTime.now().millisecondsSinceEpoch;
-
-Future<void> checkIfSourceIsObsolete(
-  Iterable<Source> sourceList,
-  Repo repo,
-  ItemType itemType,
-) async {
-  final sources = await sourceRepository.getNonLocalByItemType(itemType);
-
-  if (sources.isEmpty) return;
-
-  final sourceIds = sourceList.map((e) => e.id).nonNulls.toSet();
-
-  final toUpdate = <Source>[];
-  final toDelete = <int>[];
-  for (var source in sources) {
-    final listed = sourceIds.contains(source.id);
-    if (!listed && source.repo?.jsonUrl != repo.jsonUrl) continue;
-    final isNowObsolete = !listed;
-
-    if (!(source.isAdded ?? false) && isNowObsolete) {
-      toDelete.add(source.id!);
-      continue;
-    }
-    if (source.isObsolete != isNowObsolete) {
-      source.isObsolete = isNowObsolete;
-      source.updatedAt = DateTime.now().millisecondsSinceEpoch;
-      toUpdate.add(source);
-    }
-  }
-  if (toUpdate.isNotEmpty) {
-    await sourceRepository.putAll(toUpdate);
-  }
-  if (toDelete.isNotEmpty) {
-    await sourceRepository.deleteAll(toDelete);
-  }
-}

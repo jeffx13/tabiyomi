@@ -13,6 +13,7 @@ import 'package:mangayomi/modules/main_view/current_kind.dart';
 import 'package:mangayomi/modules/main_view/widgets/kind_pager.dart';
 import 'package:mangayomi/modules/main_view/widgets/kind_titles.dart';
 import 'package:mangayomi/modules/tracker_library/discover_view.dart';
+import 'package:mangayomi/modules/tracker_library/tracker_shelves.dart';
 import 'package:mangayomi/modules/widgets/desktop_keys.dart';
 import 'package:mangayomi/modules/widgets/refresh_action.dart';
 import 'package:mangayomi/providers/installed_sources_provider.dart';
@@ -59,7 +60,7 @@ class _BrowseState extends ConsumerState<_Browse> {
   final _query = TextEditingController();
   bool _searching = false;
 
-  final _discover = <ItemType, GlobalKey<DiscoverViewState>>{};
+  final _discover = <ItemType, GlobalKey<TrackerShelvesState>>{};
 
   ItemType? _opening;
 
@@ -237,7 +238,7 @@ class _BrowseState extends ConsumerState<_Browse> {
                   query: page.kind == kind ? words : '',
                 ),
                 BrowseTabKind.discover => DiscoverView(
-                  key: _discover.putIfAbsent(page.kind, GlobalKey.new),
+                  shelves: _discover.putIfAbsent(page.kind, GlobalKey.new),
                   itemType: page.kind,
                 ),
               },

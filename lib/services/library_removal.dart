@@ -29,11 +29,9 @@ Future<void> removeTitles(
       ? await mangaRepository.setInLibrary(ids, false)
       : null;
 
-  final finished = {
-    ...downloadRepository.getDownloadedIdsAmong([
-      for (final chapter in downloads) chapter.id!,
-    ]),
-  };
+  final finished = downloadRepository.getDownloadedIdsAmong([
+    for (final chapter in downloads) chapter.id!,
+  ]);
   for (final chapter in downloads) {
     if (!finished.contains(chapter.id)) await chapter.deleteDownloadedFiles();
   }

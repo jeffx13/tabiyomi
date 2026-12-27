@@ -248,11 +248,11 @@ fn decode_entities(text: &str) -> String {
 pub fn get_chapter_content(epub_path: String, chapter_path: String) -> Result<String, String> {
     let mut doc = EpubDoc::new(&epub_path).map_err(|e| format!("Failed to open EPUB: {}", e))?;
 
-    let (content, _mime) = doc
-        .get_resource_str(&chapter_path)
+    let (bytes, _mime) = doc
+        .get_resource(&chapter_path)
         .ok_or_else(|| format!("Failed to read chapter: {}", chapter_path))?;
 
-    Ok(content)
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
 #[cfg(test)]

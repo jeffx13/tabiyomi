@@ -63,7 +63,7 @@ class LocalMissingBanner extends ConsumerWidget {
               ),
             ],
           ),
-          if (manga.favorite == true && missing && !elsewhere)
+          if (manga.favorite == true && missing && !elsewhere && !away)
             ShioriButton.secondary(
               label: l10n.remove_from_library,
               onPressed: () => removeTitles([manga]),

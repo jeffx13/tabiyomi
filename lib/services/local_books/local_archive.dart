@@ -4,37 +4,38 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:mangayomi/core/navigation/app_navigator.dart';
-import 'package:mangayomi/services/local_books/scan_writes.dart';
-import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/services/archive_reader/models/models.dart';
+import 'package:mangayomi/services/archive_reader/providers/archive_reader_providers.dart';
 import 'package:mangayomi/services/default_category.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
-import 'package:mangayomi/services/local_books/file_scanner.dart';
-import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/services/local_books/import_rules.dart';
-import 'package:mangayomi/services/local_books/local_file_classifier.dart';
-import 'package:mangayomi/services/archive_reader/models/models.dart';
-import 'package:mangayomi/providers/storage_provider.dart';
-import 'package:mangayomi/services/local_books/local_directory_resolver.dart';
 import 'package:mangayomi/services/local_books/epub_package.dart';
+import 'package:mangayomi/services/local_books/epub_structure.dart';
+import 'package:mangayomi/services/local_books/file_scanner.dart';
+import 'package:mangayomi/services/local_books/import_rules.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
+import 'package:mangayomi/services/local_books/local_directory_resolver.dart';
+import 'package:mangayomi/services/local_books/local_file_classifier.dart';
+import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/local_books/local_sync.dart'
     show isLocalTitle;
 import 'package:mangayomi/services/local_books/place_file.dart';
 import 'package:mangayomi/services/local_books/scan_report.dart';
 import 'package:mangayomi/services/local_books/scan_rules.dart' show isStoredId;
+import 'package:mangayomi/services/local_books/scan_writes.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
-import 'package:mangayomi/repositories/chapter_repository.dart';
-import 'package:mangayomi/repositories/manga_repository.dart';
-import 'package:mangayomi/services/archive_reader/providers/archive_reader_providers.dart';
-import 'package:mangayomi/services/local_books/epub_structure.dart';
 import 'package:mangayomi/utils/manga_cover_actions.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/toast.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shiori/shiori.dart';
 
@@ -51,17 +52,8 @@ Future<List<PlatformFile>> pickImportFiles(
     // Android has no MIME type for these, bin makes them pickable
     if (backups) ...[...backupExtensions, if (isAndroid) 'bin'],
     ...switch (itemType) {
-      ItemType.manga => ['cbz', 'zip'],
-      ItemType.anime => [
-        'mp4',
-        'mov',
-        'avi',
-        'flv',
-        'wmv',
-        'mpeg',
-        'mkv',
-        ...audioExtensions,
-      ],
+      ItemType.manga => archiveExtensions,
+      ItemType.anime => [...videoExtensions, ...audioExtensions],
       ItemType.novel => bookExtensions,
     },
   ],

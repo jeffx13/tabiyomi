@@ -250,6 +250,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get manage_repositories => 'リポジトリ';
 
   @override
+  String get extensions_repositories_hidden =>
+      'リポジトリが非表示になっているため、その拡張機能は表示されません。';
+
+  @override
+  String get extensions_all_nsfw =>
+      'すべてNSFWに指定されているため、非表示になっています。表示するには 設定 > ソース で NSFW ソースを有効にしてください。';
+
+  @override
   String get migrate => 'ソースを変更';
 
   @override
@@ -316,17 +324,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String mass_migration_found_matches(int count) {
-    return '見つかった一致: $count';
+    return '一致 $count件';
   }
 
   @override
   String mass_migration_no_matches(int count) {
-    return '一致なし: $count';
+    return '一致なし $count件';
   }
 
   @override
   String mass_migration_selected_to_migrate(int count) {
-    return '変更対象：$count';
+    return '選択中 $count件';
   }
 
   @override
@@ -399,8 +407,8 @@ class AppLocalizationsJa extends AppLocalizations {
       '新しいソースにエピソードがないため、この作品のソースは変更できません。';
 
   @override
-  String mass_migration_query(Object query) {
-    return '検索語: $query';
+  String mass_migration_query(String query) {
+    return '「$query」で検索';
   }
 
   @override
@@ -483,15 +491,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get clean_database => 'データベースを整理';
-
-  @override
   String cleaned_database(num x) {
     return 'データベースを整理し、$x件の作品を削除しました';
   }
-
-  @override
-  String get clean_database_desc => 'ライブラリにない作品を履歴ごと削除します。ローカルのファイルは残ります。';
 
   @override
   String get incognito_mode => 'シークレットモード';
@@ -902,12 +904,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get yesterday => '昨日';
-
-  @override
-  String get a_week_ago => '1週間前';
-
-  @override
-  String get next_week => '来週';
 
   @override
   String get add_to_library => 'ライブラリに追加';
@@ -1523,6 +1519,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get full_screen_player => 'フルスクリーンを使用';
 
   @override
+  String get full_screen_player_phone => '動画は横向きで開きます';
+
+  @override
   String episode_progress(Object n) {
     return '$n まで';
   }
@@ -1717,6 +1716,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cancel_all_for_this_series => 'この作品のダウンロードをすべて中止';
 
   @override
+  String get cancel_download => 'ダウンロードをキャンセル';
+
+  @override
   String get move_to_top => '一番上へ移動';
 
   @override
@@ -1738,6 +1740,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get email_adress => 'メールアドレス';
+
+  @override
+  String get username => 'ユーザー名';
 
   @override
   String get wrong_email_or_password => 'メールアドレスまたはパスワードが違います';
@@ -1788,7 +1793,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get no_keyring_warning =>
-      'キーリングサービスがないためパスワードを安全に保存できません。\n\nローカルデータベースに暗号化なしで保存しますか？この端末のアプリデータにアクセスできる人なら誰でも読めるようになります。';
+      'キーリングサービスがないためパスワードを安全に保存できません。\n\nローカルデータベースに暗号化なしで保存しますか？このデバイスのアプリデータにアクセスできる人なら誰でも読めるようになります。';
 
   @override
   String get backup_store_unencrypted => '暗号化せずに保存';
@@ -1940,6 +1945,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get use_for_all_anime => 'すべてのアニメに適用';
 
   @override
+  String get use_for_all_audio => 'すべてのアニメとオーディオブックに適用';
+
+  @override
   String get default_order_changed => 'デフォルトの並び順を変更しました';
 
   @override
@@ -1968,7 +1976,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get skip_read_chapters_subtitle =>
-      '次のチャプター・前のチャプターへの移動時に、既読のチャプターを飛ばします。';
+      '次のチャプター・前のチャプターへの移動時に、既読のチャプターを飛ばします';
 
   @override
   String get skip_filtered_chapters => '絞り込みで非表示のチャプターをスキップ';
@@ -1978,16 +1986,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get skip_duplicate_chapters_subtitle =>
-      'チャプター番号ごとに1つを読みます。可能な場合は同じ翻訳グループのものを選びます。';
+      'チャプター番号ごとに1つを読みます。可能な場合は同じ翻訳グループのものを選びます';
 
   @override
   String get default_playback_speed_length => 'デフォルトの再生速度';
 
   @override
-  String get updateProgressAfterReading => '読み終えたら進み具合を更新';
+  String get updateProgressAfterReading => '読んだり見たりしたら進み具合を更新';
 
   @override
   String get no_sources_installed => 'ソースがインストールされていません';
+
+  @override
+  String get sources_all_hidden => 'ソースはすべて非表示です';
 
   @override
   String get show_extensions => '拡張機能を表示';
@@ -2323,21 +2334,36 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String n_day_ago(Object day) {
-    return '$day日前';
+  String get storage => 'ストレージ';
+
+  @override
+  String storage_total(String size, String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'このiPhone',
+      'ipad': 'このiPad',
+      'computer': 'このコンピュータ',
+      'other': 'このデバイス',
+    });
+    return '$_temp0で$sizeを使用中';
   }
 
   @override
-  String get now => '今';
+  String get storage_measuring => '計算中…';
 
   @override
-  String get storage => 'ストレージ';
+  String get storage_cache => 'キャッシュ';
+
+  @override
+  String get downloads_largest_first => '作品ごとに、大きい順';
 
   @override
   String get cache_cleared => 'キャッシュをクリアしました';
 
   @override
   String get clear_cache => 'キャッシュを消去';
+
+  @override
+  String get clear_cache_subtitle => 'ページ、表紙、本のファイル。必要なときに読み込み直します';
 
   @override
   String get backup_source_accounts_info =>
@@ -2657,9 +2683,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get you_have_finished_reading => '読了しました';
 
   @override
-  String get return_to_the_list_of_chapters => 'チャプターリストに戻る';
-
-  @override
   String get read_next => '次に読む';
 
   @override
@@ -2704,9 +2727,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get track_library_add_confirm => 'この作品をライブラリに追加しますか？';
-
-  @override
-  String get tracker_not_signed_in => 'ログインしていません。「設定 > トラッキング」でログインしてください。';
 
   @override
   String tracker_linked(String tracker) {
@@ -2864,12 +2884,18 @@ class AppLocalizationsJa extends AppLocalizations {
     int number,
     String season,
   ) {
-    return '第$here話は$seasonの第$number話です';
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'other': '第$here話は$seasonの第$number話です',
+    });
+    return '$_temp0';
   }
 
   @override
   String tracker_your_number(String kind, int here, int number) {
-    return 'このアプリの第$here話は、このシーズンの第$number話です';
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'other': 'このアプリの第$here話は、このシーズンの第$number話です',
+    });
+    return '$_temp0';
   }
 
   @override
@@ -2889,7 +2915,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String tracker_episode_range(int first, int last) {
-    return '$first～$last';
+    return '第$first話～第$last話';
   }
 
   @override
@@ -2912,9 +2938,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tracker_tab_series_movies => 'シリーズと映画';
-
-  @override
-  String get track_library_switch => '別のトラッカーに切り替え';
 
   @override
   String get go_back => '戻る';
@@ -2943,7 +2966,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'この設定がオンの間だけカスタムボタンが動作します。タップして詳細設定を開きます。';
 
   @override
-  String get mpv_info => 'mpv/scripts/配下の.jsスクリプトをサポート';
+  String get mpv_info => 'mpv/scripts/ にある Lua スクリプトを実行します';
 
   @override
   String get mpv_redownload => 'mpv ファイルを復元';
@@ -3105,20 +3128,7 @@ class AppLocalizationsJa extends AppLocalizations {
       '日付はソース、Bangumi、または AniList のものです。どれにもない場合は、過去の更新から予測した日付です。';
 
   @override
-  String in_n_day(Object days) {
-    return '$days日後';
-  }
-
-  @override
-  String in_n_days(Object days) {
-    return '$days日後';
-  }
-
-  @override
   String get clear_library => 'ライブラリをクリア';
-
-  @override
-  String get clear_library_desc => '種類を選んでライブラリの作品をすべて削除します';
 
   @override
   String watch_order_source_community_list(String name, String author) {
@@ -3167,12 +3177,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get rescan_local_folder => 'すべてのローカルフォルダを今すぐ再スキャン';
-
-  @override
-  String get clear_local_library => 'ローカルライブラリをクリア';
-
-  @override
-  String get clear_local_library_desc => 'ローカルフォルダとアーカイブの作品をライブラリから削除します';
 
   @override
   String get clear_local_library_msg =>
@@ -3717,6 +3721,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get story_up_to_page => 'このページまで';
 
   @override
+  String get story_kept_only => 'ここで読んだかダウンロードしたチャプターのみ';
+
+  @override
   String story_up_to(String chapter) {
     return '「$chapter」まで';
   }
@@ -4040,7 +4047,8 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get failed_not_answering_advice => '一時的に止まっているのかもしれません。この端末に問題はありません。';
+  String get failed_not_answering_advice =>
+      '一時的に止まっているのかもしれません。このデバイスに問題はありません。';
 
   @override
   String get startup_failed => 'Tabiyomiの起動に失敗しました';
@@ -4061,6 +4069,16 @@ class AppLocalizationsJa extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count 件のソースを読み込めませんでした',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retry_failed_sources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '失敗した$count件のソースを再試行',
     );
     return '$_temp0';
   }
@@ -4145,9 +4163,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get import_mode_title => 'どのようにインポートしますか？';
-
-  @override
   String get import_mode_message => '現在のライブラリに統合するか、完全に置き換えるか選択してください。';
 
   @override
@@ -4191,13 +4206,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get source_conflict_message =>
-      'これらのバックアップのソースに対応する拡張機能がインストールされていません。元の名前を保持する（使えるソースなしでインポート）か、インストール済みの拡張機能に移行すると作品を更新できるようになります。';
+      'バックアップには、インストールされていないソースの作品があります。代わりに使うソースを選ぶか、元のソースのままにしてください。元のままでも作品は復元されますが、そのソースをインストールするまで更新できません。';
 
   @override
-  String get source_conflict_keep => '元の名前を保持（ソースなし）';
-
-  @override
-  String get import_summary_title => 'インポート準備完了';
+  String get source_conflict_keep => '元のソースのまま';
 
   @override
   String import_summary_message(
@@ -4207,9 +4219,6 @@ class AppLocalizationsJa extends AppLocalizations {
   ) {
     return '$newSeries作品と$newChaptersチャプターを追加し、$updatedSeries作品を更新します。ライブラリの既存の内容は削除されません。';
   }
-
-  @override
-  String get import_summary_confirm => 'インポート';
 
   @override
   String restore_preview_kinds(Object manga, Object anime, num novels) {
@@ -4280,7 +4289,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get delete_source_subtitle =>
-      '選択したソースの作品を、チャプター、ダウンロード、履歴、トラッキング情報とともにライブラリからすべて削除します';
+      '選択したソースの作品を、チャプター、ダウンロード、履歴、トラッキング情報とともにすべて削除します';
 
   @override
   String get delete_source_pick_title => '削除するソースを選択';
@@ -4487,7 +4496,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get onboarding_restore => 'バックアップを復元';
 
   @override
-  String get onboarding_pair => '別の端末とペアリング';
+  String get onboarding_pair => '別のデバイスとペアリング';
 
   @override
   String get onboarding_coming_from => 'Tabiyomi、Mangayomi、Mihon をお使いですか？';
@@ -4788,10 +4797,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sound_listen_no_match => 'この音声に本の文章が見つかりませんでした';
 
   @override
-  String get sound_listen_system => 'この端末では聞き取れません';
+  String get sound_listen_system => 'このデバイスでは聞き取れません';
 
   @override
-  String get sound_listen_language => 'この端末はこの本の言語を聞き取れません';
+  String get sound_listen_language => 'このデバイスはこの本の言語を聞き取れません';
 
   @override
   String get sound_listen_model_failed => '言語データを取得できませんでした';
@@ -5050,9 +5059,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pause => '一時停止';
 
   @override
-  String get switch_tracker => 'トラッカーを切り替え';
-
-  @override
   String get rename => '名前を変更';
 
   @override
@@ -5280,6 +5286,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get download_subtitles_missing => '字幕を取得できていません';
+
+  @override
+  String get download_subtitles_none => 'ソースは現在、この動画の字幕を提供していません';
 
   @override
   String get download_danmaku_missing => '弾幕を取得できていません';
@@ -5590,6 +5599,9 @@ class AppLocalizationsJa extends AppLocalizations {
       'AniList、MyAnimeList、Kitsuのリストをここで確認できます。';
 
   @override
+  String get tracker_lists_empty => 'リストにはまだ何もありません';
+
+  @override
   String get edit_metadata => 'メタデータを編集';
 
   @override
@@ -5694,7 +5706,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get volume_keys_paging => '音量ボタンでページをめくる';
 
   @override
-  String get volume_keys_paging_ios => '読書中は両方のボタンが使えるよう音量を半分に保ち、終了時に元へ戻します。';
+  String get volume_keys_paging_ios => '読書中は両方のボタンが使えるよう音量を半分に保ち、終了時に元へ戻します';
 
   @override
   String get volume_keys_inverted => '音量ボタンを反転';
@@ -6077,11 +6089,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get device_sync_pair => 'ペアリング';
 
   @override
-  String get device_sync_link_title => 'この端末とペアリングしますか？';
+  String get device_sync_link_title => 'このデバイスとペアリングしますか？';
 
   @override
   String device_sync_link_message(String host) {
-    return 'ライブラリ、履歴、設定が $host と共有されます。自分の端末とだけペアリングしてください。';
+    return 'ライブラリ、履歴、設定が $host と共有されます。自分のデバイスとだけペアリングしてください。';
   }
 
   @override
@@ -6365,7 +6377,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get device_sync_invite_info =>
-      'もう一方のデバイスで、設定 → バックアップと同期 → 同期 → 端末やサーバーとペアリング を開いてこのコードをスキャンするか、リンクを貼り付けてください。1回限り、5分間有効です。';
+      'もう一方のデバイスで、設定 → バックアップと同期 → 同期 → デバイスやサーバーとペアリング を開いてこのコードをスキャンするか、リンクを貼り付けてください。1回限り、5分間有効です。';
 
   @override
   String get device_sync_copy_link => 'リンクをコピー';
@@ -6476,7 +6488,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get warn_missing_chapters_subtitle =>
-      '次のチャプターに進む前に、飛ばされるチャプター番号を表示します。';
+      '次のチャプターに進む前に、飛ばされるチャプター番号を表示します';
 
   @override
   String get danmaku => '弾幕';
@@ -6645,9 +6657,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get show_in_files => '「ファイル」で表示';
-
-  @override
   String get remove_from_library => 'ライブラリから削除';
 
   @override
@@ -6680,6 +6689,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get picture_not_available => '画像はまだ読み込まれていません';
+
+  @override
+  String get picture_enlarge => '画像を拡大';
 
   @override
   String get downloads_stay_where_they_are =>
@@ -6734,61 +6746,28 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shelf_search_results => '検索結果';
 
   @override
-  String get shelf_continue_watching_series => '視聴中のシリーズ';
+  String get shelf_airing => '放送中';
 
   @override
-  String get shelf_continue_watching_movies => '視聴中の映画';
+  String get shelf_trending => '注目';
 
   @override
-  String get shelf_watchlist_series => 'ウォッチリストのシリーズ';
+  String get shelf_upcoming => 'リリース予定';
 
   @override
-  String get shelf_watchlist_movies => 'ウォッチリストの映画';
+  String get shelf_all_time => '歴代トップ';
 
   @override
-  String get shelf_trending_series => '注目のシリーズ';
+  String get shelf_watchlist_movies => '視聴予定の映画';
 
   @override
   String get shelf_trending_movies => '注目の映画';
 
   @override
-  String get shelf_popular_series => '人気のシリーズ';
-
-  @override
   String get shelf_popular_movies => '人気の映画';
 
   @override
-  String get shelf_top_series => '歴代トップのシリーズ';
-
-  @override
   String get shelf_top_movies => '歴代トップの映画';
-
-  @override
-  String get shelf_airing_series => '放送中のシリーズ';
-
-  @override
-  String get shelf_airing_anime => '放送中のアニメ';
-
-  @override
-  String get shelf_popular_anime => '人気のアニメ';
-
-  @override
-  String get shelf_upcoming_anime => '配信予定のアニメ';
-
-  @override
-  String get shelf_latest_anime => '最新のアニメ';
-
-  @override
-  String get shelf_best_rated_anime => '高評価のアニメ';
-
-  @override
-  String get shelf_trending_anime => '注目のアニメ';
-
-  @override
-  String get shelf_continue_reading => '続きを読む';
-
-  @override
-  String get shelf_popular_manga => '人気のマンガ';
 
   @override
   String get shelf_top_manga => 'トップのマンガ';
@@ -6798,24 +6777,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get shelf_top_manhua => 'トップの中国マンガ';
-
-  @override
-  String get shelf_upcoming_manga => '発売予定のマンガ';
-
-  @override
-  String get shelf_trending_manga => '注目のマンガ';
-
-  @override
-  String get shelf_latest_manga => '最新のマンガ';
-
-  @override
-  String get shelf_best_rated_manga => '高評価のマンガ';
-
-  @override
-  String get shelf_trending_novels => '注目の小説';
-
-  @override
-  String get shelf_popular_novels => '人気の小説';
 
   @override
   String get shelf_best_rated => '高評価';
@@ -6917,9 +6878,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get bar_names_info => 'リーダーとプレーヤーで';
 
   @override
-  String get bar_always_there => '常に表示';
-
-  @override
   String get bar_pages => 'ページ';
 
   @override
@@ -6953,10 +6911,45 @@ class AppLocalizationsJa extends AppLocalizations {
       'このデバイスにダウンロードしたすべてのチャプターとエピソードが削除され、ダウンロードキューも空になります。ライブラリの作品は残ります。';
 
   @override
+  String get all_downloads => 'すべてのダウンロード';
+
+  @override
+  String all_downloads_subtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'このiPhone内',
+      'ipad': 'このiPad内',
+      'computer': 'このコンピュータ内',
+      'other': 'このデバイス内',
+    });
+    return '$_temp0のチャプターとエピソードすべて';
+  }
+
+  @override
+  String get titles_outside_library => 'ライブラリにない作品';
+
+  @override
+  String get titles_outside_library_subtitle => '履歴ごと削除します。ローカルのファイルは残ります。';
+
+  @override
+  String get local_titles => 'ローカル作品';
+
+  @override
+  String get local_titles_subtitle => 'ライブラリから外すだけで、ファイルは残ります';
+
+  @override
+  String get the_library => 'ライブラリ全体';
+
+  @override
+  String get the_library_subtitle => 'マンガ、アニメ、小説から選べます';
+
+  @override
   String get downloads_deleted => 'ダウンロードを削除しました';
 
   @override
   String get local_folders_read => 'ローカルフォルダを読み込み直しました';
+
+  @override
+  String get local_folders_empty => 'ローカルフォルダに作品がありません';
 
   @override
   String local_folder_overlap(String name) {
@@ -7217,7 +7210,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String book_search_position(int current, int total) {
-    return '$total 件中 $current 件目';
+    return '$current/$total';
   }
 
   @override
@@ -7415,8 +7408,8 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String book_lookup_unreadable(String dictionary) {
-    return '$dictionaryは応答しましたが、内容を読み取れませんでした。';
+  String answer_unreadable(String name) {
+    return '$nameは応答しましたが、内容を読み取れませんでした。';
   }
 
   @override
@@ -8395,13 +8388,13 @@ class AppLocalizationsJa extends AppLocalizations {
       'こちらでもあちらでも、何も削除されません。その間にここで削除したものは、このデバイスが再び参加すると戻ります。';
 
   @override
-  String get sync_between_devices => '自分の端末どうし';
+  String get sync_between_devices => '自分のデバイスどうし';
 
   @override
   String get sync_through_storage => '自分のストレージ経由';
 
   @override
-  String get sync_pair_with => '端末やサーバーとペアリング';
+  String get sync_pair_with => 'デバイスやサーバーとペアリング';
 
   @override
   String get sync_pair_with_summary => 'QRコードを読み取るかリンクを貼り付け';
@@ -8412,9 +8405,9 @@ class AppLocalizationsJa extends AppLocalizations {
       'iphone': 'iPhone',
       'ipad': 'iPad',
       'computer': 'パソコン',
-      'other': '端末',
+      'other': 'デバイス',
     });
-    return 'ほかの端末をこの$_temp0とペアリング';
+    return 'ほかのデバイスをこの$_temp0とペアリング';
   }
 
   @override
@@ -8444,7 +8437,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sync_other_way => '別の方法で同期';
 
   @override
-  String get sync_stop_storage_message => 'この端末でもストレージでも何も削除されません。';
+  String get sync_stop_storage_message => 'このデバイスでもストレージでも何も削除されません。';
 
   @override
   String get storage_away => 'ストレージに接続できません';
@@ -8453,7 +8446,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get storage_away_help => '接続とアドレスを確認してください。';
 
   @override
-  String get storage_certificate => 'その証明書はこの端末で信頼されていません。';
+  String get storage_certificate => 'その証明書はこのデバイスで信頼されていません。';
 
   @override
   String get storage_sign_in => '名前かパスワードが違います。';
@@ -8486,17 +8479,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String storage_file_newer(String device) {
-    return '$device の Tabiyomi は新しいバージョンです。取り込むにはこの端末を更新してください。';
+    return '$device の Tabiyomi は新しいバージョンです。取り込むにはこのデバイスを更新してください。';
   }
 
   @override
-  String get storage_device_unnamed => '別の端末';
+  String get storage_device_unnamed => '別のデバイス';
 
   @override
-  String get storage_devices_none => 'まだどの端末も同期していません';
+  String get storage_devices_none => 'まだどのデバイスも同期していません';
 
   @override
-  String get storage_forget_message => 'そのファイルはストレージから削除されます。同期済みの内容は端末に残ります。';
+  String get storage_forget_message =>
+      'そのファイルはストレージから削除されます。同期済みの内容はデバイスに残ります。';
 
   @override
   String sync_upload_storage_what(String device) {
@@ -8504,9 +8498,9 @@ class AppLocalizationsJa extends AppLocalizations {
       'iphone': 'iPhone',
       'ipad': 'iPad',
       'computer': 'パソコン',
-      'other': '端末',
+      'other': 'デバイス',
     });
-    return 'ほかの端末がこの$_temp0のライブラリを引き継ぎます';
+    return 'ほかのデバイスがこの$_temp0のライブラリを引き継ぎます';
   }
 
   @override
@@ -8515,20 +8509,21 @@ class AppLocalizationsJa extends AppLocalizations {
       'iphone': 'iPhone',
       'ipad': 'iPad',
       'computer': 'パソコン',
-      'other': '端末',
+      'other': 'デバイス',
     });
-    return 'この$_temp0がほかの端末からすべてを受け取ります';
+    return 'この$_temp0がほかのデバイスからすべてを受け取ります';
   }
 
   @override
   String get sync_upload_storage_info =>
-      'ほかの端末にもある項目は、この端末のデータで上書きされます。向こうでは何も削除されません。';
+      'ほかのデバイスにもある項目は、このデバイスのデータで上書きされます。向こうでは何も削除されません。';
 
   @override
-  String get sync_download_storage_info => 'ストレージからすべてを取り込みます。この端末では何も削除されません。';
+  String get sync_download_storage_info =>
+      'ストレージからすべてを取り込みます。このデバイスでは何も削除されません。';
 
   @override
-  String get storage_forget_unnamed => '別の端末を削除しますか？';
+  String get storage_forget_unnamed => '別のデバイスを削除しますか？';
 
   @override
   String get download_video_quality => '動画の画質';
@@ -8643,7 +8638,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get danmaku_delay_hint => '弾幕が早すぎるときは +、遅すぎるときは - に。この作品だけに保存されます。';
 
   @override
-  String get fullscreen_phone_info => '読書中は時刻とバッテリー残量を隠します。';
+  String get fullscreen_phone_info => '読書中は時刻とバッテリー残量を隠します';
 
   @override
   String get restore_kotatsu_warning =>
@@ -9250,9 +9245,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String audio_time_left(String time) {
     return '残り$time';
   }
-
-  @override
-  String get downloads_by_title_info => '作品ごとの使用容量を確認して、チャプターやエピソードを削除';
 
   @override
   String get free_space => '空き容量を増やす';
@@ -10051,7 +10043,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String notify_new_chapters_subtitle(String system) {
-    return '$systemが許すタイミングで1日数回確認し、新しいチャプターやエピソードを音なしの通知1件でお知らせします。';
+    return '$systemが許すタイミングで1日数回確認し、新しいチャプターやエピソードを音なしの通知1件でお知らせします';
   }
 
   @override
@@ -10378,15 +10370,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get speech_rules_none => 'ルールはまだありません';
 
   @override
-  String get not_on_this_device => 'この端末にはありません';
+  String get not_on_this_device => 'このデバイスにはありません';
 
   @override
   String folder_not_set_up_advice(String folder) {
-    return 'フォルダ「$folder」はこの端末で設定されていません。このファイルがあるフォルダを追加すると開けます。';
+    return 'フォルダ「$folder」はこのデバイスで設定されていません。このファイルがあるフォルダを追加すると開けます。';
   }
 
   @override
-  String get files_elsewhere_advice => 'ファイルは別の端末にあります。ここに追加すると開けます。';
+  String get files_elsewhere_advice => 'ファイルは別のデバイスにあります。ここに追加すると開けます。';
 
   @override
   String get local_elsewhere_badge => 'ここになし';
@@ -10477,7 +10469,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String books_in_storage(int count, String size) {
-    return '$count 件 · $size。他の端末は開くときに取得します';
+    return '$count 件 · $size。他のデバイスは開くときに取得します';
   }
 
   @override
@@ -10503,7 +10495,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get books_remove => 'ストレージから削除';
 
   @override
-  String get books_remove_message => 'ストレージから削除されます。端末のファイルは残ります。';
+  String get books_remove_message => 'ストレージから削除されます。デバイスのファイルは残ります。';
 
   @override
   String get books_keep_title => 'ストレージにもあります';
@@ -10523,7 +10515,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get book_in_storage_badge => 'ストレージにあります';
 
   @override
-  String get book_in_storage => 'この端末にはありません。開くとストレージから取得します。';
+  String get book_in_storage => 'このデバイスにはありません。開くとストレージから取得します。';
 
   @override
   String get drive_summary => 'Google でログイン';
@@ -10553,7 +10545,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String place_on_other(String place) {
-    return '別の端末では$place';
+    return '別のデバイスでは$place';
   }
 
   @override

@@ -199,7 +199,7 @@ class _ButtonRow extends StatelessWidget {
       minTileHeight: tokens.density.minTarget,
       onTap: onShown == null ? null : () => onShown(!on),
       trailing: onShown == null
-          ? Text(l10n.bar_always_there)
+          ? Text(l10n.nav_always_shown)
           : ExcludeFocus(
               child: Transform.scale(
                 scale: isTv ? tokens.density.typeScale : 1,

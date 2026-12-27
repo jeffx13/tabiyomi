@@ -5,7 +5,9 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/services/local_books/local_identity.dart';
 import 'package:mangayomi/services/local_books/local_sync.dart';
+import 'package:mangayomi/services/local_books/open_rules.dart';
 import 'package:mangayomi/utils/client_id.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 
@@ -26,6 +28,20 @@ class PulledChapters {
   List<LocalChapterRow> _chaptersOf(Manga manga) => _listed[manga.id!] ??= [
     for (final c in chapterRepository.getAllByMangaId(manga.id)) _row(c),
   ];
+
+  static String _underTitle(Manga title, String path) {
+    final link = title.link ?? '';
+    if (title.isLocalArchive != true ||
+        isOutsideFolders(link) ||
+        isOutsideFolders(path)) {
+      return path;
+    }
+    final file = path.replaceAll(r'\', '/');
+    final (inside, of) = (relativeKey(file), relativeKey(link));
+    return of.isNotEmpty && (inside == of || inside.startsWith('$of/'))
+        ? rebaseFolder(file, folderOf(file), folderOf(link))
+        : path;
+  }
 
   static LocalChapterRow _row(Chapter c) => (
     id: c.id!,
@@ -127,7 +143,7 @@ class PulledChapters {
       ..mangaId = mangaLocal.id
       ..name = keepsName ? chapter.name : wire['name'] as String?
       ..archivePath = (chapter.archivePath ?? '').isEmpty
-          ? archivePath
+          ? _underTitle(mangaLocal, archivePath)
           : chapter.archivePath
       ..url = wire['url'] as String? ?? ''
       ..scanlator = keepsName

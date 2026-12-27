@@ -25,6 +25,8 @@ class _CoverThemeState extends ConsumerState<CoverTheme> {
   Object? _cover;
   Color? _color;
 
+  bool _atOnce = false;
+
   void _follow(Manga manga) {
     final custom = manga.customCoverImage;
     final url = manga.coverUrl;
@@ -72,7 +74,10 @@ class _CoverThemeState extends ConsumerState<CoverTheme> {
 
   void _show(Object cover, Color? color) {
     if (mounted && cover == _cover && color != _color) {
-      setState(() => _color = color);
+      setState(() {
+        _color = color;
+        _atOnce = !(ModalRoute.of(context)?.animation?.isCompleted ?? true);
+      });
     }
   }
 
@@ -97,7 +102,7 @@ class _CoverThemeState extends ConsumerState<CoverTheme> {
     final color = _color;
     return AnimatedTheme(
       data: color == null ? app : _accented(app, color),
-      duration: ShioriMotion.stillOf(context)
+      duration: _atOnce || ShioriMotion.stillOf(context)
           ? Duration.zero
           : ShioriMotion.standard,
       child: widget.child,

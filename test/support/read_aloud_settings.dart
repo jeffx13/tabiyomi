@@ -51,6 +51,8 @@ class _ReadOn extends TtsReadOnState {
 class _Language extends TtsLanguageState {
   @override
   String? build() => null;
+  @override
+  void set(String? value) => state = value;
 }
 
 class _SleepMinutes extends SleepMinutesState {

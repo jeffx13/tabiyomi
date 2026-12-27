@@ -176,12 +176,10 @@ class MyAnimeList extends _$MyAnimeList
       accessToken,
     );
     final res = jsonDecode(result.body) as Map<String, dynamic>;
-    final wantsNovel = itemType == ItemType.novel;
-    return malSearchResults(
-      res,
-      isManga,
-      syncId,
-    ).where((e) => e.publishingType!.contains("novel") == wantsNovel).toList();
+    return [
+      for (final entry in malSearchResults(res, isManga, syncId))
+        if (_isOfKind(entry, isManga)) entry,
+    ];
   }
 
   Future<double?> meanOf(int id, bool isManga) async {
@@ -193,52 +191,66 @@ class MyAnimeList extends _$MyAnimeList
   }
 
   @override
-  Future<List<TrackSearch>> fetchGeneralData({
-    bool isManga = true,
-    String rankingType = "airing",
-  }) async {
+  Future<List<TrackSearch>> ranked(String by, bool isManga) async {
     final accessToken = await getAccessToken();
     final item = isManga ? "manga" : "anime";
     final url = Uri.parse('$_baseApiUrl/$item/ranking').replace(
       queryParameters: {
-        'ranking_type': rankingType,
-        'limit': '15',
+        'ranking_type': by,
+        'limit': '50',
         'fields': _malFields(isManga),
       },
     );
     final result = await _makeGetRequest(url, accessToken);
-    return malSearchResults(
-      jsonDecode(result.body) as Map<String, dynamic>,
-      isManga,
-      syncId,
-    );
+    return [
+      for (final entry in malSearchResults(
+        jsonDecode(result.body) as Map<String, dynamic>,
+        isManga,
+        syncId,
+      ))
+        if (_isOfKind(entry, isManga)) entry,
+    ];
   }
 
+  bool _isOfKind(TrackSearch entry, bool isManga) =>
+      !isManga ||
+      (entry.publishingType ?? '').contains('novel') ==
+          (itemType == ItemType.novel);
+
   @override
-  Future<List<TrackSearch>> fetchUserData({bool isManga = true}) async {
+  Future<List<TrackSearch>> listed(TrackStatus status, bool isManga) async {
     final accessToken = await getAccessToken();
     final item = isManga ? "mangalist" : "animelist";
-    final currentStatus = isManga ? "reading" : "watching";
-    final url = Uri.parse('$_baseApiUrl/users/@me/$item').replace(
+    final read = isManga ? "num_chapters_read" : "num_episodes_watched";
+    final entries = <TrackSearch>[];
+    Uri? next = Uri.parse('$_baseApiUrl/users/@me/$item').replace(
       queryParameters: {
-        'status': currentStatus,
+        'status': toMyAnimeListStatus(status, isManga),
         'nsfw': 'true',
         'sort': 'list_updated_at',
         'limit': '1000',
         'fields': '${_malFields(isManga)},list_status',
       },
     );
-    final result = await _makeGetRequest(url, accessToken);
-    final res = jsonDecode(result.body) as Map<String, dynamic>;
-    final read = isManga ? "num_chapters_read" : "num_episodes_watched";
-    return [
+    while (next != null) {
+      final result = await _makeGetRequest(next, accessToken);
+      final page = jsonDecode(result.body) as Map<String, dynamic>;
       for (final {'node': Map<String, dynamic> node, 'list_status': Map status}
-          in res['data'] as List? ?? const [])
-        _malTrackSearch(node, isManga, syncId)
-          ..startedReadingDate = _parseDate(status["start_date"])
-          ..finishedReadingDate = _parseDate(status["finish_date"])
-          ..lastChapterRead = status[read]
-          ..status = fromMyAnimeListStatus(status["status"], isManga).name,
+          in page['data'] as List? ?? const []) {
+        entries.add(
+          _malTrackSearch(node, isManga, syncId)
+            ..startedReadingDate = _parseDate(status["start_date"])
+            ..finishedReadingDate = _parseDate(status["finish_date"])
+            ..lastChapterRead = status[read]
+            ..status = fromMyAnimeListStatus(status["status"], isManga).name,
+        );
+      }
+      final link = page['paging']?['next'];
+      next = link is String ? Uri.tryParse(link) : null;
+    }
+    return [
+      for (final entry in entries)
+        if (_isOfKind(entry, isManga)) entry,
     ];
   }
 

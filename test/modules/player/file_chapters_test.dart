@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/cast/casting.dart';
 import 'package:mangayomi/modules/player/utils/file_chapters.dart';
+import 'package:mangayomi/utils/chapter_marks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 

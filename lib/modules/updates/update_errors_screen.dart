@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/browse/sourceless/missing_sources.dart';
 import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
 import 'package:mangayomi/modules/migration/mass_migration_preview_screen.dart';
@@ -204,21 +205,16 @@ class UpdateErrorsScreen extends ConsumerWidget {
           ShioriSpace.s16,
           ShioriSpace.s4,
         ),
-        child: Row(
+        child: OverflowBar(
+          alignment: MainAxisAlignment.spaceBetween,
           spacing: ShioriSpace.s12,
+          overflowSpacing: ShioriSpace.s8,
           children: [
-            Expanded(
-              child: Text(
-                words ?? l10n.source_problem_extension,
-                style: tokens.text.body.copyWith(color: tokens.color.fg),
-              ),
+            Text(
+              words ?? l10n.source_problem_extension,
+              style: tokens.text.body.copyWith(color: tokens.color.fg),
             ),
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: MediaQuery.sizeOf(context).width / 2,
-              ),
-              child: _fixButton(context, ref, problem, entries),
-            ),
+            _fixButton(context, ref, problem, entries),
           ],
         ),
       ),
@@ -226,6 +222,7 @@ class UpdateErrorsScreen extends ConsumerWidget {
         ShioriListRow(
           leading: ShioriThumbnail(child: _cover(context, ref, manga)),
           title: error.name,
+          titleMaxLines: 2,
           subtitle: words == null ? error.error : null,
           onTap: manga == null
               ? null

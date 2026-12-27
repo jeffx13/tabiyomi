@@ -7,6 +7,7 @@ import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
 import 'package:mangayomi/modules/widgets/chapter_range_chips.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
+import 'package:mangayomi/utils/chapter_marks.dart';
 import 'package:mangayomi/utils/duration_text.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:material_ui/material_ui.dart';

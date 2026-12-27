@@ -40,22 +40,29 @@ class DockedNavBar extends StatelessWidget {
         maxScaleFactor: tabNameMaxScale,
         child: SizedBox(
           height: height,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (i, destination) in destinations.indexed)
-                Expanded(
-                  child: NavItem(
-                    destination: destination,
-                    selected: i == currentIndex,
-                    index: i,
-                    count: destinations.length,
-                    named: named,
-                    padding: padding,
-                    onTap: () => onSelected(i),
-                  ),
-                ),
-            ],
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final nameScaler = named
+                  ? tabNameScaler(context, destinations, box.maxWidth)
+                  : null;
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, destination) in destinations.indexed)
+                    Expanded(
+                      child: NavItem(
+                        destination: destination,
+                        selected: i == currentIndex,
+                        index: i,
+                        count: destinations.length,
+                        nameScaler: nameScaler,
+                        padding: padding,
+                        onTap: () => onSelected(i),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ),
       ),

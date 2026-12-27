@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:mangayomi/modules/manga_reader/managers/reader_position.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 
 class PlaceKeeper {
   PlaceKeeper(this.at);
@@ -27,12 +28,12 @@ class PlaceKeeper {
     _soon = Timer(const Duration(seconds: 4), save);
   }
 
-  void writeHistory() {
+  void writeHistory({bool leaving = false}) {
     final seconds = _reading.elapsed.inSeconds;
     final glanced = _left.glanced(at.chapter, at.readIndex, seconds - _counted);
     final written = at.controller.setHistoryUpdate(
       elapsedSeconds: seconds - _counted,
-      glance: glanced || at.controller.visiting,
+      glance: leaving || glanced || at.controller.visiting,
     );
     _counted = seconds;
     unawaited(_left.saved(at.chapter, at.readIndex, written: written));
@@ -55,11 +56,16 @@ class PlaceKeeper {
 
   void resume() => _reading.start();
 
-  void close() {
+  void close({required bool switching}) {
     _reading.stop();
     _soon?.cancel();
     if (_left.overtaken(at.chapter, at.readIndex)) return;
-    writeHistory();
+    writeHistory(leaving: switching);
     savePage();
   }
+
+  PlaceInChapter? get here => switch (at.page?.index) {
+    final page? => (page: page, spot: spot),
+    null => null,
+  };
 }

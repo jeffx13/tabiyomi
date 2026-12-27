@@ -32,6 +32,7 @@ import 'package:mangayomi/providers/tracker_links.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -998,7 +999,7 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            builder: BotToastInit(),
+            builder: MessageHost.over,
             navigatorObservers: [BotToastNavigatorObserver()],
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -1078,7 +1079,7 @@ void main() {
     db.writeTxnSync(() => db.tracks.putSync(row));
     await tester.pumpWidget(
       MaterialApp(
-        builder: BotToastInit(),
+        builder: MessageHost.over,
         navigatorObservers: [BotToastNavigatorObserver()],
         home: const SizedBox(),
       ),
@@ -1124,7 +1125,7 @@ void main() {
     final row = store(1, 5);
     await tester.pumpWidget(
       MaterialApp(
-        builder: BotToastInit(),
+        builder: MessageHost.over,
         navigatorObservers: [BotToastNavigatorObserver()],
         home: const SizedBox(),
       ),

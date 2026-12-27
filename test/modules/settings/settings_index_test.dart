@@ -11,6 +11,7 @@ import 'package:mangayomi/utils/platform_utils.dart';
 
 const _notIndexed = {
   'reset',
+  'custom_buttons_add',
   'book_own_look',
   'more',
   'danmaku_other_sites',

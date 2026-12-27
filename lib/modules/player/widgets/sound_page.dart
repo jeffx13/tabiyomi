@@ -8,6 +8,7 @@ import 'package:mangayomi/modules/player/widgets/mobile_player_controls_layout.d
 import 'package:mangayomi/modules/player/widgets/play_or_pause_button.dart';
 import 'package:mangayomi/modules/player/widgets/player_overlay_surface.dart';
 import 'package:mangayomi/modules/player/widgets/player_title.dart';
+import 'package:mangayomi/modules/reader_common/widgets/chapter_loading.dart';
 import 'package:mangayomi/modules/widgets/over_bar.dart';
 import 'package:mangayomi/providers/bar_buttons_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -285,6 +286,22 @@ class SoundPageOpening extends ConsumerWidget {
         height: ShioriActionBar.heightOf(
           context,
           names: ref.watch(barNamesProvider),
+        ),
+        child: ComingFileBuilder(
+          chapter: episode,
+          builder: (context, coming) => coming == null
+              ? const SizedBox.shrink()
+              : Center(
+                  child: Text(
+                    coming,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.shiori.text.meta.copyWith(
+                      color: Colors.white.withValues(alpha: Alphas.secondary),
+                    ),
+                  ),
+                ),
         ),
       ),
     ),

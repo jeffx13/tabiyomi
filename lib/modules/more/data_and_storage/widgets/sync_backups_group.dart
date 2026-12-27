@@ -11,7 +11,7 @@ import 'package:mangayomi/services/sync/host_backups.dart';
 import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/localized_message.dart';
-import 'package:mangayomi/utils/memory_probe.dart' show formatBytes;
+import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -90,11 +90,11 @@ class SyncBackupsGroup extends ConsumerWidget {
     final l10n = context.l10n;
     final last = switch (prefs) {
       SyncPreference(backupLimit: final limit?) => l10n.backup_copy_too_large(
-        formatBytes(limit),
+        limit.formattedFileSize(),
       ),
       SyncPreference(backupCopiedAt: final at?) => l10n.backup_copy_last(
         dateWithHour('$at', ref: ref, context: context),
-        formatBytes(prefs.backupCopiedSize ?? 0),
+        (prefs.backupCopiedSize ?? 0).formattedFileSize(),
       ),
       _ => null,
     };
@@ -133,7 +133,7 @@ class SyncBackupsGroup extends ConsumerWidget {
 
 String _about(BuildContext context, WidgetRef ref, KeptBackup backup) =>
     '${dateWithHour('${backup.madeAt}', ref: ref, context: context)} · '
-    '${formatBytes(backup.size)}';
+    '${backup.size.formattedFileSize()}';
 
 class _Download extends ConsumerStatefulWidget {
   const _Download(this.post, this.backup, this.into);
@@ -220,8 +220,8 @@ class _DownloadState extends ConsumerState<_Download> {
             ShioriProgressBar(value: _received / size),
             Text(
               l10n.sync_backups_download_progress(
-                formatBytes(_received),
-                formatBytes(size),
+                _received.formattedFileSize(),
+                size.formattedFileSize(),
               ),
             ),
           ],

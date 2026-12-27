@@ -60,7 +60,7 @@ class BookAutoScroll {
     _hide?.cancel();
     control = true;
     changed();
-    if (paused || MediaQuery.accessibleNavigationOf(context)) return;
+    if (MediaQuery.accessibleNavigationOf(context)) return;
     _hide = Timer(const Duration(seconds: 4), () {
       if (!context.mounted) return;
       control = false;

@@ -8,7 +8,7 @@ export const isWord = text => /^[\p{L}\p{M}\p{N}'’-]+$/u.test(text)
 export const hasWords = text => /[\p{L}\p{N}]/u.test(text)
 
 export const isShort = text => CJK.test(text)
-    ? [...text].length <= 8
+    ? [...text].length <= 8 || /^[\p{sc=Katakana}ー・]{1,20}$/u.test(text)
     : text.length <= 60 && text.split(/\s+/).length <= 3
 
 export const langOf = doc => doc.documentElement.lang || view.language?.canonical || ''
@@ -21,9 +21,13 @@ export const wordsIn = text => {
 
 export const squash = text => text.replace(/[\u00AD\u200B\u2060\uFEFF]/g, '').replace(/\s+/g, ' ')
 
+const BLOCKS = new Set(['p', 'div', 'li', 'dd', 'dt', 'blockquote', 'pre', 'tr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
+const BREAKS = [...BLOCKS, 'td', 'th', 'br'].join()
+
 export const plainText = node => {
     const copy = node.cloneNode(true)
     copy.querySelectorAll('rt, rp').forEach(e => e.remove())
+    copy.querySelectorAll(BREAKS).forEach(e => e.before(' '))
     return copy.textContent
 }
 
@@ -31,16 +35,14 @@ export const rangeText = range => plainText(range.cloneContents())
 
 export const selectionText = range => squash(rangeText(range)).trim()
 
-const BLOCKS = new Set(['P', 'DIV', 'LI', 'DD', 'DT', 'BLOCKQUOTE', 'PRE', 'TR', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'])
-
 export const copyText = range => {
     let out = ''
     const walk = node => {
         if (node.nodeType === 3) out += node.data.replace(/\s+/g, ' ')
-        else if (node.nodeName === 'RT' || node.nodeName === 'RP') return
-        else if (node.nodeName === 'BR') out += '\n'
+        else if (node.localName === 'rt' || node.localName === 'rp') return
+        else if (node.localName === 'br') out += '\n'
         else {
-            const block = BLOCKS.has(node.nodeName)
+            const block = BLOCKS.has(node.localName)
             if (block) out += '\n'
             node.childNodes.forEach(walk)
             if (block) out += '\n'

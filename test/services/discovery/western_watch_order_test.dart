@@ -6,7 +6,7 @@ import 'package:mangayomi/services/discovery/media_lookup_context.dart';
 import 'package:mangayomi/services/discovery/trakt_discovery.dart';
 import 'package:mangayomi/services/discovery/trakt_models.dart';
 import 'package:mangayomi/services/discovery/western_watch_order.dart';
-import 'package:mangayomi/services/discovery/western_watch_order_plan.dart';
+import 'package:mangayomi/services/discovery/watch_order_plan.dart';
 
 const _breakingBad = TraktRootMedia(
   type: TraktMediaType.show,
@@ -167,6 +167,15 @@ final class _FakeDiscovery extends TraktDiscovery {
   int failSeasonRequests = 0;
 
   @override
+  Future<List<TraktRecommendation>> fetchRecommendations(
+    TraktRootMedia root, {
+    int limit = 20,
+  }) async {
+    calls.add('recommend:${root.title}');
+    return const [];
+  }
+
+  @override
   Future<TraktRootMedia?> resolveByTmdbId({
     required int tmdbId,
     required TraktMediaType type,
@@ -256,42 +265,39 @@ void main() {
       final plan = await planner.build(_context());
 
       expect(plan, isNotNull);
-      expect(plan!.source.kind, WesternWatchOrderSourceKind.publicList);
+      expect(plan!.source.kind, WatchOrderSourceKind.traktOfficialList);
       expect(plan.source.name, 'Breaking Bad Universe Watch Order');
       expect(plan.source.author, 'Trakt');
-      expect(plan.source.isOfficial, isTrue);
-      expect(plan.selectedCandidateKey, 'trakt:list:official:90');
+      expect(plan.selectedOptionKey, 'trakt:list:official:90');
 
       final topLevel = plan.items.where((item) => item.depth == 0).toList();
-      expect(topLevel.map((item) => item.title), [
+      expect(topLevel.map((item) => item.name), [
         'Better Call Saul',
         'Breaking Bad',
         'El Camino',
       ]);
       expect(topLevel.map((item) => item.role), [
-        WesternWatchOrderItemRole.previous,
-        WesternWatchOrderItemRole.current,
-        WesternWatchOrderItemRole.next,
+        WatchOrderRole.previous,
+        WatchOrderRole.current,
+        WatchOrderRole.next,
       ]);
       expect(
-        plan.items.where(
-          (item) => item.role == WesternWatchOrderItemRole.current,
-        ),
+        plan.items.where((item) => item.role == WatchOrderRole.current),
         hasLength(1),
       );
       expect(
         plan.items
             .where((item) => item.depth > 0)
-            .every((item) => item.role == WesternWatchOrderItemRole.neutral),
+            .every((item) => item.role == WatchOrderRole.neutral),
         isTrue,
       );
 
       final explicitSpecial = plan.items.singleWhere(
         (item) =>
-            item.title == 'Specials' &&
-            item.searchTarget.query == 'Breaking Bad',
+            item.name == 'Specials' &&
+            item.searchTarget?.query == 'Breaking Bad',
       );
-      expect(explicitSpecial.kind, WesternWatchOrderItemKind.season);
+      expect(explicitSpecial.depth, 1);
       expect(explicitSpecial.seasonNumber, 0);
       expect(explicitSpecial.depth, 1);
 
@@ -299,7 +305,7 @@ void main() {
       expect(discovery.calls, isNot(contains('seasons:1388')));
       expect(
         plan.items
-            .where((item) => item.searchTarget.query == 'Better Call Saul')
+            .where((item) => item.searchTarget?.query == 'Better Call Saul')
             .map((item) => item.episodeCount),
         [null, 10, 10],
       );
@@ -329,7 +335,7 @@ void main() {
       final plan = await planner.build(_context());
 
       expect(plan, isNotNull);
-      expect(plan!.items.map((item) => (item.title, item.depth)), [
+      expect(plan!.items.map((item) => (item.name, item.depth)), [
         ('Breaking Bad', 0),
         ('Specials', 1),
         ('', 1),
@@ -337,7 +343,7 @@ void main() {
         ('Episode 2', 2),
         ('El Camino', 0),
       ]);
-      expect(plan.items.first.role, WesternWatchOrderItemRole.current);
+      expect(plan.items.first.role, WatchOrderRole.current);
       expect(plan.items[1].seasonNumber, 0);
       expect(plan.items[2].seasonNumber, 1);
       expect(
@@ -346,8 +352,8 @@ void main() {
             .take(4)
             .every(
               (item) =>
-                  item.role == WesternWatchOrderItemRole.neutral &&
-                  item.searchTarget.query == 'Breaking Bad',
+                  item.role == WatchOrderRole.neutral &&
+                  item.searchTarget?.query == 'Breaking Bad',
             ),
         isTrue,
       );
@@ -383,19 +389,19 @@ void main() {
 
       final plan = await planner.build(
         _context(),
-        selectedCandidateKey: second.stableKey,
+        selectedOptionKey: second.stableKey,
       );
 
-      expect(defaultPlan?.selectedCandidateKey, first.stableKey);
+      expect(defaultPlan?.selectedOptionKey, first.stableKey);
       expect(plan, isNotNull);
       expect(plan!.source.name, 'Community Chronology');
-      expect(plan.selectedCandidateKey, second.stableKey);
+      expect(plan.selectedOptionKey, second.stableKey);
       expect(plan.options.map((option) => option.key), [
         first.stableKey,
         second.stableKey,
       ]);
       expect(
-        plan.items.where((item) => item.depth == 0).map((item) => item.title),
+        plan.items.where((item) => item.depth == 0).map((item) => item.name),
         ['El Camino', 'Breaking Bad'],
       );
       expect(
@@ -437,8 +443,8 @@ void main() {
       );
 
       expect(plan?.source.name, 'Toy Story Collection');
-      expect(plan?.source.isOfficial, isTrue);
-      expect(plan?.items.map((item) => item.title), [
+      expect(plan?.source.kind, WatchOrderSourceKind.traktOfficialList);
+      expect(plan?.items.map((item) => item.name), [
         'Toy Story',
         'Toy Story 2',
         'Toy Story 3',
@@ -446,11 +452,11 @@ void main() {
         'Toy Story 5',
       ]);
       expect(plan?.items.map((item) => item.role), [
-        WesternWatchOrderItemRole.previous,
-        WesternWatchOrderItemRole.previous,
-        WesternWatchOrderItemRole.current,
-        WesternWatchOrderItemRole.next,
-        WesternWatchOrderItemRole.next,
+        WatchOrderRole.previous,
+        WatchOrderRole.previous,
+        WatchOrderRole.current,
+        WatchOrderRole.next,
+        WatchOrderRole.next,
       ]);
     },
   );
@@ -472,14 +478,14 @@ void main() {
       );
 
       expect(plan, isNotNull);
-      expect(plan!.source.kind, WesternWatchOrderSourceKind.showSeasons);
+      expect(plan!.source.kind, WatchOrderSourceKind.traktSeasons);
       expect(plan.options, isEmpty);
-      expect(plan.items.map((item) => item.title), [
+      expect(plan.items.map((item) => item.name), [
         'Breaking Bad',
         'Season 1',
         'Season 2',
       ]);
-      expect(plan.items.first.role, WesternWatchOrderItemRole.current);
+      expect(plan.items.first.role, WatchOrderRole.current);
       expect(plan.items.skip(1).every((item) => item.depth == 1), isTrue);
       expect(discovery.calls.first, 'title:Breaking Bad:2008:show');
       expect(discovery.calls, contains('lists:1388:5'));
@@ -542,7 +548,7 @@ void main() {
     await expectLater(planner.build(_context()), throwsA(isA<Exception>()));
     final plan = await planner.build(_context());
 
-    expect(plan?.items.map((item) => item.title), ['Breaking Bad', 'Season 1']);
+    expect(plan?.items.map((item) => item.name), ['Breaking Bad', 'Season 1']);
     expect(
       discovery.calls.where((call) => call == 'seasons:1388'),
       hasLength(2),
@@ -582,7 +588,7 @@ void main() {
     await expectLater(planner.build(_context()), throwsA(isA<Exception>()));
     final plan = await planner.build(_context());
 
-    expect(plan?.items.map((item) => item.title), ['Breaking Bad', 'Season 1']);
+    expect(plan?.items.map((item) => item.name), ['Breaking Bad', 'Season 1']);
     expect(
       discovery.calls.where((call) => call.startsWith('lists:')),
       hasLength(2),
@@ -622,19 +628,15 @@ void main() {
       final plan = await planner.build(_context());
 
       expect(plan?.items, hasLength(5));
-      expect(plan?.cut, isTrue);
+      expect(plan?.partial, isTrue);
       expect(
-        plan?.items.where(
-          (item) => item.role == WesternWatchOrderItemRole.current,
-        ),
+        plan?.items.where((item) => item.role == WatchOrderRole.current),
         hasLength(1),
       );
       expect(
         plan?.items
-            .singleWhere(
-              (item) => item.role == WesternWatchOrderItemRole.current,
-            )
-            .title,
+            .singleWhere((item) => item.role == WatchOrderRole.current)
+            .name,
         'Breaking Bad',
       );
     },
@@ -662,17 +664,17 @@ void main() {
       final plan = await planner.build(_context());
       final headers = plan!.items.where((item) => item.depth == 0).toList();
       final breakingBadHeaders = headers
-          .where((item) => item.title == 'Breaking Bad')
+          .where((item) => item.name == 'Breaking Bad')
           .toList();
 
-      expect(headers.map((item) => item.title), [
+      expect(headers.map((item) => item.name), [
         'Breaking Bad',
         'El Camino',
         'Breaking Bad',
       ]);
       expect(breakingBadHeaders.map((item) => item.role), [
-        WesternWatchOrderItemRole.current,
-        WesternWatchOrderItemRole.neutral,
+        WatchOrderRole.current,
+        WatchOrderRole.neutral,
       ]);
       expect(breakingBadHeaders.map((item) => item.key).toSet(), hasLength(2));
     },

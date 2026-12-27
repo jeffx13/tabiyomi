@@ -98,12 +98,13 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
               .where((e) => showNSFW || !(e.isNsfw ?? false))
               .toList();
           if (sources.isEmpty) {
-            final allNsfw =
-                noSourcesReason(
-                  installed: runnable.length,
-                  pinnedOnly: false,
-                ) ==
-                NoSourcesReason.allNsfw;
+            final reason = noSourcesReason(
+              installed: runnable.length,
+              pinnedOnly: false,
+              hidden: sourceRepository.anyHidden(widget.itemType),
+            );
+            final allNsfw = reason == NoSourcesReason.allNsfw;
+            final allHidden = reason == NoSourcesReason.allHidden;
             return ListView(
               children: [
                 const ExtensionServerWarningBanner(),
@@ -111,12 +112,23 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
                   mood: ShioriMood.smiling,
                   title: allNsfw
                       ? l10n.global_search_all_nsfw
+                      : allHidden
+                      ? l10n.sources_all_hidden
                       : l10n.no_sources_installed,
                   message: allNsfw ? l10n.global_search_all_nsfw_hint : null,
                   compact: true,
-                  actionLabel: allNsfw ? l10n.settings : l10n.show_extensions,
+                  actionLabel: allNsfw
+                      ? l10n.settings
+                      : allHidden
+                      ? l10n.filter
+                      : l10n.show_extensions,
                   onAction: allNsfw
                       ? () => context.push(SettingsPage.sources.route)
+                      : allHidden
+                      ? () => context.push(
+                          '/sourceFilter',
+                          extra: widget.itemType,
+                        )
                       : widget.onShowExtensions,
                 ),
                 _onDevice(),

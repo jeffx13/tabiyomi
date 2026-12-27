@@ -2,8 +2,8 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/modules/novel_reader/utils/chapter_finished.dart';
-import 'package:mangayomi/modules/novel_reader/utils/novel_progress.dart';
+import 'package:mangayomi/modules/reader_common/chapter_finished.dart';
+import 'package:mangayomi/modules/reader_common/novel_progress.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_reader_settings_mixin.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -71,6 +71,7 @@ class NovelReaderController extends _$NovelReaderController
     final ch = of ?? chapter;
     if (!finished) {
       final place = savedPosition(newOffset, maxOffset);
+      // Re-dating the same place beats another device's progress
       if (ch.lastPageRead == place) return;
       ch.lastPageRead = place;
       writeChapter(ch, (stored) => stored.lastPageRead = place);

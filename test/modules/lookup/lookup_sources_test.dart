@@ -14,6 +14,7 @@ import 'package:mangayomi/modules/lookup/lookup_sources.dart';
 import 'package:mangayomi/modules/lookup/word_lookup.dart';
 import 'package:mangayomi/modules/lookup/lookup_translate.dart';
 import 'package:mangayomi/modules/lookup/offline_dictionary.dart';
+import 'package:mangayomi/modules/lookup/translate_language.dart';
 import 'package:mangayomi/modules/lookup/translations.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -50,6 +51,29 @@ void main() {
       expect(lookupTerm('“$word,”'), word);
     }
     expect(lookupTerm(' (hello!) '), 'hello');
+  });
+
+  test('a long word in katakana is a word, eight more characters are not', () {
+    expect(lookupIsShort('コミュニケーション'), isTrue);
+    expect(lookupIsShort('ご連絡ありがとうございます'), isFalse);
+    expect(lookupIsShort('give up on it all'), isFalse);
+  });
+
+  test('the script of a Chinese locale counts before its region', () {
+    Locale zh([String? script, String? region]) => Locale.fromSubtags(
+      languageCode: 'zh',
+      scriptCode: script,
+      countryCode: region,
+    );
+    expect(
+      [
+        zh('Hans', 'HK'),
+        zh('Hant', 'CN'),
+        zh(null, 'HK'),
+        zh(),
+      ].map(languageCodeOf),
+      ['zh-Hans', 'zh-Hant', 'zh-Hant', 'zh-Hans'],
+    );
   });
 
   test(

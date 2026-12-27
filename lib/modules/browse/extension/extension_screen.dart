@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -19,6 +21,7 @@ import 'package:mangayomi/services/fetch_sources_list.dart';
 import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/modules/browse/extension/widgets/extension_list_tile_widget.dart';
 import 'package:mangayomi/modules/browse/widgets/extension_server_warning_banner.dart';
+import 'package:mangayomi/modules/settings/settings_pages.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
 class ExtensionScreen extends ConsumerStatefulWidget {
@@ -53,21 +56,9 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
     super.dispose();
   }
 
-  Future<void> _updateSource(Source source) {
-    final provider = fetchItemSourcesListProvider(
-      id: source.id,
-      reFresh: true,
-      itemType: source.itemType,
-    );
-    ref.invalidate(provider);
-    return ref.read(provider.future);
-  }
-
   Future<void> _updateInstalled(Source source, RepoIndexCache indexes) async {
     final installed = await sourceRepository.findByIdAsync(source.id!);
-    if (installed == null || !(installed.isAdded ?? false)) {
-      return _updateSource(source);
-    }
+    if (installed == null || !(installed.isAdded ?? false)) return;
     await installExtensionUpdate(
       installed: installed,
       repos: ref.read(extensionsRepoStateProvider(source.itemType)),
@@ -155,6 +146,8 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
             final installedEntries = <Source>[];
             final notInstalledEntries = <Source>[];
             var showWarning = false;
+            var allHidden = false;
+            var allNsfw = false;
 
             for (var element in filteredData) {
               final isInstalled = element.isAdded ?? false;
@@ -162,9 +155,11 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
                   repositories.any(
                     (e) => isSameRepo(e, element.repo) && (e.hidden ?? false),
                   )) {
+                allHidden = true;
                 continue;
               }
               if (!showNSFW && (element.isNsfw ?? false)) {
+                allNsfw = true;
                 continue;
               }
               if (element.sourceCodeLanguage == SourceCodeLanguage.mihon) {
@@ -190,12 +185,17 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
                 );
               }
               if (reading) return const _Loading();
+              final below = pageBottomInsets(context);
               return LayoutBuilder(
                 builder: (context, constraints) => SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
+                  padding: below,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
+                      minHeight: math.max(
+                        0,
+                        constraints.maxHeight - below.vertical,
+                      ),
                     ),
                     child: Center(
                       child: ShioriEmptyState(
@@ -207,12 +207,22 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
                             ? null
                             : data.isNotEmpty && runnable.isEmpty
                             ? l10n.mihon_not_on_ios
+                            : allNsfw
+                            ? l10n.extensions_all_nsfw
+                            : allHidden
+                            ? l10n.extensions_repositories_hidden
                             : l10n.pull_to_refresh_extensions,
                         compact: true,
                         actionLabel: repositories.isEmpty
                             ? l10n.add_repository
+                            : allNsfw
+                            ? l10n.settings
                             : l10n.manage_repositories,
-                        onAction: () => context.push('/SourceRepositories'),
+                        onAction: () => context.push(
+                          repositories.isNotEmpty && allNsfw
+                              ? SettingsPage.sources.route
+                              : '/SourceRepositories',
+                        ),
                       ),
                     ),
                   ),

@@ -1,3 +1,4 @@
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
@@ -54,6 +55,9 @@ TrackStatus toTrackStatus(TrackStatus status, ItemType itemType, int syncId) {
         }
       : status;
 }
+
+String trackerName(AppLocalizations l10n, int id) =>
+    id == TrackerProviders.local.syncId ? l10n.local : trackInfos(id).$2;
 
 (String, String, Color) trackInfos(int id) {
   return switch (id) {

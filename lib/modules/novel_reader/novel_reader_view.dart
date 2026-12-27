@@ -9,7 +9,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/downloads/download_ahead.dart';
 import 'package:mangayomi/modules/novel_reader/novel_pages.dart';
 import 'package:mangayomi/modules/novel_reader/novel_place.dart';
-import 'package:mangayomi/modules/novel_reader/novel_reader_controller_provider.dart';
+import 'package:mangayomi/modules/reader_common/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/novel_reader/novel_straight_on.dart';
 import 'package:mangayomi/modules/novel_reader/novel_voice.dart';
 import 'package:mangayomi/modules/novel_reader/utils/chapter_page.dart';
@@ -113,10 +113,10 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   set _readerMode(ReaderMode mode) => _readerModeNotifier.value = mode;
   int? _discordReaderSession;
 
-  void _savePlace() {
+  void _savePlace({bool leaving = false}) {
     if (_place.overtaken) return;
     _pages.settlePlace(_readerMode);
-    _place.save();
+    _place.save(leaving: leaving);
   }
 
   @override
@@ -125,7 +125,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     final switching = ReaderChapterNavigation.consume();
     _controllerHold?.close();
     WidgetsBinding.instance.removeObserver(this);
-    _savePlace();
+    _savePlace(leaving: switching);
     // After the save above, it may mark this chapter read
     if (!switching) unawaited(PendingDownloadDeletions.flush());
     disposeAutoScroll();

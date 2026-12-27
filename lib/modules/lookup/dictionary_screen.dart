@@ -95,7 +95,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           Expanded(
             child: lookup == null
                 ? _History(onOpen: _open)
-                : BookLookupCard.onPage(lookup: lookup),
+                : BookLookupCard.onPage(key: ObjectKey(lookup), lookup: lookup),
           ),
         ],
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../tokens.dart';
 import 'button.dart';
 
 InputDecoration pasteDecoration(
@@ -13,7 +14,12 @@ InputDecoration pasteDecoration(
   suffixIcon: Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      _Paste(controller: controller, onPasted: onPasted, enabled: enabled),
+      _Paste(
+        controller: controller,
+        onPasted: onPasted,
+        enabled: enabled,
+        room: trailing == null ? ShioriSpace.s12 : 0,
+      ),
       ?trailing,
     ],
   ),
@@ -25,11 +31,14 @@ class _Paste extends StatefulWidget {
     required this.controller,
     required this.onPasted,
     required this.enabled,
+    required this.room,
   });
 
   final TextEditingController controller;
   final ValueChanged<String>? onPasted;
   final bool enabled;
+
+  final double room;
 
   @override
   State<_Paste> createState() => _PasteState();
@@ -81,6 +90,6 @@ class _PasteState extends State<_Paste> {
             label: MaterialLocalizations.of(context).pasteButtonLabel,
             onPressed: widget.enabled ? _paste : null,
           )
-        : const SizedBox.shrink(),
+        : SizedBox(width: widget.room),
   );
 }

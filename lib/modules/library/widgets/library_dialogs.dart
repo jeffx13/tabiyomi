@@ -1,26 +1,25 @@
 import 'dart:io';
 
-import 'package:mangayomi/utils/toast.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/modules/app_links/open_files.dart';
-import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
-import 'package:mangayomi/services/local_books/local_archive.dart';
+import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/downloads_by_title.dart';
 import 'package:mangayomi/services/library_removal.dart';
+import 'package:mangayomi/services/local_books/local_archive.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/local_books/open_rules.dart';
-import 'package:path/path.dart' as p;
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/utils/toast.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:shiori/shiori.dart';
 
 Future<void> removeMarkedTitles(
   BuildContext context,

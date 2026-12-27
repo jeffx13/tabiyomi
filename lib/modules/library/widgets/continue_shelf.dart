@@ -1,37 +1,38 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:mangayomi/modules/history/history_entry.dart';
-import 'package:mangayomi/modules/widgets/whole_text.dart';
-import 'package:mangayomi/providers/settings_invalidation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/modules/library/providers/isar_providers.dart';
+import 'package:mangayomi/modules/history/history_entry.dart';
 import 'package:mangayomi/modules/library/providers/book_progress.dart';
+import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
-import 'package:mangayomi/services/reader/chapter_name.dart';
-import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/modules/title/widgets/read_action.dart';
+import 'package:mangayomi/modules/title/chapter_bulk_actions.dart';
 import 'package:mangayomi/modules/widgets/text_lines_height.dart';
+import 'package:mangayomi/modules/widgets/whole_text.dart';
 import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/local_books/folder_rules.dart';
 import 'package:mangayomi/services/local_books/removed_folders.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/services/reader/chapter_progress.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/services/reader/next_chapter.dart';
+import 'package:mangayomi/utils/cached_network.dart';
+import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/toast.dart';
-import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/modules/title/chapter_bulk_actions.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 class ContinueShelfState extends Notifier<bool> {
@@ -66,47 +67,8 @@ class ContinueEntry {
 
 List<ContinueEntry> continueEntries(
   List<History> history, {
-  required Map<int, Chapter> chapterById,
-  required Map<int, Manga> mangaById,
-  Chapter Function(Manga manga, Chapter last)? pickUp,
-  double Function(Manga manga)? progressOf,
-  bool Function(Manga manga, Chapter chapter)? opens,
-  Set<String> removedFolders = const {},
-  int limit = 12,
-}) {
-  int when(History h) => int.tryParse(h.date ?? '') ?? 0;
-  final sorted = [...history]..sort((a, b) => when(b).compareTo(when(a)));
-  final seen = <int>{};
-  final out = <ContinueEntry>[];
-  for (final h in sorted) {
-    final last = chapterById[h.chapterId];
-    final manga = mangaById[last?.mangaId ?? h.mangaId];
-    if (last == null || manga == null || manga.id == null) continue;
-    if (!(manga.favorite ?? false) || !seen.add(manga.id!)) continue;
-    if (h.offContinue ?? false) continue;
-    if ((manga.isLocalArchive ?? false) &&
-        inRemovedFolder(manga.link, removedFolders)) {
-      continue;
-    }
-    final chapter = pickUp?.call(manga, last) ?? last;
-    if (isFinished(manga.itemType, chapter)) continue;
-    if (!(opens?.call(manga, chapter) ?? true)) continue;
-    out.add(
-      ContinueEntry(
-        manga: manga,
-        chapter: chapter,
-        progress: progressOf?.call(manga) ?? 0,
-      ),
-    );
-    if (out.length == limit) break;
-  }
-  return out;
-}
-
-List<ContinueEntry> continueEntriesInBatches(
-  List<History> Function(int count) newest, {
-  required Map<int, Chapter> Function(List<int> ids) chaptersByIds,
-  required Map<int, Manga> Function(List<int> ids) mangaByIds,
+  required List<Chapter?> Function(List<int> ids) chaptersByIds,
+  required List<Manga?> Function(List<int> ids) mangaByIds,
   Chapter Function(Manga manga, Chapter last)? pickUp,
   double Function(Manga manga)? progressOf,
   bool Function(Manga manga, Chapter chapter)? opens,
@@ -114,37 +76,53 @@ List<ContinueEntry> continueEntriesInBatches(
   int limit = 12,
   int batch = 24,
 }) {
-  var count = batch;
-  while (true) {
-    final rows = newest(count);
-    final chapterById = chaptersByIds(
-      rows.map((h) => h.chapterId).nonNulls.toList(),
-    );
-    final mangaById = mangaByIds(
-      {
-        ...chapterById.values.map((c) => c.mangaId).nonNulls,
-        ...rows.map((h) => h.mangaId).nonNulls,
-      }.toList(),
-    );
-    final out = continueEntries(
-      rows,
-      chapterById: chapterById,
-      mangaById: mangaById,
-      pickUp: pickUp,
-      progressOf: progressOf,
-      opens: opens,
-      removedFolders: removedFolders,
-      limit: limit,
-    );
-    if (out.length >= limit || rows.length < count) return out;
-    count *= 2;
+  final seen = <int>{};
+  final out = <ContinueEntry>[];
+  for (final rows in history.slices(batch)) {
+    final chapterById = {
+      for (final c in chaptersByIds([
+        for (final h in rows) ?h.chapterId,
+      ]).nonNulls)
+        c.id: c,
+    };
+    final mangaById = {
+      for (final m in mangaByIds([
+        for (final c in chapterById.values) ?c.mangaId,
+      ]).nonNulls)
+        m.id: m,
+    };
+    for (final h in rows) {
+      final last = chapterById[h.chapterId];
+      final manga = mangaById[last?.mangaId];
+      if (last == null || manga == null) continue;
+      if (!(manga.favorite ?? false) || !seen.add(manga.id!)) continue;
+      if (h.offContinue ?? false) continue;
+      if ((manga.isLocalArchive ?? false) &&
+          inRemovedFolder(manga.link, removedFolders)) {
+        continue;
+      }
+      final chapter = pickUp?.call(manga, last) ?? last;
+      if (isFinished(manga.itemType, chapter)) continue;
+      if (!(opens?.call(manga, chapter) ?? true)) continue;
+      out.add(
+        ContinueEntry(
+          manga: manga,
+          chapter: chapter,
+          progress: progressOf?.call(manga) ?? 0,
+        ),
+      );
+      if (out.length == limit) return out;
+    }
   }
+  return out;
 }
 
 final _continueEntriesProvider = Provider.autoDispose
     .family<List<ContinueEntry>, ItemType>((ref, itemType) {
       final changes = [
-        historyRepository.watchLazy().listen((_) => ref.invalidateSelf()),
+        historyRepository
+            .watchKind(itemType)
+            .listen((_) => ref.invalidateSelf()),
         chapterRepository.watchReadChanges().listen(
           (_) => ref.invalidateSelf(),
         ),
@@ -176,14 +154,10 @@ final _continueEntriesProvider = Provider.autoDispose
           : null;
       final pickUps = ref.watch(pickUpsProvider);
       final removed = ref.watch(removedLocalFoldersProvider);
-      return continueEntriesInBatches(
-        (count) => historyRepository.newestByItemType(itemType, count),
-        chaptersByIds: (ids) => {
-          for (final c in chapterRepository.getAllByIds(ids).nonNulls) c.id!: c,
-        },
-        mangaByIds: (ids) => {
-          for (final m in mangaRepository.getAllByIds(ids).nonNulls) m.id!: m,
-        },
+      return continueEntries(
+        historyRepository.newestByItemType(itemType),
+        chaptersByIds: chapterRepository.getAllByIds,
+        mangaByIds: mangaRepository.getAllByIds,
         pickUp: (manga, last) => chapterRepository.unreadOf(manga.id!) == 0
             ? last
             : pickUps.after(manga, last),
@@ -299,7 +273,7 @@ class _ContinueTile extends ConsumerWidget {
     return MergeSemantics(
       child: InkWell(
         borderRadius: BorderRadius.circular(ShioriShape.cover),
-        onTap: () => chapter.pushToReaderView(context, ignoreIsRead: true),
+        onTap: () => pushMangaReaderView(context: context, chapter: chapter),
         onLongPress: menu,
         onSecondaryTap: menu,
         child: Row(

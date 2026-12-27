@@ -24,7 +24,6 @@ class GlobalSearchResultCard extends ConsumerStatefulWidget {
   final double width, height;
   final EdgeInsetsGeometry padding;
 
-  final bool anySource;
   final bool autofocus;
 
   final int lines;
@@ -40,7 +39,6 @@ class GlobalSearchResultCard extends ConsumerStatefulWidget {
     required this.padding,
     required this.onActivate,
     this.onLongPress,
-    this.anySource = false,
     this.autofocus = false,
     this.lines = 2,
   });
@@ -53,7 +51,6 @@ class GlobalSearchResultCard extends ConsumerStatefulWidget {
     EdgeInsetsGeometry around, {
     int lines = 2,
   }) {
-    final text = context.shiori.text;
     return around.inflateSize(
       Size(
         cover.width + 2 * _ring,
@@ -62,7 +59,7 @@ class GlobalSearchResultCard extends ConsumerStatefulWidget {
             ShioriSpace.s4 +
             textLinesHeight(
               context,
-              text.card.copyWith(fontSize: text.meta.fontSize),
+              BottomTextWidget.nameStyle(context),
               lines,
             ),
       ),
@@ -85,36 +82,21 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
     with AutomaticKeepAliveClientMixin<GlobalSearchResultCard> {
   bool _focused = false;
 
-  late Stream<List<Manga>>? _ownTitle = _watch();
-
-  Stream<List<Manga>>? _watch() => widget.anySource
-      ? null
-      : mangaRepository.watchByLangNameSource(
-          widget.source.lang,
-          widget.manga.name?.trim(),
-          widget.source.name,
-        );
-
-  @override
-  void didUpdateWidget(GlobalSearchResultCard old) {
-    super.didUpdateWidget(old);
-    if (old.source.lang != widget.source.lang ||
-        old.source.name != widget.source.name ||
-        old.source.itemType != widget.source.itemType ||
-        old.manga.name != widget.manga.name ||
-        old.anySource != widget.anySource) {
-      _ownTitle = _watch();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final tokens = context.shiori;
-    final anywhere = widget.anySource
-        ? (ref.watch(_libraryShows(widget.source.itemType)).value ??
-              const {})[showIdentity(widget.manga.name?.trim())]
-        : null;
+    final found =
+        (ref.watch(_libraryShows(widget.source.itemType)).value ??
+            const {})[showIdentity(widget.manga.name?.trim())] ??
+        const <Manga>[];
+    final matched =
+        found.firstWhereOrNull(
+          (m) => m.lang == widget.source.lang && m.source == widget.source.name,
+        ) ??
+        found.firstOrNull;
+    final inLibrary = matched?.favorite ?? false;
+    final sameName = matched?.name?.trim() == widget.manga.name?.trim();
     // Without Focus a remote can't reach the covers
     return Focus(
       autofocus: widget.autofocus,
@@ -175,65 +157,45 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
               },
               onLongPress: widget.onLongPress,
               onSecondaryTap: widget.onLongPress,
-              child: StreamBuilder(
-                stream: _ownTitle,
-                builder: (context, snapshot) {
-                  final found = anywhere ?? snapshot.data ?? const <Manga>[];
-                  final matched =
-                      found.firstWhereOrNull(
-                        (m) =>
-                            m.lang == widget.source.lang &&
-                            m.source == widget.source.name,
-                      ) ??
-                      found.firstOrNull;
-                  final inLibrary = matched?.favorite ?? false;
-                  final sameName =
-                      matched?.name?.trim() == widget.manga.name?.trim();
-                  return SizedBox(
-                    width: widget.width,
-                    child: Column(
-                      children: [
-                        fly(
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                              ShioriShape.cover,
-                            ),
-                            child: SizedBox(
-                              width: widget.width,
-                              height: widget.height,
-                              child: ColoredBox(
-                                color: tokens.color.ink2,
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    _cover(context, sameName ? matched : null),
-                                    if (inLibrary) ...[
-                                      const ColoredBox(color: inLibraryVeil),
-                                      const PositionedDirectional(
-                                        top: ShioriSpace.s8,
-                                        start: ShioriSpace.s8,
-                                        child: InLibraryBadge(),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
+              child: SizedBox(
+                width: widget.width,
+                child: Column(
+                  children: [
+                    fly(
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(ShioriShape.cover),
+                        child: SizedBox(
+                          width: widget.width,
+                          height: widget.height,
+                          child: ColoredBox(
+                            color: tokens.color.ink2,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                _cover(context, sameName ? matched : null),
+                                if (inLibrary) ...[
+                                  const ColoredBox(color: inLibraryVeil),
+                                  const PositionedDirectional(
+                                    top: ShioriSpace.s8,
+                                    start: ShioriSpace.s8,
+                                    child: InLibraryBadge(),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         ),
-                        BottomTextWidget(
-                          fontSize: tokens.text.meta.fontSize,
-                          text: widget.manga.name!,
-                          isLoading: true,
-                          textColor: tokens.color.fg,
-                          maxLines: widget.lines,
-                          isComfortableGrid: true,
-                          tight: true,
-                        ),
-                      ],
+                      ),
                     ),
-                  );
-                },
+                    BottomTextWidget(
+                      text: widget.manga.name!,
+                      isLoading: true,
+                      maxLines: widget.lines,
+                      isComfortableGrid: true,
+                      tight: true,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -243,8 +205,13 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
   }
 
   Widget _cover(BuildContext context, Manga? matched) {
-    if (matched?.customCoverImage != null) {
-      return Image(image: customCoverThumbnail(matched!), fit: BoxFit.cover);
+    if (matched != null &&
+        (matched.customCoverImage != null || matched.coverUrl.isNotEmpty)) {
+      return RetriedCover(
+        resolveCoverImage(matched, ref),
+        failed: const MissingCover(),
+        keepsLast: false,
+      );
     }
     return cachedNetworkImage(
       headers: ref.watch(
@@ -254,13 +221,7 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
           sourceId: widget.source.id,
         ),
       ),
-      imageUrl: toImgUrl(
-        [
-              matched?.coverUrl,
-              widget.manga.imageUrl,
-            ].nonNulls.where((url) => url.isNotEmpty).firstOrNull ??
-            '',
-      ),
+      imageUrl: toImgUrl(widget.manga.imageUrl ?? ''),
       width: widget.width,
       height: widget.height,
       fit: BoxFit.cover,

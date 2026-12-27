@@ -54,7 +54,13 @@ const openBook = async ({ url, sections, title, language, position, textStart,
     annotations.clear()
     resetStyles()
     forgetWroteDown()
-    setView(document.createElement('foliate-view'))
+    const own = document.createElement('foliate-view')
+    setView(own)
+    const left = () => {
+        if (view === own) return false
+        own.close()
+        return true
+    }
     bookEl.replaceChildren(view)
     view.addEventListener('relocate', onRelocate)
     view.addEventListener('load', onLoad)
@@ -69,10 +75,12 @@ const openBook = async ({ url, sections, title, language, position, textStart,
     setOptions(next)
     const made = kind === 'web'
         ? makeWebBook({ sections, title, language }) : await makeBook(url)
+    if (left()) return
     if (options.vertical && !options.horizontal && made.rendition?.layout !== 'pre-paginated'
         && mayBeVertical(String([made.metadata?.language ?? ''].flat()[0]),
             JSON.stringify(made.metadata?.title ?? ''))) made.dir = 'rtl'
     await view.open(made)
+    if (left()) return
     // The view's relocate event lacks the reason and section fraction
     view.renderer.addEventListener('relocate', onPageMoved)
     view.renderer.addEventListener('scroll', () => { if (!ttsMoving) touched() })
@@ -104,10 +112,13 @@ const openBook = async ({ url, sections, title, language, position, textStart,
         const place = await placeOf(position)
         if (place) await goToPlace(place)
         else await view.init({ showTextStart: !!textStart })
+        if (left()) return
         if (position?.mark) markPlace(position)
     } catch (e) {
+        if (left()) return
         report('position', e)
         await view.init({ showTextStart: true })
+        if (left()) return
     }
     if (wroteDown) applyLayout()
     for (const a of list ?? []) {

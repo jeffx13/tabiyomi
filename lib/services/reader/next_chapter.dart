@@ -18,7 +18,7 @@ bool canOpenChapter(Manga manga, Chapter chapter) =>
 
 Chapter? resumeChapterFor(Manga manga, {required bool incognito}) {
   if (incognito || manga.id == null) return null;
-  final history = historyRepository.findByMangaId(manga.id!);
+  final history = historyRepository.findListed(manga.id!);
   if (history == null) return null;
   if (!history.chapter.isLoaded) history.chapter.loadSync();
   return history.chapter.value;
@@ -49,6 +49,7 @@ class PickUps {
   Chapter after(Manga manga, Chapter last) {
     if (!isFinished(manga.itemType, last)) return last;
     final settings = settingsRepository.current;
+    if (_hidesByMarks(settings, manga.id!)) return pickUpAfter(manga, last);
     final asOf = (
       last.id,
       chapterRepository.countedByMangaId(manga.id),
@@ -64,20 +65,20 @@ class PickUps {
     return next;
   }
 
+  static bool _hidesByMarks(Settings settings, int id) =>
+      (settings.chapterFilterBookmarkedList ?? const []).any(
+        (e) => e.mangaId == id && e.type != 0,
+      ) ||
+      (settings.chapterFilterDownloadedList ?? const []).any(
+        (e) => e.mangaId == id && e.type != 0,
+      );
+
   static String _ownFilters(Settings settings, int id) => [
     settings.filterScanlatorList
         ?.where((e) => e.mangaId == id)
         .firstOrNull
         ?.scanlators,
     settings.chapterFilterUnreadList
-        ?.where((e) => e.mangaId == id)
-        .firstOrNull
-        ?.type,
-    settings.chapterFilterBookmarkedList
-        ?.where((e) => e.mangaId == id)
-        .firstOrNull
-        ?.type,
-    settings.chapterFilterDownloadedList
         ?.where((e) => e.mangaId == id)
         .firstOrNull
         ?.type,

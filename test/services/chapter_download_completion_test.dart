@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:bot_toast/bot_toast.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -83,7 +84,7 @@ void main() {
     testWidgets('cancelled while its text comes, a novel asked for again '
         '${alone ? 'by itself' : 'with others'} is downloaded', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(builder: BotToastInit(), home: const SizedBox()),
+        MaterialApp(builder: MessageHost.over, home: const SizedBox()),
       );
       await tester.runAsync(() => _checkCancelledNovel(alone: alone));
       BotToast.cleanAll();
@@ -103,7 +104,7 @@ Future<void> _runDownloadTest(
   bool pausedLate = false,
 }) async {
   await tester.pumpWidget(
-    MaterialApp(builder: BotToastInit(), home: const SizedBox()),
+    MaterialApp(builder: MessageHost.over, home: const SizedBox()),
   );
   try {
     // Loopback HTTP, isolates and file I/O need real async time
@@ -429,7 +430,7 @@ Future<void> _checkCancelledNovel({required bool alone}) async {
   await startDownload(container, chapter);
   await asked.future;
 
-  chapter.cancelDownloads(chapter.id);
+  unawaited(cancelDownloads([chapter]));
   while (db.downloads.getSync(1) != null) {
     await Future<void>.delayed(const Duration(milliseconds: 5));
   }
@@ -444,6 +445,10 @@ Future<void> _checkCancelledNovel({required bool alone}) async {
       .firstWhere((done) => done.isNotEmpty)
       .timeout(const Duration(seconds: 10));
   expect(times, 2);
+
+  await cancelDownloads([chapter]);
+  expect(db.downloads.getSync(1)?.isDownload, isTrue);
+  expect(await chapter.hasDownloadedFiles(), isTrue);
 }
 
 Future<void> _checkPausedNovel() async {

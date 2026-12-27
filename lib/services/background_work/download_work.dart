@@ -5,6 +5,7 @@ import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
+import 'package:mangayomi/services/download_manager/download_round.dart';
 import 'package:mangayomi/services/keep_awake.dart';
 
 class DownloadWork {
@@ -17,8 +18,12 @@ class DownloadWork {
 
   Timer? _due;
 
+  bool get _going =>
+      scheduledDownloads.value.isNotEmpty || downloadRetryDue.value;
+
   void start() {
     scheduledDownloads.addListener(_onScheduled);
+    downloadRetryDue.addListener(_onScheduled);
     _progress = downloadRepository.watchPendingStarted().listen((_) {
       syncKeepAwake();
       _report();
@@ -27,6 +32,7 @@ class DownloadWork {
 
   void dispose() {
     scheduledDownloads.removeListener(_onScheduled);
+    downloadRetryDue.removeListener(_onScheduled);
     unawaited(_progress?.cancel());
     _due?.cancel();
     _due = null;
@@ -35,7 +41,7 @@ class DownloadWork {
 
   void syncKeepAwake() {
     final keep =
-        scheduledDownloads.value.isNotEmpty &&
+        _going &&
         (settingsRepository.currentOrNull?.keepScreenOnWhileDownloading ??
             false);
     keep
@@ -46,16 +52,16 @@ class DownloadWork {
   void _onScheduled() {
     syncKeepAwake();
     final scheduled = scheduledDownloads.value;
-    if (scheduled.isEmpty) {
-      _seen.clear();
-      BackgroundWork.end(BackgroundWorkKind.download);
-      return;
+    if (scheduled.isNotEmpty) {
+      if (_seen.isEmpty) BackgroundWork.begin(BackgroundWorkKind.download);
+      _seen.addAll(scheduled);
     }
-    if (_seen.isEmpty) BackgroundWork.begin(BackgroundWorkKind.download);
-    _seen.addAll(scheduled);
+    if (_seen.isEmpty) return;
     _due ??= Timer(const Duration(milliseconds: 500), () {
       _due = null;
-      _report(force: true);
+      if (_going) return _report(force: true);
+      _seen.clear();
+      BackgroundWork.end(BackgroundWorkKind.download);
     });
   }
 

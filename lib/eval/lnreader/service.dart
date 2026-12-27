@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_qjs/flutter_qjs.dart';
+import 'package:mangayomi/eval/chapter_date.dart';
 import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/eval/javascript/js_errors.dart';
 import 'package:mangayomi/eval/lnreader/filters.dart';
@@ -225,11 +226,15 @@ const mangayomiParsePages = async (path, pages) =>
             name: e.name,
             url: e.path,
             scanlator: e.scanlator,
-            dateUpload: e.releaseTime == null
-                ? null
-                : DateTime.tryParse(e.releaseTime!)?.millisecondsSinceEpoch
-                          .toString() ??
-                      int.tryParse(e.releaseTime!)?.toString(),
+            dateUpload: switch (parseChapterDate(
+              e.releaseTime ?? '',
+              '',
+              'en',
+              (_) {},
+            )) {
+              '' => null,
+              final ms => ms,
+            },
           ),
         )
         .toList();

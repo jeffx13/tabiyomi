@@ -274,7 +274,7 @@ class BookVoice extends ChangeNotifier {
     if (total <= 0) return 0;
     var done = 0;
     for (final entry in all.values) {
-      if (entry is! Map) continue;
+      if (entry is! Map || entry['away'] == true) continue;
       for (final s in entry['spans'] as List) {
         done += (s[1] as int) - (s[0] as int);
       }
@@ -282,9 +282,20 @@ class BookVoice extends ChangeNotifier {
     return (done / total).clamp(0, 1).toDouble();
   }
 
-  void keepTotal(int title, Duration total) {
+  void keepTotal(int title, Duration total, Iterable<Chapter> files) {
     final all = _read(_heard, title, 'heard');
-    if (all['total'] == total.inMilliseconds && all['finished'] != true) return;
+    final stamps = {for (final f in files) _keyOf(f): f.fileStamp ?? ''};
+    var same = all['total'] == total.inMilliseconds && all['finished'] != true;
+    for (final entry in all.entries) {
+      final heard = entry.value;
+      if (heard is! Map) continue;
+      final stamp = stamps[entry.key];
+      final away = stamp == null || !_isOf(heard['stamp'], stamp);
+      if (away == (heard['away'] == true)) continue;
+      away ? heard['away'] = true : heard.remove('away');
+      same = false;
+    }
+    if (same) return;
     all['total'] = total.inMilliseconds;
     all.remove('finished');
     _write(_heard, title, 'heard');

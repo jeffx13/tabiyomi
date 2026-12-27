@@ -18,7 +18,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/services/downloads_by_title.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
@@ -90,7 +90,7 @@ void deleteDownloadsAndMeasure(BuildContext context, List<Chapter> chapters) {
   final container = ProviderScope.containerOf(context, listen: false);
   deleteDownloadsWithUndo(
     chapters,
-    settled: () => container.invalidate(downloadsSizeProvider),
+    settled: () => container.invalidate(storageUsageProvider),
   );
 }
 
@@ -153,7 +153,7 @@ class _DownloadedTitleScreenState extends ConsumerState<DownloadedTitleScreen> {
       setState(() => _selected.addAll(chapters.map((c) => c.id!)));
 
   Future<void> _open(Chapter chapter) async {
-    await chapter.pushToReaderView(context, ignoreIsRead: true);
+    await pushMangaReaderView(context: context, chapter: chapter);
     if (!mounted) return;
     unawaited(ref.read(downloadsByTitleProvider.notifier).reload());
   }

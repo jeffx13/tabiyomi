@@ -311,17 +311,14 @@ class Anilist extends _$Anilist implements BaseTracker {
   }
 
   @override
-  Future<List<TrackSearch>> fetchGeneralData({
-    bool isManga = true,
-    String rankingType =
-        "status: NOT_YET_RELEASED, sort: [POPULARITY_DESC, TRENDING_DESC]",
-  }) async {
+  Future<List<TrackSearch>> ranked(String by, bool isManga) async {
     final type = isManga ? "MANGA" : "ANIME";
+    final format = itemType == ItemType.novel ? "format_in" : "format_not_in";
     final query =
         '''
     query {
       Page(perPage: 50) {
-        media(type: $type, format_not_in: [NOVEL], $rankingType) {
+        media(type: $type, $format: [NOVEL], $by) {
           ${_mediaFields(isManga)}
         }
       }
@@ -382,18 +379,7 @@ averageScore
   }
 
   @override
-  Future<List<TrackSearch>> fetchUserData({bool isManga = true}) async {
-    return _fetchMediaList(status: "CURRENT", isManga: isManga);
-  }
-
-  Future<List<TrackSearch>> fetchPlanningData({bool isManga = true}) async {
-    return _fetchMediaList(status: "PLANNING", isManga: isManga);
-  }
-
-  Future<List<TrackSearch>> _fetchMediaList({
-    required String status,
-    bool isManga = true,
-  }) async {
+  Future<List<TrackSearch>> listed(TrackStatus status, bool isManga) async {
     final userId = int.parse(
       widgetRef.read(tracksProvider(syncId: syncId))!.username!,
     );
@@ -404,7 +390,7 @@ averageScore
     query(\$id: Int!, \$page: Int!) {
       Page(page: \$page, perPage: 50) {
         pageInfo { hasNextPage }
-        mediaList(userId: \$id, type: $type, status: $status, sort: UPDATED_TIME_DESC) {
+        mediaList(userId: \$id, type: $type, status: ${anilistStatusOf(status, isManga)}, sort: UPDATED_TIME_DESC) {
           id
           status
           scoreRaw: score(format: POINT_100)
@@ -427,14 +413,16 @@ averageScore
       );
       more = data['Page']['pageInfo']['hasNextPage'] == true;
     }
+    final novels = itemType == ItemType.novel;
     return [
       for (final json in entries)
-        _mediaToTrackSearch(json['media'], isManga)
-          ..libraryId = json['id'] as int
-          ..status = trackStatusOfAnilist(json['status'], isManga).name
-          ..lastChapterRead = json['progress'] as int? ?? 0
-          ..startedReadingDate = parseAnilistDate(json, 'startedAt')
-          ..finishedReadingDate = parseAnilistDate(json, 'completedAt'),
+        if (!isManga || (json['media']['format'] == 'NOVEL') == novels)
+          _mediaToTrackSearch(json['media'], isManga)
+            ..libraryId = json['id'] as int
+            ..status = trackStatusOfAnilist(json['status'], isManga).name
+            ..lastChapterRead = json['progress'] as int? ?? 0
+            ..startedReadingDate = parseAnilistDate(json, 'startedAt')
+            ..finishedReadingDate = parseAnilistDate(json, 'completedAt'),
     ];
   }
 

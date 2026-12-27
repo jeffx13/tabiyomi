@@ -1,19 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:bot_toast/bot_toast.dart';
 import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mangayomi/providers/danmaku_provider.dart';
-import 'package:mangayomi/services/danmaku/danmaku_search.dart';
-import 'package:mangayomi/services/episode_query.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -23,9 +18,14 @@ import 'package:mangayomi/modules/player/anime_player_view.dart';
 import 'package:mangayomi/modules/player/utils/player_setup.dart';
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
+import 'package:mangayomi/providers/danmaku_provider.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/services/danmaku/danmaku_search.dart';
+import 'package:mangayomi/services/episode_query.dart';
 import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:shiori/shiori.dart';
@@ -369,7 +369,10 @@ class PlayerPage {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, child) => Stack(
-            children: [const KeptPlayer(), BotToastInit()(context, child)],
+            children: [
+              const KeptPlayer(),
+              MessageHost(child: child!),
+            ],
           ),
           routerConfig: router,
         ),

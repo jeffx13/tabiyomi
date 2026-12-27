@@ -137,6 +137,12 @@ class _OtherPlaceOfferState extends State<OtherPlaceOffer> {
                   onPressed: () => _go(offer),
                   child: Text(l10n.place_go),
                 ),
+                IconButton(
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  icon: const Icon(Symbols.close_rounded, size: 18),
+                  color: c.fgMuted,
+                  onPressed: () => setState(() => _offer = null),
+                ),
               ] else
                 TextButton.icon(
                   icon: const Icon(Symbols.undo_rounded),

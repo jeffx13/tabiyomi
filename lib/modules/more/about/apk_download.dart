@@ -18,13 +18,12 @@ Future<File> apkFile(String url) async {
 
 Future<bool> keepsWholeApk(File file, String url) async {
   try {
-    final headResponse = await http.head(Uri.parse(url));
-    final contentLength = int.tryParse(
-      headResponse.headers['content-length'] ?? '',
-    );
-    if (contentLength != null && await file.length() == contentLength) {
-      return true;
+    final response = await http.head(Uri.parse(url));
+    if (response.statusCode != HttpStatus.ok) {
+      throw HttpException('HTTP ${response.statusCode}', uri: Uri.parse(url));
     }
+    final length = int.tryParse(response.headers['content-length'] ?? '');
+    if (length != null && await file.length() == length) return true;
   } catch (error, stackTrace) {
     recordError(error, stack: stackTrace, source: 'update_dialog');
     return true;

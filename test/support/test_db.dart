@@ -8,15 +8,23 @@ import 'package:mangayomi/services/source_workers.dart';
 
 import 'test_paths.dart';
 
+/// The test binding blocks all requests, even the Isar library download
+Future<void> loadIsar() async {
+  final blocked = HttpOverrides.current;
+  HttpOverrides.global = null;
+  try {
+    await Isar.initializeIsarCore(download: true);
+  } finally {
+    HttpOverrides.global = blocked;
+  }
+}
+
 /// Stop listeners in addTearDown, not tearDown, or Isar writes to freed memory
 Future<Isar> openTestDb() async {
   TestWidgetsFlutterBinding.ensureInitialized();
   // A worker would keep the database open for the next test.
   sourceWorkers.size = 0;
-  final blocked = HttpOverrides.current;
-  HttpOverrides.global = null;
-  await Isar.initializeIsarCore(download: true);
-  HttpOverrides.global = blocked;
+  await loadIsar();
   final db = app.isar = await StorageProvider().initDB(testFolder().path);
   addTearDown(() async {
     if (!db.isOpen) return;

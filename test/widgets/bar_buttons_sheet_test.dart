@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/bar_buttons.dart';
 import 'package:mangayomi/modules/widgets/bar_buttons_sheet.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,7 +58,7 @@ void main() {
     await tester.longPress(find.text('Pages'));
     await tester.pumpAndSettle();
     expect(find.text('Buttons in the bar'), findsOneWidget);
-    expect(find.text('always there'), findsOneWidget);
+    expect(find.text('Always shown'), findsOneWidget);
     expect(find.byType(Switch), findsNWidgets(4));
     expect(find.byTooltip('Move up'), findsNothing);
 

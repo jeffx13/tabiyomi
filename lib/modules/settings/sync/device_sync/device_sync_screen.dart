@@ -15,7 +15,7 @@ import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/services/sync_host/sync_host_controller.dart';
 import 'package:mangayomi/services/sync_host/sync_host_providers.dart';
 import 'package:mangayomi/services/sync_server.dart';
-import 'package:mangayomi/utils/memory_probe.dart' show formatBytes;
+import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -204,7 +204,7 @@ class _DeviceSyncScreenState extends ConsumerState<DeviceSyncScreen> {
     return ShioriSettingRow(
       icon: Symbols.folder_zip_rounded,
       title: backup.deviceName,
-      subtitle: '$when · ${formatBytes(backup.size)}',
+      subtitle: '$when · ${backup.size.formattedFileSize()}',
       trailing: Builder(
         builder: (button) => ShioriMenuButton(
           tooltip: MaterialLocalizations.of(button).moreButtonTooltip,

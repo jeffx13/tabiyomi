@@ -65,7 +65,7 @@ final class FetchItemSourcesListProvider
 }
 
 String _$fetchItemSourcesListHash() =>
-    r'b644f86434d15684643b1b4aee3ae8bf5673fbd2';
+    r'e2c368656df8418ebd8e97a39aa2b940351f522f';
 
 final class FetchItemSourcesListFamily extends $Family
     with

@@ -197,7 +197,12 @@ void main() {
       () => db.mangas.putSync(db.mangas.getSync(1)!..nextUpdate = stated),
     );
     await show(tester);
-    expect(find.text('Weekly'), findsOneWidget);
+    expect(find.textContaining('Chapter 16'), findsOneWidget);
+    final next = DateFormat.MMMMEEEEd('en').format(dateOfDay(today + 7));
+    expect(
+      top(tester, next.toUpperCase()),
+      lessThan(top(tester, 'Chapter 17')),
+    );
     await unmountAndClose(tester, db);
   });
 
@@ -338,6 +343,10 @@ void main() {
     final came = dateOfDay(today - 4);
     expect(plan()!.days, {came.weekday});
     expect(plan()!.minute, 18 * 60);
+    await tester.tap(find.bySemanticsLabel(DateFormat.EEEE('en').format(came)));
+    await tester.pumpAndSettle();
+    await handOverQueue(tester);
+    expect(plan(), isNull);
 
     await tester.tap(find.text('Nothing more to come'));
     await tester.pumpAndSettle();

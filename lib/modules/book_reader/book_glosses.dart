@@ -61,6 +61,11 @@ class BookGlosses {
 
   void turned() => offered = offered && files.progress.value != null;
 
+  void drop() {
+    offered = false;
+    changed();
+  }
+
   void reset() => _missed = offered = false;
 }
 

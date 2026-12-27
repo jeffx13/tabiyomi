@@ -253,11 +253,15 @@ String? _listValue(ListPreference? p) {
       : null;
 }
 
+/// Values still being saved, a DB read now would miss them
+final _beingSaved = <(int, String), String>{};
+
 String getSourcePreferenceStringValue(
   int sourceId,
   String key,
   String defaultValue,
 ) {
+  if (_beingSaved[(sourceId, key)] case final value?) return value;
   SourcePreferenceStringValue? sourcePreferenceStringValue =
       sourcePreferenceRepository.findStringValueByKey(sourceId, key);
   if (sourcePreferenceStringValue == null) {
@@ -269,11 +273,17 @@ String getSourcePreferenceStringValue(
 }
 
 void setSourcePreferenceStringValue(int sourceId, String key, String value) {
+  _beingSaved[(sourceId, key)] = value;
   unawaited(
     sourcePreferenceRepository
         .saveStringValue(sourceId, key, value)
         .catchError(
           (Object e, StackTrace st) => _logSaveFailure(sourceId, e, st),
-        ),
+        )
+        .whenComplete(() {
+          if (_beingSaved[(sourceId, key)] == value) {
+            _beingSaved.remove((sourceId, key));
+          }
+        }),
   );
 }

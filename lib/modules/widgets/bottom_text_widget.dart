@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:mangayomi/modules/widgets/text_lines_height.dart';
 import 'package:mangayomi/modules/widgets/whole_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,7 +9,6 @@ class BottomTextWidget extends StatelessWidget {
   final bool isLoading;
   final String text;
   final bool isComfortableGrid;
-  final double? fontSize;
   final int? maxLines;
   final Color? textColor;
   final bool? isTorrent;
@@ -16,14 +17,19 @@ class BottomTextWidget extends StatelessWidget {
 
   final bool tight;
 
-  static const nameSize = 12.0;
+  static TextStyle nameStyle(BuildContext context) {
+    final tokens = context.shiori;
+    return tokens.text.card.copyWith(
+      fontSize: math.max(12, tokens.scaled(12)),
+      color: tokens.color.fg,
+    );
+  }
 
   const BottomTextWidget({
     super.key,
     required this.text,
     this.isLoading = false,
     this.isComfortableGrid = false,
-    this.fontSize = nameSize,
     this.maxLines = 2,
     this.textColor,
     this.isTorrent = false,
@@ -36,10 +42,7 @@ class BottomTextWidget extends StatelessWidget {
     final tokens = context.shiori;
     final lines = isTorrent! ? 8 : maxLines;
     if (isComfortableGrid) {
-      final style = tokens.text.card.copyWith(
-        fontSize: fontSize,
-        color: textColor ?? tokens.color.fg,
-      );
+      final style = nameStyle(context).copyWith(color: textColor);
       return Padding(
         padding: EdgeInsetsDirectional.only(
           start: tight ? 0 : ShioriSpace.s4,
@@ -61,8 +64,7 @@ class BottomTextWidget extends StatelessWidget {
         bottom: ShioriSpace.s4,
       ),
       child: _name(
-        tokens.text.card.copyWith(
-          fontSize: tight ? fontSize : null,
+        (tight ? nameStyle(context) : tokens.text.card).copyWith(
           color: textColor ?? Colors.white,
           shadows: const [Shadow(color: ShioriScrim.shadow, blurRadius: 3)],
         ),

@@ -32,12 +32,7 @@ class TrackRepository {
   Stream<List<TrackPreference>> watchAllWithSyncId() =>
       isar.trackPreferences.filter().syncIdIsNotNull().live();
 
-  Stream<List<Track>> watchByItemTypeWithMangaId(ItemType itemType) => isar
-      .tracks
-      .filter()
-      .anyOf(_listedAs(itemType), (q, type) => q.itemTypeEqualTo(type))
-      .mangaIdIsNotNull()
-      .live();
+  Stream<void> watchLazy() => dbWriteQueue.heard(isar.tracks.watchLazy());
 
   Stream<List<Track>> watchByItemTypeAndSyncId(ItemType itemType, int syncId) =>
       isar.tracks
@@ -83,8 +78,9 @@ class TrackRepository {
       : isar.tracks.where().mangaIdEqualToAnyItemType(mangaId).findAllSync();
 
   List<Track> getByMedia(int syncId, int mediaId) => isar.tracks
-      .filter()
+      .where()
       .syncIdEqualTo(syncId)
+      .filter()
       .mediaIdEqualTo(mediaId)
       .findAllSync();
 
@@ -92,13 +88,8 @@ class TrackRepository {
       .tracks
       .filter()
       .syncIdEqualTo(syncId)
-      .anyOf(_listedAs(itemType), (q, type) => q.itemTypeEqualTo(type))
+      .itemTypeEqualTo(itemType)
       .findAllSync();
-
-  static List<ItemType> _listedAs(ItemType itemType) =>
-      itemType == ItemType.manga
-      ? [ItemType.manga, ItemType.novel]
-      : [itemType];
 
   Set<int> mangaIdsBySyncId(int syncId) => {
     for (final track in isar.tracks.where().syncIdEqualTo(syncId).findAllSync())

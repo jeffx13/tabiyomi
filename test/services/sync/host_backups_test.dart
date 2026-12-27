@@ -5,15 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/providers/sync_providers.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/services/sync/host_backups.dart';
 import 'package:mangayomi/services/sync/sync_transport.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:path/path.dart' as p;
 
+import '../../support/test_db.dart';
 import '../../support/test_paths.dart';
 
 void main() {
@@ -24,13 +25,7 @@ void main() {
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    final overrides = HttpOverrides.current;
-    HttpOverrides.global = null;
-    try {
-      await Isar.initializeIsarCore(download: true);
-    } finally {
-      HttpOverrides.global = overrides;
-    }
+    await loadIsar();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('dev.fluttercommunity.plus/connectivity'),

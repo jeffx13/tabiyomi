@@ -3,17 +3,17 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/book_reader/section_text.dart';
-import 'package:mangayomi/modules/novel_reader/novel_reader_controller_provider.dart';
-import 'package:mangayomi/providers/listening_memory.dart';
+import 'package:mangayomi/modules/reader_common/novel_reader_controller_provider.dart';
+import 'package:mangayomi/modules/reader_common/chapter_finished.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/modules/read_aloud/sentences.dart';
+import 'package:mangayomi/modules/read_aloud/speech_part.dart';
 import 'package:mangayomi/modules/read_aloud/spoken.dart';
-import 'package:mangayomi/modules/novel_reader/utils/chapter_finished.dart';
 import 'package:mangayomi/modules/widgets/sleep_panel.dart';
+import 'package:mangayomi/providers/listening_memory.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
@@ -23,9 +23,8 @@ import 'package:mangayomi/utils/duration_text.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/sleep_timer.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-
-export 'package:mangayomi/modules/read_aloud/spoken.dart';
 
 part 'read_aloud.g.dart';
 
@@ -55,6 +54,7 @@ class ReadAloud extends _$ReadAloud {
   HeardPlace? stoppedAt;
   ProviderSubscription<BookReaderOptions>? _options;
   ProviderSubscription<int>? _skip;
+  ProviderSubscription<String?>? _language;
   bool _fellBack = false;
   final _listened = Stopwatch();
   final _sinceKept = Stopwatch()..start();
@@ -95,6 +95,12 @@ class ReadAloud extends _$ReadAloud {
     return null;
   }
 
+  String _languageOf(SpokenBook book, SectionText text) =>
+      !const {'', 'und', 'mul', 'all'}.contains(book.language)
+      ? book.language
+      : ref.read(ttsLanguageStateProvider) ??
+            guessLanguage(text.paragraphs.take(30).join('\n'));
+
   Future<void> start(
     SpokenBook book,
     int section,
@@ -124,11 +130,21 @@ class ReadAloud extends _$ReadAloud {
       fireImmediately: true,
       (_, seconds) => _tts.setSkipAmount(Duration(seconds: seconds)),
     );
-    final language =
-        !const {'', 'und', 'mul', 'all'}.contains(book.language)
-        ? book.language
-        : ref.read(ttsLanguageStateProvider) ??
-              guessLanguage(text.paragraphs.take(30).join('\n'));
+    _language ??= ref.listen(ttsLanguageStateProvider, (_, _) {
+      final now = state;
+      if (now == null) return;
+      final language = _languageOf(now.book, now.text);
+      if (language == now.language) return;
+      state = Spoken(
+        now.book,
+        now.section,
+        now.text,
+        language: language,
+        open: now.open,
+      );
+      _tts.setLanguage(language);
+    });
+    final language = _languageOf(book, text);
     final next = Spoken(book, section, text, language: language, open: true);
     _enter(next);
     _tts

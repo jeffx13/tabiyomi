@@ -55,7 +55,8 @@ class NovelPaginationResult {
 
   int spreadForProgress(double progress) {
     if (spreadCount <= 1) return 0;
-    final targetSpread = ((progress * pageCount) / 2).floor();
+    // Float error can leave the progress slightly short
+    final targetSpread = (progress * pageCount / 2 + 1e-6).floor();
     return targetSpread.clamp(0, spreadCount - 1);
   }
 

@@ -3,7 +3,6 @@ import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
-import 'package:mangayomi/modules/more/data_and_storage/widgets/library_cleanup_rows.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/auto_backup.dart';
@@ -11,7 +10,6 @@ import 'package:mangayomi/modules/more/data_and_storage/providers/backup.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_choice.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_compression.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_encryption.dart';
-import 'package:mangayomi/modules/more/data_and_storage/providers/storage_usage.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/backup_encryption_password_dialog.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/rollback_last_change_tile.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/sync_backups_group.dart';
@@ -22,8 +20,7 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/automatic_backups.dart';
 import 'package:mangayomi/services/backup_password_storage.dart';
 import 'package:mangayomi/utils/date.dart';
-import 'package:mangayomi/utils/toast.dart';
-import 'package:mangayomi/utils/memory_probe.dart' show formatBytes;
+import 'package:mangayomi/utils/extensions/others.dart';
 
 Future<void> _share(BuildContext row, String path) async {
   final box = row.findRenderObject()! as RenderBox;
@@ -147,7 +144,7 @@ class BackupSettings extends ConsumerWidget {
               title: l10n.last_backup,
               value:
                   '${dateWithHour('${lastBackup.written.millisecondsSinceEpoch}', ref: ref, context: context)}'
-                  ' · ${formatBytes(lastBackup.size)}',
+                  ' · ${lastBackup.size.formattedFileSize()}',
               trailing: IconButton(
                 tooltip: l10n.share,
                 icon: const Icon(Symbols.ios_share_rounded),
@@ -228,67 +225,6 @@ class BackupSettings extends ConsumerWidget {
       ],
     );
     return Column(children: [group, const SyncBackupsGroup()]);
-  }
-}
-
-class StorageSettings extends ConsumerWidget {
-  const StorageSettings({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final totalChapterCacheSize = ref.watch(totalChapterCacheSizeStateProvider);
-    final l10n = context.l10n;
-    return Column(
-      children: [
-        ShioriSettingsGroup(
-          title: l10n.group_cleanup,
-          children: const [LibraryCleanupRows()],
-        ),
-        ShioriSettingsGroup(
-          children: [
-            ShioriSettingRow(
-              icon: Symbols.folder_zip_rounded,
-              title: l10n.downloads,
-              subtitle: l10n.downloads_by_title_info,
-              arrow: true,
-              onTap: () async {
-                await context.push('/downloadQueue');
-                ref.invalidate(downloadsSizeProvider);
-              },
-            ),
-            ShioriSettingRow(
-              icon: Symbols.cleaning_services_rounded,
-              title: l10n.clear_cache,
-              value: totalChapterCacheSize,
-              arrow: false,
-              onTap: () => ref
-                  .read(totalChapterCacheSizeStateProvider.notifier)
-                  .clearCache(),
-            ),
-            ShioriSettingRow(
-              icon: Symbols.delete_sweep_rounded,
-              title: l10n.delete_all_downloads,
-              value: ref.watch(downloadsSizeProvider).asData?.value,
-              arrow: false,
-              destructive: true,
-              onTap: () async {
-                final confirmed = await showShioriConfirm(
-                  context,
-                  title: l10n.delete_all_downloads,
-                  message: l10n.delete_all_downloads_message,
-                  confirmLabel: l10n.delete,
-                  destructive: true,
-                );
-                if (!confirmed) return;
-                await deleteAllDownloads();
-                ref.invalidate(downloadsSizeProvider);
-                botToast(l10n.downloads_deleted, second: 2);
-              },
-            ),
-          ],
-        ),
-      ],
-    );
   }
 }
 

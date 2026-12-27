@@ -7,6 +7,9 @@ import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/source_workers.dart';
 import 'package:re_editor/re_editor.dart';
 
+Future<void> saveCodeOf(Source source) =>
+    sourceRepository.change([source], (s) => s.sourceCode = source.sourceCode);
+
 class SourceTestRun extends ChangeNotifier {
   SourceTestRun(this.source, this.code);
 
@@ -63,7 +66,7 @@ class SourceTestRun extends ChangeNotifier {
 
   Future<void> execute(List<dynamic> filterList, String proxyServer) async {
     source?.sourceCode = code.text;
-    if (source != null) await sourceRepository.save(source!);
+    if (source case final source?) await saveCodeOf(source);
     _start();
     if (source == null) return;
     try {

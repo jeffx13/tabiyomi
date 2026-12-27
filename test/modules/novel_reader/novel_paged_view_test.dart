@@ -5,7 +5,7 @@ import 'package:html/parser.dart' as html_parser;
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/novel_reader/novel_pages.dart';
 import 'package:mangayomi/modules/novel_reader/novel_place.dart';
-import 'package:mangayomi/modules/novel_reader/novel_reader_controller_provider.dart';
+import 'package:mangayomi/modules/reader_common/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_html_content.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_paged_view.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_text_look.dart';

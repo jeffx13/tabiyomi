@@ -1,10 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
-import 'package:mangayomi/main.dart' as app;
 import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
@@ -14,11 +15,16 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/migration/services/mass_migration_service.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/db.dart' as app;
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
+import 'package:mangayomi/services/download_manager/download_gate.dart';
+import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/test_db.dart';
+import '../../support/test_paths.dart';
 
 int _title(String source, {required bool favorite}) => app.isar.mangas.putSync(
   Manga(
@@ -59,6 +65,7 @@ void _read(int title, int chapter, {required String date, int seconds = 0}) =>
         date: date,
         readingTimeSeconds: seconds,
         offContinue: true,
+        offHistory: true,
       )..chapter.value = app.isar.chapters.getSync(chapter),
     );
 
@@ -195,7 +202,74 @@ void main() {
     final history = historyRepository.getAll().single;
     expect(history.chapter.value?.name, 'Chapter 2');
     expect(history.readingTimeSeconds, 630);
-    expect(history.offContinue, isTrue);
+    expect((history.offContinue, history.offHistory), (true, true));
+  });
+
+  testWidgets('what the downloads it stops still write goes too', (
+    tester,
+  ) async {
+    useTestFolders();
+    late WidgetRef ref;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: Consumer(
+          builder: (_, r, _) {
+            ref = r;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    late int old;
+    app.isar.writeTxnSync(() {
+      old = _title('Old', favorite: true);
+      for (var n = 1; n < 3; n++) {
+        final id = _chapter(old, n, marks: (c) => c.url = '/old/$n');
+        app.isar.downloads.putSync(
+          Download(
+              id: id,
+              succeeded: 1,
+              failed: 0,
+              total: 9,
+              isDownload: false,
+              isStartDownload: true,
+            )
+            ..namedById = false
+            ..chapter.value = app.isar.chapters.getSync(id),
+        );
+        scheduleDownload(id);
+        addTearDown(() => unscheduleDownload(id));
+      }
+    });
+    await tester.runAsync(() async {
+      final files = [
+        for (final chapter in chapterRepository.getAllByMangaId(old))
+          (await chapter.downloadedFilesOnDisk()).first as File,
+      ];
+      void write() {
+        for (final file in files) {
+          file.createSync(recursive: true);
+        }
+      }
+
+      write();
+      final migrated = migrateLibraryItem(
+        ref: ref,
+        oldManga: mangaRepository.getById(old)..chapters.loadSync(),
+        selectedManga: MManga(name: 'Title', link: '/title-New'),
+        preview: MManga(
+          name: 'Title',
+          chapters: [MChapter(name: 'Chapter 1', url: '/new/1')],
+        ),
+        destinationSource: Source(id: 2, name: 'New', lang: 'en')
+          ..itemType = ItemType.novel,
+      );
+      await waitUntil(() => files.every((file) => !file.existsSync()));
+      write();
+      await migrated;
+      expect(files.where((file) => file.existsSync()), isEmpty);
+    });
+    expect(app.isar.downloads.where().findAllSync(), isEmpty);
   });
 
   testWidgets("another group's copy of what was read is read too", (

@@ -21,6 +21,7 @@ import 'package:mangayomi/src/rust/frb_generated.dart';
 
 import '../support/pump_until.dart';
 import '../support/secret_store.dart';
+import '../support/test_db.dart';
 
 void main() {
   final library = File(switch (Platform.operatingSystem) {
@@ -41,7 +42,7 @@ void main() {
     await RustLib.init(
       externalLibrary: ExternalLibrary.open(library.absolute.path),
     );
-    await Isar.initializeIsarCore(download: true);
+    await loadIsar();
   });
 
   setUp(() async {

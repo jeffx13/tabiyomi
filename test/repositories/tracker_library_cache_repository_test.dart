@@ -6,64 +6,71 @@ import '../support/test_db.dart';
 
 void main() {
   setUp(openTestDb);
+  final kept = trackerLibraryCacheRepository;
+  final own = ownListsOf(2);
 
-  test('a section reads back every field it was cached with', () async {
-    await trackerLibraryCacheRepository.put('2-anime-Watching', [
-      TrackSearch(
-        mediaId: 42,
-        syncId: 2,
-        title: 'Title',
-        lastChapterRead: 3,
-        totalChapter: 12,
-        score: 8.5,
-        status: 'watching',
-        trackingUrl: 'https://tracker/42',
-        coverUrl: 'https://tracker/42.jpg',
-        summary: 'Summary',
-        publishingStatus: 'Airing',
-        publishingType: 'TV',
-        startDate: '2026-01-01',
-      ),
-    ]);
+  test(
+    'a shelf reads back every field it was kept with, the last ones',
+    () async {
+      await kept.put('${own}anime-watching', [TrackSearch(title: 'Old')]);
+      await kept.put('${own}anime-watching', [
+        TrackSearch(
+          mediaId: 42,
+          syncId: 2,
+          title: 'Title',
+          lastChapterRead: 3,
+          totalChapter: 12,
+          aired: 5,
+          score: 8.5,
+          status: 'watching',
+          trackingUrl: 'https://tracker/42',
+          coverUrl: 'https://tracker/42.jpg',
+          summary: 'Summary',
+          publishingStatus: 'Airing',
+          publishingType: 'TV',
+          startDate: '2026-01-01',
+        ),
+      ]);
 
-    final tracks = await trackerLibraryCacheRepository.get('2-anime-Watching');
+      final track = kept.find('${own}anime-watching')!.tracks.single;
+      expect(
+        (track.mediaId, track.title, track.lastChapterRead, track.aired),
+        (42, 'Title', 3, 5),
+      );
+      expect(
+        (track.score, track.summary, track.publishingType, track.startDate),
+        (8.5, 'Summary', 'TV', '2026-01-01'),
+      );
+    },
+  );
 
-    expect(tracks, hasLength(1));
-    final track = tracks!.single;
-    expect(track.mediaId, 42);
-    expect(track.score, 8.5);
-    expect(track.summary, 'Summary');
-    expect(track.publishingType, 'TV');
-    expect(track.startDate, '2026-01-01');
-  });
+  test("a change to a person's list has their lists at that tracker asked for "
+      'again; signing out forgets all of the tracker', () async {
+    const ranked = '2-anime-sort: TRENDING_DESC';
+    final other = '${ownListsOf(3)}anime-watching';
+    final mine = ['${own}anime-watching', '${own}manga-reading'];
+    for (final key in [...mine, ranked, other]) {
+      await kept.put(key, [TrackSearch(title: key)]);
+    }
+    Set<String> due() => {
+      for (final key in [...mine, ranked, other])
+        if (kept.find(key) case final found? when found.due) key,
+    };
 
-  test('caching a section again replaces its entries', () async {
-    await trackerLibraryCacheRepository.put('2-anime-Watching', [
-      TrackSearch(title: 'Old'),
-    ]);
-    await trackerLibraryCacheRepository.put('2-anime-Watching', [
-      TrackSearch(title: 'New'),
-    ]);
+    await kept.expireOwnLists(2);
+    expect(due(), mine.toSet());
+    expect(kept.find(mine.first)!.tracks.single.title, mine.first);
+    expect(kept.find(mine.first)!.savedAt.isAfter(DateTime(2020)), isTrue);
 
-    final tracks = await trackerLibraryCacheRepository.get('2-anime-Watching');
+    await kept.expire([ranked, 'never kept']);
+    expect(due(), {...mine, ranked});
 
-    expect(tracks!.map((t) => t.title), ['New']);
-  });
-
-  test('a refresh clears only that tracker and item type', () async {
-    await trackerLibraryCacheRepository.put('2-anime-Watching', []);
-    await trackerLibraryCacheRepository.put('2-anime-Planned', []);
-    await trackerLibraryCacheRepository.put('2-manga-Reading', []);
-    await trackerLibraryCacheRepository.put('3-anime-Watching', []);
-
-    await trackerLibraryCacheRepository.deleteByPrefix('2-anime-');
-
-    expect(await trackerLibraryCacheRepository.get('2-anime-Watching'), isNull);
-    expect(await trackerLibraryCacheRepository.get('2-anime-Planned'), isNull);
-    expect(await trackerLibraryCacheRepository.get('2-manga-Reading'), isEmpty);
+    await kept.deleteByTracker(2);
     expect(
-      await trackerLibraryCacheRepository.get('3-anime-Watching'),
-      isEmpty,
+      [
+        for (final key in [...mine, ranked, other]) kept.find(key) == null,
+      ],
+      [true, true, true, false],
     );
   });
 }

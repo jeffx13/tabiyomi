@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 
 import '../support/test_db.dart';

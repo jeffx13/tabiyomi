@@ -55,7 +55,7 @@ class _TappableTextState extends State<TappableText> {
           }).then<String?>((w) => w, onError: (Object _) => null) ??
           word;
       if (!mounted || widget.text != text) return;
-    } else if (!RegExp(r"^[A-Za-z][A-Za-z'’\-]*$").hasMatch(word)) {
+    } else if (!isEnglish('', word)) {
       return;
     }
     widget.onWord(word);

@@ -1,11 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:mangayomi/modules/cast/casting.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
+import 'package:mangayomi/modules/cast/casting.dart';
 import 'package:mangayomi/utils/chapter_marks.dart';
 
-export 'package:mangayomi/utils/chapter_marks.dart';
 import 'package:media_kit/media_kit.dart';
 
 List<ChapterMark> parseChapterList(String json) {

@@ -145,6 +145,7 @@ Future<void> retryFailedDownloads(
   if (chapters.isEmpty) return;
   await downloadRepository.enqueueAll(chapters);
   restartQueue(container);
+  await container.read(processDownloadsProvider.future);
 }
 
 void _tellFailedDownloads(
@@ -184,13 +185,14 @@ Future<void> startDownload(
 }) async {
   final record = downloadRepository.getByChapterId(chapter.id);
   if (record != null && isDownloadScheduled(record.id)) {
-    if (runningDownloads.value.contains(record.id)) {
-      stopDownload(record.id);
+    if (!runningDownloads.value.contains(record.id)) {
+      await downloadRepository.enqueue(chapter, byItself: false);
+      await DownloadQueueOrder.putFirst(record.id!);
       return;
     }
-    await downloadRepository.enqueue(chapter, byItself: false);
-    await DownloadQueueOrder.putFirst(record.id!);
-    return;
+    stopDownload(record.id);
+    await _ended(record.id!);
+    if (downloadRepository.getById(record.id!)?.isDownload == true) return;
   }
   if (!await _allowedOverRoom()) return;
   final queued = await downloadRepository.enqueue(chapter, byItself: false);
@@ -200,6 +202,18 @@ Future<void> startDownload(
   final provider = downloadChapterProvider(chapter: queued, useWifi: useWifi);
   container.invalidate(provider);
   container.read(provider);
+}
+
+Future<void> _ended(int id) async {
+  final ended = Completer<void>();
+  void look() {
+    if (!isDownloadScheduled(id) && !ended.isCompleted) ended.complete();
+  }
+
+  scheduledDownloads.addListener(look);
+  look();
+  await ended.future;
+  scheduledDownloads.removeListener(look);
 }
 
 Future<List<Chapter>> queueDownloads(

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../alphas.dart';
 import '../tokens.dart';
+import 'button.dart';
 import 'menu.dart';
 
 class ShioriThumbnail extends StatelessWidget {
@@ -55,6 +56,7 @@ class ShioriThumbnail extends StatelessWidget {
 
 double rowEnd(Widget? trailing) => switch (trailing) {
   IconButton() || ShioriMenuButton() => ShioriSpace.s4,
+  ShioriButton(variant: ShioriButtonVariant.quiet) => 0,
   Row(:final children) when children.isNotEmpty => rowEnd(children.last),
   _ => ShioriSpace.s16,
 };
@@ -142,7 +144,8 @@ class ShioriListRow extends StatelessWidget {
                           end,
                           tokens.text.meta,
                           c.fgMuted,
-                          wrap: MediaQuery.textScalerOf(context).scale(10) > 13,
+                          wrap:
+                              MediaQuery.textScalerOf(context).scale(10) >= 13,
                         ),
                   ],
                 ),
@@ -180,14 +183,15 @@ class ShioriListRow extends StatelessWidget {
     required bool wrap,
   }) {
     final text = Text(
-      wrap ? '$line${end ?? ''}' : line,
+      line,
       maxLines: wrap ? 2 : 1,
       overflow: TextOverflow.ellipsis,
       style: style.copyWith(color: color),
     );
-    if (end == null || wrap) return text;
+    if (end == null) return text;
     return Row(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Flexible(child: text),
         Text(end, maxLines: 1, style: style.copyWith(color: color)),

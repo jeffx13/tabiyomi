@@ -183,15 +183,13 @@ class _MassMigrationRunnerScreenState
               ),
               const SizedBox(height: ShioriSpace.s12),
               Text(
-                l10n.mass_migration_found_matches(matchedCount),
-                style: context.shiori.caption,
-              ),
-              Text(
-                l10n.mass_migration_no_matches(noMatchCount),
-                style: context.shiori.caption,
-              ),
-              Text(
-                l10n.mass_migration_selected_to_migrate(selectedCount),
+                [
+                  if (matchedCount > 0)
+                    l10n.mass_migration_found_matches(matchedCount),
+                  if (noMatchCount > 0)
+                    l10n.mass_migration_no_matches(noMatchCount),
+                  l10n.mass_migration_selected_to_migrate(selectedCount),
+                ].join(' · '),
                 style: context.shiori.caption,
               ),
               if (losingDownloads > 0)

@@ -8,6 +8,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/title/widgets/read_action.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
+import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:mangayomi/utils/chapter_order.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 

@@ -91,6 +91,8 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
     });
 
   final _pages = <KindTab, ({Object? given, Widget child})>{};
+
+  final _awake = <KindTab>{};
   final _tabs = <ItemType, TabController>{};
 
   final _aside = ScrollController();
@@ -111,7 +113,11 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _drags.forEach(_wire);
-    if (_inSight) _lookAhead();
+    if (_inSight) {
+      _lookAhead();
+    } else {
+      _awake.clear();
+    }
   }
 
   @override
@@ -239,13 +245,19 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
 
   void _lookAhead() {
     _ahead?.cancel();
-    final wanted = widget.ahead;
-    if (wanted == null) return;
     _ahead = Timer(ShioriMotion.enter, () {
       if (_beside != null || !_inSight) return;
       for (final page in _neighbors) {
-        if (_pages.containsKey(page) || !wanted(page)) continue;
-        setState(() => _build(page));
+        final built = _pages.containsKey(page);
+        if (built
+            ? _awake.contains(page)
+            : !(widget.ahead?.call(page) ?? false)) {
+          continue;
+        }
+        setState(() {
+          if (!built) _build(page);
+          _awake.add(page);
+        });
         return _lookAhead();
       }
     });
@@ -397,6 +409,9 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
       _build(page);
     }
     final near = {here, ?beside, ..._neighbors};
+    _awake
+      ..addAll([here, ?beside])
+      ..retainAll(near);
     _pages.removeWhere((page, _) => !widget.tabs.containsKey(page.kind));
     for (final page in _pages.keys.toList()) {
       if (_pages.length <= widget.keep) break;
@@ -453,7 +468,7 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
                                   inSight: page == here || page == beside,
                                   child: _Kept(
                                     shown: page == here,
-                                    awake: near.contains(page),
+                                    awake: _awake.contains(page),
                                     aside: _aside,
                                     child: built.child,
                                   ),

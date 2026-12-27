@@ -67,17 +67,26 @@ class ShioriEmptyState extends StatelessWidget {
               ],
               if (actionLabel != null && onAction != null) ...[
                 SizedBox(height: compact ? ShioriSpace.s16 : ShioriSpace.s24),
-                ShioriButton(label: actionLabel!, onPressed: onAction),
+                ShioriButton(
+                  label: actionLabel!,
+                  maxLines: 2,
+                  onPressed: onAction,
+                ),
               ],
               if (secondaryLabel != null && onSecondary != null) ...[
                 const SizedBox(height: ShioriSpace.s8),
                 ShioriButton.quiet(
                   label: secondaryLabel!,
+                  maxLines: 2,
                   onPressed: onSecondary,
                 ),
               ],
               if (thirdLabel != null && onThird != null)
-                ShioriButton.quiet(label: thirdLabel!, onPressed: onThird),
+                ShioriButton.quiet(
+                  label: thirdLabel!,
+                  maxLines: 2,
+                  onPressed: onThird,
+                ),
             ],
           ),
         ),

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:mangayomi/l10n/generated/app_localizations_en.dart';
 import 'package:mangayomi/models/listed_season.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/oauth.dart';
@@ -53,6 +54,32 @@ Track _row(int read, {int? library, TrackStatus? status}) => Track(
 );
 
 void main() {
+  test('says in time that the token runs out, and that it has', () {
+    final now = DateTime(2027);
+    TrackPreference until(Duration left) => TrackPreference(
+      oAuth: jsonEncode(
+        OAuth(
+          accessToken: 't',
+          expiresIn: now.add(left).millisecondsSinceEpoch,
+        ).toJson(),
+      ),
+    );
+    final en = AppLocalizationsEn();
+    for (final (left, said) in [
+      (const Duration(days: 31), null),
+      (const Duration(days: 29, hours: 2), en.bangumi_token_runs_out(30)),
+      (const Duration(hours: 5), en.bangumi_token_runs_out(1)),
+      (const Duration(days: -20), en.tracker_token_expired('Bangumi')),
+    ]) {
+      final days = bangumiTokenDaysLeft(until(left), now: now);
+      expect(
+        days == null ? null : bangumiTokenText(en, days),
+        said,
+        reason: '$left left',
+      );
+    }
+  });
+
   final episodes = {
     'total': 4,
     'data': [
@@ -143,6 +170,39 @@ void main() {
     expect(jsonDecode(asked.single.body)['filter'], {
       'type': [1],
     });
+  });
+
+  test('a novel on the list of books is told by its tags', () async {
+    Map<String, Object> book(int id, String name, Map<String, int> tags) => {
+      'ep_status': 3,
+      'subject': {
+        'id': id,
+        'name': name,
+        'tags': [
+          for (final MapEntry(:key, :value) in tags.entries)
+            {'name': key, 'count': value},
+        ],
+      },
+    };
+    _answer(
+      (_) => {
+        'total': 2,
+        'data': [
+          book(1, 'novel', {'轻小说': 40, '漫画': 3}),
+          book(2, 'comic', {'漫画': 90, '小说改': 9}),
+        ],
+      },
+    );
+    for (final (kind, name) in const [
+      (ItemType.novel, 'novel'),
+      (ItemType.manga, 'comic'),
+    ]) {
+      final entries = await _tracker(kind).listed(TrackStatus.reading, true);
+      expect(
+        [for (final entry in entries) (entry.title, entry.lastChapterRead)],
+        [(name, 3)],
+      );
+    }
   });
 
   test('lined up on Bangumi, the links with AniList stay where they are', () {

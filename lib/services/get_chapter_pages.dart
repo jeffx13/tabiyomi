@@ -49,9 +49,11 @@ class GetChapterPagesModel {
   });
 }
 
-Future<Directory> _archivePagesRoot() async => Directory(
-  p.join((await getTemporaryDirectory()).path, 'archive_pages', 'live'),
-);
+Future<Directory> archivePagesFolder() async =>
+    Directory(p.join((await getTemporaryDirectory()).path, 'archive_pages'));
+
+Future<Directory> _archivePagesRoot() async =>
+    Directory(p.join((await archivePagesFolder()).path, 'live'));
 
 Future<void>? _settingAside;
 

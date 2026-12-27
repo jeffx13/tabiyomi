@@ -3,15 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../tokens.dart';
 
 class ShioriLoading extends StatelessWidget {
-  const ShioriLoading({super.key, this.label, this.value}) : inline = false;
+  const ShioriLoading({super.key, this.label}) : inline = false;
 
-  const ShioriLoading.inline({super.key, this.value})
-    : label = null,
-      inline = true;
+  const ShioriLoading.inline({super.key}) : label = null, inline = true;
 
   final String? label;
-
-  final double? value;
   final bool inline;
 
   @override
@@ -21,11 +17,9 @@ class ShioriLoading extends StatelessWidget {
     final indicator = SizedBox.square(
       dimension: size,
       child: CircularProgressIndicator(
-        value: value,
         strokeWidth: inline ? 2.5 : 3.5,
         strokeCap: StrokeCap.round,
         color: tokens.color.accent,
-        backgroundColor: value == null ? null : tokens.color.ink2,
       ),
     );
     if (inline) return indicator;

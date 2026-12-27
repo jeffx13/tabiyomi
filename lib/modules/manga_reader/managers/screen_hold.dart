@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/modules/manga_reader/managers/panel_reading.dart';
 import 'package:mangayomi/modules/manga_reader/managers/reader_position.dart';
+import 'package:mangayomi/modules/manga_reader/words/page_words.dart';
 import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_lock.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
@@ -17,6 +19,8 @@ void releaseReaderScreen() {
   releaseReaderOrientation();
   applyReaderScreenBrightness(-1);
   ReaderPosition.pickedWhileAuto = null;
+  PageWords.translating = false;
+  PanelReading.on = false;
   KeepAwake.release(KeepAwake.reading);
   if (isDesktop) {
     setFullScreen(value: false);

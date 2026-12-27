@@ -28,6 +28,8 @@ Changed here:
   until the reader scrolls, and at the end the last one, though neither fills
   half of it; a section shorter than the screen opens at its top; and what is
   scrolled while the sections ahead load is told at once and not undone;
+- `view.js`: a section that can't be read doesn't end a search of the book;
+- `fixed-layout.js`: a `spread` set before the first page is shown counts;
 - `overlayer.js`'s `hitTest` gives the smallest mark under the point and
   takes a filter; `view.js` leaves search hits and the voice's marks out;
 - `view.js`: the app draws the search hits (`draw-annotation`, with

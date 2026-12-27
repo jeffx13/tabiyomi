@@ -139,15 +139,19 @@ pre {
   history.replaceState(null, '', location.pathname);
 
   const $ = (id) => document.getElementById(id);
-  const showError = (message) => {
-    $('error').textContent = message;
-    $('error').hidden = !message;
+  // Separate, or the status poll would clear an action's error
+  const errors = { status: '', action: '' };
+  const showError = (of, message) => {
+    errors[of] = message;
+    $('error').textContent = errors.status || errors.action;
+    $('error').hidden = !$('error').textContent;
   };
   let timer = null;
   const lock = (reason) => {
     try { sessionStorage.removeItem('token'); } catch (_) {}
     if (timer) clearInterval(timer);
-    showError('');
+    showError('status', '');
+    showError('action', '');
     $('fingerprint').textContent = 'Not connected';
     $('locked-reason').textContent = reason;
     $('locked').hidden = false;
@@ -210,10 +214,10 @@ pre {
     let status;
     try {
       status = await api('GET', '/status');
-      showError('');
+      showError('status', '');
     } catch (error) {
       if (lockIfLocked(error)) return;
-      showError('Cannot reach the server: ' + error.message +
+      showError('status', 'Cannot reach the server: ' + error.message +
         '. Is it still running?');
       return;
     }
@@ -243,7 +247,7 @@ pre {
         } catch (error) {
           if (lockIfLocked(error)) return;
           shownLink = null;
-          showError('Could not load the QR code: ' + error.message);
+          showError('status', 'Could not load the QR code: ' + error.message);
         }
       }
     } else {
@@ -352,11 +356,12 @@ pre {
 
   async function run(action, button) {
     if (button) button.disabled = true;
+    showError('action', '');
     try {
       await action();
     } catch (error) {
       if (lockIfLocked(error)) return;
-      showError(error.message);
+      showError('action', error.message);
     } finally {
       if (button) button.disabled = false;
     }
@@ -371,7 +376,7 @@ pre {
     run(() => api('DELETE', '/pairing'), event.currentTarget);
   $('copy-link').onclick = async () => {
     try { await navigator.clipboard.writeText(shownLink); }
-    catch (error) { showError('Could not copy: ' + error.message); }
+    catch (error) { showError('action', 'Could not copy: ' + error.message); }
   };
 
   refresh();

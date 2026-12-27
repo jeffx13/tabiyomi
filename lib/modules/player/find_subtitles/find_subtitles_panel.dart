@@ -22,6 +22,7 @@ import 'package:mangayomi/services/http/service_net.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/subtitles/cinemeta.dart';
 import 'package:mangayomi/services/subtitles/subhd_source.dart';
+import 'package:mangayomi/services/subtitles/subtitle_names.dart';
 import 'package:mangayomi/services/subtitles/subtitle_options.dart';
 import 'package:mangayomi/services/subtitles/subtitle_search.dart';
 import 'package:mangayomi/services/subtitles/subtitle_source.dart';
@@ -43,6 +44,7 @@ String subtitleLanguageName(BuildContext context, String code) =>
     switch (code) {
       'zh-Hans' => '简体中文',
       'zh-Hant' => '繁體中文',
+      unknownLanguage => context.l10n.unknown,
       _ => languageName(context, code),
     };
 
@@ -767,10 +769,7 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
       ),
       SubtitleSourceState.done => Text(
         '${status.count}',
-        style: tokens.caption.copyWith(
-          color: tokens.color.fg,
-          fontWeight: FontWeight.w700,
-        ),
+        style: tokens.caption,
       ),
       SubtitleSourceState.failed => Text(
         troubleWord(l10n, status.failure!.trouble),
@@ -808,7 +807,13 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
               mainAxisSize: MainAxisSize.min,
               spacing: ShioriSpace.s4,
               children: [
-                Text(status.source.label, style: tokens.caption),
+                Text(
+                  status.source.label,
+                  style: tokens.text.meta.copyWith(
+                    color: tokens.color.fg,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 said(status),
               ],
             ),

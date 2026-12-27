@@ -290,6 +290,7 @@ Future<void> tryModels(
   required bool Function() gone,
   required void Function(AiConfig asked, AiFailure? failure, Duration took)
   tell,
+  void Function(List<String> models)? leftOut,
   Future<void>? stop,
 }) async {
   final left = [...models];
@@ -305,16 +306,19 @@ Future<void> tryModels(
         stop: stop,
       );
       tell(asked, failure, took);
-      if (failure?.kind == 'limit' && c.service.group == AiGroup.keyless) {
-        left.clear();
-      }
-      left.removeWhere(
-        (model) => switch (failure?.kind) {
-          'key' || 'network' => true,
-          'credit' => _costs(c, asked.model) && _costs(c, model),
-          _ => false,
-        },
-      );
+      final without = [
+        for (final model in left)
+          if (switch (failure?.kind) {
+            'key' || 'network' => true,
+            'limit' => c.service.group == AiGroup.keyless,
+            'credit' => _costs(c, asked.model) && _costs(c, model),
+            _ => false,
+          })
+            model,
+      ];
+      if (without.isEmpty) continue;
+      left.removeWhere(without.contains);
+      leftOut?.call(without);
     }
   }
 

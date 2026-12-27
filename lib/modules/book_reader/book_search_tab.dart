@@ -113,13 +113,6 @@ class _SearchState extends State<BookSearchTab> {
               final head = <Widget>[
                 if (!search.done)
                   LinearProgressIndicator(value: search.progress),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                  child: Text(
-                    l10n.book_search_count(search.count),
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-                ),
                 if (search.done && search.missing.isNotEmpty)
                   _NotDownloaded(finds: finds, search: search),
                 if (search.done && !search.all)
@@ -133,6 +126,13 @@ class _SearchState extends State<BookSearchTab> {
                       upTo: search.upTo,
                     ),
                   ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: Text(
+                    l10n.book_search_count(search.count),
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                ),
               ];
               final at = widget.moves.pageCfi;
               int? here;
@@ -168,13 +168,7 @@ class _SearchState extends State<BookSearchTab> {
                 if (i < head.length) return head[i];
                 final entry = entries[i - head.length];
                 if (entry is String) {
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                    child: Text(
-                      entry,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  );
+                  return ShioriSectionHeader(title: entry, overline: true);
                 }
                 final (hit, number) = entry as (BookSearchHit, int);
                 return ListTile(

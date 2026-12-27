@@ -1,27 +1,25 @@
-import 'package:mangayomi/services/sync/storage/book_files.dart';
-import 'package:mangayomi/services/local_books/file_scanner.dart'
-    show localScanReportStateProvider;
 import 'package:collection/collection.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:mangayomi/utils/haptics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/providers/book_progress.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
-import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
-import 'package:mangayomi/modules/title/widgets/read_action.dart';
+import 'package:mangayomi/modules/title/widgets/manga_image_card_widget.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/router/push_router.dart';
-import 'package:mangayomi/modules/title/widgets/manga_image_card_widget.dart';
+import 'package:mangayomi/services/local_books/file_scanner.dart'
+    show localScanReportStateProvider;
+import 'package:mangayomi/services/sync/storage/book_files.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
-import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/haptics.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
+import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
-
-export 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 
 void handleLongOrSecondaryTap(bool isLongPressed, WidgetRef ref, Manga entry) {
   ref.read(mangasListStateProvider.notifier).update(entry);

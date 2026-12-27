@@ -1,13 +1,14 @@
-import 'package:mangayomi/modules/widgets/cover_hero.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/utils/extensions/manga_extensions.dart';
-import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/library/widgets/continue_reader_button.dart';
-import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
+import 'package:mangayomi/modules/title/providers/state_providers.dart';
+import 'package:mangayomi/modules/widgets/cover_hero.dart';
+import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
+import 'package:mangayomi/utils/cached_network.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 

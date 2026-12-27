@@ -119,6 +119,7 @@ dependencies:
   flutter_foreground_task: ^9.2.2
   mobile_scanner: ^7.5.0
   pretty_qr_code: ^3.6.0
+  desktop_drop: ^0.8.4
 
 dependency_overrides:
   # media_kit_video asks for kodjodevf/media-kit

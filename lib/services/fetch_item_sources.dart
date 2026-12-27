@@ -1,4 +1,5 @@
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
@@ -69,7 +70,8 @@ Future<void> fetchItemSourcesList(
   }
 
   final offers = <int, List<ExtensionOffer>>{};
-  final readRepos = <String>{};
+  final offered = <int>{};
+  final read = <Repo>[];
   final failed = <String>[];
   final all = ref.read(allRepositoriesProvider);
   final indexes = [
@@ -96,14 +98,11 @@ Future<void> fetchItemSourcesList(
             .set([...current, known], refresh: false, found: true);
       }
       final listed = await runnableSources(index, itemType);
-      await recordRepoSources(
-        listed,
-        repo,
-        itemType,
-        offered: index.where((s) => s.itemType == itemType),
-        repos: repos,
+      await recordRepoSources(listed, repo, itemType, repos: repos);
+      read.add(repo);
+      offered.addAll(
+        index.where((s) => s.itemType == itemType).map((s) => s.id).nonNulls,
       );
-      readRepos.add(repo.jsonUrl!);
       for (final source in listed) {
         if (source.id == null) continue;
         (offers[source.id!] ??= []).add(ExtensionOffer(repo, source));
@@ -126,14 +125,15 @@ Future<void> fetchItemSourcesList(
   // Stop a replaced run, its old repo list drops new listings
   if (!ref.mounted) return;
   await followMovedRepos(repos: repos, offers: offers, itemType: itemType);
-  await removeListingsOfRemovedRepos(
+  await settleListings(
     repos: repos,
-    offeredIds: offers.keys.toSet(),
+    read: read,
+    offered: offered,
     itemType: itemType,
   );
   final result = await applyExtensionUpdates(
     offers: offers,
-    readRepos: readRepos,
+    readRepos: {for (final repo in read) repo.jsonUrl!},
     autoUpdate: ref.watch(autoUpdateExtensionsStateProvider),
     androidProxyServer: androidProxyServer,
     itemType: itemType,

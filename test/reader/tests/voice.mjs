@@ -410,6 +410,15 @@ test('the voice does not turn the page under a menu, a card or a finger', async 
         const out = { menu: [t.voice.shown(), t.menu().hidden] }
         reader.hideMenu()
         doc.getSelection().removeAllRanges()
+        const at = t.at()
+        t.select(doc, 'travellers')
+        await t.until(() => t.since(at, 'lookup')[0], 'the card')
+        reader.holdLookup()
+        await t.sleep(900)
+        await t.voice.say(0, last, 'zephyr')
+        await t.sleep(300)
+        out.card = [t.voice.shown(), t.menu().hidden]
+        reader.endLookup()
         doc.dispatchEvent(new TouchEvent('touchstart', { bubbles: true }))
         await t.voice.say(0, last, 'zephyr')
         await t.sleep(300)
@@ -419,7 +428,7 @@ test('the voice does not turn the page under a menu, a card or a finger', async 
         await t.until(t.voice.shown, 'the page to go with the voice again')
         return out
     })
-    assert.deepEqual(r, { menu: [false, false], finger: false })
+    assert.deepEqual(r, { menu: [false, false], card: [false, true], finger: false })
 })
 
 test('the voice is found in a chapter so long that the page holds it in parts', async (page, assert) => {

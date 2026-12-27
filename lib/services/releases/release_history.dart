@@ -159,7 +159,10 @@ ReleaseHistory releaseHistoryOf(
   return ReleaseHistory(
     days: byDay.keys.toList(),
     numbers: byDay.values.toList(),
-    minute: _minuteOf([for (final release in going) release.at]),
+    minute: _minuteOf([
+      for (final (:at, number: _) in going)
+        if (!mayBeFetched('${at.millisecondsSinceEpoch}')) at,
+    ]),
     newest: _inSeason(
       [
         going.lastOrNull?.number,

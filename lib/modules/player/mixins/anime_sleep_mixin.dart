@@ -13,6 +13,7 @@ import 'package:mangayomi/modules/widgets/sleep_panel.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
+import 'package:mangayomi/utils/chapter_marks.dart';
 import 'package:mangayomi/utils/duration_text.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/localized_message.dart';

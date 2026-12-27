@@ -80,7 +80,7 @@ class DetailHeaderAction extends StatelessWidget {
                 child: WholeText(
                   label,
                   textAlign: TextAlign.center,
-                  maxLines: 2,
+                  maxLines: label.contains(' ') ? 2 : 1,
                   style: tokens.text.meta.copyWith(
                     color: active ? tokens.color.fg : color,
                     fontWeight: active ? FontWeight.w700 : null,

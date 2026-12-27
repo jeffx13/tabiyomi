@@ -21,9 +21,11 @@ void showLocalFolderHelp(BuildContext context) {
             ],
           ),
           ("Chapter2.cbz", Symbols.folder_zip_rounded),
-          ("Chapter3.zip", Symbols.folder_zip_rounded),
-          ("Chapter4.cbt", Symbols.folder_zip_rounded),
-          ("Chapter5.tar", Symbols.folder_zip_rounded),
+          ("Chapter3.cbr", Symbols.folder_zip_rounded),
+          ("Chapter4.zip", Symbols.folder_zip_rounded),
+          ("Chapter5.rar", Symbols.folder_zip_rounded),
+          ("Chapter6.cbt", Symbols.folder_zip_rounded),
+          ("Chapter7.tar", Symbols.folder_zip_rounded),
         ],
       ),
       (
@@ -44,6 +46,16 @@ void showLocalFolderHelp(BuildContext context) {
           ("Episode5.wmv", Symbols.video_file_rounded),
           ("Episode6.mpeg", Symbols.video_file_rounded),
           ("Episode7.mkv", Symbols.video_file_rounded),
+          ("Episode8.webm", Symbols.video_file_rounded),
+        ],
+      ),
+      (
+        "AudiobookName",
+        [
+          ("cover.jpg", Symbols.image_rounded),
+          ("Part1.m4b", Symbols.headphones_rounded),
+          ("Part1.srt", Symbols.subtitles_rounded),
+          ("Part2.mp3", Symbols.headphones_rounded),
         ],
       ),
       (
@@ -51,6 +63,9 @@ void showLocalFolderHelp(BuildContext context) {
         [
           ("cover.jpg", Symbols.image_rounded),
           ("NovelName.epub", Symbols.book_rounded),
+          ("Novel.azw3", Symbols.book_rounded),
+          ("Novel.mobi", Symbols.book_rounded),
+          ("Novel.fb2", Symbols.book_rounded),
           ("Novel.txt", Symbols.book_rounded),
         ],
       ),

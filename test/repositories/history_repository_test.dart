@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 
 import '../support/test_db.dart';
@@ -41,10 +41,32 @@ void main() {
     final asOf = historyRepository.datesOf([row]);
     await Future<void>.delayed(const Duration(milliseconds: 2));
     await historyRepository.readNow(title, chapter);
-    expect(await historyRepository.deleteUnchanged(asOf), [row]);
-    expect(isar.historys.countSync(), 1);
-    await historyRepository.deleteUnchanged(historyRepository.datesOf([row]));
-    expect(isar.historys.countSync(), 0);
+    await historyRepository.takeOffUnchanged(asOf);
+    expect(historyRepository.findListed(1), isNotNull);
+    await historyRepository.takeOffUnchanged(historyRepository.datesOf([row]));
+    expect(historyRepository.findListed(1), isNull);
+  });
+
+  test('a removed line leaves the time spent, and is back once its title is '
+      'read again', () async {
+    int lines() => {
+      ...historyRepository.page(ItemType.manga, offset: 0, limit: 9),
+      ...historyRepository.newestByItemType(ItemType.manga),
+      ?historyRepository.getLatestHistory(),
+    }.map((row) => row.id).toSet().length;
+    Future<int?> time() async =>
+        (await historyRepository.getReadingTimesByItemType(ItemType.manga))
+            .single;
+
+    await historyRepository.readNow(title, chapter, seconds: 40);
+    expect(lines(), 1);
+    await historyRepository.takeOff(
+      await historyRepository.getIdsByItemType(ItemType.manga),
+    );
+    expect((lines(), await time()), (0, 40));
+
+    await historyRepository.readNow(title, chapter, seconds: 2);
+    expect((lines(), await time()), (1, 42));
   });
 
   test('a title taken off Continue is back once read again', () async {
@@ -53,6 +75,41 @@ void main() {
     expect(isar.historys.where().findAllSync().single.offContinue, isTrue);
     await historyRepository.readNow(title, chapter);
     expect(isar.historys.where().findAllSync().single.offContinue, isFalse);
+  });
+
+  test('the rows of a kind come newest first, and only theirs are heard '
+      'of', () async {
+    Future<void> read(int id, ItemType kind) async {
+      final title = testManga(id: id, itemType: kind);
+      final chapter = Chapter(id: id, mangaId: id, name: 'Chapter $id');
+      isar.writeTxnSync(() {
+        isar.mangas.putSync(title);
+        isar.chapters.putSync(chapter..manga.value = title);
+        chapter.manga.saveSync();
+      });
+      await historyRepository.readNow(title, chapter);
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+    }
+
+    var heard = 0;
+    final changes = historyRepository
+        .watchKind(ItemType.manga)
+        .listen((_) => heard++);
+    await read(2, ItemType.manga);
+    await read(3, ItemType.manga);
+    await pumpEventQueue();
+    final ofManga = heard;
+    expect(ofManga, greaterThan(0));
+    await read(4, ItemType.anime);
+    await pumpEventQueue();
+    expect(heard, ofManga);
+    await changes.cancel();
+    expect(
+      historyRepository
+          .newestByItemType(ItemType.manga)
+          .map((row) => row.mangaId),
+      [3, 2],
+    );
   });
 
   test('time alone keeps the date', () async {

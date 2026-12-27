@@ -9,7 +9,6 @@ class ShioriTabBar extends StatelessWidget implements PreferredSizeWidget {
     required this.tabs,
     this.controller,
     this.onTap,
-    this.gap = ShioriSpace.s24,
   });
 
   final List<Widget> tabs;
@@ -17,7 +16,7 @@ class ShioriTabBar extends StatelessWidget implements PreferredSizeWidget {
   final TabController? controller;
   final ValueChanged<int>? onTap;
 
-  final double gap;
+  static const double _halfGap = ShioriSpace.s12;
 
   @override
   Size get preferredSize => const Size.fromHeight(kTextTabBarHeight);
@@ -29,8 +28,10 @@ class ShioriTabBar extends StatelessWidget implements PreferredSizeWidget {
       onTap: onTap,
       isScrollable: true,
       tabAlignment: TabAlignment.start,
-      padding: EdgeInsets.symmetric(horizontal: ShioriSpace.s16 - gap / 2),
-      labelPadding: EdgeInsets.symmetric(horizontal: gap / 2),
+      padding: const EdgeInsets.symmetric(
+        horizontal: ShioriSpace.s16 - _halfGap,
+      ),
+      labelPadding: const EdgeInsets.symmetric(horizontal: _halfGap),
       tabs: tabs,
     ),
   );

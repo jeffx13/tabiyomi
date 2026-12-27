@@ -131,7 +131,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
                 const SizedBox(height: ShioriSpace.s24),
                 ShioriButton(
                   autofocus: true,
-                  icon: Symbols.fingerprint_rounded,
+                  icon: Symbols.lock_open_rounded,
                   label: _isAuthenticating ? l10n.authenticating : l10n.unlock,
                   onPressed: _isAuthenticating ? null : _authenticate,
                 ),

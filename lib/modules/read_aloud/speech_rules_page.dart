@@ -54,14 +54,6 @@ class SpeechRulesPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.speech_rules)),
-      floatingActionButton: rules.isEmpty
-          ? null
-          : FloatingActionButton.extended(
-              tooltip: l10n.speech_rule_add,
-              onPressed: open,
-              icon: const Icon(Symbols.add_rounded),
-              label: Text(l10n.add),
-            ),
       body: rules.isEmpty
           ? ShioriEmptyState(
               mood: ShioriMood.smiling,
@@ -72,9 +64,12 @@ class SpeechRulesPage extends ConsumerWidget {
             )
           : ReorderableListView.builder(
               buildDefaultDragHandles: false,
-              padding:
-                  const EdgeInsets.only(bottom: ShioriSpace.s48 * 2) +
-                  pageBottomInsets(context),
+              padding: pageInsets(context),
+              footer: ShioriSettingRow(
+                icon: Symbols.add_rounded,
+                title: l10n.speech_rule_add,
+                onTap: open,
+              ),
               itemCount: rules.length,
               onReorderItem: (from, to) =>
                   edit((r) => r..insert(to, r.removeAt(from))),

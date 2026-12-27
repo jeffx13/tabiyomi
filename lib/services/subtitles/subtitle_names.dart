@@ -145,6 +145,8 @@ const _labels = {
   'dut': 'nl',
 };
 
+const unknownLanguage = '?';
+
 String languageOfLabel(String label, [String name = '']) {
   final l = label.toLowerCase().trim();
   final n = name.toLowerCase();
@@ -163,7 +165,7 @@ String languageOfLabel(String label, [String name = '']) {
   }
   if (RegExp(r'(^|[/. _\[])(en|eng)([. _\]]|$)').hasMatch(n)) return 'en';
   if (RegExp(r'(^|[/. _\[])(ja|jpn|jp)([. _\[\]]|$)').hasMatch(n)) return 'ja';
-  return '?';
+  return unknownLanguage;
 }
 
 String originPattern(String name) => squashed(

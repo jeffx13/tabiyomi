@@ -32,6 +32,38 @@ void main() {
     });
   });
 
+  testWidgets('without a Paste button a field keeps the room at its end', (
+    tester,
+  ) async {
+    final text = TextEditingController(text: 'https://example.org/' * 8);
+    addTearDown(text.dispose);
+    double room(InputDecoration decoration) {
+      final field = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration == decoration,
+      );
+      final words = find.descendant(
+        of: field,
+        matching: find.byType(EditableText),
+      );
+      return tester.getRect(field).right - tester.getRect(words).right;
+    }
+
+    const plain = InputDecoration(border: OutlineInputBorder());
+    final pasted = pasteDecoration(plain, text);
+    await tester.pumpWidget(
+      pageHost(
+        Column(
+          children: [
+            TextField(controller: text, decoration: plain),
+            TextField(controller: text, decoration: pasted),
+          ],
+        ),
+      ),
+    );
+
+    expect(room(pasted), room(plain));
+  });
+
   testWidgets('a long search ends in an ellipsis until it is typed in', (
     tester,
   ) async {

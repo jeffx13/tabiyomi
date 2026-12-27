@@ -33,7 +33,9 @@ class ExtensionDetail extends ConsumerStatefulWidget {
 
 class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
   late Source source = sourceRepository.getById(widget.source.id!)!;
-  late List<SourcePreference>? sourcePreference = () {
+  late List<SourcePreference>? sourcePreference = _preferences();
+
+  List<SourcePreference>? _preferences() {
     try {
       if (source.sourceCodeLanguage == SourceCodeLanguage.mihon &&
           source.preferenceList != null) {
@@ -45,7 +47,17 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
     } catch (e) {
       return null;
     }
-  }();
+  }
+
+  Future<void> _reread() async {
+    final now = await sourceRepository.latest(source.id!);
+    if (now == null || !mounted) return;
+    setState(() {
+      source = now;
+      sourcePreference = _preferences();
+    });
+  }
+
   Future<void> _launchInBrowser(Uri url) async {
     if (!await ExternalBrowser.open(url.toString()) && mounted) {
       botToast(context.l10n.could_not_launch_url(url.toString()));
@@ -76,7 +88,7 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
             if (source.sourceCodeLanguage == SourceCodeLanguage.mihon)
               const ExtensionServerWarningBanner(),
             _Header(source: source),
-            SourceCodeErrorBanner(source: source),
+            SourceCodeErrorBanner(source: source, onEdited: _reread),
             ShioriSettingsGroup(
               children: [
                 ShioriSettingRow(
@@ -96,16 +108,8 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
                     title: l10n.edit_code,
                     arrow: true,
                     onTap: () async {
-                      final res = await context.push(
-                        '/codeEditor',
-                        extra: source.id,
-                      );
-                      if (res != null && mounted) {
-                        setState(() {
-                          source = res as Source;
-                          sourcePreference = preferencesOf(source);
-                        });
-                      }
+                      await context.push('/codeEditor', extra: source.id);
+                      await _reread();
                     },
                   ),
                 if ((source.isLocal ?? false) &&
@@ -115,13 +119,8 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
                     title: l10n.edit_metadata,
                     arrow: true,
                     onTap: () async {
-                      final res = await context.push(
-                        '/createExtension',
-                        extra: source,
-                      );
-                      if (res != null && mounted) {
-                        setState(() => source = res as Source);
-                      }
+                      await context.push('/createExtension', extra: source);
+                      await _reread();
                     },
                   ),
                 ShioriSettingRow(

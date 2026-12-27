@@ -25,20 +25,15 @@ extension on ShioriColors {
 }
 
 class ShioriBadge extends StatelessWidget {
-  const ShioriBadge(
-    this.count, {
-    super.key,
-    this.kind = ShioriStatusKind.unread,
-  });
+  const ShioriBadge(this.count, {super.key});
 
   final int count;
-  final ShioriStatusKind kind;
 
   @override
   Widget build(BuildContext context) {
     if (count <= 0) return const SizedBox.shrink();
     final tokens = context.shiori;
-    final pair = tokens.color.pairFor(kind);
+    final pair = tokens.color.unread;
     final label = count > 999 ? '999+' : '$count';
     return Semantics(
       container: true,

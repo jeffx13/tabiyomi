@@ -6,18 +6,21 @@ import 'package:mangayomi/services/extension_index/index_bytes.dart';
 import 'package:mangayomi/services/extension_index/listing.dart';
 import 'package:mangayomi/services/extension_index/mihon_index.dart';
 import 'package:mangayomi/services/extension_index/source_list.dart';
-import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/error_toast.dart';
-
-export 'package:mangayomi/services/extension_index/listing.dart'
-    show ExtensionStoreFetchResult;
+import 'package:mangayomi/utils/log/logger.dart';
 
 class ExtensionStoreService {
   /// Must throw, an empty index would withdraw every source
   static Future<ExtensionStoreFetchResult> fetchStore(
     String indexUrl,
     InterceptedClient client,
-  ) async {
+  ) => _read(indexUrl, client, follow: true);
+
+  static Future<ExtensionStoreFetchResult> _read(
+    String indexUrl,
+    InterceptedClient client, {
+    required bool follow,
+  }) async {
     final bytes = await fetchIndexBytes(client, indexUrl);
     Object? json;
     try {
@@ -26,8 +29,18 @@ class ExtensionStoreService {
       json = null;
     }
     return switch (json) {
-      final List<dynamic> list => _parseList(indexUrl, list, client),
-      final Map<String, dynamic> map => _parseObject(indexUrl, map, client),
+      final List<dynamic> list => _parseList(
+        indexUrl,
+        list,
+        client,
+        follow: follow,
+      ),
+      final Map<String, dynamic> map => _parseObject(
+        indexUrl,
+        map,
+        client,
+        follow: follow,
+      ),
       _ => parseProtobufStore(indexUrl, bytes, client),
     };
   }
@@ -37,7 +50,7 @@ class ExtensionStoreService {
     InterceptedClient client,
   ) async {
     try {
-      final result = await fetchStore(url, client);
+      final result = await _read(url, client, follow: false);
       return result.sources.isEmpty ? null : result;
     } catch (error, stackTrace) {
       recordError(error, stack: stackTrace, source: 'extension_store_service');
@@ -48,8 +61,9 @@ class ExtensionStoreService {
   static Future<ExtensionStoreFetchResult> _parseList(
     String indexUrl,
     List<dynamic> list,
-    InterceptedClient client,
-  ) async {
+    InterceptedClient client, {
+    required bool follow,
+  }) async {
     String? repoName;
     String? repoWebsite;
     final baseUrl =
@@ -63,7 +77,7 @@ class ExtensionStoreService {
         final repoJson = jsonDecode(repoRes.body);
         if (repoJson is Map) {
           final indexV2 = repoJson['index_v2'];
-          if (indexV2 is String && indexV2.isNotEmpty) {
+          if (follow && indexV2 is String && indexV2.isNotEmpty) {
             final redirected = await _followIndex(indexV2, client);
             if (redirected != null) return redirected;
           }
@@ -89,10 +103,11 @@ class ExtensionStoreService {
   static Future<ExtensionStoreFetchResult> _parseObject(
     String indexUrl,
     Map<String, dynamic> jsonMap,
-    InterceptedClient client,
-  ) async {
+    InterceptedClient client, {
+    required bool follow,
+  }) async {
     final indexV2 = jsonMap['index_v2'];
-    if (indexV2 is String && indexV2.isNotEmpty) {
+    if (follow && indexV2 is String && indexV2.isNotEmpty) {
       final redirected = await _followIndex(indexV2, client);
       if (redirected != null) return redirected;
     }

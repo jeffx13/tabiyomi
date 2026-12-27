@@ -23,9 +23,9 @@ bool _endsIn(List<String> extensions, String path) =>
 bool isLocalImageFile(String path) =>
     !isHiddenSystemFile(path) && isRecognizedImageFile(path);
 
-const _archiveExtensions = ['cbz', 'zip', 'cbt', 'tar', 'cbr', 'rar'];
+const archiveExtensions = ['cbz', 'zip', 'cbt', 'tar', 'cbr', 'rar'];
 
-bool isArchiveFile(String path) => _endsIn(_archiveExtensions, path);
+bool isArchiveFile(String path) => _endsIn(archiveExtensions, path);
 
 const videoExtensions = [
   'mp4',
@@ -63,7 +63,7 @@ const bookExtensions = ['epub', 'mobi', 'azw3', 'azw', 'fb2', 'fbz', 'txt'];
 bool isBookFile(String path) => _endsIn(bookExtensions, path);
 
 final _endings = RegExp(
-  '(\\.(${[..._archiveExtensions, ...videoExtensions, ...audioExtensions, ...bookExtensions, 'torrent'].join('|')}))+\$',
+  '(\\.(${[...archiveExtensions, ...videoExtensions, ...audioExtensions, ...bookExtensions, 'torrent'].join('|')}))+\$',
   caseSensitive: false,
 );
 

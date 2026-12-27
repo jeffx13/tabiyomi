@@ -15,6 +15,7 @@ final class NewChapters: NSObject, UNUserNotificationCenterDelegate {
   private var appChannel: FlutterMethodChannel?
   private var engine: FlutterEngine?
   private var engineChannel: FlutterMethodChannel?
+  private var acting = false
   private var task: BGTask?
   private var actions: [(request: [String: Any], done: () -> Void)] = []
   private var waiting: [FlutterResult] = []
@@ -194,7 +195,7 @@ final class NewChapters: NSObject, UNUserNotificationCenterDelegate {
       channel.invokeMethod("act", arguments: request) { _ in end() }
     } else {
       actions.append((request, end))
-      if engine == nil { nextAction() } else { stop() }
+      if engine == nil { nextAction() } else if !acting { stop() }
     }
   }
 
@@ -237,6 +238,7 @@ final class NewChapters: NSObject, UNUserNotificationCenterDelegate {
     }
     self.engine = engine
     engineChannel = channel
+    acting = request["action"] != nil
   }
 
   private func release() {

@@ -1,15 +1,15 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/flex_scheme_color_state_provider.dart';
 import 'package:mangayomi/providers/security_state_provider.dart';
 import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/providers/tab_bar_style_provider.dart';
 import 'package:mangayomi/providers/theme_mode_state_provider.dart';
 import 'package:mangayomi/providers/theme_provider.dart';
-import 'package:mangayomi/providers/browse_state_provider.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 

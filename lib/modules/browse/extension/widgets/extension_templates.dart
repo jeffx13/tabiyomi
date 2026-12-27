@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:mangayomi/models/source.dart';
 
 const dartExtensionTemplate = r'''
@@ -601,4 +603,54 @@ class DefaultExtension extends MProvider {
         throw new Error("getSourcePreferences not implemented");
     }
 }
+''';
+
+String lnReaderPluginTemplate(Source source) =>
+    '''
+// Runs as a module: what it exports as default is the plugin. Every method may
+// be async.
+//
+// What LNReader has for plugins can be required here:
+//
+//   const { fetchApi } = require("@libs/fetch");
+//       const res = await fetchApi(url, init);  the page is `await res.text()`.
+//   const { load } = require("cheerio");
+//       const \$ = load(html);  searches it: \$("div.item").each(...)
+class Plugin {
+    id = ${jsonEncode('${source.id}')};
+    name = ${jsonEncode(source.name)};
+    site = ${jsonEncode(source.baseUrl)};
+    icon = ${jsonEncode(source.iconUrl)};
+    version = ${jsonEncode(source.version)};
+
+    /** A page of novels, the popular ones or the latest: { name, path, cover }. */
+    async popularNovels(page, { showLatestNovels, filters }) {
+        return [];
+    }
+
+    async searchNovels(query, page) {
+        return [];
+    }
+
+    /** `path` is one that a list above gave. */
+    async parseNovel(path) {
+        return {
+            path,
+            name: "",
+            cover: "",
+            author: "",
+            summary: "",
+            genres: "Action, Drama",
+            status: "Ongoing",
+            chapters: [], // { name, path, releaseTime }, the first one first
+        };
+    }
+
+    /** The chapter's text, as HTML. */
+    async parseChapter(path) {
+        return "";
+    }
+}
+
+exports.default = new Plugin();
 ''';

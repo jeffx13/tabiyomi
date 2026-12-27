@@ -1,10 +1,11 @@
-import 'package:mangayomi/services/sync_host/sync_host_controller.dart';
 import 'package:mangayomi/services/http/webview_server.dart';
+import 'package:mangayomi/services/sync_host/sync_host_controller.dart';
 
 import 'dart:async';
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,9 +59,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:window_manager/window_manager.dart';
 
 export 'package:mangayomi/background_check.dart' show backgroundCheck;
-export 'package:mangayomi/repositories/db.dart';
-export 'package:mangayomi/services/discord_rpc.dart' show discordRpc;
-export 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
 
 var _arguments = const <String>[];
 
@@ -166,16 +164,8 @@ class _MyAppState extends ConsumerState<MyApp>
       ),
       fireImmediately: true,
     );
-    OpenedFiles.listen((files) {
-      _deepLinks.leadElsewhere();
-      openFiles(ref, files, beforeRestore: _deepLinks.leaveReading);
-    });
-    if (isDesktop) {
-      if (filesAmong(_arguments) case final files when files.isNotEmpty) {
-        _deepLinks.leadElsewhere();
-        unawaited(openFiles(ref, files));
-      }
-    }
+    OpenedFiles.listen(_open);
+    if (isDesktop) _open(filesAmong(_arguments));
     if (ref.read(useMpvConfigStateProvider)) unawaited(setupMpvConfig());
 
     _queueLaunch();
@@ -183,6 +173,12 @@ class _MyAppState extends ConsumerState<MyApp>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       MExtensionServerPlatform(ref).startServer();
     });
+  }
+
+  void _open(List<OpenedFile> files) {
+    if (files.isEmpty) return;
+    _deepLinks.leadElsewhere();
+    unawaited(openFiles(ref, files, beforeRestore: _deepLinks.leaveReading));
   }
 
   void _queueLaunch() {
@@ -307,16 +303,24 @@ class _MyAppState extends ConsumerState<MyApp>
       locale: locale,
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) => AppFrame(
-        router: router,
-        obscured: _obscured,
-        onUnlocked: () {
-          unawaited(syncIfIdle(ref));
-          unawaited(_autoUpdateLibrary());
-          _deepLinks.continueIfAsked();
-        },
-        child: child,
-      ),
+      builder: (context, child) {
+        final frame = AppFrame(
+          router: router,
+          obscured: _obscured,
+          onUnlocked: () {
+            unawaited(syncIfIdle(ref));
+            unawaited(_autoUpdateLibrary());
+            _deepLinks.continueIfAsked();
+          },
+          child: child,
+        );
+        if (!isDesktop) return frame;
+        return DropTarget(
+          onDragDone: (drop) =>
+              _open(filesAmong([for (final file in drop.files) file.path])),
+          child: frame,
+        );
+      },
       routeInformationParser: router.routeInformationParser,
       routerDelegate: router.routerDelegate,
       routeInformationProvider: router.routeInformationProvider,

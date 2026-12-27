@@ -65,6 +65,61 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a swipe after a pinch turns the page, both fingers lifted '
+      'at once', (tester) async {
+    final viewport =
+        PageViewport(
+            vsync: const TestVSync(),
+            wideRotation: () => 0,
+            fitType: () => ScaleType.centerInside,
+          )
+          ..size = const Size(800, 600)
+          ..sWidth = 800
+          ..sHeight = 600
+          ..fit();
+    addTearDown(viewport.dispose);
+    final gestures = PageGestures(
+      viewport,
+      isLaidOut: () => true,
+      onGesture: () {},
+    );
+    final pages = PageController();
+    addTearDown(pages.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: GestureDetector(
+          onTap: () {},
+          child: PageView(
+            controller: pages,
+            physics: const NeverScrollableScrollPhysics(),
+            children: [
+              gestures.around(
+                const ColoredBox(color: Color(0xFF000000)),
+                pages: pages,
+                doubleTapDuration: null,
+              ),
+              const SizedBox(),
+            ],
+          ),
+        ),
+      ),
+    );
+    final one = await tester.startGesture(const Offset(350, 300));
+    final two = await tester.startGesture(const Offset(450, 300));
+    await one.moveBy(const Offset(-20, 0));
+    await two.moveBy(const Offset(20, 0));
+    await one.moveBy(const Offset(60, 0));
+    await two.moveBy(const Offset(-60, 0));
+    await one.up();
+    await two.up();
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.fling(find.byType(PageView), const Offset(-600, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(pages.page, 1);
+  });
+
   group('a pan past the image edge scrolls the PageView with the finger', () {
     test('left-to-right reader: dragging left goes to the next page', () {
       expect(

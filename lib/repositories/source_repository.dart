@@ -16,6 +16,8 @@ bool sourceRunsHere(Source source) =>
 class SourceRepository {
   Source? getById(int id) => isar.sources.getSync(id);
 
+  Future<Source?> latest(int id) => dbWriteQueue.run(() => getById(id));
+
   List<Source> getAdded() =>
       isar.sources.filter().isAddedEqualTo(true).findAllSync();
 
@@ -109,6 +111,10 @@ class SourceRepository {
       .live()
       .map((found) => found.isNotEmpty);
 
+  bool anyHidden(ItemType itemType) =>
+      getAddedByItemType(itemType)
+          .any((s) => !(s.isActive ?? true) && sourceRunsHere(s));
+
   List<Source> getUsableByItemType(
     ItemType itemType, {
     bool pinnedOnly = false,
@@ -149,6 +155,37 @@ class SourceRepository {
       isar.sources.putSync(source);
     });
   });
+
+  Future<void> merge(
+    List<Source> rows,
+    Source? Function(Source row, Source? existing) merged,
+  ) => dbWriteQueue.run(() {
+    isar.writeTxnSync(() {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final there = isar.sources.getAllSync([for (final row in rows) row.id!]);
+      isar.sources.putAllSync([
+        for (final (i, row) in rows.indexed)
+          ?merged(row, there[i])?..updatedAt = now,
+      ]);
+    });
+  });
+
+  Future<void> change(
+    Iterable<Source> sources,
+    void Function(Source source) change,
+  ) {
+    final ids = [for (final source in sources) source.id!];
+    return dbWriteQueue.run(() {
+      isar.writeTxnSync(() {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final rows = isar.sources.getAllSync(ids).nonNulls.toList();
+        for (final row in rows) {
+          change(row..updatedAt = now);
+        }
+        isar.sources.putAllSync(rows);
+      });
+    });
+  }
 
   Future<void> saveHeaders(int id, String headers) => dbWriteQueue.run(
     () => isar.writeTxn(() async {
@@ -209,10 +246,6 @@ class SourceRepository {
           await isar.sources.putAll(changed);
         }),
       );
-
-  Future<void> putAll(List<Source> sources) => dbWriteQueue.run(
-    () => isar.writeTxnSync(() => isar.sources.putAllSync(sources)),
-  );
 
   Future<void> deleteAll(List<int> ids) =>
       dbWriteQueue.run(() => isar.writeTxn(() => isar.sources.deleteAll(ids)));

@@ -14,6 +14,8 @@ mixin ReaderAutoScroll<T extends StatefulWidget> on State<T>, TickerProvider {
 
   bool get autoScrollWaits => false;
 
+  bool get autoScrollGoesOn => false;
+
   Widget stillUnderFingers({required Widget child}) => Listener(
     onPointerDown: (event) => _fingers.add(event.pointer),
     onPointerUp: (event) => _fingers.remove(event.pointer),
@@ -78,6 +80,7 @@ mixin ReaderAutoScroll<T extends StatefulWidget> on State<T>, TickerProvider {
       final double minScroll = position.minScrollExtent;
 
       if (currentOffset >= maxScroll && delta > 0) {
+        if (autoScrollGoesOn) return;
         autoScrollEnabled.value = false;
         stopAutoScroll();
         return;

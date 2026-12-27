@@ -70,9 +70,15 @@ class _EditLocalArchiveDialogState extends State<_EditLocalArchiveDialog> {
         ShioriButton(
           label: l10n.save,
           onPressed: () {
-            widget.manga.description = _descriptionController.text;
-            widget.manga.name = _nameController.text;
-            mangaRepository.save(widget.manga);
+            // A scan may have changed it
+            final manga = mangaRepository.findById(widget.manga.id!);
+            if (manga != null) {
+              mangaRepository.save(
+                manga
+                  ..name = _nameController.text
+                  ..description = _descriptionController.text,
+              );
+            }
             Navigator.pop(context);
           },
         ),

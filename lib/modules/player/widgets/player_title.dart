@@ -45,6 +45,19 @@ class PlayerTitle extends StatelessWidget {
     ],
   );
 
+  static bool _arrowAlone(TextPainter painter, String words) {
+    final arrow = painter.inlinePlaceholderBoxes?.singleOrNull;
+    final last = painter
+        .getBoxesForSelection(
+          TextSelection(
+            baseOffset: words.length - 1,
+            extentOffset: words.length,
+          ),
+        )
+        .lastOrNull;
+    return arrow != null && last != null && arrow.top >= last.bottom;
+  }
+
   Widget _words(
     BuildContext context,
     String words,
@@ -76,9 +89,9 @@ class PlayerTitle extends StatelessWidget {
             ),
           ])
           ..layout(maxWidth: width);
-    final cut = painter.didExceedMaxLines;
+    final apart = painter.didExceedMaxLines || _arrowAlone(painter, words);
     painter.dispose();
-    if (cut) return _beside(context, child);
+    if (apart) return _beside(context, child);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

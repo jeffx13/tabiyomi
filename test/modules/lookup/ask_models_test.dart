@@ -9,25 +9,28 @@ import 'package:mangayomi/modules/lookup/ask_services.dart';
 import 'package:mangayomi/modules/lookup/model_ratings.dart';
 
 import '../../support/pump_until.dart';
+import 'endless_server.dart';
 
 late HttpServer server;
 
 final answers = <String, Object>{};
 final asked = <String>[];
+final bodies = <String>[];
 final keys = <String?>{};
 
 Future<void>? hold;
 
 class _At extends AiConfig {
-  _At(super.service, this.path, {super.model, super.key = 'k'});
+  _At(super.service, this.path, {super.model, super.key = 'k', this.port});
   final String path;
+  final int? port;
 
   @override
-  String get url => 'http://127.0.0.1:${server.port}$path';
+  String get url => 'http://127.0.0.1:${port ?? server.port}$path';
 
   @override
   AiConfig withModel(String model) =>
-      _At(service, path, model: model, key: key);
+      _At(service, path, model: model, key: key, port: port);
 }
 
 AiConfig at(
@@ -35,7 +38,8 @@ AiConfig at(
   String path = '/v1',
   String model = '',
   String key = 'k',
-}) => _At(aiService(id)!, path, model: model, key: key);
+  int? port,
+}) => _At(aiService(id)!, path, model: model, key: key, port: port);
 
 AiConfig openRouter({String key = 'k'}) =>
     at('openrouter', path: '/openrouter.ai/api/v1', key: key);
@@ -62,6 +66,7 @@ void main() {
       final body = await utf8.decodeStream(r);
       final model = body.isEmpty ? '' : (jsonDecode(body) as Map)['model'];
       asked.add('${r.uri.path}${model == '' ? '' : ' $model'}');
+      bodies.add(body);
       keys.add(
         r.headers.value('x-goog-api-key') ?? r.headers.value('authorization'),
       );
@@ -86,6 +91,7 @@ void main() {
   setUp(() {
     answers.clear();
     asked.clear();
+    bodies.clear();
     keys.clear();
   });
   tearDownAll(() => server.close(force: true));
@@ -305,6 +311,7 @@ void main() {
     List<String> models, {
     Duration within = const Duration(seconds: 30),
     Future<void>? stop,
+    void Function(List<String> models)? leftOut,
   }) async {
     final came = <String, String?>{};
     await tryModels(
@@ -313,6 +320,7 @@ void main() {
       question: question,
       within: within,
       stop: stop,
+      leftOut: leftOut,
       gone: () => false,
       tell: (asked, failure, took) => came[asked.model] = failure?.kind,
     );
@@ -359,12 +367,15 @@ void main() {
     ]) {
       asked.clear();
       answers['/v1/chat/completions'] = (status, said);
-      await check(at(service), many);
+      final without = <String>[];
+      final came = await check(at(service), many, leftOut: without.addAll);
       expect(asked.length, lessThanOrEqualTo(8), reason: service);
+      expect({...came.keys, ...without}, {...many}, reason: service);
     }
   });
 
-  test('a check asks what the card asks and waits for all of it', () async {
+  test('a check asks what the card asks, and an answer cut at its length is '
+      'one that works', () async {
     answers['cut'] = {
       'choices': [
         {
@@ -373,7 +384,8 @@ void main() {
         },
       ],
     };
-    final messages = question;
+    expect(await check(at('zai'), ['cut']), {'cut': null});
+    final messages = (jsonDecode(bodies.single) as Map)['messages'] as List;
     expect(messages.first['content'], startsWith('You help someone reading'));
     expect(
       messages.last['content'],
@@ -384,7 +396,6 @@ void main() {
         contains('in exactly this sentence?'),
       ),
     );
-    expect(await check(at('zai'), ['cut']), {'cut': null});
   });
 
   test('a service without a key is left alone at its first limit', () async {
@@ -405,12 +416,16 @@ void main() {
   });
 
   test('a stopped check ends what it was asking', () async {
-    _holdServer();
+    final endless = await EndlessServer.start('');
     final stop = Completer<void>();
-    final came = check(at('zai'), ['a', 'b'], stop: stop.future);
-    await waitUntil(() => asked.length == 2, what: 'both to be asked');
+    final came = check(at('zai', port: endless.port), [
+      'a',
+      'b',
+    ], stop: stop.future);
+    await waitUntil(() => endless.gone.length == 2, what: 'both to be asked');
     stop.complete();
     expect(await came, {'a': 'stopped', 'b': 'stopped'});
+    await Future.wait(endless.gone);
   });
 
   test('a known effort is not asked in vain', () {

@@ -32,7 +32,6 @@ Map<String, String> headers(
   required String source,
   required String lang,
   required int? sourceId,
-  String androidProxyServer = "",
 }) {
   final link = ref.keepAlive();
   Timer? timer;
@@ -50,7 +49,7 @@ Map<String, String> headers(
   ref.onDispose(forgotten.cancel);
 
   final cacheKey =
-      '${mSource.id}|${mSource.version}|${mSource.sourceCode?.hashCode}|$androidProxyServer';
+      '${mSource.id}|${mSource.version}|${mSource.sourceCode?.hashCode}';
   final runsCode = switch (mSource.sourceCodeLanguage) {
     SourceCodeLanguage.dart ||
     SourceCodeLanguage.javascript ||
@@ -58,7 +57,7 @@ Map<String, String> headers(
     _ => false,
   };
   Map<String, String> ask() => _sourceHeadersCache[cacheKey] ??= () {
-    final said = _askSource(mSource, androidProxyServer);
+    final said = _askSource(mSource);
     if (runsCode) _keepHeaders(mSource, said);
     return said;
   }();
@@ -100,10 +99,10 @@ void _keepHeaders(Source source, Map<String, String> said) {
   );
 }
 
-Map<String, String> _askSource(Source source, String androidProxyServer) {
+Map<String, String> _askSource(Source source) {
   var headers = <String, String>{};
   try {
-    final service = getExtensionService(source, androidProxyServer);
+    final service = getExtensionService(source, '');
     try {
       headers = service.getHeaders();
     } finally {

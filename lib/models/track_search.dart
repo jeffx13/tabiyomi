@@ -82,4 +82,15 @@ extension TrackSearchScore on TrackSearch {
     final s = score;
     return s == null || s <= 0 ? null : s.toStringAsFixed(1);
   }
+
+  bool? get isOver => switch ((publishingStatus ?? '').toLowerCase()) {
+    '' => aired != null ? false : null,
+    'finished' ||
+    'finished airing' ||
+    'ended' ||
+    'cancelled' ||
+    'canceled' ||
+    'discontinued' => true,
+    _ => false,
+  };
 }

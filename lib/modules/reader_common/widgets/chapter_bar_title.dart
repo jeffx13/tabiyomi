@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
+import 'package:mangayomi/modules/widgets/whole_text.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
 import 'package:shiori/shiori.dart';
@@ -31,10 +32,9 @@ class ChapterBarTitle extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
+        WholeText.name(
           manga.name ?? '',
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: tokens.text.row.copyWith(
             color: titleColor,
             fontWeight: FontWeight.w700,

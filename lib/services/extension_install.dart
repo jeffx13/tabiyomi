@@ -44,11 +44,7 @@ Future<({List<String> updated, List<String> failed})> applyExtensionUpdates({
               ) <
               0;
       if (pending && (from == null || readRepos.contains(from))) {
-        await sourceRepository.save(
-          installed
-            ..versionLast = installed.version
-            ..updateRepo = null,
-        );
+        await _dropUpdate(installed);
       }
       continue;
     }
@@ -79,8 +75,9 @@ Future<({List<String> updated, List<String> failed})> applyExtensionUpdates({
         isSameRepo(current.updateRepo, offer.repo)) {
       continue;
     }
-    await sourceRepository.save(
-      current
+    await sourceRepository.change(
+      [current],
+      (s) => s
         ..versionLast = offer.listing.version
         ..updateRepo = offer.repo,
     );
@@ -124,13 +121,16 @@ Future<bool> installExtensionUpdate({
   if (failure != null) {
     Error.throwWithStackTrace(failure, failureStack!);
   }
-  await sourceRepository.save(
-    installed
-      ..versionLast = installed.version
-      ..updateRepo = null,
-  );
+  await _dropUpdate(installed);
   return false;
 }
+
+Future<void> _dropUpdate(Source installed) => sourceRepository.change(
+  [installed],
+  (s) => s
+    ..versionLast = s.version
+    ..updateRepo = null,
+);
 
 const _extensionRequestTimeout = Duration(seconds: 60);
 
@@ -195,42 +195,50 @@ Future<void> updateSource(
     headers = await sourceWorkers.getHeaders(source: source);
   }
 
-  final existing = source.id != null
-      ? sourceRepository.getById(source.id!)
-      : null;
-  if (onlyIfInstalled && !(existing?.isAdded ?? false)) return;
-  if (preferenceList != null &&
-      existing != null &&
-      (existing.isAdded ?? false) &&
-      existing.preferenceList != null) {
-    preferenceList = keepChoices(
-      [
-        for (final saved in jsonDecode(existing.preferenceList!) as List)
-          SourcePreference.fromJson(saved),
-      ],
-      await fetchPreferencesDalvik(
-        http,
-        existing,
-        androidProxyServer,
-      ).catchError((_) => const <SourcePreference>[]),
-      preferenceList,
-    );
-  }
-  final updatedSource = listedRow(source, repo ?? existing?.repo, itemType)
-    ..headers = jsonEncode(headers)
-    ..supportLatest = supportLatest
-    ..filterList = filterList != null ? jsonEncode(filterList.toJson()) : null
-    ..preferenceList = preferenceList != null
-        ? jsonEncode(preferenceList.map((e) => e.toJson()).toList())
-        : null
-    ..isAdded = true
-    ..isActive = existing?.isActive ?? true
-    ..isPinned = existing?.isPinned ?? false
-    ..lastUsed = existing?.lastUsed ?? false
-    ..sourceCode = sourceCode;
+  final before = await sourceRepository.latest(source.id!);
+  if (onlyIfInstalled && !(before?.isAdded ?? false)) return;
+  final declared =
+      preferenceList == null ||
+          before?.preferenceList == null ||
+          before!.isAdded != true
+      ? const <SourcePreference>[]
+      : await fetchPreferencesDalvik(
+          http,
+          before,
+          androidProxyServer,
+        ).catchError((_) => const <SourcePreference>[]);
 
-  await sourceRepository.save(updatedSource);
-  if (existing != null && (existing.isAdded ?? false)) {
-    await refreshStoredPreferences(existing, updatedSource);
+  Source? replaced;
+  Source? stored;
+  await sourceRepository.merge([source], (listing, now) {
+    final installed = now?.isAdded ?? false;
+    if (onlyIfInstalled && !installed) return null;
+    if (installed) replaced = now;
+    final chosen = installed ? now!.preferenceList : null;
+    final preferences = preferenceList != null && chosen != null
+        ? keepChoices(
+            [
+              for (final saved in jsonDecode(chosen) as List)
+                SourcePreference.fromJson(saved),
+            ],
+            declared,
+            preferenceList,
+          )
+        : preferenceList;
+    return stored = listedRow(listing, repo ?? now?.repo, itemType)
+      ..headers = jsonEncode(headers)
+      ..supportLatest = supportLatest
+      ..filterList = filterList != null ? jsonEncode(filterList.toJson()) : null
+      ..preferenceList = preferences != null
+          ? jsonEncode([for (final one in preferences) one.toJson()])
+          : null
+      ..isAdded = true
+      ..isActive = now?.isActive ?? true
+      ..isPinned = now?.isPinned ?? false
+      ..lastUsed = now?.lastUsed ?? false
+      ..sourceCode = sourceCode;
+  });
+  if ((replaced, stored) case (final old?, final updated?)) {
+    await refreshStoredPreferences(old, updated);
   }
 }

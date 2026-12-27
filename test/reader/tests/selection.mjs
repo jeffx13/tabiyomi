@@ -1,4 +1,25 @@
+import { chapterHelpers } from './helpers.mjs'
 import { test } from './registry.mjs'
+
+test('words chosen over a line break are not run together', async (page, assert) => {
+    await page.evaluate(chapterHelpers)
+    const r = await page.evaluate(async () => {
+        const doc = await t.openChapter('<p>The rain fell.<br>Nobody was there.</p>')
+        const [first, , second] = doc.querySelector('p').childNodes
+        const range = doc.createRange()
+        range.setStart(first, 'The rain '.length)
+        range.setEnd(second, 'Nobody'.length)
+        const at = t.at()
+        const sel = doc.getSelection()
+        sel.removeAllRanges()
+        sel.addRange(range)
+        await t.until(() => !t.menu().hidden, 'the menu')
+        t.press('Look up')
+        return t.until(() => t.since(at, 'lookup')[0], 'the lookup')
+    })
+    assert.equal(r.text, 'fell. Nobody')
+    assert.equal(r.context.slice(r.contextAt, r.contextAt + r.text.length), r.text)
+})
 
 test('a long-pressed word opens its card at once, and the menu shows', async (page, assert) => {
     const r = await page.evaluate(async () => {
@@ -325,6 +346,21 @@ test("a word whose place can't be worked out still gets its card", async (page, 
     assert.equal(r.text, 'travellers')
     assert.equal(r.cfi, null)
     assert.deepEqual(r.errors, ['lookup: the section is gone'], 'reported')
+})
+
+test('Escape closes a footnote first, and only then asks to leave', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const link = [...t.doc(0).querySelectorAll('a')].find(a => a.getAttribute('href')?.includes('#fn1'))
+        link.click()
+        await t.until(() => __messages.some(m => m.type === 'footnote' && m.open), 'the note')
+        const press = () => {
+            const at = t.at()
+            dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+            return t.since(at).map(m => m.type).filter(type => type !== 'curl')
+        }
+        return [press(), press()]
+    })
+    assert.deepEqual(r, [['footnote'], ['escape']])
 })
 
 test('a word in a footnote card can be looked up, but not highlighted', async (page, assert) => {

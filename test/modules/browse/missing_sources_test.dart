@@ -68,7 +68,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Install 1 source'), findsOneWidget);
     expect(find.text('Manga · English · 2 titles'), findsOneWidget);
-    const line = "1 source is missing. 2 titles don't open yet.";
+    const line = "1 source is missing.\n2 titles don't open yet.";
     expect(find.text(line), findsNothing);
 
     await tester.tap(find.text('Later'));
@@ -86,9 +86,7 @@ void main() {
         db.settings.where().findFirstSync()!..missingSourcesPutOff = true,
       );
     });
-    await aMoment(tester);
-    await tester.pump(libraryListDelay);
-    expect(find.text(line), findsNothing);
+    await pumpUntil(tester, () => find.text(line).evaluate().isEmpty);
     expect(putOff(), isTrue);
     db.writeTxnSync(() => db.sources.putSync(offer));
     await pumpUntil(tester, () => find.text(line).evaluate().isNotEmpty);
@@ -121,11 +119,11 @@ void main() {
       return worked > 0;
     });
     expect(worked, 1);
-    expect(listening.read().single.titles, hasLength(1));
+    expect(listening.read().offered.single.titles, hasLength(1));
     db.writeTxnSync(
       () => db.sources.putSync(db.sources.getSync(2)!..isAdded = true),
     );
-    await pumpUntil(tester, () => listening.read().isEmpty);
+    await pumpUntil(tester, () => !listening.read().any);
     await unmountAndClose(tester, db);
   });
 

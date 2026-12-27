@@ -1,36 +1,38 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:mangayomi/modules/main_view/nav_groups.dart';
-import 'package:mangayomi/services/local_books/local_titles.dart';
-import 'package:mangayomi/utils/toast.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/modules/app_links/open_files.dart';
 import 'package:mangayomi/modules/browse/browse_screen.dart';
 import 'package:mangayomi/modules/browse/providers/browse_initial_tab_provider.dart';
 import 'package:mangayomi/modules/browse/sourceless/missing_sources.dart';
-import 'package:mangayomi/modules/app_links/open_files.dart';
+import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/unified_restore.dart';
-import 'package:mangayomi/modules/settings/sync/device_sync/join_host.dart';
-import 'package:mangayomi/providers/browse_state_provider.dart';
-import 'package:mangayomi/providers/reader_state_provider.dart';
-import 'package:mangayomi/services/local_books/local_archive.dart';
-import 'package:mangayomi/repositories/manga_repository.dart';
-import 'package:mangayomi/services/sourceless_titles.dart';
 import 'package:mangayomi/modules/onboarding/providers/onboarding_state_provider.dart';
 import 'package:mangayomi/modules/onboarding/widgets/language_list.dart';
 import 'package:mangayomi/modules/onboarding/widgets/onboarding_controls.dart';
 import 'package:mangayomi/modules/onboarding/widgets/onboarding_layout.dart';
 import 'package:mangayomi/modules/onboarding/widgets/onboarding_steps.dart';
+import 'package:mangayomi/modules/settings/sync/device_sync/join_host.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/providers/reader_state_provider.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/services/local_books/local_archive.dart';
+import 'package:mangayomi/services/local_books/local_titles.dart';
+import 'package:mangayomi/services/sourceless_titles.dart';
 import 'package:mangayomi/utils/constant.dart';
-import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/item_type_filters.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 class OnboardingScreen extends StatelessWidget {
@@ -138,9 +140,6 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
     return text.isNotEmpty && Uri.tryParse(text)?.isAbsolute == true;
   }
 
-  List<ItemType> get _chosen =>
-      ItemType.values.where(_libraries.contains).toList();
-
   List<_Step> get _visibleSteps => [
     _Step.language,
     if (!isTv) _Step.libraries,
@@ -149,19 +148,21 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
 
   static const _Step _firstStep = _Step.language;
 
+  void _goTo(_Step step, {bool forward = true}) {
+    // Unfocus, or the fading step keeps the TV remote's focus
+    if (isTv) FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _forward = forward;
+      _step = step;
+    });
+  }
+
   void _next() {
     if (_step == _Step.language) {
-      setState(() {
-        _forward = true;
-        _step = isTv ? _Step.repository : _Step.libraries;
-      });
-      return;
+      return _goTo(isTv ? _Step.repository : _Step.libraries);
     }
     _applyLibraries();
-    setState(() {
-      _forward = true;
-      _step = _Step.repository;
-    });
+    _goTo(_Step.repository);
   }
 
   Future<void> _restore() async {
@@ -187,15 +188,8 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
   }
 
   void _carryOn() {
-    if (_hasAnyRepo) {
-      _leave();
-    } else {
-      setState(() {
-        _forward = true;
-        _step = _Step.repository;
-        _cameBack = true;
-      });
-    }
+    _cameBack = true;
+    _hasAnyRepo ? _leave() : _goTo(_Step.repository);
   }
 
   bool get _hasAnyRepo => ItemType.values.any(
@@ -206,10 +200,7 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
     final steps = _visibleSteps;
     final index = steps.indexOf(_step);
     if (index <= 0) return;
-    setState(() {
-      _forward = false;
-      _step = steps[index - 1];
-    });
+    _goTo(steps[index - 1], forward: false);
   }
 
   void _applyLibraries() {
@@ -270,8 +261,16 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
   }
 
   void _leave() {
+    if (!_cameBack &&
+        !isTv &&
+        _addedKinds.isNotEmpty &&
+        !_addedKinds.any(_libraries.contains)) {
+      _libraries.addAll(_addedKinds);
+      _applyLibraries();
+    }
+    final kinds = visibleItemTypes(ref.read(hideItemsStateProvider));
     ItemType? first(bool Function(ItemType type) has) =>
-        _chosen.where(has).firstOrNull;
+        kinds.where(has).firstOrNull;
     final router = ref.read(routerProvider);
     final VoidCallback? open;
     if (first(_addedKinds.contains) case final type? when !_cameBack) {
@@ -382,10 +381,17 @@ class _OnboardingScreenState extends ConsumerState<_OnboardingBody>
         ),
         const SizedBox(height: ShioriSpace.s4),
       ],
-      ShioriButton.quiet(
-        onPressed: _adding ? null : _finish,
-        label: _leaveLabel(l10n),
-      ),
+      if (_step == _Step.repository && (_added != null || _hasAddedLocalFolder))
+        ShioriButton(
+          expand: true,
+          onPressed: _adding ? null : _finish,
+          label: _leaveLabel(l10n),
+        )
+      else
+        ShioriButton.quiet(
+          onPressed: _adding ? null : _finish,
+          label: _leaveLabel(l10n),
+        ),
       if (isTv && _step == _Step.repository && _added == null) ...[
         const SizedBox(height: ShioriSpace.s8),
         Text(

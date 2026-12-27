@@ -299,21 +299,22 @@ class ShioriActionBar extends StatelessWidget {
     TextStyle style,
   ) {
     final wide = _widthOf(context, name, style), room = width - _apart / 3;
-    return Text(
-      name,
-      maxLines: 1,
-      softWrap: false,
-      overflow: TextOverflow.ellipsis,
-      textAlign: TextAlign.center,
-      textScaler: TextScaler.noScaling,
-      style: wide <= room
-          ? style
-          : style.copyWith(
-              letterSpacing: math.max(
-                _closest,
-                (room - wide) / name.characters.length,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        name,
+        maxLines: 1,
+        softWrap: false,
+        textScaler: TextScaler.noScaling,
+        style: wide <= room
+            ? style
+            : style.copyWith(
+                letterSpacing: math.max(
+                  _closest,
+                  (room - wide) / name.characters.length,
+                ),
               ),
-            ),
+      ),
     );
   }
 }

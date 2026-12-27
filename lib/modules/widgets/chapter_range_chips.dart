@@ -99,18 +99,15 @@ class _ChapterRangeChipsState extends State<ChapterRangeChips> {
                 onTap: () => widget.onSelected(start),
               ),
             )
-          : Semantics(
-              selected: marked,
-              child: ActionChip(
-                label: Text(
-                  label,
-                  style: const TextStyle(
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  ),
+          : ChoiceChip(
+              label: Text(
+                label,
+                style: const TextStyle(
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
-                backgroundColor: marked ? context.shiori.color.chosen : null,
-                onPressed: () => widget.onSelected(start),
               ),
+              selected: marked,
+              onSelected: (_) => widget.onSelected(start),
             ),
     );
   }

@@ -192,7 +192,7 @@ class _TrackerWidgetSearchState extends ConsumerState<TrackerWidgetSearch> {
       _loading = true;
       _error = null;
     });
-    Future<List<TrackSearch>?> ask(String query) => ref
+    Future<List<TrackSearch>> ask(String query) => ref
         .read(
           trackStateProvider(
             track: widget.track,
@@ -209,7 +209,7 @@ class _TrackerWidgetSearchState extends ConsumerState<TrackerWidgetSearch> {
         if (!mounted ||
             id != _request ||
             _controller.text.trim() != asked ||
-            !(results?.isEmpty ?? true) ||
+            results.isNotEmpty ||
             !_tried(query, widget.track.title)) {
           break;
         }
@@ -220,8 +220,8 @@ class _TrackerWidgetSearchState extends ConsumerState<TrackerWidgetSearch> {
       if (id != _request) return;
       final first = widget.firstId;
       _results = [
-        ...?results?.where((result) => result.mediaId == first),
-        ...?results?.where((result) => result.mediaId != first),
+        ...results.where((result) => result.mediaId == first),
+        ...results.where((result) => result.mediaId != first),
       ];
       final sure = _asking
           ? _onlyMatch(_results, [

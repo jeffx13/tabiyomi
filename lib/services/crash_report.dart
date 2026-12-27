@@ -273,8 +273,9 @@ class CrashReports {
     if (hadPending) _flush();
   }
 
-  static void _recount() =>
-      _count.value = _reports.where(isReportableFailure).length;
+  static void _recount() => _count.value = _reports
+      .where((r) => isReportableFailure(r) && !wasReported(r))
+      .length;
 
   /// Called from error handlers, must not throw or await
   static void record({
@@ -305,6 +306,7 @@ class CrashReports {
 
   static void markReported(CrashReport report) {
     _reported.add(fingerprintOf(report.error));
+    _recount();
     _flush();
   }
 

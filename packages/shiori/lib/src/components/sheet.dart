@@ -8,7 +8,6 @@ Future<T?> showShioriSheet<T>(
   required WidgetBuilder builder,
   String? title,
   double maxHeightFactor = 0.9,
-  double maxWidth = 640,
   bool useRootNavigator = true,
   bool scrollable = true,
 }) {
@@ -26,7 +25,7 @@ Future<T?> showShioriSheet<T>(
       ),
     ),
     constraints: BoxConstraints(
-      maxWidth: maxWidth,
+      maxWidth: 640,
       maxHeight: MediaQuery.sizeOf(context).height * maxHeightFactor,
     ),
     builder: (sheetContext) => ShioriSheet(

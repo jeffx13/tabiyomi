@@ -14,10 +14,6 @@ Future<rust.AidokuNetResponse> answerAidokuRequest(
   rust.AidokuNetRequest req,
 ) async {
   try {
-    aidoku.AidokuLogger.log(
-      'AidokuService:HTTP',
-      'Request: ${req.method} ${req.url} (headers: ${req.headers.length}, body: ${req.body?.length})',
-    );
     http.Client client;
     try {
       client = MClient.init(source: source.toMSource());
@@ -56,10 +52,6 @@ Future<rust.AidokuNetResponse> answerAidokuRequest(
         abandoned = true;
         throw TimeoutException('no complete response in $timeout', timeout);
       },
-    );
-    aidoku.AidokuLogger.log(
-      'AidokuService:HTTP',
-      'Response: ${streamed.statusCode} (${body.length} bytes) for ${req.url}',
     );
     final headers = streamed.headers.entries
         .map((e) => (e.key, e.value))

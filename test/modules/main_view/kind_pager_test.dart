@@ -37,6 +37,8 @@ class _HostState extends State<_Host> {
 
   final widths = <Object, double>{};
 
+  final awake = <Object>{};
+
   final last = <ItemType, Object>{ItemType.anime: 4};
 
   void open(ItemType kind, [Object? tab]) => setState(() {
@@ -73,6 +75,11 @@ class _HostState extends State<_Host> {
                 Builder(
                   builder: (context) {
                     widths[page.tab] = MediaQuery.sizeOf(context).width;
+                    if (TickerMode.valuesOf(context).enabled) {
+                      awake.add(page.tab);
+                    } else {
+                      awake.remove(page.tab);
+                    }
                     return SizedBox(
                       height: 200,
                       child: Text('page ${page.tab}'),
@@ -111,6 +118,7 @@ class _HostState extends State<_Host> {
 
 void main() {
   final host = GlobalKey<_HostState>();
+  final inSight = ValueNotifier(true);
 
   Future<void> pump(
     WidgetTester tester, {
@@ -125,7 +133,12 @@ void main() {
           builder: (context) => MediaQuery(
             data: MediaQuery.of(context).copyWith(reduceMotion: reduceMotion),
             child: Scaffold(
-              body: _Host(key: host, turning: turning),
+              body: ValueListenableBuilder(
+                valueListenable: inSight,
+                builder: (_, enabled, child) =>
+                    TickerMode(enabled: enabled, child: child!),
+                child: _Host(key: host, turning: turning),
+              ),
             ),
           ),
         ),
@@ -133,6 +146,12 @@ void main() {
       ),
     );
     await tester.pump();
+  }
+
+  Future<void> rest(WidgetTester tester, [int pages = 6]) async {
+    for (var i = 0; i < pages; i++) {
+      await tester.pump(const Duration(milliseconds: 400));
+    }
   }
 
   Object shown() => host.currentState!.shown.tab;
@@ -362,9 +381,7 @@ void main() {
       'keeps its place', (tester) async {
     await pump(tester);
     expect(host.currentState!.built.toSet(), {1});
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 400));
-    }
+    await rest(tester);
     expect(host.currentState!.built.toSet(), {1, 2, 5, 4});
 
     await tester.drag(page(1), const Offset(0, -150));
@@ -375,14 +392,43 @@ void main() {
     expect(tester.getTopLeft(find.text('page 1')).dy, y);
   });
 
+  testWidgets(
+    'back in sight the pages beside wake one after the other, or as a '
+    'finger turns to them',
+    (tester) async {
+      await pump(tester);
+      await rest(tester);
+      final awake = host.currentState!.awake;
+      expect(awake, {1, 2, 5, 4});
+
+      inSight.value = false;
+      await rest(tester);
+      expect(awake, isEmpty);
+
+      inSight.value = true;
+      await tester.pump();
+      expect(awake, {1});
+      await rest(tester, 1);
+      expect(awake, {1, 2});
+
+      final finger = await tester.startGesture(const Offset(50, 500));
+      await finger.moveBy(const Offset(40, 0));
+      await finger.moveBy(const Offset(40, 0));
+      await tester.pump();
+      expect(awake, {1, 2, 5});
+      await finger.up();
+      await tester.pumpAndSettle();
+      await rest(tester);
+      expect(awake, {1, 2, 5, 4});
+    },
+  );
+
   testWidgets('a turned screen builds the pages in reach, another as it comes '
       'into reach', (tester) async {
     await pump(tester);
     for (final dx in [-250.0, -250.0, 250.0, 250.0]) {
       await swipe(tester, dx);
-      for (var i = 0; i < 6; i++) {
-        await tester.pump(const Duration(milliseconds: 400));
-      }
+      await rest(tester);
     }
     final widths = host.currentState!.widths;
     expect(widths, {for (var tab = 1; tab <= 5; tab++) tab: 393});
@@ -394,6 +440,7 @@ void main() {
     await swipe(tester, -400);
     await swipe(tester, -400);
     expect(shown(), 3);
+    await rest(tester);
     expect(widths[4], 700);
   });
 

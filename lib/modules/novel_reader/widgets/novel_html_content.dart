@@ -14,19 +14,6 @@ import 'package:mangayomi/src/rust/api/epub.dart';
 import 'package:mangayomi/utils/extensions/dom_extensions.dart';
 import 'package:shiori/shiori.dart';
 
-Color parseNovelColor(String hex, {Color? fallback}) {
-  try {
-    String hexColor = hex.trim().replaceAll('#', '');
-    if (hexColor.length == 6) {
-      return Color(int.parse('FF$hexColor', radix: 16));
-    } else if (hexColor.length == 8) {
-      return Color(int.parse(hexColor, radix: 16));
-    }
-  } catch (_) {}
-  // shiori: the book's own styles, set against whatever page colour the reader chose
-  return fallback ?? Colors.grey;
-}
-
 TextAlign getNovelTextAlign(NovelTextAlign textAlign) {
   switch (textAlign) {
     case NovelTextAlign.left:
@@ -187,6 +174,7 @@ class NovelHtmlContent extends StatelessWidget {
     ];
     final columns = rows.fold(0, (most, row) => math.max(most, row.length));
     if (columns == 0) return const SizedBox.shrink();
+    // shiori: the book's own styles, set against whatever page colour the reader chose
     const line = Colors.grey;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s8),

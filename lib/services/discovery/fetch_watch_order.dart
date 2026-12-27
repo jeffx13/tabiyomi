@@ -11,9 +11,8 @@ import 'package:mangayomi/services/discovery/media_lookup_context.dart';
 import 'package:mangayomi/services/discovery/related_titles.dart';
 import 'package:mangayomi/services/discovery/search_target.dart';
 import 'package:mangayomi/services/discovery/service_availability.dart';
-import 'package:mangayomi/services/discovery/trakt_models.dart';
+import 'package:mangayomi/services/discovery/watch_order_plan.dart';
 import 'package:mangayomi/services/discovery/western_watch_order.dart';
-import 'package:mangayomi/services/discovery/western_watch_order_plan.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/log/logger.dart';
@@ -246,79 +245,6 @@ Future<WatchOrderPlan> fetchWatchOrderByName(
   );
 }
 
-Future<WatchOrderPlan?> fetchWesternWatchOrder(
-  MediaLookupContext media, {
-  String? selectedSourceKey,
-  WesternWatchOrderPlanner? planner,
-  TraktRootMedia? resolvedRoot,
-}) async {
-  final western = await (planner ?? WesternWatchOrderPlanner()).build(
-    media,
-    selectedCandidateKey: selectedSourceKey,
-    resolvedRoot: resolvedRoot,
-  );
-  if (western == null) return null;
-
-  final source = switch (western.source.kind) {
-    WesternWatchOrderSourceKind.showSeasons => WatchOrderSource(
-      kind: WatchOrderSourceKind.traktSeasons,
-      service: 'Trakt',
-      name: western.source.name,
-    ),
-    WesternWatchOrderSourceKind.publicList => WatchOrderSource(
-      kind: western.source.isOfficial
-          ? WatchOrderSourceKind.traktOfficialList
-          : WatchOrderSourceKind.traktCommunityList,
-      service: 'Trakt',
-      name: western.source.name,
-      author: western.source.author,
-    ),
-  };
-
-  return WatchOrderPlan(
-    source: source,
-    items: List.unmodifiable(
-      western.items.map(
-        (item) => WatchOrderItem(
-          key: item.key,
-          image: item.image ?? '',
-          name: item.title,
-          nameEnglish: null,
-          depth: item.depth.clamp(0, 2),
-          role: switch (item.role) {
-            WesternWatchOrderItemRole.previous => WatchOrderRole.previous,
-            WesternWatchOrderItemRole.current => WatchOrderRole.current,
-            WesternWatchOrderItemRole.next => WatchOrderRole.next,
-            WesternWatchOrderItemRole.neutral => WatchOrderRole.neutral,
-          },
-          searchTarget: item.searchTarget,
-          ids: [
-            if (item.depth == 0)
-              if (item.ids.trakt case final trakt?)
-                (TrackerProviders.trakt.syncId, trakt),
-          ],
-          year: item.year,
-          seasonNumber: item.seasonNumber,
-          episodeNumber: item.episodeNumber,
-          episodeCount: item.episodeCount,
-        ),
-      ),
-    ),
-    options: List.unmodifiable(
-      western.options.map(
-        (option) => WatchOrderOption(
-          key: option.key,
-          name: option.name,
-          author: option.author,
-          isOfficial: option.isOfficial,
-        ),
-      ),
-    ),
-    selectedOptionKey: western.selectedCandidateKey,
-    partial: western.cut,
-  );
-}
-
 Future<WatchOrderPlan?> fetchWatchOrderForMedia(
   MediaLookupContext media, {
   String? selectedSourceKey,
@@ -334,10 +260,9 @@ Future<WatchOrderPlan?> fetchWatchOrderForMedia(
         ? fetchWatchOrderByName(media.title, itemType: media.itemType)
         : fetchWatchOrder(id.toString(), itemType: media.itemType);
   }
-  return fetchWesternWatchOrder(
+  return (planner ?? WesternWatchOrderPlanner()).build(
     media,
-    selectedSourceKey: selectedSourceKey,
-    planner: planner,
+    selectedOptionKey: selectedSourceKey,
     resolvedRoot: resolved.traktRoot,
   );
 }
@@ -385,105 +310,4 @@ class SequelReason {
 
   factory SequelReason.fromJson(Map<String, dynamic> json) =>
       SequelReason(id: json["id"]);
-}
-
-enum WatchOrderSourceKind {
-  animeReleaseOrder,
-  traktOfficialList,
-  traktCommunityList,
-  traktSeasons,
-}
-
-class WatchOrderSource {
-  const WatchOrderSource({
-    required this.kind,
-    required this.service,
-    this.name,
-    this.author,
-  });
-
-  final WatchOrderSourceKind kind;
-  final String service;
-  final String? name;
-  final String? author;
-}
-
-class WatchOrderOption {
-  const WatchOrderOption({
-    required this.key,
-    required this.name,
-    required this.isOfficial,
-    this.author,
-  });
-
-  final String key;
-  final String name;
-  final bool isOfficial;
-  final String? author;
-}
-
-class WatchOrderPlan {
-  const WatchOrderPlan({
-    required this.source,
-    required this.items,
-    this.options = const [],
-    this.selectedOptionKey,
-    this.partial = false,
-  });
-
-  final bool partial;
-
-  final WatchOrderSource source;
-  final List<WatchOrderItem> items;
-  final List<WatchOrderOption> options;
-  final String? selectedOptionKey;
-
-  WatchOrderPlan copyWith({List<WatchOrderItem>? items, bool? partial}) =>
-      WatchOrderPlan(
-        source: source,
-        items: items ?? this.items,
-        options: options,
-        selectedOptionKey: selectedOptionKey,
-        partial: partial ?? this.partial,
-      );
-}
-
-enum WatchOrderRole { previous, current, next, neutral }
-
-class WatchOrderItem {
-  const WatchOrderItem({
-    required this.key,
-    required this.image,
-    required this.name,
-    required this.nameEnglish,
-    required this.searchTarget,
-    this.depth = 0,
-    this.role = WatchOrderRole.neutral,
-    this.format,
-    this.year,
-    this.seasonNumber,
-    this.episodeNumber,
-    this.episodeCount,
-    this.nameNative,
-    this.month,
-    this.ids = const [],
-  });
-
-  final String key;
-  final String image;
-  final String name;
-  final String? nameEnglish;
-  final SearchTarget? searchTarget;
-  final int depth;
-  final WatchOrderRole role;
-  final String? format;
-  final int? year;
-  final int? seasonNumber;
-  final int? episodeNumber;
-
-  final int? episodeCount;
-  final String? nameNative;
-  final int? month;
-
-  final List<CatalogId> ids;
 }

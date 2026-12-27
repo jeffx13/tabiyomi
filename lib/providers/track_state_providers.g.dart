@@ -58,7 +58,7 @@ final class TrackStateProvider extends $NotifierProvider<TrackState, Track> {
   }
 }
 
-String _$trackStateHash() => r'320c3b7de91b9dce450aa23dece17702c48fe053';
+String _$trackStateHash() => r'c5b9d10c786d770a0b1015958971e2566cc824ac';
 
 final class TrackStateFamily extends $Family
     with
@@ -126,54 +126,52 @@ abstract class _$TrackState extends $Notifier<Track> {
   }
 }
 
-@ProviderFor(LastTrackerLibraryLocationState)
-final lastTrackerLibraryLocationStateProvider =
-    LastTrackerLibraryLocationStateProvider._();
+/// The tracker whose lists were looked at last.
 
-final class LastTrackerLibraryLocationStateProvider
-    extends $NotifierProvider<LastTrackerLibraryLocationState, (int, bool)> {
-  LastTrackerLibraryLocationStateProvider._()
+@ProviderFor(LastTracker)
+final lastTrackerProvider = LastTrackerProvider._();
+
+final class LastTrackerProvider extends $NotifierProvider<LastTracker, int?> {
+  LastTrackerProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'lastTrackerLibraryLocationStateProvider',
+        name: r'lastTrackerProvider',
         isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$lastTrackerLibraryLocationStateHash();
+  String debugGetCreateSourceHash() => _$lastTrackerHash();
 
   @$internal
   @override
-  LastTrackerLibraryLocationState create() => LastTrackerLibraryLocationState();
+  LastTracker create() => LastTracker();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue((int, bool) value) {
+  Override overrideWithValue(int? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<(int, bool)>(value),
+      providerOverride: $SyncValueProvider<int?>(value),
     );
   }
 }
 
-String _$lastTrackerLibraryLocationStateHash() =>
-    r'5c88cc8938b69aebbd283c5816877f3ef496aac1';
+String _$lastTrackerHash() => r'655848285e989d8061404d3e2142ea4d6a64db85';
 
-abstract class _$LastTrackerLibraryLocationState
-    extends $Notifier<(int, bool)> {
-  (int, bool) build();
+abstract class _$LastTracker extends $Notifier<int?> {
+  int? build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<(int, bool), (int, bool)>;
+    final ref = this.ref as $Ref<int?, int?>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<(int, bool), (int, bool)>,
-              (int, bool),
+              AnyNotifier<int?, int?>,
+              int?,
               Object?,
               Object?
             >;

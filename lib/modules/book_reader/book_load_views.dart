@@ -1,12 +1,11 @@
+import 'package:mangayomi/services/local_books/open_messages.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/book_reader/book_page_theme.dart';
 import 'package:mangayomi/modules/book_reader/book_themes.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/local_books/open_rules.dart';
-import 'package:mangayomi/utils/extensions/others.dart' show FileFormatter;
 import 'package:mangayomi/utils/platform_utils.dart';
-import 'package:path/path.dart' as p;
 import 'package:shiori/shiori.dart';
 
 class BookFailureView extends StatelessWidget {
@@ -103,12 +102,7 @@ class BookLoadingView extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 32),
                 child: Text(
-                  download.size == null
-                      ? l10n.book_downloading_name(p.basename(download.path))
-                      : l10n.book_downloading(
-                          p.basename(download.path),
-                          download.size!.formattedFileSize(),
-                        ),
+                  comingFileText(l10n, download.path, download.size),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: colors.fg),
                 ),

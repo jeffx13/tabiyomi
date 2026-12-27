@@ -191,7 +191,7 @@ var extention = new DefaultExtension();
         final page = e is String
             ? PageUrl(e.trim())
             : PageUrl.fromJson((e as Map).toMapStringDynamic!);
-        pages.add(page);
+        if (page.url.isNotEmpty) pages.add(page);
       }
     }
 

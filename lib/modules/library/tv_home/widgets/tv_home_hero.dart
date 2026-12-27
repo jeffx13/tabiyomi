@@ -9,7 +9,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/modules/library/tv_home/tv_home_layout.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
@@ -342,7 +342,9 @@ class _HeroContinueButtonState extends State<_HeroContinueButton> {
   bool _focused = false;
 
   void _resume() {
-    widget.chapter?.pushToReaderView(context, ignoreIsRead: true);
+    final chapter = widget.chapter;
+    if (chapter == null) return;
+    pushMangaReaderView(context: context, chapter: chapter);
   }
 
   @override

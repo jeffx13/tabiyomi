@@ -9,6 +9,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/browse/source_check/source_check_screen.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/source_check.dart';
 
 import '../../support/pump_until.dart';
@@ -87,6 +88,38 @@ void main() {
       () => find.text('1 source needs attention').evaluate().isNotEmpty,
     );
     expect(find.text('2 sources work'), findsOneWidget);
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('sources shown again are asked at once', (tester) async {
+    final hidden = Source(
+      id: 1,
+      name: 'Hidden',
+      lang: 'en',
+      itemType: ItemType.manga,
+      isAdded: true,
+      isActive: false,
+    );
+    db.writeTxnSync(() => db.sources.putSync(hidden));
+    final before = sourceCheck;
+    addTearDown(() => sourceCheck = before);
+    sourceCheck = SourceCheck(
+      ask: (_, _) async => MPages(
+        list: [MManga(name: 'A', link: '/a')],
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(child: testApp(const SourceCheckScreen())),
+    );
+    await pumpUntil(
+      tester,
+      () => find.text('Your sources are all hidden').evaluate().isNotEmpty,
+    );
+    await sourceRepository.change([hidden], (s) => s.isActive = true);
+    await pumpUntil(
+      tester,
+      () => find.text('1 source works').evaluate().isNotEmpty,
+    );
     await unmountAndClose(tester, db);
   });
 }

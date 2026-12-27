@@ -61,7 +61,7 @@ final class AddTorrentFromUrlOrFromFileProvider
 }
 
 String _$addTorrentFromUrlOrFromFileHash() =>
-    r'c58ed21a07d864403e8368660ac86fe6341eee0f';
+    r'ed41029df10ab600639fd7fa0b6152c6c9f460af';
 
 final class AddTorrentFromUrlOrFromFileFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<dynamic>, (Manga?, {String? url})> {

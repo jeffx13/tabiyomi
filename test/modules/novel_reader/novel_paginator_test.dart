@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/novel_reader/utils/novel_paginator.dart';
+import 'package:mangayomi/modules/reader_common/novel_progress.dart';
 
 NovelPaginationResult paginate(
   String body, {
@@ -99,6 +100,23 @@ void main() {
     );
     expect((r.progressForPage(0), r.progressForPage(r.pageCount - 1)), (0, 1));
     expect(r.progressForSpread(r.spreadCount - 1), 1);
+  });
+
+  test('a chapter left at two pages side by side reopens there', () {
+    for (var count = 1; count < 120; count++) {
+      final pages = NovelPaginationResult(
+        pages: List.filled(count, ''),
+        blockToPageMap: const {},
+      );
+      for (var spread = 0; spread < pages.spreadCount - 1; spread++) {
+        final offset = pages.progressForSpread(spread) * 4321;
+        expect(
+          pages.spreadForProgress(savedFraction('${offset / 4321}')),
+          spread,
+          reason: '$spread of $count pages',
+        );
+      }
+    }
   });
 
   test('paragraphs inside nested boxes are found one by one', () {

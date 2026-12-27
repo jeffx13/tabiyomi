@@ -196,10 +196,9 @@ class TrackerLinks {
     _offering = true;
     afterUndo(() => _offering = false);
     unawaited(
-      mangaRepository.save(
-        stored
-          ..trackerIds = withSeasonAsked(stored.trackerIds, season)
-          ..updatedAt = DateTime.now().millisecondsSinceEpoch,
+      mangaRepository.setTrackerIds(
+        stored.id!,
+        (ids) => withSeasonAsked(ids, season),
       ),
     );
     botToast(
@@ -261,14 +260,12 @@ class TrackerLinks {
                 ).notifier,
               )
               .search(name);
-          entry = results
-              ?.where(
-                (r) => [
-                  ?r.title,
-                  ...r.names,
-                ].any((other) => showKey(other) == showKey(name)),
-              )
-              .firstOrNull;
+          entry = results.firstWhereOrNull(
+            (r) => [
+              ?r.title,
+              ...r.names,
+            ].any((other) => showKey(other) == showKey(name)),
+          );
         }
         entry ??= await askForEntry?.call(query, manga.itemType);
         if (entry == null) continue;

@@ -10,6 +10,7 @@ import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/modules/read_aloud/sentences.dart';
 import 'package:mangayomi/modules/read_aloud/speech_engine.dart';
 import 'package:mangayomi/modules/read_aloud/speech_html.dart';
+import 'package:mangayomi/modules/read_aloud/speech_part.dart';
 import 'package:mangayomi/modules/read_aloud/speech_rules.dart';
 import 'package:mangayomi/modules/read_aloud/system_speech_engine.dart';
 import 'package:mangayomi/services/now_playing.dart';
@@ -806,7 +807,7 @@ void main() {
       tts.setRules([const SpeechRule(find: 'Dr.', replace: 'Doctor')]);
       await start(['One.', 'Dr. Two.'], scope: 'book/1');
       expect(cloud.upcoming, [(text: 'Doctor Two.', scope: 'book/1')]);
-      expect(cloud.kept, isEmpty);
+      expect(cloud.kept, {'book/1'});
       tts.ahead = const SpeechPart(['Three.', 'Four.'], scope: 'book/2');
       expect(cloud.kept, {'book/1', 'book/2'});
       const next = [
@@ -821,8 +822,6 @@ void main() {
       cloud.end();
       await settle();
       expect(cloud.upcoming, isEmpty);
-      expect(cloud.kept, {'book/1', 'book/2'});
-      tts.ahead = null;
       expect(cloud.kept, {'book/2'});
     });
   });

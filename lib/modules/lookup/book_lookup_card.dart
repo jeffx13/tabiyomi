@@ -49,6 +49,7 @@ class BookLookupCard extends ConsumerStatefulWidget {
     this.onHold,
     this.onFind,
     this.onWho,
+    this.onRest,
   });
 
   const BookLookupCard.onPage({super.key, required this.lookup})
@@ -56,7 +57,8 @@ class BookLookupCard extends ConsumerStatefulWidget {
       onClose = null,
       onHold = null,
       onFind = null,
-      onWho = null;
+      onWho = null,
+      onRest = null;
 
   final BookLookup lookup;
 
@@ -70,6 +72,8 @@ class BookLookupCard extends ConsumerStatefulWidget {
   final ValueChanged<String>? onWho;
 
   final VoidCallback? onHold;
+
+  final ValueChanged<double>? onRest;
 
   @override
   ConsumerState<BookLookupCard> createState() => _BookLookupCardState();
@@ -382,6 +386,7 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
       head: _head,
       body: _body,
       foot: _foot,
+      onRest: widget.onRest,
     );
   }
 

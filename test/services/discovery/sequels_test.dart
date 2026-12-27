@@ -7,6 +7,7 @@ import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/services/discovery/fetch_watch_order.dart';
+import 'package:mangayomi/services/discovery/watch_order_plan.dart';
 
 import '../../support/test_db.dart';
 import '../../support/web_answers.dart';

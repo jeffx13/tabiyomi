@@ -316,10 +316,7 @@ Widget _badges(BuildContext context) {
     Wrap(
       spacing: ShioriSpace.s12,
       runSpacing: ShioriSpace.s12,
-      children: [
-        for (final kind in ShioriStatusKind.values)
-          ShioriBadge(count, kind: kind),
-      ],
+      children: [ShioriBadge(count)],
     ),
   );
 }
@@ -683,7 +680,6 @@ Widget _loading(BuildContext context) => const Column(
   mainAxisAlignment: MainAxisAlignment.center,
   children: [
     ShioriLoading(label: 'Asking the source…'),
-    ShioriLoading(value: 0.4, label: 'Restoring backup · 40 %'),
     ShioriLoading.inline(),
   ],
 );
@@ -765,11 +761,6 @@ Widget _segmented(BuildContext context) {
     label: 'Selected',
     options: const ['Manga', 'Anime', 'Novel'],
   );
-  final badge = context.knobs.int.slider(
-    label: 'Anime badge',
-    initialValue: 4,
-    max: 120,
-  );
   return _padded(
     ShioriSegmentedControl<String>(
       segments: [
@@ -782,7 +773,6 @@ Widget _segmented(BuildContext context) {
           value: 'Anime',
           label: 'Anime',
           icon: Symbols.video_library_rounded,
-          badge: badge,
         ),
         ShioriSegment(
           value: 'Novel',
@@ -813,7 +803,6 @@ Widget _switcher(BuildContext context) {
                 value: 'Anime',
                 label: 'Anime',
                 icon: Symbols.video_library_rounded,
-                badge: 4,
               ),
               ShioriSegment(
                 value: 'Novel',
@@ -959,7 +948,6 @@ Widget _playerOverlay(BuildContext context) {
                     ),
                     ShioriOverlayPill(
                       label: 'Next',
-                      trailingIcon: Symbols.skip_next_rounded,
                       emphasized: true,
                       compact: true,
                       onTap: () {},

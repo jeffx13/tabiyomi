@@ -1,16 +1,16 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/core/navigation/app_navigator.dart';
+import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
 import 'package:mangayomi/modules/updates/providers/updates_last_seen_provider.dart';
 import 'package:mangayomi/modules/updates/update_errors_screen.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/router/router.dart';
-import 'package:mangayomi/utils/toast.dart';
-import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
 import 'package:mangayomi/services/library_updater.dart';
@@ -18,6 +18,8 @@ import 'package:mangayomi/services/update_errors_provider.dart';
 import 'package:mangayomi/utils/connectivity.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/toast.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 void _showUpdates(ItemType itemType) {
@@ -146,20 +148,33 @@ Future<void> _update(
   container
       .read(updateErrorsProvider.notifier)
       .merge(result.attempted, result.failures);
-  if (result.stopped && result.newChapters == 0) return;
+  final found = result.found;
+  if (result.stopped && found.isEmpty) return;
+  final episodes = found[ItemType.anime];
+  final chapters = [?found[ItemType.manga], ?found[ItemType.novel]];
+  final shown = found.isEmpty || found.containsKey(itemType)
+      ? itemType
+      : found.keys.first;
   botToast(
     [
-      (itemType == ItemType.anime
-          ? l10n.library_update_found_episodes
-          : l10n.library_update_found)(result.newChapters, result.newTitles),
+      if (chapters.isNotEmpty || found.isEmpty && itemType != ItemType.anime)
+        l10n.library_update_found(
+          chapters.map((f) => f.chapters).sum,
+          chapters.map((f) => f.titles).sum,
+        ),
+      if (episodes != null || found.isEmpty && itemType == ItemType.anime)
+        l10n.library_update_found_episodes(
+          episodes?.chapters ?? 0,
+          episodes?.titles ?? 0,
+        ),
       if (result.skipped > 0) l10n.library_update_skipped(result.skipped),
       if (failed > 0) l10n.update_failed_count(failed),
     ].join('\n'),
     second: failed > 0 ? 10 : 5,
     actions: [
       if (failed > 0) ShioriToastAction(l10n.update_errors, _showErrors),
-      if (result.newChapters > 0)
-        ShioriToastAction(l10n.view, () => _showUpdates(itemType)),
+      if (found.isNotEmpty)
+        ShioriToastAction(l10n.view, () => _showUpdates(shown)),
     ],
   );
 }

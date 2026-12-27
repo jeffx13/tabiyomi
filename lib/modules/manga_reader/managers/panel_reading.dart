@@ -21,6 +21,8 @@ enum PanelStep { off, within, beyond }
 typedef _Panel = ({UChapDataPreload page, Rect? area});
 
 class PanelReading {
+  static bool on = false;
+
   PanelReading(
     this.at, {
     required this.views,
@@ -39,8 +41,6 @@ class PanelReading {
 
   final AnimationController _move;
 
-  bool _on = false;
-
   List<_Panel> _panels = const [];
   int _index = 0;
   late int _shown = at.currentIndex;
@@ -50,8 +50,6 @@ class PanelReading {
   final _asked = <String, Future<List<Rect>>>{};
   final _found = <String, List<Rect>>{};
   bool _disposed = false;
-
-  bool get reading => _on;
 
   bool get _enabled =>
       !_disposed &&
@@ -122,7 +120,7 @@ class PanelReading {
 
   bool take(Offset global, VoidCallback zoomInstead) {
     if (!_enabled) return false;
-    if (_on) {
+    if (on) {
       end();
       return true;
     }
@@ -135,7 +133,7 @@ class PanelReading {
     bool enter() {
       final panels = _sequence(pages);
       if (panels.isEmpty) return false;
-      _on = true;
+      on = true;
       _shown = index;
       _panels = panels;
       _index = _nearest(spot.page, point);
@@ -146,7 +144,7 @@ class PanelReading {
     if (pages.every((page) => _found.containsKey(_key(page)))) return enter();
     unawaited(
       Future.wait(pages.map(_panelsOf)).then((_) {
-        if (_disposed || _on || at.currentIndex != index) return;
+        if (_disposed || on || at.currentIndex != index) return;
         if (!enter()) zoomInstead();
       }),
     );
@@ -170,7 +168,7 @@ class PanelReading {
   }
 
   PanelStep step({required bool forward}) {
-    if (!_on) return PanelStep.off;
+    if (!on) return PanelStep.off;
     if (!_enabled) {
       drop();
       return PanelStep.off;
@@ -182,38 +180,46 @@ class PanelReading {
     return PanelStep.within;
   }
 
-  void turned() {
-    final index = at.currentIndex;
-    final back = index < _shown;
-    _shown = index;
+  void turned() => _show(back: at.currentIndex < _shown);
+
+  void opened({required bool atEnd}) {
+    if (on) _show(back: atEnd);
+  }
+
+  void _show({required bool back}) {
+    final index = _shown = at.currentIndex;
     _arriving?.cancel();
     _panels = const [];
     if (!_enabled) return;
     final pages = _pagesAt(index);
-    for (final page in _pagesAt(index + 1)) {
+    for (final page in [...pages, ..._pagesAt(index + 1)]) {
       unawaited(_panelsOf(page));
     }
-    final found = Future.wait(pages.map(_panelsOf));
-    if (!_on) return;
-    unawaited(
-      found.then((_) {
-        if (_disposed || !_on || at.currentIndex != index) return;
-        _arriving?.cancel();
-        // shiori: poll interval for a loading page
-        _arriving = Timer.periodic(const Duration(milliseconds: 50), (timer) {
-          final pager = views.pager;
-          if (_disposed || !_on || at.currentIndex != index) {
-            return timer.cancel();
-          }
-          if (!pager.hasClients || (pager.page! - index).abs() > 0.001) return;
+    if (!on || pages.isEmpty) return;
+    bool left() => _disposed || !on || at.currentIndex != index;
+    // shiori: poll interval for a loading page
+    _arriving = Timer.periodic(const Duration(milliseconds: 50), (timer) {
+      if (left()) return timer.cancel();
+      final pager = views.pager;
+      if (!pager.hasClients || (pager.page! - index).abs() > 0.001) return;
+      if (!_areDrawn(pages)) return;
+      timer.cancel();
+      unawaited(
+        Future.wait(pages.map(_panelsOf)).then((_) {
+          if (left()) return;
           _panels = _sequence(pages);
-          if (_panels.isEmpty) return timer.cancel();
+          if (_panels.isEmpty) return;
           _index = back ? _panels.length - 1 : 0;
-          if (_fit()) timer.cancel();
-        });
-      }),
-    );
+          _fit();
+        }),
+      );
+    });
   }
+
+  bool _areDrawn(List<UChapDataPreload> pages) =>
+      at.isDoublePage && zoom.spreads[at.currentIndex] != null
+      ? pages.every((page) => words.spotOf(page)?.view != null)
+      : zoom.page?.isReady ?? false;
 
   bool _fit() {
     final (:page, :area) = _panels[_index];
@@ -287,7 +293,7 @@ class PanelReading {
   }
 
   void end() {
-    if (!_on) return;
+    if (!on) return;
     final shown = _panels.isEmpty ? null : _panels[_index].page;
     drop();
     if (shown != null) {
@@ -299,7 +305,7 @@ class PanelReading {
   }
 
   void drop() {
-    _on = false;
+    on = false;
     _panels = const [];
     _arriving?.cancel();
     _move.stop();
@@ -317,7 +323,7 @@ class PanelReading {
     if (!_fingers.containsKey(event.pointer)) return;
     _fingers[event.pointer] = event.position;
     final from = _spread, now = _apart;
-    if (_on && from != null && now != null && now < from * 0.85) drop();
+    if (on && from != null && now != null && now < from * 0.85) drop();
   }
 
   void pointerUp(PointerEvent event) {

@@ -254,10 +254,8 @@ class _ThumbnailState extends ConsumerState<_Thumbnail> {
               else
                 Image(
                   image: ResizeImage(image, width: widget.decodeWidth),
+                  width: widget.top ? double.infinity : null,
                   fit: widget.top ? BoxFit.fitWidth : BoxFit.contain,
-                  alignment: widget.top
-                      ? Alignment.topCenter
-                      : Alignment.center,
                   gaplessPlayback: true,
                   frameBuilder: (context, child, frame, sync) =>
                       frame == null && !sync
@@ -265,7 +263,14 @@ class _ThumbnailState extends ConsumerState<_Thumbnail> {
                       : Stack(
                           fit: StackFit.expand,
                           children: [
-                            child,
+                            if (widget.top)
+                              OverflowBox(
+                                alignment: Alignment.topCenter,
+                                maxHeight: double.infinity,
+                                child: Center(child: child),
+                              )
+                            else
+                              child,
                             Positioned(
                               left: 0,
                               right: 0,

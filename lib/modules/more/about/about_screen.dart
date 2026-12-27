@@ -1,8 +1,6 @@
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/app_identity.dart';
 
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -18,11 +16,9 @@ import 'package:mangayomi/modules/onboarding/providers/onboarding_state_provider
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/crash_report.dart';
-import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/share.dart';
-import 'package:path/path.dart' as path;
 import 'package:share_plus/share_plus.dart';
 import 'package:mangayomi/services/external_browser.dart';
 import 'package:mangayomi/utils/device_description.dart';
@@ -146,6 +142,7 @@ class AboutScreen extends ConsumerWidget {
                   title: l10n.advanced,
                   children: [
                     ShioriSwitchRow(
+                      icon: Symbols.memory_rounded,
                       title: l10n.memory_overlay,
                       subtitle: l10n.memory_overlay_subtitle,
                       value: ref.watch(memoryOverlayVisibleProvider),
@@ -154,6 +151,7 @@ class AboutScreen extends ConsumerWidget {
                           .set(v),
                     ),
                     ShioriSettingRow(
+                      icon: Symbols.waving_hand_rounded,
                       title: l10n.onboarding_replay,
                       subtitle: l10n.onboarding_replay_subtitle,
                       onTap: () => ref
@@ -208,9 +206,8 @@ class AboutScreen extends ConsumerWidget {
 
   Future<void> _shareLogs(BuildContext context) async {
     final noLogs = context.l10n.no_app_logs;
-    final directory = await StorageProvider().getDefaultDirectory();
-    final file = File(path.join(directory!.path, 'logs.txt'));
-    if (!await file.exists()) {
+    final files = await AppLogger.files();
+    if (files.isEmpty) {
       botToast(noLogs);
       return;
     }
@@ -218,7 +215,7 @@ class AboutScreen extends ConsumerWidget {
     final box = context.findRenderObject() as RenderBox?;
     await shareOrCopy(
       ShareParams(
-        files: [XFile(file.path)],
+        files: [for (final file in files) XFile(file.path)],
         text: 'logs.txt',
         sharePositionOrigin: box == null
             ? null

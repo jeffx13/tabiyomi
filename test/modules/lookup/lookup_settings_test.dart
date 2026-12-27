@@ -911,7 +911,7 @@ void main() {
             isScrollControlled: true,
             builder: (_) => Consumer(
               builder: (context, ref, _) => TextButton(
-                onPressed: () => pickTranslator(context, ref),
+                onPressed: () => pickTranslator(context),
                 child: const Text('translators'),
               ),
             ),
@@ -952,6 +952,39 @@ void main() {
       await closeCard(tester);
     }, variant: AppPlatformVariant(platform));
   }
+
+  testWidgets('a translator that needs a key is chosen once it has one', (
+    tester,
+  ) async {
+    _view(tester);
+    addTearDown(() => LookupKeys.set(LookupKeys.deepl, ''));
+    late BookReaderOptions Function() now;
+    await _show(
+      tester,
+      _app(
+        Consumer(
+          builder: (context, ref, _) {
+            now = () => ref.read(bookReaderOptionsProvider);
+            return _under((c) => pickTranslator(c, setUp: 'deepl'));
+          },
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'a-key');
+    expect(now().translator, 'google');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(now().translator, 'deepl');
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => LookupKeys.set(LookupKeys.deepl, ''));
+    await _tap(tester, find.text('open'));
+    await tester.enterText(find.byType(TextField), 'a-k');
+    await _tap(tester, find.text('Google Translate'));
+    expect(now().translator, 'google');
+    expect(LookupKeys.get(LookupKeys.deepl), 'a-k');
+  });
 
   testWidgets('every word can be read over a dark page in a light app', (
     tester,

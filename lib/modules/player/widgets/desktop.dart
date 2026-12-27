@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/reader_common/key_bindings.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/modules/player/widgets/over_video.dart';
 import 'package:mangayomi/modules/player/widgets/seek_indicator_text.dart';
 import 'package:mangayomi/modules/player/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/modules/player/utils/file_chapters.dart';
@@ -177,6 +178,7 @@ class _DesktopControllerWidgetState
         visible = false;
         if (cursor) cursorVisible = false;
       });
+      OverVideo.takeRemote();
     });
   }
 

@@ -12,7 +12,7 @@ import 'package:mangayomi/modules/widgets/deferred_cover_image.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/modules/widgets/tv_row_button.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -101,9 +101,9 @@ class _SeriesUpdatesTileState extends ConsumerState<SeriesUpdatesTile> {
     final opens = widget.opens;
     final height = context.shiori.density.rowHeight - ShioriSpace.s8;
     final unread = chapters.any((c) => !(c.isRead ?? false));
-    void read() => (opens..manga.value = manga).pushToReaderView(
-      context,
-      ignoreIsRead: true,
+    void read() => pushMangaReaderView(
+      context: context,
+      chapter: opens..manga.value = manga,
     );
     void menu() => showUpdateMenu(context, manga, chapters);
     final picks = widget.picks;

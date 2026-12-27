@@ -14,16 +14,10 @@ class ExtensionsLang extends ConsumerWidget {
   final ItemType itemType;
   const ExtensionsLang({required this.itemType, super.key});
 
-  void _setAll(bool enable) {
-    final sources = sourceRepository.getByItemType(itemType);
-    final now = DateTime.now().millisecondsSinceEpoch;
-    for (var source in sources) {
-      source
-        ..isActive = enable
-        ..updatedAt = now;
-    }
-    sourceRepository.putAll(sources);
-  }
+  void _setAll(bool on) => sourceRepository.change(
+    sourceRepository.getByItemType(itemType),
+    (s) => s.isActive = on,
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -73,21 +67,10 @@ class ExtensionsLang extends ConsumerWidget {
               final lang = languages[index];
               return ExtensionLangListTileWidget(
                 lang: lang,
-                onChanged: (val) {
-                  final now = DateTime.now().millisecondsSinceEpoch;
-                  final toUpdate = entries
-                      .where(
-                        (source) =>
-                            source.lang!.toLowerCase() == lang.toLowerCase(),
-                      )
-                      .map(
-                        (source) => source
-                          ..isActive = val
-                          ..updatedAt = now,
-                      )
-                      .toList();
-                  sourceRepository.putAll(toUpdate);
-                },
+                onChanged: (on) => sourceRepository.change(
+                  entries.where((s) => s.lang!.toLowerCase() == lang),
+                  (s) => s.isActive = on,
+                ),
                 value: entries
                     .where(
                       (element) =>

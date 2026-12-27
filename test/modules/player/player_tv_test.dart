@@ -2,9 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/player/widgets/playback_failure_card.dart';
+import 'package:mangayomi/modules/player/widgets/tv_player_settings_panel.dart';
 import 'package:mangayomi/modules/player/widgets/up_next_card.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
 
 import '../../support/player_page.dart';
 
@@ -48,6 +50,27 @@ void main() {
     await page.settle();
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await page.until(() => page.asked.contains(2));
+    await page.close();
+  });
+
+  testWidgets('an offer that comes leaves the remote to the open settings', (
+    tester,
+  ) async {
+    final page = await PlayerPage.open(
+      tester,
+      platform: TargetPlatform.android,
+      settings: Settings()..autoPlayNextEpisode = true,
+    );
+    page.mpv.plays(const Duration(minutes: 1));
+    await page.settle();
+    await tester.tap(find.byIcon(Symbols.settings_rounded));
+    await page.settle();
+    expect(remoteIn(tester, TvPlayerSettingsPanel), isTrue);
+
+    page.mpv.plays(const Duration(minutes: 23, seconds: 45));
+    await page.settle();
+    expect(find.byType(UpNextCard), findsOneWidget);
+    expect(remoteIn(tester, TvPlayerSettingsPanel), isTrue);
     await page.close();
   });
 

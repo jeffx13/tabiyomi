@@ -85,11 +85,12 @@ note.addEventListener('click', e => { if (e.target === note) closeNote() })
 export const inNote = doc => !!doc && !!noteView?.renderer?.getContents?.().some(c => c.doc === doc)
 
 export const closeNote = () => {
-    if (note.hidden) return
+    if (note.hidden) return false
     if (lookup && inNote(lookup.doc)) closeLookup()
     note.hidden = true
     noteView?.close?.()
     note.querySelector('.body').replaceChildren()
     noteView = null
     post('footnote', { open: false })
+    return true
 }

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
@@ -42,16 +40,10 @@ class _DarkLookupCardState extends ConsumerState<DarkLookupCard> {
       bookReaderOptionsProvider.select((o) => o.lookupEdge),
     );
     final colors = context.shiori.color;
-    final screen = MediaQuery.sizeOf(context).height;
-    final large = math.max(1, MediaQuery.textScalerOf(context).scale(16) / 16);
-    final height = math.max(
-      screen * 0.4,
-      math.min(260.0 * large, screen * 0.85),
-    );
     return ValueListenableBuilder(
       valueListenable: widget.lookup,
       builder: (context, lookup, _) {
-        _take(lookup == null || edge == 'top' ? 0 : height);
+        if (lookup == null || edge == 'top') _take(0);
         return PopScope(
           canPop: lookup == null,
           onPopInvokedWithResult: (didPop, _) {
@@ -69,6 +61,7 @@ class _DarkLookupCardState extends ConsumerState<DarkLookupCard> {
                     dark: true,
                   ),
                   onClose: widget.onClose,
+                  onRest: edge == 'top' ? null : _take,
                 ),
         );
       },

@@ -1,5 +1,5 @@
-// ignore_for_file: depend_on_referenced_packages
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,24 +10,9 @@ import 'package:mangayomi/modules/more/data_and_storage/providers/storage_usage.
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../../../support/test_db.dart';
 import '../../../support/test_paths.dart';
-
-class _Paths extends PathProviderPlatform {
-  _Paths(this.path);
-  final String path;
-
-  @override
-  Future<String?> getApplicationDocumentsPath() async => path;
-
-  @override
-  Future<String?> getApplicationCachePath() async => p.join(path, 'cache');
-
-  @override
-  Future<String?> getApplicationSupportPath() async => p.join(path, 'support');
-}
 
 void main() {
   late Directory directory;
@@ -37,10 +22,7 @@ void main() {
       isar.writeTxn(() => isar.settings.put(settings));
 
   setUp(() async {
-    directory = testFolder();
-    final paths = PathProviderPlatform.instance;
-    PathProviderPlatform.instance = _Paths(directory.path);
-    addTearDown(() => PathProviderPlatform.instance = paths);
+    directory = useTestFolders();
     await openTestDb();
     await save(Settings());
     container = ProviderContainer();
@@ -89,27 +71,46 @@ void main() {
     expect(made(), 1);
   });
 
-  test('clearing the cache takes pages and covers', () async {
-    File cached(String folder) =>
-        File(p.join(directory.path, 'cache', folder, 'picture'))
-          ..createSync(recursive: true)
-          ..writeAsStringSync('12345');
-    final cover = cached('cacheimagecover');
-    final page = cached('cacheimagemanga');
-    final size = container.listen(
-      totalChapterCacheSizeStateProvider,
-      (_, _) {},
-    );
+  test('storage is measured by part, and clearing the cache leaves the others '
+      'alone', () async {
+    void write(String path, int size) => File(p.join(directory.path, path))
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(Uint8List(size));
+    write('Tabiyomi/downloads/Manga/MangaDex (EN)/A/1.cbz', 1000);
+    write('Tabiyomi/local/A book/a.epub', 200);
+    write('Tabiyomi/imports/7/b.epub', 50);
+    write('Tabiyomi/tmp/page.jpg', 1);
+    write('cache/cacheimagemanga/page', 10);
+    write('cache/cacheimagecover/cover', 5);
+    write('tmp/archive_pages/live/a/1.jpg', 4);
+    write('tabiyomi_page_tmp/shared.png', 2);
+    write('Tabiyomi/databases/library', 3);
+    write('support/dictionaries/words', 6);
+    write('cache/subtitles_found/a.srt', 8);
 
-    await IOOverrides.runZoned(
-      () => container
-          .read(totalChapterCacheSizeStateProvider.notifier)
-          .clearCache(),
-      getSystemTempDirectory: () => directory,
-    );
-    expect(page.existsSync(), isFalse);
-    expect(cover.existsSync(), isFalse);
-    expect(size.read(), '0\u00A0B');
+    await IOOverrides.runZoned(() async {
+      Future<StorageUsage> measured() =>
+          container.refresh(storageUsageProvider.future);
+      container.listen(storageUsageProvider, (_, _) {});
+      final before = await measured();
+      expect(before, (
+        downloads: 1000,
+        own: 250,
+        cache: 22,
+        rest: 17,
+        ownAreBooks: true,
+      ));
+
+      write('Tabiyomi/local/A comic/1.cbz', 100);
+      await clearCache();
+      expect(await measured(), (
+        downloads: 1000,
+        own: 350,
+        cache: 0,
+        rest: 17,
+        ownAreBooks: false,
+      ));
+    }, getSystemTempDirectory: () => directory);
   });
 
   test('deleting every download takes leftovers only where the folder is the '

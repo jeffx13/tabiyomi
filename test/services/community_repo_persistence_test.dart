@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/main.dart' as app;
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
+import 'package:mangayomi/repositories/db.dart' as app;
 import 'package:mangayomi/repositories/settings_repository.dart';
 
 import '../support/test_db.dart';

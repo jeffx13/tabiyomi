@@ -36,13 +36,18 @@ const HistorySchema = CollectionSchema(
       name: r'offContinue',
       type: IsarType.bool,
     ),
-    r'readingTimeSeconds': PropertySchema(
+    r'offHistory': PropertySchema(
       id: 6,
+      name: r'offHistory',
+      type: IsarType.bool,
+    ),
+    r'readingTimeSeconds': PropertySchema(
+      id: 7,
       name: r'readingTimeSeconds',
       type: IsarType.long,
     ),
     r'updatedAt': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'updatedAt',
       type: IsarType.long,
     ),
@@ -163,8 +168,9 @@ void _historySerialize(
   writer.writeByte(offsets[3], object.itemType.index);
   writer.writeLong(offsets[4], object.mangaId);
   writer.writeBool(offsets[5], object.offContinue);
-  writer.writeLong(offsets[6], object.readingTimeSeconds);
-  writer.writeLong(offsets[7], object.updatedAt);
+  writer.writeBool(offsets[6], object.offHistory);
+  writer.writeLong(offsets[7], object.readingTimeSeconds);
+  writer.writeLong(offsets[8], object.updatedAt);
 }
 
 History _historyDeserialize(
@@ -183,8 +189,9 @@ History _historyDeserialize(
         ItemType.manga,
     mangaId: reader.readLongOrNull(offsets[4]),
     offContinue: reader.readBoolOrNull(offsets[5]),
-    readingTimeSeconds: reader.readLongOrNull(offsets[6]),
-    updatedAt: reader.readLongOrNull(offsets[7]),
+    offHistory: reader.readBoolOrNull(offsets[6]),
+    readingTimeSeconds: reader.readLongOrNull(offsets[7]),
+    updatedAt: reader.readLongOrNull(offsets[8]),
   );
   return object;
 }
@@ -211,8 +218,10 @@ P _historyDeserializeProp<P>(
     case 5:
       return (reader.readBoolOrNull(offset)) as P;
     case 6:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 7:
+      return (reader.readLongOrNull(offset)) as P;
+    case 8:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1513,6 +1522,32 @@ extension HistoryQueryFilter
     });
   }
 
+  QueryBuilder<History, History, QAfterFilterCondition> offHistoryIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'offHistory'),
+      );
+    });
+  }
+
+  QueryBuilder<History, History, QAfterFilterCondition> offHistoryIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'offHistory'),
+      );
+    });
+  }
+
+  QueryBuilder<History, History, QAfterFilterCondition> offHistoryEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'offHistory', value: value),
+      );
+    });
+  }
+
   QueryBuilder<History, History, QAfterFilterCondition>
   readingTimeSecondsIsNull() {
     return QueryBuilder.apply(this, (query) {
@@ -1755,6 +1790,18 @@ extension HistoryQuerySortBy on QueryBuilder<History, History, QSortBy> {
     });
   }
 
+  QueryBuilder<History, History, QAfterSortBy> sortByOffHistory() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'offHistory', Sort.asc);
+    });
+  }
+
+  QueryBuilder<History, History, QAfterSortBy> sortByOffHistoryDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'offHistory', Sort.desc);
+    });
+  }
+
   QueryBuilder<History, History, QAfterSortBy> sortByReadingTimeSeconds() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'readingTimeSeconds', Sort.asc);
@@ -1866,6 +1913,18 @@ extension HistoryQuerySortThenBy
     });
   }
 
+  QueryBuilder<History, History, QAfterSortBy> thenByOffHistory() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'offHistory', Sort.asc);
+    });
+  }
+
+  QueryBuilder<History, History, QAfterSortBy> thenByOffHistoryDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'offHistory', Sort.desc);
+    });
+  }
+
   QueryBuilder<History, History, QAfterSortBy> thenByReadingTimeSeconds() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'readingTimeSeconds', Sort.asc);
@@ -1931,6 +1990,12 @@ extension HistoryQueryWhereDistinct
     });
   }
 
+  QueryBuilder<History, History, QDistinct> distinctByOffHistory() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'offHistory');
+    });
+  }
+
   QueryBuilder<History, History, QDistinct> distinctByReadingTimeSeconds() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'readingTimeSeconds');
@@ -1985,6 +2050,12 @@ extension HistoryQueryProperty
   QueryBuilder<History, bool?, QQueryOperations> offContinueProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'offContinue');
+    });
+  }
+
+  QueryBuilder<History, bool?, QQueryOperations> offHistoryProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'offHistory');
     });
   }
 

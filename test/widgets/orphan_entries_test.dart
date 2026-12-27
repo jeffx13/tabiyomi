@@ -1,7 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -10,6 +8,8 @@ import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/modules/history/history_tab.dart';
 import 'package:mangayomi/modules/history/providers/isar_providers.dart';
 import 'package:mangayomi/modules/updates/updates_tab.dart';
+import 'package:mangayomi/repositories/db.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/pump_until.dart';
 import '../support/test_app.dart';

@@ -2,30 +2,29 @@ import 'dart:typed_data';
 
 import 'package:mangayomi/src/rust/api/aidoku_wasm.dart' as rust;
 
-import '../util/logger.dart';
-
 class SettingsStore {
   SettingsStore._();
   static final SettingsStore shared = SettingsStore._();
 
   final Map<String, Object?> _storage = {};
+  final _read = <String, Object? Function(String text)>{};
 
-  Object? object(String key) {
-    final value = _storage[key];
-    AidokuLogger.debug('SettingsStore', 'object: key="$key" -> $value');
-    return value;
+  Object? object(String key) => _storage[key];
+
+  void readWith(String key, Object? Function(String text) read) {
+    _read[key] = read;
+    if (_storage[key] case final String text) setValue(key, text);
   }
 
   void setValue(String key, Object? value) {
+    if (value is String) value = _read[key]?.call(value) ?? value;
     if (value == null) {
       _storage.remove(key);
-      AidokuLogger.debug('SettingsStore', 'setValue: removed key="$key"');
       try {
         rust.setAidokuDefaultSetting(key: key, valueType: 0, value: '');
       } catch (_) {}
     } else {
       _storage[key] = value;
-      AidokuLogger.debug('SettingsStore', 'setValue: key="$key" = $value');
       try {
         if (value is bool) {
           rust.setAidokuDefaultSetting(
@@ -66,7 +65,6 @@ class SettingsStore {
   }
 
   void clear() {
-    AidokuLogger.debug('SettingsStore', 'clear: clearing all settings');
     _storage.clear();
   }
 }

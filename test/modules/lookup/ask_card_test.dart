@@ -384,7 +384,7 @@ void main() {
     await tester.tap(find.byTooltip('Stop'));
     await tester.pump();
     expect(find.text('Stopped.'), findsOneWidget);
-    expect(find.text('Here '), findsNothing);
+    expect(rich('Here took off means'), findsNothing);
     final before = asked.length;
     await tester.tap(find.text('Ask AI').last);
     await advance(tester, times: 4);

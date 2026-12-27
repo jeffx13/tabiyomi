@@ -265,7 +265,13 @@ Future<bool> joinHost(
     case PeerPairingOutcome.closed:
       botToast(l10n.device_sync_closed, second: 5);
     case PeerPairingOutcome.unreachable:
-      botToast(l10n.device_sync_unreachable, second: 5);
+      botToast(
+        [
+          l10n.device_sync_unreachable,
+          if (isIOS) l10n.cast_local_network,
+        ].join('\n'),
+        second: 10,
+      );
   }
   return false;
 }

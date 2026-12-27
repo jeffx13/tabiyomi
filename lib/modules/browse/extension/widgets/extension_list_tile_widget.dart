@@ -1,24 +1,24 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/modules/browse/sources/widgets/source_list_tile.dart';
-import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
-import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mangayomi/repositories/source_repository.dart';
-import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/modules/widgets/tv_row_button.dart';
-import 'package:mangayomi/utils/toast.dart';
+import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/browse/extension/widgets/update_extension.dart';
+import 'package:mangayomi/modules/browse/sources/widgets/source_list_tile.dart';
+import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
+import 'package:mangayomi/modules/widgets/tv_row_button.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/extension_update.dart';
 import 'package:mangayomi/services/get_source_baseurl.dart';
+import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/toast.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
 
 class ExtensionListTileWidget extends ConsumerWidget {
   final Source source;
@@ -190,16 +190,20 @@ class ExtensionListTileWidget extends ConsumerWidget {
             onTap: () => _onActionTap(context, ref),
             child: Padding(
               padding: const EdgeInsets.all(ShioriSpace.s12),
-              child: Icon(_actionIcon, size: 24),
+              child: Icon(_actionIcon, size: 24, semanticLabel: label),
             ),
           ),
           if (_sourceNotEmpty) ...[
             const SizedBox(width: ShioriSpace.s8),
             TvRowButton(
               onTap: () => confirmUninstall(context, source),
-              child: const Padding(
-                padding: EdgeInsets.all(ShioriSpace.s12),
-                child: Icon(Symbols.delete_rounded, size: 24),
+              child: Padding(
+                padding: const EdgeInsets.all(ShioriSpace.s12),
+                child: Icon(
+                  Symbols.delete_rounded,
+                  size: 24,
+                  semanticLabel: context.l10n.uninstall,
+                ),
               ),
             ),
           ],

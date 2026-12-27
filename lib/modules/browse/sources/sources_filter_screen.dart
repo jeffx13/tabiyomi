@@ -43,6 +43,7 @@ class SourcesFilterScreen extends ConsumerWidget {
                     groupBy: (element) => element.lang!.toLowerCase(),
                     groupSeparatorBuilder: (String groupByValue) =>
                         ShioriSwitchRow(
+                          heading: true,
                           value: entries
                               .where(
                                 (element) =>
@@ -52,47 +53,26 @@ class SourcesFilterScreen extends ConsumerWidget {
                                     element.itemType == itemType,
                               )
                               .isNotEmpty,
-                          onChanged: (val) {
-                            final now = DateTime.now().millisecondsSinceEpoch;
-                            final toUpdate = entries
-                                .where(
-                                  (source) =>
-                                      source.lang!.toLowerCase() ==
-                                      groupByValue,
-                                )
-                                .map(
-                                  (source) => source
-                                    ..isActive = val == true
-                                    ..updatedAt = now,
-                                )
-                                .toList();
-                            sourceRepository.putAll(toUpdate);
-                          },
+                          onChanged: (on) => sourceRepository.change(
+                            entries.where(
+                              (s) => s.lang!.toLowerCase() == groupByValue,
+                            ),
+                            (s) => s.isActive = on,
+                          ),
                           title: languageName(context, groupByValue),
                         ),
-                    itemBuilder: (context, Source element) {
-                      if (entries
-                          .where(
-                            (s) =>
-                                s.lang!.toLowerCase() ==
-                                    element.lang!.toLowerCase() &&
-                                s.isActive! &&
-                                s.itemType == itemType,
-                          )
-                          .isEmpty) {
-                        return Container();
-                      }
-                      return CheckboxListTile(
-                        secondary: SourceIcon(iconUrl: element.iconUrl),
-                        onChanged: (bool? value) {
-                          sourceRepository.save(
-                            element..isActive = value ?? false,
-                          );
-                        },
-                        value: element.isActive ?? true,
-                        title: Text(element.name!),
-                      );
-                    },
+                    itemBuilder: (context, Source element) => CheckboxListTile(
+                      contentPadding: const EdgeInsetsDirectional.only(
+                        start: ShioriSpace.s16,
+                        end: ShioriSpace.s8,
+                      ),
+                      secondary: SourceIcon(iconUrl: element.iconUrl),
+                      onChanged: (on) => sourceRepository.change([
+                        element,
+                      ], (s) => s.isActive = on ?? false),
+                      value: element.isActive ?? true,
+                      title: Text(element.name!),
+                    ),
                     groupComparator: (group1, group2) =>
                         group1.compareTo(group2),
                     itemComparator: compareSourceNames,

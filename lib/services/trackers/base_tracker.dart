@@ -15,11 +15,10 @@ abstract class BaseTracker {
   Future<void> remove(Track track, bool isManga);
   List<TrackStatus> statusList(bool isManga);
   Future<List<TrackSearch>> search(String query, bool isManga);
-  Future<List<TrackSearch>> fetchGeneralData({
-    bool isManga,
-    String rankingType,
-  });
-  Future<List<TrackSearch>> fetchUserData({bool isManga});
+
+  Future<List<TrackSearch>> ranked(String by, bool isManga);
+
+  Future<List<TrackSearch>> listed(TrackStatus status, bool isManga);
 
   (int, int) getScoreValue();
 

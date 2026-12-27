@@ -1,3 +1,4 @@
+import 'package:mangayomi/modules/widgets/whole_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/settings/browse/extension_server/extension_server_install.dart';
@@ -5,7 +6,6 @@ import 'package:mangayomi/modules/settings/browse/extension_server/widgets/andro
 import 'package:mangayomi/modules/settings/browse/extension_server/widgets/extension_server_actions_group.dart';
 import 'package:mangayomi/modules/settings/browse/extension_server/widgets/extension_server_status_group.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/services/m_extension_server.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 
@@ -18,29 +18,22 @@ class ExtensionServerScreen extends ConsumerStatefulWidget {
 }
 
 class _ExtensionServerScreenState extends ConsumerState<ExtensionServerScreen> {
-  late final _install = ExtensionServerInstall(
-    MExtensionServerPlatform(ProviderScope.containerOf(context, listen: false)),
-  );
+  late final ExtensionServerInstall _install;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _install.refresh(context.l10n),
-    );
-  }
-
-  @override
-  void dispose() {
-    _install.dispose();
-    super.dispose();
+    _install = ref.read(extensionServerInstallProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_install.isDownloading) _install.refresh(context.l10n);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.extension_server)),
+      appBar: AppBar(title: WholeText(l10n.extension_server)),
       body: ListView(
         padding: EdgeInsets.only(bottom: ShioriSpace.s24)
             .add(pageInsets(context)),

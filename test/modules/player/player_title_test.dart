@@ -5,6 +5,34 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/test_app.dart';
 
+Future<void> _pump(
+  WidgetTester tester,
+  String words, {
+  required double width,
+  TextDirection direction = TextDirection.ltr,
+}) => tester.pumpWidget(
+  testApp(
+    Material(
+      child: Directionality(
+        textDirection: direction,
+        child: Center(
+          child: SizedBox(
+            width: width,
+            child: PlayerTitle(
+              onTap: () {},
+              child: Text(
+                words,
+                maxLines: 2,
+                style: const TextStyle(fontSize: 20),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
 void main() {
   testWidgets('the arrow follows the last word of a title in two lines, from '
       'either side', (tester) async {
@@ -13,28 +41,7 @@ void main() {
       (TextDirection.rtl, 'ששששש בבב'),
     ]) {
       for (final width in const [200.0, 130.0]) {
-        await tester.pumpWidget(
-          testApp(
-            Material(
-              child: Directionality(
-                textDirection: direction,
-                child: Center(
-                  child: SizedBox(
-                    width: width,
-                    child: PlayerTitle(
-                      onTap: () {},
-                      child: Text(
-                        words,
-                        maxLines: 2,
-                        style: TextStyle(fontSize: 20),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
+        await _pump(tester, words, width: width, direction: direction);
         final line = tester.renderObject<RenderParagraph>(
           find.textContaining(words, findRichText: true),
         );
@@ -53,5 +60,15 @@ void main() {
         );
       }
     }
+  });
+
+  testWidgets('the arrow stands beside words that leave it no room', (
+    tester,
+  ) async {
+    await _pump(tester, 'aaaaa', width: 110);
+    final words = tester.getRect(find.text('aaaaa'));
+    final arrow = tester.getRect(find.byType(Icon));
+    expect(arrow.left, greaterThanOrEqualTo(words.right));
+    expect(arrow.center.dy, closeTo(words.center.dy, 1));
   });
 }

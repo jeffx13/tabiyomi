@@ -280,21 +280,8 @@ class _ChapterListTileState extends State<ChapterListTile> {
   String? _progress(BuildContext context) {
     final l10n = context.l10n;
     if (widget.here case final here?) return l10n.page_of(here.page, here.of);
-    final saved = chapter.lastPageRead ?? '';
-    if (chapter.isRead! || saved.isEmpty || saved == '1') return null;
-    final kind = chapter.manga.value!.itemType;
-    if (kind == ItemType.anime) {
-      return historyProgress(kind, chapter, l10n);
-    }
-    if (kind != ItemType.manga) {
-      return l10n.page(
-        '${((double.tryParse(saved) ?? 0) * 100).toStringAsFixed(0)}%',
-      );
-    }
-    final page = int.tryParse(saved), count = chapter.pageCount;
-    return page != null && count != null && count >= page
-        ? l10n.page_of(page, count)
-        : l10n.page(saved);
+    if (chapter.isRead!) return null;
+    return historyProgress(chapter.manga.value!.itemType, chapter, l10n);
   }
 
   void _open() {

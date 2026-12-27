@@ -94,10 +94,14 @@ class DartExtensionService implements ExtensionService {
   @override
   Future<List<PageUrl>> getPageList(String url) async {
     final result = await _interpreter!.invoke('getPageList', [url]) as List;
-    return result.map((e) {
-      if (e is String) return PageUrl(e.trim());
-      return PageUrl.fromJson((e as Map).toMapStringDynamic!);
-    }).toList();
+    return [
+      for (final e in result)
+        if (e is String
+                ? PageUrl(e.trim())
+                : PageUrl.fromJson((e as Map).toMapStringDynamic!)
+            case final page when page.url.isNotEmpty)
+          page,
+    ];
   }
 
   @override

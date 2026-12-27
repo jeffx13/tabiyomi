@@ -4,30 +4,30 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:mangayomi/utils/item_type_localization.dart';
-import 'package:mangayomi/services/source_failure.dart';
-import 'package:mangayomi/utils/toast.dart';
+import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/browse/sources/widgets/source_list_tile.dart';
+import 'package:mangayomi/modules/library/providers/isar_providers.dart'
+    show libraryListDelay;
 import 'package:mangayomi/modules/onboarding/providers/onboarding_state_provider.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/modules/library/providers/isar_providers.dart'
-    show libraryListDelay;
-import 'package:mangayomi/utils/stream_throttle.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
-import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/fetch_item_sources.dart';
+import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/services/sourceless_titles.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/stream_throttle.dart';
+import 'package:mangayomi/utils/toast.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 class CameBack {
@@ -197,7 +197,7 @@ class _SourcesSheetState extends State<_SourcesSheet> {
     final details = came?.details ?? const <String>[];
     final body = tokens.text.body.copyWith(color: tokens.color.fgMuted);
     Widget aside(String text) => Padding(
-      padding: const EdgeInsets.only(top: ShioriSpace.s16),
+      padding: const EdgeInsets.only(bottom: ShioriSpace.s16),
       child: Text(text, textAlign: TextAlign.center, style: tokens.caption),
     );
     final said = [
@@ -265,6 +265,9 @@ class _SourcesSheetState extends State<_SourcesSheet> {
             ),
             const SizedBox(height: ShioriSpace.s16),
           ],
+          if (unoffered > 0 && !wantsRepository)
+            aside(l10n.missing_sources_unoffered(unoffered)),
+          if (came?.byHand case final byHand?) aside(byHand),
           if (_reading) ...[
             SizedBox(
               height: tokens.density.minTarget,
@@ -322,9 +325,6 @@ class _SourcesSheetState extends State<_SourcesSheet> {
                 onPressed: _close,
               ),
           ],
-          if (unoffered > 0 && !wantsRepository)
-            aside(l10n.missing_sources_unoffered(unoffered)),
-          if (came?.byHand case final byHand?) aside(byHand),
           if (came?.rollBack != null) ...[
             const SizedBox(height: ShioriSpace.s8),
             ShioriButton.quiet(
@@ -383,7 +383,7 @@ class _InstallSourcesButtonState extends ConsumerState<InstallSourcesButton> {
         if (mounted) setState(() => _at = (place, sources.length));
       },
     );
-    final onFailed = widget.onFailed;
+    final onFailed = mounted ? widget.onFailed : null;
     for (final (_, error, stack) in failed) {
       if (onFailed == null) {
         toastError(error, stack: stack, source: 'install missing sources');
@@ -391,11 +391,7 @@ class _InstallSourcesButtonState extends ConsumerState<InstallSourcesButton> {
         recordError(error, stack: stack, source: 'install missing sources');
       }
     }
-    if (mounted) {
-      onFailed?.call([
-        for (final (source, error, _) in failed) (source, error),
-      ]);
-    }
+    onFailed?.call([for (final (source, error, _) in failed) (source, error)]);
     if (failed.isEmpty && sources.length > 1) {
       final context = navigatorKey.currentContext;
       if (context != null && context.mounted) {
@@ -427,32 +423,36 @@ class _InstallSourcesButtonState extends ConsumerState<InstallSourcesButton> {
   }
 }
 
-final missingSourcesProvider = Provider.autoDispose<List<MissingSource>>((ref) {
-  // Reading a chapter also writes the title, so compare only these fields
-  String titles() => mangaRepository
-      .getFavorites()
-      .map((m) => '${m.id}:${m.sourceId}:${m.source}:${m.lang}')
-      .join();
-  var before = titles();
-  final changes = [
-    throttleLatest(mangaRepository.watchLazy(), libraryListDelay).listen((_) {
-      final now = titles();
-      if (now == before) return;
-      before = now;
-      ref.invalidateSelf();
-    }),
-    throttleLatest(
-      sourceRepository.watchLazy(),
-      libraryListDelay,
-    ).listen((_) => ref.invalidateSelf()),
-  ];
-  ref.onDispose(() {
-    for (final change in changes) {
-      change.cancel();
-    }
-  });
-  return missingSources();
-});
+final missingSourcesProvider =
+    Provider.autoDispose<({List<MissingSource> offered, bool any})>((ref) {
+      // Reading a chapter also writes the title, so compare only these fields
+      String titles() => mangaRepository
+          .getFavorites()
+          .map((m) => '${m.id}:${m.sourceId}:${m.source}:${m.lang}')
+          .join();
+      var before = titles();
+      final changes = [
+        throttleLatest(mangaRepository.watchLazy(), libraryListDelay).listen((
+          _,
+        ) {
+          final now = titles();
+          if (now == before) return;
+          before = now;
+          ref.invalidateSelf();
+        }),
+        throttleLatest(
+          sourceRepository.watchLazy(),
+          libraryListDelay,
+        ).listen((_) => ref.invalidateSelf()),
+      ];
+      ref.onDispose(() {
+        for (final change in changes) {
+          change.cancel();
+        }
+      });
+      final groups = sourcelessGroups();
+      return (offered: missingSources(groups), any: groups.isNotEmpty);
+    });
 
 class MissingSourcesLine extends ConsumerStatefulWidget {
   const MissingSourcesLine({super.key});
@@ -475,16 +475,16 @@ class _MissingSourcesLineState extends ConsumerState<MissingSourcesLine> {
   );
 
   Widget _line(BuildContext context, WidgetRef ref) {
-    final missing = ref.watch(missingSourcesProvider);
+    final (offered: missing, :any) = ref.watch(missingSourcesProvider);
     if (missing.isEmpty) {
-      if (sourcelessGroups().isEmpty) unawaited(_putOff(false));
+      if (!any) unawaited(_putOff(false));
       return const SizedBox.shrink();
     }
     final l10n = context.l10n;
     final tokens = context.shiori;
     final waiting = missing.map((m) => m.titles.length).sum;
-    final sentence =
-        '${l10n.missing_sources_count(missing.length)} '
+    final sentences =
+        '${l10n.missing_sources_count(missing.length)}\n'
         '${l10n.missing_sources_waiting(waiting)}';
     final style = tokens.text.body.copyWith(color: tokens.color.fg);
     final buttons = [
@@ -524,7 +524,7 @@ class _MissingSourcesLineState extends ConsumerState<MissingSourcesLine> {
                   tokens.density.minTarget;
               final beside = !_measured(
                 context,
-                sentence,
+                sentences,
                 style,
                 room.maxWidth - icon - buttonsWide,
               ).didExceedMaxLines;
@@ -534,7 +534,7 @@ class _MissingSourcesLineState extends ConsumerState<MissingSourcesLine> {
                     children: [
                       const Icon(Symbols.extension_rounded),
                       const SizedBox(width: ShioriSpace.s12),
-                      Expanded(child: Text(sentence, style: style)),
+                      Expanded(child: Text(sentences, style: style)),
                       if (beside) ...buttons,
                     ],
                   ),

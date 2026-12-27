@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -109,6 +110,16 @@ String localVirtualPathFromStoredPath(
   return normalized;
 }
 
+final filesComing = ValueNotifier<Map<int, ComingFile>>(const {});
+
+typedef ComingFile = ({String path, int? size});
+
+void _coming(int chapter, ComingFile? file) => filesComing.value = {
+  for (final MapEntry(:key, :value) in filesComing.value.entries)
+    if (key != chapter) key: value,
+  chapter: ?file,
+};
+
 Future<String> bringLocalFile(Chapter chapter) async {
   final stored = chapter.archivePath ?? '';
   if (stored.isEmpty) {
@@ -118,12 +129,16 @@ Future<String> bringLocalFile(Chapter chapter) async {
       folderOf(link),
     );
   }
-  final file = await openLocalFile(
-    stored,
-    wasHere: chapter.fileStamp != null,
-    onSlow: (_, _) =>
-        botToast(localizedMessage((l10n) => l10n.downloading_file), second: 3),
-  );
+  final LocalFileAccess file;
+  try {
+    file = await openLocalFile(
+      stored,
+      wasHere: chapter.fileStamp != null,
+      onSlow: (path, size) => _coming(chapter.id!, (path: path, size: size)),
+    );
+  } finally {
+    if (filesComing.value.containsKey(chapter.id)) _coming(chapter.id!, null);
+  }
   if (file.problem case final problem?) {
     throw LocalFileUnavailable(problem, file.folder);
   }

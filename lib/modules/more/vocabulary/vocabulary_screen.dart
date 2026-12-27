@@ -316,7 +316,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
     setState(() => _sending = true);
     try {
       final done = await sendToAnkiConnect(words, target, l10n, media: media);
-      if (done.sent > 0) botToast(l10n.anki_sent(done.sent), second: 3);
+      if (!done.stopped) botToast(l10n.anki_sent(done.sent), second: 3);
     } finally {
       if (mounted) setState(() => _sending = false);
     }

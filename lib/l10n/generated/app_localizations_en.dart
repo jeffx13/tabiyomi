@@ -250,6 +250,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manage_repositories => 'Repositories';
 
   @override
+  String get extensions_repositories_hidden =>
+      'Your repositories are hidden, so what they offer isn\'t shown.';
+
+  @override
+  String get extensions_all_nsfw =>
+      'All of them are marked NSFW and hidden. Turn on NSFW sources in Settings > Sources to see them.';
+
+  @override
   String get migrate => 'Change source';
 
   @override
@@ -320,17 +328,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mass_migration_found_matches(int count) {
-    return 'Found matches: $count';
+    return '$count found';
   }
 
   @override
   String mass_migration_no_matches(int count) {
-    return 'No matches: $count';
+    return '$count not found';
   }
 
   @override
   String mass_migration_selected_to_migrate(int count) {
-    return 'Selected to change: $count';
+    return '$count selected';
   }
 
   @override
@@ -410,8 +418,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The new source lists no episodes, so this title\'s source can\'t be changed.';
 
   @override
-  String mass_migration_query(Object query) {
-    return 'Query: $query';
+  String mass_migration_query(String query) {
+    return 'Searched for “$query”';
   }
 
   @override
@@ -495,9 +503,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get clean_database => 'Clean database';
-
-  @override
   String cleaned_database(num x) {
     String _temp0 = intl.Intl.pluralLogic(
       x,
@@ -507,10 +512,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Database cleaned: $_temp0 removed';
   }
-
-  @override
-  String get clean_database_desc =>
-      'Removes titles that are not in the library, with their history. Local files stay.';
 
   @override
   String get incognito_mode => 'Incognito mode';
@@ -963,12 +964,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yesterday => 'Yesterday';
-
-  @override
-  String get a_week_ago => 'A week ago';
-
-  @override
-  String get next_week => 'Next week';
 
   @override
   String get add_to_library => 'Add to library';
@@ -1606,6 +1601,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get full_screen_player => 'Use fullscreen';
 
   @override
+  String get full_screen_player_phone => 'Videos open in landscape';
+
+  @override
   String episode_progress(Object n) {
     return '$n in';
   }
@@ -1813,6 +1811,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel_all_for_this_series => 'Cancel all for this title';
 
   @override
+  String get cancel_download => 'Cancel download';
+
+  @override
   String get move_to_top => 'Move to top';
 
   @override
@@ -1834,6 +1835,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get email_adress => 'Email address';
+
+  @override
+  String get username => 'Username';
 
   @override
   String get wrong_email_or_password => 'Wrong email or password';
@@ -2038,6 +2042,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get use_for_all_anime => 'Use for all anime';
 
   @override
+  String get use_for_all_audio => 'Use for all anime and audiobooks';
+
+  @override
   String get default_order_changed => 'Default order changed';
 
   @override
@@ -2068,7 +2075,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get skip_read_chapters_subtitle =>
-      'Next and previous chapter go past the ones already read.';
+      'Next and previous chapter go past the ones already read';
 
   @override
   String get skip_filtered_chapters => 'Skip filtered chapters';
@@ -2078,16 +2085,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get skip_duplicate_chapters_subtitle =>
-      'Read one copy of each chapter number, from the same scanlator when there is one.';
+      'Read one copy of each chapter number, from the same scanlator when there is one';
 
   @override
   String get default_playback_speed_length => 'Default playback speed';
 
   @override
-  String get updateProgressAfterReading => 'Update progress after reading';
+  String get updateProgressAfterReading =>
+      'Update progress after reading or watching';
 
   @override
   String get no_sources_installed => 'No sources installed';
+
+  @override
+  String get sources_all_hidden => 'Your sources are all hidden';
 
   @override
   String get show_extensions => 'Show extensions';
@@ -2429,21 +2440,37 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String n_day_ago(Object day) {
-    return '$day day ago';
+  String get storage => 'Storage';
+
+  @override
+  String storage_total(String size, String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'iPhone',
+      'ipad': 'iPad',
+      'computer': 'computer',
+      'other': 'device',
+    });
+    return '$size on this $_temp0';
   }
 
   @override
-  String get now => 'now';
+  String get storage_measuring => 'Measuring…';
 
   @override
-  String get storage => 'Storage';
+  String get storage_cache => 'Cache';
+
+  @override
+  String get downloads_largest_first => 'By title, the largest first';
 
   @override
   String get cache_cleared => 'Cache cleared';
 
   @override
   String get clear_cache => 'Clear cache';
+
+  @override
+  String get clear_cache_subtitle =>
+      'Pages, covers and book files; loaded again when needed';
 
   @override
   String get backup_source_accounts_info =>
@@ -2581,7 +2608,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remove_extensions_repo => 'Remove repository';
 
   @override
-  String get url_cannot_be_empty => 'URL cannot be empty';
+  String get url_cannot_be_empty => 'The URL can\'t be empty';
 
   @override
   String get repo_url => 'Repository address';
@@ -2604,7 +2631,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clear_all_sources_confirm =>
-      'This erases every source, including installed extensions and any you wrote in the code editor. This cannot be undone. Continue?';
+      'This erases every source, including installed extensions and any you wrote in the code editor. This can\'t be undone. Continue?';
 
   @override
   String get sources_cleared => 'Sources cleared';
@@ -2797,9 +2824,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get you_have_finished_reading => 'You have finished reading';
 
   @override
-  String get return_to_the_list_of_chapters => 'Return to the list of chapters';
-
-  @override
   String get read_next => 'Read next';
 
   @override
@@ -2845,10 +2869,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get track_library_add_confirm => 'Add this title to your library?';
-
-  @override
-  String get tracker_not_signed_in =>
-      'Not signed in. Sign in under Settings > Tracking.';
 
   @override
   String tracker_linked(String tracker) {
@@ -3063,7 +3083,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tracker_episode_range(int first, int last) {
-    return '$first to $last';
+    return 'Episodes $first to $last';
   }
 
   @override
@@ -3100,9 +3120,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tracker_tab_series_movies => 'Series and movies';
 
   @override
-  String get track_library_switch => 'Switch to another tracker';
-
-  @override
   String get go_back => 'Go back';
 
   @override
@@ -3130,7 +3147,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Custom buttons run only while this is on. Tap to open Advanced.';
 
   @override
-  String get mpv_info => 'Supports .js scripts under mpv/scripts/';
+  String get mpv_info => 'Runs the Lua scripts under mpv/scripts/';
 
   @override
   String get mpv_redownload => 'Restore mpv files';
@@ -3295,20 +3312,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Dates come from the source, Bangumi or AniList. Where they give none, the date is a guess from earlier releases.';
 
   @override
-  String in_n_day(Object days) {
-    return 'in $days day';
-  }
-
-  @override
-  String in_n_days(Object days) {
-    return 'in $days days';
-  }
-
-  @override
   String get clear_library => 'Clear library';
-
-  @override
-  String get clear_library_desc => 'Remove all manga, anime or novels';
 
   @override
   String watch_order_source_community_list(String name, String author) {
@@ -3357,13 +3361,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rescan_local_folder => 'Rescan all local folders now';
-
-  @override
-  String get clear_local_library => 'Clear local library';
-
-  @override
-  String get clear_local_library_desc =>
-      'Remove the titles of local folders and archives from the library';
 
   @override
   String get clear_local_library_msg =>
@@ -3919,6 +3916,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get story_up_to_page => 'Up to this page';
 
   @override
+  String get story_kept_only => 'only from chapters read or downloaded here';
+
+  @override
   String story_up_to(String chapter) {
     return 'Up to “$chapter”';
   }
@@ -4283,6 +4283,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String retry_failed_sources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Retry $count failed sources',
+      one: 'Retry 1 failed source',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String sources_answered(int done, int total) {
     return '$done of $total answered';
   }
@@ -4363,9 +4374,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get import_mode_title => 'How should this be imported?';
-
-  @override
   String get import_mode_message =>
       'Choose whether to merge this backup into your current library, or replace your entire library with it.';
 
@@ -4429,13 +4437,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get source_conflict_message =>
-      'These backup sources don\'t match an installed extension. Keep the original name (imported without a working source), or migrate to an installed extension so these titles can be updated.';
+      'The backup has titles from sources that aren\'t installed. Choose a source to use instead, or keep the original: those titles are restored, but can\'t be updated until it is installed.';
 
   @override
-  String get source_conflict_keep => 'Keep original name (no live source)';
-
-  @override
-  String get import_summary_title => 'Ready to import';
+  String get source_conflict_keep => 'Keep the original';
 
   @override
   String import_summary_message(
@@ -4463,9 +4468,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Adds $_temp0 and $_temp1, and updates $_temp2 you have. Nothing already in your library is removed.';
   }
-
-  @override
-  String get import_summary_confirm => 'Import';
 
   @override
   String restore_preview_kinds(Object manga, Object anime, num novels) {
@@ -4572,7 +4574,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get delete_source_subtitle =>
-      'Pick a source and remove every title it has in your library, along with their chapters, downloads, history and tracking';
+      'Pick a source and remove every title from it, along with their chapters, downloads, history and tracking';
 
   @override
   String get delete_source_pick_title => 'Pick a source to delete';
@@ -5493,9 +5495,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pause => 'Pause';
 
   @override
-  String get switch_tracker => 'Switch tracker';
-
-  @override
   String get rename => 'Rename';
 
   @override
@@ -5727,6 +5726,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get download_subtitles_missing => 'Subtitles not fetched';
+
+  @override
+  String get download_subtitles_none =>
+      'The source offers no subtitles for this video now';
 
   @override
   String get download_danmaku_missing => 'Danmaku not fetched';
@@ -6051,6 +6054,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'See your AniList, MyAnimeList or Kitsu lists here.';
 
   @override
+  String get tracker_lists_empty => 'Nothing on your lists yet';
+
+  @override
   String get edit_metadata => 'Edit metadata';
 
   @override
@@ -6158,7 +6164,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get volume_keys_paging_ios =>
-      'The volume is held at half while reading, so both buttons work, and comes back as it was when you leave.';
+      'The volume is held at half while reading, so both buttons work, and comes back as it was when you leave';
 
   @override
   String get volume_keys_inverted => 'Invert the volume buttons';
@@ -6960,7 +6966,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get warn_missing_chapters_subtitle =>
-      'Before going to the next chapter, say which chapter numbers it skips.';
+      'Before going to the next chapter, say which chapter numbers it skips';
 
   @override
   String get danmaku => 'Danmaku';
@@ -7138,9 +7144,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get show_in_files => 'Show in Files';
-
-  @override
   String get remove_from_library => 'Remove from library';
 
   @override
@@ -7173,6 +7176,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get picture_not_available => 'The picture has not loaded yet';
+
+  @override
+  String get picture_enlarge => 'Enlarge the picture';
 
   @override
   String get downloads_stay_where_they_are =>
@@ -7228,61 +7234,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shelf_search_results => 'Search results';
 
   @override
-  String get shelf_continue_watching_series => 'Continue watching series';
+  String get shelf_airing => 'Airing now';
 
   @override
-  String get shelf_continue_watching_movies => 'Continue watching movies';
+  String get shelf_trending => 'Trending';
 
   @override
-  String get shelf_watchlist_series => 'Watchlist series';
+  String get shelf_upcoming => 'Upcoming';
 
   @override
-  String get shelf_watchlist_movies => 'Watchlist movies';
+  String get shelf_all_time => 'Top of all time';
 
   @override
-  String get shelf_trending_series => 'Trending series';
+  String get shelf_watchlist_movies => 'Movies to watch';
 
   @override
   String get shelf_trending_movies => 'Trending movies';
 
   @override
-  String get shelf_popular_series => 'Popular series';
-
-  @override
   String get shelf_popular_movies => 'Popular movies';
 
   @override
-  String get shelf_top_series => 'Top series of all time';
-
-  @override
   String get shelf_top_movies => 'Top movies of all time';
-
-  @override
-  String get shelf_airing_series => 'Airing series';
-
-  @override
-  String get shelf_airing_anime => 'Airing anime';
-
-  @override
-  String get shelf_popular_anime => 'Popular anime';
-
-  @override
-  String get shelf_upcoming_anime => 'Upcoming anime';
-
-  @override
-  String get shelf_latest_anime => 'Latest anime';
-
-  @override
-  String get shelf_best_rated_anime => 'Best rated anime';
-
-  @override
-  String get shelf_trending_anime => 'Trending anime';
-
-  @override
-  String get shelf_continue_reading => 'Continue reading';
-
-  @override
-  String get shelf_popular_manga => 'Popular manga';
 
   @override
   String get shelf_top_manga => 'Top manga';
@@ -7292,24 +7265,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shelf_top_manhua => 'Top manhua';
-
-  @override
-  String get shelf_upcoming_manga => 'Upcoming manga';
-
-  @override
-  String get shelf_trending_manga => 'Trending manga';
-
-  @override
-  String get shelf_latest_manga => 'Latest manga';
-
-  @override
-  String get shelf_best_rated_manga => 'Best rated manga';
-
-  @override
-  String get shelf_trending_novels => 'Trending novels';
-
-  @override
-  String get shelf_popular_novels => 'Popular novels';
 
   @override
   String get shelf_best_rated => 'Best rated';
@@ -7420,9 +7375,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bar_names_info => 'In the readers and the player';
 
   @override
-  String get bar_always_there => 'always there';
-
-  @override
   String get bar_pages => 'Pages';
 
   @override
@@ -7456,10 +7408,46 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every downloaded chapter and episode is deleted from this device, and the download queue is emptied. Titles stay in your library.';
 
   @override
+  String get all_downloads => 'All downloads';
+
+  @override
+  String all_downloads_subtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'iPhone',
+      'ipad': 'iPad',
+      'computer': 'computer',
+      'other': 'device',
+    });
+    return 'Every chapter and episode on this $_temp0';
+  }
+
+  @override
+  String get titles_outside_library => 'Titles outside the library';
+
+  @override
+  String get titles_outside_library_subtitle =>
+      'With their history. Local files stay.';
+
+  @override
+  String get local_titles => 'Local titles';
+
+  @override
+  String get local_titles_subtitle => 'From the library only, the files stay';
+
+  @override
+  String get the_library => 'The library';
+
+  @override
+  String get the_library_subtitle => 'Manga, anime or novels, as you choose';
+
+  @override
   String get downloads_deleted => 'Downloads deleted';
 
   @override
   String get local_folders_read => 'Local folders read again';
+
+  @override
+  String get local_folders_empty => 'No titles in your local folders';
 
   @override
   String local_folder_overlap(String name) {
@@ -7950,8 +7938,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String book_lookup_unreadable(String dictionary) {
-    return '$dictionary answered, but its reply couldn\'t be read.';
+  String answer_unreadable(String name) {
+    return '$name answered, but its reply couldn\'t be read.';
   }
 
   @override
@@ -9286,7 +9274,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fullscreen_phone_info =>
-      'Hides the clock and battery while reading.';
+      'Hides the clock and battery while reading';
 
   @override
   String get restore_kotatsu_warning =>
@@ -9902,10 +9890,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String audio_time_left(String time) {
     return '$time left';
   }
-
-  @override
-  String get downloads_by_title_info =>
-      'See what each title takes, and delete chapters or episodes';
 
   @override
   String get free_space => 'Free space';
@@ -10723,7 +10707,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notify_new_chapters_subtitle(String system) {
-    return 'Checks a few times a day, when $system allows, and sends one quiet notification for new chapters and episodes.';
+    return 'Checks a few times a day, when $system allows, and sends one quiet notification for new chapters and episodes';
   }
 
   @override

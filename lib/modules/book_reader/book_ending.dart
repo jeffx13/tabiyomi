@@ -1,18 +1,22 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/book_reader/book_keeper.dart';
 import 'package:mangayomi/modules/book_reader/open_book.dart';
-import 'package:mangayomi/modules/lookup/book_extras.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
+import 'package:mangayomi/modules/reader_common/widgets/read_next_row.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:shiori/shiori.dart';
 
 class BookEnding {
   BookEnding(this.book, this.keeper, this.context, this.ref);
@@ -37,6 +41,7 @@ class BookEnding {
       );
     } catch (e) {
       AppLogger.log('book reader: newer: $e', logLevel: LogLevel.warning);
+      _asked = null;
     }
   }();
 
@@ -57,7 +62,7 @@ class BookEnding {
 
     final next = book.web
         ? newer()
-        : nextBookAfter(book.rows, book.opened, book.manga.id);
+        : _nextBookAfter(book.rows, book.opened, book.manga.id);
     unawaited(
       showBookEnd(
         context,
@@ -74,3 +79,76 @@ class BookEnding {
     );
   }
 }
+
+Chapter? _nextBookAfter(List<Chapter> rows, Chapter opened, int? mangaId) {
+  final end = rows
+      .map((r) => r.number ?? 0)
+      .fold<double>(0, (a, b) => b > a ? b : a);
+  return chapterRepository
+      .getAllByMangaId(mangaId)
+      .where(
+        (c) => c.archivePath != opened.archivePath && (c.number ?? 0) > end,
+      )
+      .sorted((a, b) => (a.number ?? 0).compareTo(b.number ?? 0))
+      .firstOrNull;
+}
+
+Future<void> showBookEnd(
+  BuildContext context, {
+  required Manga title,
+  required Chapter? next,
+  Future<Chapter?>? coming,
+  required void Function(Chapter next) onNext,
+}) => showShioriSheet<void>(
+  context,
+  scrollable: false,
+  useRootNavigator: false,
+  builder: (sheet) => FutureBuilder<Chapter?>(
+    future: coming,
+    initialData: next,
+    builder: (sheet, found) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Symbols.auto_stories_rounded, size: 40),
+            const SizedBox(height: 12),
+            Text(
+              sheet.l10n.book_finished,
+              textAlign: TextAlign.center,
+              style: Theme.of(sheet).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 20),
+            if (found.data case final next?)
+              FilledButton.icon(
+                icon: const Icon(Symbols.arrow_forward_rounded),
+                label: Text(sheet.l10n.book_next(next.name ?? '')),
+                onPressed: () {
+                  Navigator.pop(sheet);
+                  onNext(next);
+                },
+              )
+            else ...[
+              ShioriButton.secondary(
+                label: sheet.l10n.close,
+                onPressed: () => Navigator.pop(sheet),
+              ),
+              ReadNextRow(
+                after: title,
+                onOpen: (chapter) {
+                  Navigator.pop(sheet);
+                  onNext(chapter);
+                },
+                frame: (row) => Padding(
+                  padding: const EdgeInsets.only(top: 24),
+                  child: row,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
+  ),
+);

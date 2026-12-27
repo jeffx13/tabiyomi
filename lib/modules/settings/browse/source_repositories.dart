@@ -196,7 +196,6 @@ class _SourceRepositoriesState extends ConsumerState<SourceRepositories> {
       title: Text(
         _name(repo),
         style: tokens.text.row.copyWith(
-          fontWeight: FontWeight.w700,
           color: isHidden ? tokens.color.fgMuted : tokens.color.fg,
         ),
       ),

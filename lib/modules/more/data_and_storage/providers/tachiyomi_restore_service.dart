@@ -352,6 +352,8 @@ class TachiyomiRestoreService {
       if (lastReadMs != null && lastReadMs > existingDate) {
         existing
           ..date = '$lastReadMs'
+          ..offContinue = false
+          ..offHistory = false
           ..updatedAt = DateTime.now().millisecondsSinceEpoch;
         if (latestChapter != null) {
           existing.chapterId = latestChapter.id;

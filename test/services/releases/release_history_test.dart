@@ -92,6 +92,15 @@ void main() {
     expect((history.days.length, history.minute), (3, null));
   });
 
+  test('the hour at which the app looked is no time of theirs', () {
+    int? minute({required int ms}) => _history([
+      for (final (i, day) in [1, 8, 15].indexed)
+        _chapter(i + 1, DateTime(2026, 6, day, 8, 10, 31, ms)),
+    ]).minute;
+    expect(minute(ms: 0), 8 * 60 + 10);
+    expect(minute(ms: 417), isNull);
+  });
+
   test('"3 weeks ago" says little of the day, "2 days ago" enough', () {
     final read = DateTime(2026, 6, 19, 9, 30, 12);
     final history = _history([

@@ -218,12 +218,9 @@ void main() {
       expect(identity('Code Geass', 'Prologue'), isNull);
     });
 
-    test('decimal chapters stay apart, though they sort together', () {
+    test('decimal chapters stay apart', () {
       final names = ['Chapter 12', 'Chapter 12.1', 'Chapter 12.5'];
       expect({for (final n in names) identity('One Piece', n)}, hasLength(3));
-      expect({
-        for (final n in names) recognition.parseChapterNumber('One Piece', n),
-      }, hasLength(1));
     });
 
     test('an air date identifies nothing', () {

@@ -96,7 +96,12 @@ class AidokuJsManager {
               error: 'JS runtime not available',
             );
           }
-          final res = await runtime.evaluateAsync(request.script);
+          final res = await callSource(
+            runtime,
+            request.script,
+            quiet: const Duration(minutes: 1),
+            check: (_) {},
+          );
           if (res.isError) {
             AidokuLogger.error(
               'AidokuJsManager',

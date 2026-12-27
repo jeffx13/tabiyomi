@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -17,10 +16,11 @@ import 'package:mangayomi/modules/player/anime_stream_page.dart';
 import 'package:mangayomi/modules/player/mixins/anime_player_session_mixin.dart';
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
 import 'package:mangayomi/modules/player/widgets/player_title.dart';
-import 'package:mangayomi/modules/reader_common/word_place.dart';
 import 'package:mangayomi/modules/player/widgets/sound_page.dart';
+import 'package:mangayomi/modules/reader_common/word_place.dart';
 import 'package:mangayomi/providers/listening_memory.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/utils/plays_on.dart';
@@ -28,6 +28,7 @@ import 'package:mangayomi/utils/sleep_timer.dart';
 
 import '../../support/lock_screen.dart';
 import '../../support/player_page.dart';
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 
 List<Video> _mp3(Chapter episode) => [
@@ -460,7 +461,8 @@ void main() {
     await page.away();
     await page.back();
     expect(written(), paused);
-    await tester.runAsync(
+    await whilePumping(
+      tester,
       () => chapterRepository.saveProgress(
         page.saved(1)
           ..lastPageRead = '900000'

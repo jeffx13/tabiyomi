@@ -407,7 +407,7 @@ void main() {
     await tester.tap(find.widgetWithText(Tab, 'Contents'));
     await settle(tester);
     expect(find.text('Part 201'), findsNothing);
-    await tester.tap(find.widgetWithText(ActionChip, '201–250'));
+    await tester.tap(find.widgetWithText(ChoiceChip, '201–250'));
     await settle(tester);
     expect(find.text('Part 201'), findsOne);
   });

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:external_path/external_path.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/local_books/folder_rules.dart';
 import 'package:mangayomi/services/local_books/local_directory_access.dart';
@@ -73,10 +74,14 @@ Future<ResolvedLocalDirectory> resolveLocalDirectoryPath(
   }
   var probe = await _probeLocalDirectory(dirPath);
   if (!probe.exists && Platform.isIOS) {
+    var lost = false;
     try {
       await LocalDirectoryAccess.listDirectory(dirPath);
-    } catch (_) {}
+    } on PlatformException catch (e) {
+      lost = e.code == 'list_failed';
+    }
     probe = await _probeLocalDirectory(dirPath);
+    if (lost && !probe.exists) LocalDirectoryAccess.unreachable.add(dirPath);
   }
   _logDirectoryProbe(logContext, 'initial', probe);
   if (probe.exists) {

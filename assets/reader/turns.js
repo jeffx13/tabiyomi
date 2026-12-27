@@ -7,6 +7,7 @@ import { pinch } from './pinch.js'
 import { relocations } from './position.js'
 import { appCurl, kind, options, view } from './state.js'
 import { plainText } from './text.js'
+import { setsVertical } from './vertical.js'
 import { watchTurn } from './web-book.js'
 
 export const touching = () => !!(fingers || lookup || pinch || curlDrag?.on || !menu.hidden || !note.hidden
@@ -142,8 +143,8 @@ export const turnNow = async (forward, provisional = false) => {
         return false
     }
     if (!forward && view.renderer.atStart) return false
-    if (provisional && kind === 'web' && !view.renderer.getPageTurnKey(forward ? 1 : -1))
-        return 'later'
+    if (provisional && kind === 'web' && !setsVertical()
+        && !view.renderer.getPageTurnKey(forward ? 1 : -1)) return 'later'
     const moves = relocations
     const turn = forward ? watchTurn(1, view.next()) : watchTurn(-1, view.prev())
     await (view.book.isFetching?.() ? Promise.race([turn, new Promise(r => setTimeout(r, 400))]) : turn)

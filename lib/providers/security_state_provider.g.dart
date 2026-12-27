@@ -162,7 +162,7 @@ final class AppLockedProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$appLockedHash() => r'dd8082bd4877f58bc0870d1707051f5d3d76bc6a';
+String _$appLockedHash() => r'1b4584af8a387218ef03e1509606a1505c6ba0a1';
 
 @ProviderFor(AppLockDelayState)
 final appLockDelayStateProvider = AppLockDelayStateProvider._();

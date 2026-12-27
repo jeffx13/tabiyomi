@@ -6,7 +6,7 @@ import { inSection, sectionIdOf, sectionOf, toFull, toStored } from './places.js
 import { sendRelocate } from './position.js'
 import { kind, options, view } from './state.js'
 import { textIndexOf, textOffsetAt, textRange } from './text-index.js'
-import { copyText, rangeText, squash } from './text.js'
+import { copyText, rangeText, selectionText, squash } from './text.js'
 import { edgeAt } from './touch.js'
 import { linesOf } from './vertical.js'
 
@@ -224,7 +224,7 @@ export const toggleBookmark = () => {
         const a = {
             id: newId(), kind: 'bookmark', cfi: toStored(cfi, index, start), index,
             sectionId: sectionIdOf(index),
-            text: (range?.toString() ?? '').replace(/\s+/g, ' ').trim().slice(0, 120),
+            text: range ? selectionText(range).slice(0, 120) : '',
             created: now, updated: now, ...pageHere(),
         }
         addAnnotation(a)

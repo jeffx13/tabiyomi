@@ -18,8 +18,8 @@ bool rankSubtitle(
   ({String source, String pattern})? before,
 }) {
   final at = ask.languages.indexOf(hit.language);
-  if (at < 0) return false;
-  var score = 100 - 20.0 * at;
+  if (at < 0 && hit.language != unknownLanguage) return false;
+  var score = at < 0 ? 0.0 : 100 - 20.0 * at;
   final q = ask.episode;
   if (!q.film && q.episode != null) {
     final (season, episode) = numbersIn(hit.name);

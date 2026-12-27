@@ -3,9 +3,6 @@ import 'package:shiori/shiori.dart';
 
 import 'package:mangayomi/modules/player/widgets/settings/settings_drilldown.dart';
 
-export 'package:mangayomi/modules/player/widgets/settings/settings_drilldown.dart';
-export 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
-
 class UnifiedSettingsSheet extends StatelessWidget {
   final String title;
   final List<DrilldownSection> entries;

@@ -143,7 +143,7 @@ class _WebDavScreenState extends ConsumerState<WebDavScreen> {
                   autofillHints: const [AutofillHints.username],
                   textInputAction: TextInputAction.next,
                   textDirection: TextDirection.ltr,
-                  decoration: InputDecoration(labelText: l10n.name),
+                  decoration: InputDecoration(labelText: l10n.username),
                 ),
                 TextField(
                   controller: _password,

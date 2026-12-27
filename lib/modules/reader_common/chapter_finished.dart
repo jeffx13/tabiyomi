@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/modules/novel_reader/utils/novel_progress.dart';
+import 'package:mangayomi/modules/reader_common/novel_progress.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
@@ -9,8 +9,10 @@ import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 
 final _queued = <int, Chapter>{};
 
+/// Skip unchanged rows, a new date beats other devices' reads
 void writeChapter(Chapter row, void Function(Chapter c) change) {
   final id = row.id;
+  // Use the queued write, the store doesn't have it yet
   final stored = id == null
       ? null
       : _queued[id] ?? chapterRepository.findByIdSync(id);

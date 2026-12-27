@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/services/trackers/local_tracker.dart';
@@ -149,7 +149,7 @@ void main() {
       expect(names, unorderedEquals(['Dropped', 'Online']));
     });
 
-    test('entries are read by tracker and kind, novels with manga', () async {
+    test('entries are read by tracker and kind', () {
       final manga = _manga('M')..favorite = true;
       final novel = _manga('N')
         ..favorite = true
@@ -167,21 +167,22 @@ void main() {
       });
       final local = TrackerProviders.local.syncId;
       expect(
-        trackRepository
-            .getBySyncIdAndItemType(local, ItemType.anime)
-            .map((t) => t.title),
-        ['A'],
+        [
+          for (final kind in ItemType.values)
+            [
+              for (final track in trackRepository.getBySyncIdAndItemType(
+                local,
+                kind,
+              ))
+                track.title,
+            ],
+        ],
+        [
+          ['M'],
+          ['A'],
+          ['N'],
+        ],
       );
-      expect(
-        trackRepository
-            .getBySyncIdAndItemType(local, ItemType.manga)
-            .map((t) => t.title),
-        unorderedEquals(['M', 'N']),
-      );
-      final marked = await trackRepository
-          .watchByItemTypeWithMangaId(ItemType.manga)
-          .first;
-      expect(marked.map((t) => t.title), unorderedEquals(['M', 'N']));
       expect(trackRepository.mangaIdsBySyncId(local), {
         manga.id,
         novel.id,

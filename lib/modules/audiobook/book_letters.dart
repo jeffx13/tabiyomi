@@ -28,6 +28,7 @@ Future<String?> _loaded(String family, Future<ByteData> Function() read) async {
 }
 
 Future<BookFamily> _family(String font, {required bool chinese}) async {
+  if (OwnFonts.fileOf(font) != null) await OwnFonts.load();
   final present = OwnFonts.present(font);
   if (OwnFonts.fileOf(present) case final file?) {
     return (family: await OwnFonts.family(file), fallback: _serif);

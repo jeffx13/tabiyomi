@@ -21,6 +21,7 @@ import 'package:mangayomi/services/discovery/related_titles.dart';
 import 'package:mangayomi/services/discovery/search_target.dart';
 import 'package:mangayomi/services/discovery/service_availability.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
+import 'package:mangayomi/services/discovery/watch_order_plan.dart';
 import 'package:mangayomi/services/discovery/western_watch_order.dart';
 import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/utils/platform_utils.dart';

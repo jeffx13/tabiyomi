@@ -99,8 +99,9 @@ class MassMigrationResolvedItemCard extends StatelessWidget {
             Text(
               [
                 '$from $arrow $to',
-                if ((item.searchResult.usedQuery ?? '').isNotEmpty)
-                  l10n.mass_migration_query(item.searchResult.usedQuery!),
+                if (item.searchResult.usedQuery case final query?
+                    when query.isNotEmpty && query != item.sourceItem.name)
+                  l10n.mass_migration_query(query),
               ].join(' · '),
               style: context.shiori.caption,
               maxLines: 3,

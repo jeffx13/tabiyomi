@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
+final downloadRetryDue = ValueNotifier<bool>(false);
+
 class DownloadRound {
   DownloadRound({
     required this.queueEmpty,
@@ -28,7 +32,7 @@ class DownloadRound {
   void failed(int id) => _failed.add(id);
 
   Future<void> settle({
-    required void Function(List<int> ids) retry,
+    required Future<void> Function(List<int> ids) retry,
     required void Function(int done, List<int> failed) tell,
   }) async {
     if (!await queueEmpty() || _waiting != null) return;
@@ -38,10 +42,12 @@ class DownloadRound {
         if (_retried.add(id)) id,
     ];
     if (fresh.isNotEmpty) {
-      _waiting = Timer(pause, () {
+      downloadRetryDue.value = true;
+      _waiting = Timer(pause, () async {
         _waiting = null;
         final ids = [...fresh.where(stillFailed)];
-        ids.isEmpty ? settle(retry: retry, tell: tell) : retry(ids);
+        await (ids.isEmpty ? settle(retry: retry, tell: tell) : retry(ids));
+        downloadRetryDue.value = _waiting != null;
       });
       return;
     }

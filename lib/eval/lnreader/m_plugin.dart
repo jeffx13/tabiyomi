@@ -2,7 +2,6 @@ class ChapterItem {
   String name;
   String path;
   String? releaseTime;
-  int? chapterNumber;
   String? page;
   String? scanlator;
 
@@ -10,21 +9,16 @@ class ChapterItem {
     required this.name,
     required this.path,
     this.releaseTime,
-    this.chapterNumber,
     this.page,
     this.scanlator,
   });
 
   factory ChapterItem.fromJson(Map<String, dynamic> json) {
     return ChapterItem(
-      name: json['name'],
+      name: '${json['name'] ?? ''}',
       path: json['path'],
-      releaseTime: json['releaseTime'],
-      chapterNumber: json['chapterNumber'] != null
-          ? (json['chapterNumber'] as num?)?.toInt() ??
-                int.tryParse(json['chapterNumber'].toString())
-          : null,
-      page: json['page'],
+      releaseTime: json['releaseTime']?.toString(),
+      page: json['page']?.toString(),
       scanlator: json['scanlator'] is List
           ? (json['scanlator'] as List).join(', ')
           : json['scanlator']?.toString(),
@@ -36,7 +30,6 @@ class ChapterItem {
       'name': name,
       'path': path,
       'releaseTime': releaseTime,
-      'chapterNumber': chapterNumber,
       'page': page,
       'scanlator': scanlator,
     };

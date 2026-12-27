@@ -11,6 +11,15 @@ class WebTexts {
   final ProviderContainer _providers;
   final _last = <int, Future<String>>{};
 
+  Future<bool> changed(Chapter row) async {
+    final kept = _last.remove(row.id);
+    try {
+      return kept != null && await kept != await of(row);
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<String> of(Chapter row) {
     final id = row.id!;
     if (_last[id] case final loading?) return loading;

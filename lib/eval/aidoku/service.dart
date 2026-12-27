@@ -76,6 +76,11 @@ class AidokuExtensionService implements ExtensionService {
       if (identical(_init, init)) _init = null;
       rethrow;
     }
+    return loaded;
+  }
+
+  Future<aidoku.Source> _withLists() async {
+    final loaded = await _ensureInitialized();
     await (_lists ??= _loadLists(loaded));
     return loaded;
   }
@@ -144,7 +149,7 @@ class AidokuExtensionService implements ExtensionService {
   }
 
   Future<m_filter.FilterList> fetchFilterList() async {
-    await _ensureInitialized();
+    await _withLists();
     return getFilterList();
   }
 
@@ -213,7 +218,7 @@ class AidokuExtensionService implements ExtensionService {
 
   @override
   Future<MPages> getPopular(int page) async {
-    final s = await _ensureInitialized();
+    final s = await _withLists();
     final listings = _listingsOf(s);
     if (s.features.providesListings && listings.isNotEmpty) {
       final popularListing = listings.firstWhere(
@@ -233,7 +238,7 @@ class AidokuExtensionService implements ExtensionService {
 
   @override
   Future<MPages> getLatestUpdates(int page) async {
-    final s = await _ensureInitialized();
+    final s = await _withLists();
     final latest = s.features.providesListings
         ? _latestListing(_listingsOf(s))
         : null;
@@ -243,7 +248,7 @@ class AidokuExtensionService implements ExtensionService {
 
   @override
   Future<MPages> search(String query, int page, List<dynamic> filters) async {
-    final s = await _ensureInitialized();
+    final s = await _withLists();
     final filterValues = aidokuValuesOf(
       filters,
       _cachedFilters ?? _aidokuSource?.getSearchFiltersSync(),
@@ -356,17 +361,17 @@ class AidokuExtensionService implements ExtensionService {
 
   @override
   m_filter.FilterList getFilterList() {
-    List<aidoku.Filter> filters =
-        _cachedFilters ?? _aidokuSource?.getSearchFiltersSync() ?? [];
-    if (filters.isEmpty) filters = _package.filters;
-    if (filters.isEmpty &&
-        source.filterList != null &&
-        source.filterList!.isNotEmpty) {
+    if (_cachedFilters case final asked? when asked.isNotEmpty) {
+      return appFiltersOf(asked);
+    }
+    if (source.filterList case final stored? when stored.isNotEmpty) {
       try {
-        return m_filter.FilterList.fromJson(jsonDecode(source.filterList!));
+        final filters = m_filter.FilterList.fromJson(jsonDecode(stored));
+        if (filters.filters.isNotEmpty) return filters;
       } catch (_) {}
     }
-    return appFiltersOf(filters);
+    final own = _aidokuSource?.getSearchFiltersSync() ?? const [];
+    return appFiltersOf(own.isNotEmpty ? own : _package.filters);
   }
 
   @override

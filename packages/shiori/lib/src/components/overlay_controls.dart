@@ -13,7 +13,6 @@ class ShioriOverlayPill extends StatefulWidget {
     this.tooltip,
     this.emphasized = false,
     this.compact = false,
-    this.trailingIcon,
     this.semanticsValue,
   }) : assert(icon != null || label != null, 'An icon or a label is needed.');
 
@@ -26,8 +25,6 @@ class ShioriOverlayPill extends StatefulWidget {
   final bool emphasized;
 
   final bool compact;
-
-  final IconData? trailingIcon;
 
   final String? semanticsValue;
 
@@ -87,8 +84,6 @@ class _ShioriOverlayPillState extends State<ShioriOverlayPill> {
                 ),
               ),
             ),
-          if (widget.trailingIcon != null)
-            Icon(widget.trailingIcon, size: iconSize, color: foreground),
         ],
       ),
     );

@@ -1675,7 +1675,10 @@ export class FixedLayout extends HTMLElement {
     }
     #respread(spreadMode) {
         this.cancelPageTurn()
-        if (this.#index === -1) return
+        if (this.#index === -1) {
+            if (this.book) this.#spread(spreadMode)
+            return
+        }
         const section = this.book.sections[this.index]
         this.#spread(spreadMode)
         const { index } = this.getSpreadOf(section)

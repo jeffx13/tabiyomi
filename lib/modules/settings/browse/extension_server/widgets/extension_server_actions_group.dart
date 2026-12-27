@@ -29,7 +29,8 @@ class ExtensionServerActionsGroup extends StatelessWidget {
           value: install.directory.isEmpty
               ? l10n.not_configured
               : install.directory,
-          onTap: busy ? null : () => install.chooseDirectory(l10n),
+          enabled: !busy,
+          onTap: () => install.chooseDirectory(l10n),
         ),
         ShioriSettingRow(
           icon: install.isChecking
@@ -44,17 +45,31 @@ class ExtensionServerActionsGroup extends StatelessWidget {
             if (installed.isNotEmpty) installed,
             if (latest.isNotEmpty && latest != installed) '→ $latest',
           ].join(' '),
-          onTap: busy ? null : () => install.refresh(l10n),
-          trailing: ShioriButton(
+          enabled: !busy,
+          onTap: () => install.refresh(l10n),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: ShioriSpace.s16,
+            vertical: ShioriSpace.s4,
+          ),
+          child: ShioriButton(
+            expand: true,
             onPressed: install.canDownloadOrUpdate
                 ? () => install.downloadOrUpdate(l10n)
+                : install.checkFailed && !busy
+                ? () => install.refresh(l10n)
                 : null,
-            icon: !isInstalled
+            icon: install.checkFailed
+                ? Symbols.refresh_rounded
+                : !isInstalled
                 ? Symbols.download_rounded
                 : update
                 ? Symbols.system_update_alt_rounded
                 : Symbols.check_circle_rounded,
-            label: !isInstalled
+            label: install.checkFailed
+                ? l10n.retry
+                : !isInstalled
                 ? l10n.download
                 : (update ? l10n.update_files : l10n.up_to_date),
           ),

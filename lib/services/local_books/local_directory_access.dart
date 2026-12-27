@@ -2,14 +2,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/local_books/open_rules.dart';
 import 'package:mangayomi/services/local_books/scan_rules.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class LocalDirectoryAccess {
   static const _channel = MethodChannel(
@@ -40,20 +38,19 @@ class LocalDirectoryAccess {
     BuildContext context,
     String signed,
     String bundle,
-  ) async {
-    final l10n = context.l10n;
-    final show = await showShioriConfirm(
-      context,
-      title: l10n.folders_unavailable,
-      message: l10n.folders_unavailable_why(signed, bundle),
-      confirmLabel: l10n.show_in_files,
-      cancelLabel: l10n.ok,
-    );
-    final own = show ? await getLocalLibrary() : null;
-    if (own == null) return;
-    await own.create(recursive: true);
-    await launchUrl(Uri.parse('shareddocuments://${own.path}'));
-  }
+  ) => showDialog<void>(
+    context: context,
+    builder: (dialogContext) => ShioriDialog(
+      title: dialogContext.l10n.folders_unavailable,
+      content: Text(dialogContext.l10n.folders_unavailable_why(signed, bundle)),
+      actions: [
+        ShioriButton(
+          label: dialogContext.l10n.ok,
+          onPressed: () => Navigator.pop(dialogContext),
+        ),
+      ],
+    ),
+  );
 
   static final notDownloaded = <String>{};
 

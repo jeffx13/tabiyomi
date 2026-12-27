@@ -125,7 +125,9 @@ class LookupTranslations {
     s.short ? s.term : s.text,
     sentence: s.short ? s.sentence : '',
     word: s.short,
-  );
+  )..then<void>((_) {}, onError: (_) => failed = true);
+
+  bool failed = false;
 
   Future<Translated>? get sentence {
     if (!s.short || s.sentence.isEmpty) return null;
@@ -332,6 +334,7 @@ class LookupSession extends ChangeNotifier {
   void retryDictionaries() {
     if (_gone) return;
     _askDictionaries(again: true);
+    if (translations.failed) askTranslator();
     if (picked case final id?) _keepPick(id);
     notifyListeners();
   }

@@ -72,7 +72,7 @@ class StorageBooksScreen extends ConsumerStatefulWidget {
 }
 
 class _StorageBooksState extends ConsumerState<StorageBooksScreen> {
-  ({int at, int of, double? part})? _fetching;
+  ({StoredBook book, int at, int of, double? part})? _fetching;
   Completer<void>? _callOff;
   var _looking = true;
   String? _problem;
@@ -115,7 +115,14 @@ class _StorageBooksState extends ConsumerState<StorageBooksScreen> {
     try {
       for (final (index, book) in books.indexed) {
         if (!mounted || callOff.isCompleted) break;
-        setState(() => _fetching = (at: index + 1, of: books.length, part: 0));
+        setState(
+          () => _fetching = (
+            book: book,
+            at: index + 1,
+            of: books.length,
+            part: 0,
+          ),
+        );
         await files.fetch(
           book,
           scan: false,
@@ -125,7 +132,14 @@ class _StorageBooksState extends ConsumerState<StorageBooksScreen> {
             final now = _fetching;
             if (!mounted || now == null) return;
             if (part - (now.part ?? 0) < 0.01 && part < 1) return;
-            setState(() => _fetching = (at: now.at, of: now.of, part: part));
+            setState(
+              () => _fetching = (
+                book: now.book,
+                at: now.at,
+                of: now.of,
+                part: part,
+              ),
+            );
           },
         );
         fetched++;
@@ -250,11 +264,15 @@ class _StorageBooksState extends ConsumerState<StorageBooksScreen> {
         book.size.formattedFileSize(),
         if (title == null) l10n.books_not_in_library else title,
       ].join(' · '),
-      enabled: !busy,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (book.away)
+          if (_fetching?.book.path == book.path)
+            const SizedBox.square(
+              dimension: kMinInteractiveDimension,
+              child: Center(child: ShioriLoading.inline()),
+            )
+          else if (book.away)
             IconButton(
               tooltip: l10n.books_fetch,
               icon: const Icon(Symbols.download_rounded),
@@ -302,12 +320,12 @@ class _Fetching extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(
-      horizontal: ShioriSpace.s16,
-      vertical: ShioriSpace.s8,
+    padding: const EdgeInsetsDirectional.only(
+      start: ShioriSpace.s16,
+      top: ShioriSpace.s8,
+      bottom: ShioriSpace.s8,
     ),
     child: Row(
-      spacing: ShioriSpace.s12,
       children: [
         Expanded(
           child: Column(

@@ -208,11 +208,12 @@ class SyncEntityApplier {
       ..date = ((wire['date'] as int?) ?? incoming).toString()
       ..readingTimeSeconds = seconds
       ..offContinue = wire['offContinue'] as bool?
+      ..offHistory = wire['offHistory'] as bool?
       ..chapter.value = chapterLocal
       ..updatedAt = incoming;
     historyRepository.putSync(history);
     history.chapter.saveSync();
-    for (final other in historyRepository.findAllByMangaId(mangaLocal.id!)) {
+    for (final other in historyRepository.getAllByMangaId(mangaLocal.id)) {
       if (other.id != history.id) historyRepository.deleteSync(other.id!);
     }
     final readAt = int.parse(history.date!);

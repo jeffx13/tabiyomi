@@ -1,13 +1,13 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:shiori/shiori.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/player/widgets/indicator_builder.dart';
 import 'package:mangayomi/modules/player/widgets/mobile_player_controls_layout.dart';
 import 'package:mangayomi/modules/player/widgets/mobile_seek_indicator.dart';
 import 'package:mangayomi/modules/player/widgets/player_lock.dart';
+import 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
 import 'package:mangayomi/modules/player/widgets/skip_pill.dart';
-import 'package:mangayomi/modules/player/widgets/unified_settings_sheet.dart';
 import 'package:mangayomi/modules/player/widgets/up_next_card.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
 
 import '../../support/test_app.dart';
 

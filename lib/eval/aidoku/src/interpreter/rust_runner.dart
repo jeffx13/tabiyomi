@@ -50,16 +50,11 @@ class AidokuRustRunner implements AidokuRunner {
     required String sourceKey,
     required FutureOr<rust.AidokuNetResponse> Function(rust.AidokuNetRequest)
     requestHandler,
-    void Function(String message)? printHandler,
     void Function(String key, Object? value)? onDefaultSet,
     FutureOr<rust_js.AidokuJsResponse> Function(rust_js.AidokuJsRequest)?
     jsHandler,
     Iterable<String> Function()? cookieHosts,
   }) async {
-    AidokuLogger.log(
-      'RustRunner',
-      'create: instantiating native Rust WASM module for "$sourceKey" (${bytes.length} bytes)...',
-    );
     final jsManager = AidokuJsManager(cookieHosts: cookieHosts);
     final turns = _Turns();
     final rustSource = await rust.AidokuSource.create(
@@ -76,8 +71,7 @@ class AidokuRustRunner implements AidokuRunner {
           }
           return;
         }
-        AidokuLogger.log('RustRunner:WasmPrint', msg);
-        printHandler?.call(msg);
+        AidokuLogger.printed(msg);
       },
       jsHandler: (req) async {
         if (jsHandler != null) {
@@ -103,10 +97,6 @@ class AidokuRustRunner implements AidokuRunner {
       handlesMigration: rawFeatures.handlesMigration,
     );
 
-    AidokuLogger.log(
-      'RustRunner',
-      'create: initialized native Rust source "$sourceKey"',
-    );
     return AidokuRustRunner._(rustSource, sourceFeatures, jsManager, turns);
   }
 
@@ -116,10 +106,6 @@ class AidokuRustRunner implements AidokuRunner {
     int page,
     List<FilterValue> filters,
   ) async {
-    AidokuLogger.log(
-      'RustRunner',
-      'getSearchMangaList: query="$query", page=$page, filters=${filters.length}',
-    );
     final rustFilters = filters.map(_toAidokuFilterValue).toList();
     final res = await _turns.take(
       () => _rustSource.searchMangaList(
@@ -137,10 +123,6 @@ class AidokuRustRunner implements AidokuRunner {
     bool needsDetails = false,
     bool needsChapters = false,
   }) async {
-    AidokuLogger.log(
-      'RustRunner',
-      'getMangaUpdate: manga="${manga.title}" (key: ${manga.key}), details=$needsDetails, chapters=$needsChapters',
-    );
     final rustManga = _toAidokuManga(manga);
     final res = await _turns.take(
       () => _rustSource.getMangaUpdate(
@@ -154,10 +136,6 @@ class AidokuRustRunner implements AidokuRunner {
 
   @override
   Future<List<Page>> getPageList(Manga manga, Chapter chapter) async {
-    AidokuLogger.log(
-      'RustRunner',
-      'getPageList: manga="${manga.title}", chapter="${chapter.title}" (${chapter.chapterNumber})',
-    );
     final rustManga = _toAidokuManga(manga);
     final rustChapter = _toAidokuChapter(chapter);
     final pages = await _turns.take(
@@ -168,10 +146,6 @@ class AidokuRustRunner implements AidokuRunner {
 
   @override
   Future<MangaPageResult> getMangaList(Listing listing, int page) async {
-    AidokuLogger.log(
-      'RustRunner',
-      'getMangaList: listing="${listing.name}" (id: ${listing.id}), page=$page',
-    );
     final res = await _turns.take(
       () => _rustSource.getMangaList(
         listingId: listing.id,
@@ -188,7 +162,6 @@ class AidokuRustRunner implements AidokuRunner {
     PageContext? context,
   }) async {
     if (!features.providesImageRequests) return null;
-    AidokuLogger.log('RustRunner', 'getImageRequest: url="$url"');
     final ctxEntries = context?.entries.map((e) => (e.key, e.value)).toList();
     final res = await _turns.take(
       () => _rustSource.getImageRequest(url: url, context: ctxEntries),
@@ -203,21 +176,18 @@ class AidokuRustRunner implements AidokuRunner {
 
   @override
   Future<List<Filter>> getSearchFilters() async {
-    AidokuLogger.log('RustRunner', 'getSearchFilters: fetching filters');
     final filters = await _turns.take(_rustSource.getFilters);
     return filters.map(_mapFilter).toList();
   }
 
   @override
   Future<List<Listing>> getListings() async {
-    AidokuLogger.log('RustRunner', 'getListings: fetching listings');
     final listings = await _turns.take(_rustSource.getListings);
     return listings.map(_mapListing).toList();
   }
 
   @override
   void dispose() {
-    AidokuLogger.log('RustRunner', 'dispose: disposing Rust source');
     _rustSource.dispose();
     _jsManager.dispose();
   }

@@ -142,28 +142,20 @@ class _ShioriSettingRowState extends State<ShioriSettingRow> {
     final value = widget.value ?? '';
     final arrow =
         trailing == null && (widget.arrow ?? value.isNotEmpty && onTap != null);
-    final lead = leading ?? _leading(icon, error);
     return _Surface(
       ListTile(
         autofocus: autofocus,
         enabled: enabled,
-        horizontalTitleGap: arrow ? ShioriSpace.s4 : null,
-        leading: lead == null
-            ? null
-            : Padding(
-                padding: EdgeInsetsDirectional.only(
-                  end: arrow ? ShioriSpace.s12 : 0,
-                ),
-                child: lead,
-              ),
+        leading: leading ?? _leading(icon, error),
         title: _words(
           tokens,
           title: Text(title, style: TextStyle(color: error)),
           value: value,
           note: subtitle,
+          arrow: arrow,
           enabled: enabled,
         ),
-        trailing: arrow ? const ShioriRowArrow() : trailing,
+        trailing: trailing,
         contentPadding: EdgeInsetsDirectional.only(
           start: ShioriSpace.s16,
           end: rowEnd(trailing),
@@ -200,6 +192,7 @@ class ShioriSwitchRow extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.autofocus = false,
+    this.heading = false,
   });
 
   final String title;
@@ -208,6 +201,8 @@ class ShioriSwitchRow extends StatelessWidget {
   final bool value;
   final bool autofocus;
 
+  final bool heading;
+
   final ValueChanged<bool>? onChanged;
 
   @override
@@ -215,7 +210,7 @@ class ShioriSwitchRow extends StatelessWidget {
     final tokens = context.shiori;
     final words = _words(
       tokens,
-      title: Text(title),
+      title: Text(title, style: heading ? tokens.text.section : null),
       note: subtitle,
       enabled: onChanged != null,
     );
@@ -356,6 +351,7 @@ Widget _words(
   required Text title,
   String value = '',
   String? note,
+  bool arrow = false,
   required bool enabled,
 }) {
   final muted = enabled
@@ -369,6 +365,7 @@ Widget _words(
     note: note == null || note.isEmpty
         ? null
         : Text(note, style: tokens.text.meta.copyWith(color: muted)),
+    arrow: arrow ? const ShioriRowArrow() : null,
   );
 }
 

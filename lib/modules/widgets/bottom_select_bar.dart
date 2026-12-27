@@ -81,7 +81,7 @@ class BottomSelectBar extends ConsumerWidget {
       padding: EdgeInsets.only(
         top: math.max(ShioriSpace.s4, (strip - inset - content) / 2),
       ),
-      color: context.shiori.color.ink3,
+      color: context.shiori.color.chosen,
       child: bar,
     );
   }

@@ -8,6 +8,7 @@ import 'package:mangayomi/modules/player/anime_player_view.dart';
 import 'package:mangayomi/modules/player/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/modules/read_aloud/read_aloud.dart';
+import 'package:mangayomi/modules/read_aloud/speech_part.dart';
 import 'package:mangayomi/modules/title/providers/isar_providers.dart';
 import 'package:mangayomi/modules/widgets/nav_item.dart';
 import 'package:mangayomi/modules/widgets/skip_seconds_icon.dart';
@@ -18,7 +19,7 @@ import 'package:mangayomi/providers/tab_bar_style_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/plays_on.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,7 +75,7 @@ class ListeningBar extends ConsumerWidget {
     final last = ref.read(listeningMemoryProvider).last;
     if (last != null) pendingReadAloud = (heard: last, play: play);
     try {
-      await chapter.pushToReaderView(context, ignoreIsRead: true);
+      await pushMangaReaderView(context: context, chapter: chapter);
     } finally {
       pendingReadAloud = null;
     }
@@ -129,7 +130,7 @@ class ListeningBar extends ConsumerWidget {
               row,
               play: false,
             ),
-            _ => file.pushToReaderView(context, ignoreIsRead: true),
+            _ => pushMangaReaderView(context: context, chapter: file),
           }),
           onStop: stop,
         );

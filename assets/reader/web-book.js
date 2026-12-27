@@ -115,7 +115,10 @@ export const makeWebBook = ({ sections, title, language }) => {
         splitTOCHref: href => String(href).split('#'),
         getTOCFragment: (doc, id) => doc.getElementById(id),
         isExternal: href => /^[a-z][\w+.-]*:/i.test(href),
-        retry: html,
+        retry: (index, anew) => {
+            if (anew) cache.delete(index)
+            return html(index)
+        },
         failed,
         isFetching: () => pending.size > 0,
     }
@@ -133,13 +136,13 @@ export const bindRetry = (doc, index) => {
     }
 }
 
-export const refill = async (doc, index) => {
-    view.book.retry?.(index)
+export const refill = async (doc, index, anew = false) => {
+    view.book.retry?.(index, anew)
     const fetched = view.book.sections[index].createDocument()
     const here = () => view.lastLocation?.section?.current === index
     if (here()) watchLoading(view.book.toc[index]?.label, fetched)
     const page = await fetched
-    if (!doc.querySelector('p.mg-error')) return
+    if (!anew && !doc.querySelector('p.mg-error')) return
     doc.head.append(...[...page.head.querySelectorAll('style')].map(n => doc.importNode(n, true)))
     // Insert before removing: foliate breaks on an empty body
     const old = [...doc.body.childNodes]

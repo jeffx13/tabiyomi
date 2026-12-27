@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 bool readToEnd(double offset, double maxOffset) => offset >= maxOffset - 1;
 
+/// "1" is what mark read/unread writes, not a place
 double savedFraction(String? saved) {
   if (saved == '1') return 0;
   return (double.tryParse(saved ?? '') ?? 0).clamp(0.0, 1.0);

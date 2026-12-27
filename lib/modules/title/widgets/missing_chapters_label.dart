@@ -2,17 +2,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/chapter_gaps.dart';
-import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:shiori/shiori.dart';
 
 class MissingChaptersLabel extends StatelessWidget {
-  const MissingChaptersLabel({super.key, required this.manga});
+  const MissingChaptersLabel({
+    super.key,
+    required this.manga,
+    required this.ranges,
+  });
 
   final Manga manga;
+  final List<ChapterNumberRange> ranges;
 
   @override
   Widget build(BuildContext context) {
-    final ranges = manga.missingChapterRanges();
     final count = ranges.numberCount;
     if (count <= 0) return const SizedBox.shrink();
     final l10n = context.l10n;

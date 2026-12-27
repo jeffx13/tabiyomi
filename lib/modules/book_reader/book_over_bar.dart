@@ -16,7 +16,7 @@ import 'package:mangayomi/modules/book_reader/book_themes.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart'
     show readerBarGap;
 import 'package:mangayomi/modules/book_reader/book_reading.dart';
-import 'package:mangayomi/modules/book_reader/book_speech.dart';
+import 'package:mangayomi/modules/book_reader/read_aloud_bar.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/toast.dart';
@@ -78,6 +78,7 @@ class BookOverBar extends ConsumerWidget {
                   icon: Symbols.auto_stories_rounded,
                   label: context.l10n.story_so_far,
                   onTap: reading.story.showStory,
+                  onDrop: reading.story.drop,
                 ),
               OtherPlaceOffer(
                 key: const ValueKey('otherPlace'),
@@ -233,6 +234,7 @@ class BookGlossDownload extends StatelessWidget {
             ? l10n.book_gloss_download(files.downloadBytes.formattedFileSize())
             : l10n.book_offline_downloading((progress * 100).round()),
         onTap: progress == null ? () => unawaited(_download(context)) : null,
+        onDrop: glosses.drop,
       ),
     );
   }
@@ -245,48 +247,102 @@ class BookPageLine extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    required this.onDrop,
   });
 
   final BookTheme colors;
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
+  final VoidCallback onDrop;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: bookFloatingRoom,
     child: BookGlass(
       page: colors,
-      child: Semantics(
-        button: true,
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: ShioriSpace.s8,
-                children: [
-                  Icon(icon, size: 16, color: colors.fg),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.shiori.text.meta.copyWith(
-                        color: colors.fg,
-                      ),
-                    ),
+      child: _ClosableLine(
+        colors: colors,
+        icon: icon,
+        label: label,
+        lines: 2,
+        onTap: onTap,
+        onDrop: onDrop,
+      ),
+    ),
+  );
+}
+
+class _ClosableLine extends StatelessWidget {
+  const _ClosableLine({
+    required this.colors,
+    required this.icon,
+    required this.label,
+    required this.lines,
+    required this.onTap,
+    required this.onDrop,
+  });
+
+  final BookTheme colors;
+  final IconData icon;
+  final String label;
+  final int lines;
+  final VoidCallback? onTap;
+  final VoidCallback onDrop;
+
+  @override
+  Widget build(BuildContext context) => IconTheme.merge(
+    data: IconThemeData(color: colors.fg, size: 16),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Semantics(
+            button: true,
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 40),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: ShioriSpace.s12,
+                    top: ShioriSpace.s4,
+                    bottom: ShioriSpace.s4,
                   ),
-                ],
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: ShioriSpace.s8,
+                    children: [
+                      Icon(icon),
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: lines,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.shiori.text.meta.copyWith(
+                            color: colors.fg,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      ),
+        IconButton(
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          icon: const Icon(Symbols.close_rounded, size: 16),
+          style: IconButton.styleFrom(
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            minimumSize: const Size.square(40),
+            padding: EdgeInsets.zero,
+          ),
+          onPressed: onDrop,
+        ),
+      ],
     ),
   );
 }
@@ -315,57 +371,13 @@ class BookBackChip extends StatelessWidget {
       ),
       child: BookGlass(
         page: colors,
-        child: IconTheme.merge(
-          data: IconThemeData(color: colors.fg, size: 16),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Semantics(
-                  button: true,
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: onBack,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 40),
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          start: ShioriSpace.s12,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: ShioriSpace.s8,
-                          children: [
-                            const Icon(Symbols.undo_rounded),
-                            Flexible(
-                              child: Text(
-                                label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.shiori.text.meta.copyWith(
-                                  color: colors.fg,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
-                icon: const Icon(Symbols.close_rounded, size: 16),
-                style: IconButton.styleFrom(
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  minimumSize: const Size.square(40),
-                  padding: EdgeInsets.zero,
-                ),
-                onPressed: onDrop,
-              ),
-            ],
-          ),
+        child: _ClosableLine(
+          colors: colors,
+          icon: Symbols.undo_rounded,
+          label: label,
+          lines: 1,
+          onTap: onBack,
+          onDrop: onDrop,
         ),
       ),
     ),

@@ -201,6 +201,20 @@ void main() {
     await serving.close();
   });
 
+  test('a TV gets the stream itself only when it needs nothing', () async {
+    final serving = CastServing(InternetAddress.loopbackIPv4);
+    const plain = CastSource(url: 'https://cdn.example/a.m3u8');
+    expect(serving.direct(plain, CastKind.chromecast), isTrue);
+    for (final source in const [
+      CastSource(url: 'https://cdn.example/a.m3u8', headers: {'referer': 'x'}),
+      CastSource(url: 'http://127.0.0.1:8080/a.mp4'),
+      CastSource(url: 'https://cdn.example/a.mkv'),
+    ]) {
+      expect(serving.direct(source, CastKind.chromecast), isFalse);
+    }
+    await serving.close();
+  });
+
   test('sound is told to a TV as sound', () async {
     final serving = CastServing(InternetAddress.loopbackIPv4);
     addTearDown(serving.close);

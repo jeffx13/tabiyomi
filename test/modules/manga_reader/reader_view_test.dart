@@ -9,42 +9,45 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:isar_community/isar.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
+import 'package:mangayomi/models/learning_options.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/page.dart';
-import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/modules/lookup/book_lookup_card.dart';
+import 'package:mangayomi/modules/lookup/page_lookup.dart';
+import 'package:mangayomi/modules/lookup/translations.dart';
+import 'package:mangayomi/modules/manga_reader/image_view_paged.dart';
 import 'package:mangayomi/modules/manga_reader/image_view_vertical.dart';
 import 'package:mangayomi/modules/manga_reader/image_view_webtoon.dart';
+import 'package:mangayomi/modules/manga_reader/managers/panel_reading.dart';
 import 'package:mangayomi/modules/manga_reader/manga_reader_view.dart';
 import 'package:mangayomi/modules/manga_reader/providers/manga_reader_provider.dart';
 import 'package:mangayomi/modules/manga_reader/reader_view.dart';
+import 'package:mangayomi/modules/manga_reader/subsampling_scale_image_view/subsampling_scale_image_view.dart';
 import 'package:mangayomi/modules/manga_reader/widgets/page_grid.dart';
 import 'package:mangayomi/modules/manga_reader/widgets/page_indicator.dart';
 import 'package:mangayomi/modules/manga_reader/widgets/reader_bottom_bar.dart';
 import 'package:mangayomi/modules/manga_reader/widgets/reader_top_bar.dart';
 import 'package:mangayomi/modules/manga_reader/widgets/strip_zoom.dart';
-import 'package:mangayomi/models/learning_options.dart';
-import 'package:mangayomi/modules/lookup/book_lookup_card.dart';
-import 'package:mangayomi/modules/lookup/page_lookup.dart';
-import 'package:mangayomi/modules/lookup/translations.dart';
 import 'package:mangayomi/modules/manga_reader/words/page_texts.dart';
 import 'package:mangayomi/modules/manga_reader/words/page_words.dart';
-import 'package:mangayomi/modules/reader_common/word_place.dart';
-import 'package:mangayomi/services/picture_text/picture_lines.dart';
-import 'package:mangayomi/services/picture_text/picture_reader.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/modules/reader_common/widgets/chapter_transition_page.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_lock.dart';
+import 'package:mangayomi/modules/reader_common/word_place.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/router/router.dart' show transitionPage;
 import 'package:mangayomi/services/get_chapter_pages.dart';
 import 'package:mangayomi/services/keep_awake.dart';
+import 'package:mangayomi/services/picture_text/picture_lines.dart';
+import 'package:mangayomi/services/picture_text/picture_reader.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -65,9 +68,14 @@ final _animatedGif = base64Decode(
 void main() {
   late Directory directory;
 
-  setUpAll(() async {
+  final keepAwake = KeepAwake.apply;
+  setUpAll(() {
     KeepAwake.apply = (_) async {};
     debugPlatformOverride = TargetPlatform.iOS;
+  });
+  tearDownAll(() {
+    KeepAwake.apply = keepAwake;
+    debugPlatformOverride = null;
   });
 
   MockStreamHandlerEventSink? network;
@@ -244,6 +252,10 @@ void main() {
     }
   }
 
+  ScrollController stripOf(WidgetTester tester) => tester
+      .widget<ImageViewWebtoon>(find.byType(ImageViewWebtoon))
+      .scrollController;
+
   Future<void> close(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
@@ -327,40 +339,33 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('a tall page shown in slices has no gap through it', (
-    tester,
-  ) async {
-    await open(tester, height: 100, picked: ReaderMode.verticalContinuous);
-    final parts = find.byType(ImageViewVertical, skipOffstage: false);
-    List<UChapDataPreload> shown() => [
-      for (final part in tester.widgetList<ImageViewVertical>(parts)) part.data,
-    ];
-    await pumpUntil(
-      tester,
-      () => shown().length > 1 && shown()[1].srcRect != null,
-    );
-    await tester.pump(const Duration(seconds: 1));
-    expect(shown()[1].index, shown()[0].index);
-    expect(tester.getRect(parts.at(1)).top, tester.getRect(parts.at(0)).bottom);
-    await close(tester);
-  });
-
-  testWidgets('a tall page is cut in slices with its borders cropped too', (
-    tester,
-  ) async {
-    isar.writeTxnSync(
-      () => isar.settings.putSync(
-        isar.settings.getSync(227)!..cropBorders = true,
-      ),
-    );
-    await open(tester, height: 100, picked: ReaderMode.verticalContinuous);
-    final part = tester.widget<ImageViewVertical>(
-      find.byType(ImageViewVertical, skipOffstage: false).first,
-    );
-    expect(part.onImageSize!(20, 90), isTrue);
-    await tester.pump();
-    await close(tester);
-  });
+  for (final cropped in [false, true]) {
+    testWidgets('a tall page shown in slices has no gap through it'
+        '${cropped ? ', its borders cropped too' : ''}', (tester) async {
+      isar.writeTxnSync(
+        () => isar.settings.putSync(
+          isar.settings.getSync(227)!..cropBorders = cropped,
+        ),
+      );
+      await open(tester, height: 100, picked: ReaderMode.verticalContinuous);
+      final parts = find.byType(ImageViewVertical, skipOffstage: false);
+      List<UChapDataPreload> shown() => [
+        for (final part in tester.widgetList<ImageViewVertical>(parts))
+          part.data,
+      ];
+      await pumpUntil(
+        tester,
+        () => shown().length > 1 && shown()[1].index == shown()[0].index,
+        what: 'the first page to be cut',
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        tester.getRect(parts.at(1)).top,
+        tester.getRect(parts.at(0)).bottom,
+      );
+      await close(tester);
+    });
+  }
 
   const previous = Offset(60, 300);
   const middle = Offset(400, 300);
@@ -493,6 +498,16 @@ void main() {
 
     expect(await moved(), greaterThan(0));
     await tapAt(tester, middle);
+    await tester.tap(find.byTooltip('All pages'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(PageGrid), findsOneWidget);
+    expect(await moved(), 0);
+    await tester.tapAt(const Offset(400, 10));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(PageGrid), findsNothing);
+    expect(await moved(), greaterThan(0));
     final finger = await tester.startGesture(middle);
     final under = await moved();
     await finger.up();
@@ -517,11 +532,8 @@ void main() {
       leftAt: 0.5,
       scrolling: true,
     );
-    await pumpFrames(tester, 10, step: const Duration(milliseconds: 50));
-    final strip = tester.widget<ImageViewWebtoon>(
-      find.byType(ImageViewWebtoon),
-    );
-    expect(strip.scrollController.offset, inExclusiveRange(6000, 6100));
+    await pumpUntil(tester, () => stripOf(tester).offset > 6000);
+    expect(stripOf(tester).offset, lessThan(6100));
     await close(tester);
   });
 
@@ -533,10 +545,8 @@ void main() {
       knownStrip: true,
       leftAt: 0.5,
     );
-    await pumpFrames(tester, 10, step: const Duration(milliseconds: 50));
-    final scroll = tester
-        .widget<ImageViewWebtoon>(find.byType(ImageViewWebtoon))
-        .scrollController;
+    final scroll = stripOf(tester);
+    await pumpUntil(tester, () => scroll.offset == 6000);
     Future<Chapter> at(double offset) async {
       scroll.jumpTo(offset);
       await tester.pump(const Duration(milliseconds: 100));
@@ -959,13 +969,17 @@ void main() {
     List<String>? places,
     List<String>? names,
     PageMode? pageMode,
+    bool panels = false,
+    bool incognito = false,
+    bool online = false,
+    Future<void>? arriving,
   }) async {
     final manga = testManga(
       source: 'src',
       sourceId: 1,
       status: Status.unknown,
       favorite: false,
-      isLocalArchive: true,
+      isLocalArchive: !online,
     );
     final ids = <int>[];
     isar.writeTxnSync(() {
@@ -982,6 +996,8 @@ void main() {
       final settings = isar.settings.getSync(227)!;
       isar.settings.putSync(
         settings
+          ..incognitoMode = incognito
+          ..doubleTapPanels = panels
           ..personalReaderModeList = [
             PersonalReaderMode()
               ..mangaId = manga.id
@@ -997,8 +1013,19 @@ void main() {
     });
     final png = await tester.runAsync(() async {
       final recorder = ui.PictureRecorder();
-      Canvas(recorder).drawColor(Colors.white, BlendMode.src);
-      final image = await recorder.endRecording().toImage(20, 30);
+      final canvas = Canvas(recorder)..drawColor(Colors.white, BlendMode.src);
+      for (final top in [
+        if (panels) ...const [20.0, 460.0],
+      ]) {
+        canvas.drawRect(
+          Rect.fromLTWH(20, top, 560, 420),
+          Paint()..color = Colors.black54,
+        );
+      }
+      final image = await recorder.endRecording().toImage(
+        panels ? 600 : 20,
+        panels ? 900 : 30,
+      );
       return (await image.toByteData(format: ui.ImageByteFormat.png))!;
     });
     final file = File('${directory.path}/page.png')
@@ -1051,9 +1078,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          getChapterPagesProvider.overrideWith(
-            (ref, chapter) async => pagesOf(chapter.id!),
-          ),
+          getChapterPagesProvider.overrideWith((ref, chapter) async {
+            await arriving;
+            return pagesOf(chapter.id!);
+          }),
           mangaReaderProvider.overrideWith(
             (ref, id) async => ChapterWithPages(
               chapter: isar.chapters.getSync(id)!,
@@ -1104,6 +1132,41 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('read by panel, another chapter goes on by panel, turned back '
+      'into from its last one', (tester) async {
+    await openSeries(tester, chapters: [2, 2], at: 1, panels: true);
+
+    SubsamplingScaleImageViewController? page() => tester
+        .widgetList<ImageViewPaged>(find.byType(ImageViewPaged))
+        .where((page) => page.isVisible)
+        .map((page) => page.controller)
+        .where((page) => page?.isReady ?? false)
+        .firstOrNull;
+
+    double? place() => switch (page()) {
+      final page? when page.scale > page.minScale * 1.02 =>
+        page.center!.dy / page.sHeight,
+      _ => null,
+    };
+
+    await pumpUntil(tester, () => page() != null, what: 'the page');
+    final top = tester.getCenter(find.byType(PageView)) - const Offset(0, 60);
+    await tester.tapAt(top);
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tapAt(top);
+    await pumpUntil(tester, () => (place() ?? 1) < 0.4, what: 'the first');
+
+    await tapAt(tester, previous);
+    await pumpUntil(
+      tester,
+      () => shownPage(tester) == 1 && (place() ?? 0) > 0.6,
+      what: 'the last of the chapter before',
+    );
+    expect(PanelReading.on, isTrue);
+    await close(tester);
+    expect(PanelReading.on, isFalse);
+  });
+
   testWidgets('turned back into a chapter just finished, it counts its own '
       'pages and keeps its place', (tester) async {
     final ids = await openSeries(tester, chapters: [3, 5]);
@@ -1146,6 +1209,58 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Chapter 2'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('a last page that can\'t be turned yet says the next chapter is '
+      'on its way', (tester) async {
+    final arrived = Completer<void>();
+    await openSeries(tester, chapters: [2, 2], arriving: arrived.future);
+    final sign = find.text('Next chapter · Loading');
+    expect(sign, findsNothing);
+    await tapAt(tester, next);
+    expect(shownPage(tester), 1);
+    expect(sign, findsOneWidget);
+    await tapAt(tester, next);
+    expect(shownPage(tester), 1);
+
+    arrived.complete();
+    await pumpUntil(tester, () => sign.evaluate().isEmpty);
+    await tapAt(tester, next);
+    expect(shownPage(tester), 2);
+    await close(tester);
+  });
+
+  testWidgets('the chapter gone on to stays the one read last, left at once', (
+    tester,
+  ) async {
+    final ids = await openSeries(tester, chapters: [3, 3]);
+    await tapAt(tester, next);
+    await tapAt(tester, middle);
+    await tester.tap(find.byTooltip('Next chapter'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    await written(tester);
+    final manga = isar.mangas.where().findFirstSync()!;
+    expect(historyRepository.findFirstByMangaId(manga.id!)!.chapterId, ids[1]);
+    expect(placeOf(ids[0]), '2');
+    await close(tester);
+  });
+
+  testWidgets('loaded again unseen by the history, a chapter shows the page it '
+      'was on', (tester) async {
+    await openSeries(tester, chapters: [4], incognito: true, online: true);
+    await tapAt(tester, next);
+    await tapAt(tester, next);
+    await tapAt(tester, middle);
+    await tester.tap(find.byType(ShioriMenuButton));
+    await tester.pump(const Duration(seconds: 1));
+    final before = tester.element(find.byType(MangaReaderView));
+    await tester.tap(find.text('Refresh'));
+    await pumpUntil(tester, () => !before.mounted, what: 'the new reader');
+    expect(shownPage(tester), 2);
     await close(tester);
   });
 
@@ -1301,6 +1416,46 @@ void main() {
     GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
     await settled();
     expect(calls.last, 'enable');
+    await close(tester);
+  });
+
+  testWidgets('leaving a chapter that would not open ends what was on for the '
+      'sitting', (tester) async {
+    late int id;
+    isar.writeTxnSync(() {
+      final manga = testManga();
+      isar.mangas.putSync(manga);
+      id = isar.chapters.putSync(
+        Chapter(mangaId: manga.id, name: 'Chapter 1')..manga.value = manga,
+      );
+    });
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const Text('before')),
+        GoRoute(
+          path: '/mangaReaderView',
+          builder: (_, _) => MangaReaderView(chapterId: id),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          mangaReaderProvider.overrideWith(
+            (ref, id) async => throw Exception('gone'),
+          ),
+        ],
+        child: testRouterApp(router),
+      ),
+    );
+    PanelReading.on = PageWords.translating = true;
+    unawaited(router.push('/mangaReaderView'));
+    await pumpUntil(tester, () => find.text('Retry').evaluate().isNotEmpty);
+    router.pop();
+    await pumpUntil(tester, () => find.text('before').evaluate().isNotEmpty);
+    expect((PanelReading.on, PageWords.translating), (false, false));
     await close(tester);
   });
 

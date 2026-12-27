@@ -11,6 +11,7 @@ import 'package:mangayomi/modules/lookup/ai_translator.dart';
 import 'package:mangayomi/modules/book_reader/paragraph_translations.dart';
 
 import '../../support/pump_until.dart';
+import 'endless_server.dart';
 
 late HttpServer server;
 late Future<void> Function(HttpRequest request, String body) answer;
@@ -265,17 +266,19 @@ void main() {
 
   test('a redirect is not followed, so the key stays where it was', () async {
     answer = (r, _) async {
-      if (r.uri.path.startsWith('/elsewhere')) return r.response.close();
-      r.response
-        ..statusCode = 307
-        ..headers.set('location', '/elsewhere');
+      if (!r.uri.path.startsWith('/elsewhere')) {
+        r.response
+          ..statusCode = 303
+          ..headers.set('location', '/elsewhere');
+      }
       await r.response.close();
     };
     await expectLater(
       askAi(here('custom'), const []).drain<void>(),
       throwsA(isA<AiFailure>()),
     );
-    expect(asked.map((r) => r['path']), everyElement('/v1/chat/completions'));
+    await expectLater(aiModels(here('custom')), throwsA(isA<AiFailure>()));
+    expect(asked.map((r) => r['path']), ['/v1/chat/completions', '/v1/models']);
   });
 
   test('a check is not done with the first words of an answer', () async {
@@ -331,31 +334,22 @@ void main() {
   });
 
   test('a translation that is given up ends its request', () async {
-    final closed = Completer<void>();
-    answer = (r, _) async {
-      r.response
-        ..bufferOutput = false
-        ..headers.contentType = ContentType('text', 'event-stream')
-        ..add(utf8.encode(delta('{"texts": ["一",')));
-      await r.response.flush();
-      await closed.future;
-      await r.response.close();
-    };
-    addTearDown(closed.complete);
+    final server = await EndlessServer.start(delta('{"texts": ["一",'));
     final stop = Completer<void>();
     final got = aiMany(
       ['One.', 'Two.'],
       'zh-Hans',
-      config: here('custom'),
+      config: here('custom', port: server.port),
       stop: stop.future,
     );
     final expected = expectLater(
       got,
       throwsA(isA<TranslateCut>().having((f) => f.kind, 'kind', 'stopped')),
     );
-    await waitUntil(() => asked.isNotEmpty, what: 'the request');
+    await waitUntil(() => server.gone.isNotEmpty, what: 'the request');
     stop.complete();
     await expected;
+    await server.gone.single;
   });
 
   test('a request holds the selection, its place and the book alone', () async {
@@ -653,31 +647,7 @@ void main() {
   });
 
   test('stopping keeps what came, closing the card ends the request', () async {
-    final gone = <Future<void>>[];
-    final endless = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    addTearDown(endless.close);
-    endless.listen((socket) {
-      final closed = Completer<void>();
-      gone.add(closed.future);
-      void done([Object? _]) {
-        if (!closed.isCompleted) closed.complete();
-        socket.destroy();
-      }
-
-      var sent = false;
-      socket.listen(
-        (_) {
-          if (sent) return;
-          sent = true;
-          socket.write(
-            'HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n'
-            'connection: close\r\n\r\n${delta('more')}',
-          );
-        },
-        onDone: done,
-        onError: done,
-      );
-    });
+    final endless = await EndlessServer.start(delta('more'));
     Future<AskConversation> begun() async {
       final c = conversation(port: endless.port)..ask(AskKind.meaning);
       await waitUntil(
@@ -691,11 +661,11 @@ void main() {
     stopped.stop();
     expect(stopped.turns.single.failure!.kind, 'stopped');
     expect(stopped.turns.single.answer, 'more');
-    await gone.last.timeout(const Duration(seconds: 10));
+    await endless.gone.last;
     stopped.dispose();
 
     final closed = await begun();
     closed.dispose();
-    await gone.last.timeout(const Duration(seconds: 10));
+    await endless.gone.last;
   });
 }

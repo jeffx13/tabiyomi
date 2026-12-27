@@ -32,14 +32,16 @@ Future<String?> _recording(
   List<Future<WordEntry?>> entries, {
   required bool us,
 }) async {
-  String? url;
+  final waited = Stopwatch()..start();
   for (final entry in entries) {
-    url ??= (await entry.timeout(
-      const Duration(seconds: 3),
+    final left = const Duration(seconds: 3) - waited.elapsed;
+    final found = await entry.timeout(
+      left.isNegative ? Duration.zero : left,
       onTimeout: () => null,
-    ))?.audio(us: us);
+    );
+    if (found?.audio(us: us) case final url?) return url;
   }
-  return url;
+  return null;
 }
 
 typedef WordSound = ({Uint8List bytes, String ext});

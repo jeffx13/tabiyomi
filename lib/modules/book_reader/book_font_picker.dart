@@ -207,6 +207,9 @@ class _ChineseFontChipState extends ConsumerState<_ChineseFontChip> {
     final book = BookLookScope.of(context);
     if (_file case final file? when !_here) {
       if (file.progress.value != null) return;
+      String chosen() =>
+          ref.read(bookReaderOptionsProvider).forBook(book).fontZh;
+      final before = chosen();
       try {
         await file.download();
       } catch (e) {
@@ -214,13 +217,14 @@ class _ChineseFontChipState extends ConsumerState<_ChineseFontChip> {
         botToast(failed);
         return;
       }
+      if (!mounted || chosen() != before) return;
     }
     options.setIn(book, (o) => o.fontZh = _id);
   }
 
   Future<void> _delete() async {
     final l10n = context.l10n;
-    final book = BookLookScope.of(context);
+    final options = _options;
     final file = _file!;
     final confirmed = await showShioriConfirm(
       context,
@@ -233,14 +237,7 @@ class _ChineseFontChipState extends ConsumerState<_ChineseFontChip> {
       destructive: true,
     );
     if (!confirmed) return;
-    _options.set((o) {
-      if (o.fontZh == _id) o.fontZh = 'original';
-    });
-    if (book != null) {
-      _options.setIn(book, (o) {
-        if (o.fontZh == _id) o.fontZh = 'original';
-      });
-    }
+    options.dropFont(_id);
     await file.delete();
   }
 

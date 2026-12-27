@@ -241,7 +241,10 @@ class BookListening extends ChangeNotifier {
     await BookVoice.instance.readMarks([for (final s in sounds) s.file]);
     final parts = [for (final sound in sounds) ..._parts(sound)];
     var total = sounds.fold(Duration.zero, (all, s) => all + s.length);
-    BookVoice.instance.keepTotal(title, total);
+    void keepTotal() => BookVoice.instance.keepTotal(title, total, [
+      for (final sound in sounds) sound.file,
+    ]);
+    keepTotal();
     notifyListeners();
 
     var missing = false;
@@ -266,7 +269,7 @@ class BookListening extends ChangeNotifier {
         } else {
           total += here.length - part.sound.length;
         }
-        BookVoice.instance.keepTotal(title, total);
+        keepTotal();
         continue;
       }
       final words = <HeardWord>[];

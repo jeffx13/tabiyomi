@@ -115,12 +115,14 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
     final title = book.title;
     final author = book.manga.author ?? '';
     final chapters = storyChapters(book.info!.ticks);
+    final gaps = upTo.whole ? '' : ', with chapters missing';
     if (_name case final name?) {
       return StorySubject(
         selection: name,
         title: title,
         author: author,
-        heading: 'Passages that mention "$name", in the order of the book:',
+        heading:
+            'Passages that mention "$name", in the order of the book$gaps:',
         parts: pickPassages(passagesOf(upTo.parts, name), room),
       );
     }
@@ -140,8 +142,9 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
       author: author,
       before: before?.text ?? '',
       heading: before == null
-          ? 'The book up to the page being read, some of it only in parts:'
-          : 'What came after, up to the page being read:',
+          ? 'The book up to the page being read, some of it only in parts'
+                '$gaps:'
+          : 'What came after, up to the page being read$gaps:',
       parts: soFar(parts, room - tokensFor(before?.text ?? '')),
     );
   }
@@ -150,6 +153,7 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
     _left = room;
     _ask?.dispose();
     final subject = _subject(room);
+    final container = ProviderScope.containerOf(context, listen: false);
     final ask = _ask = AskConversation(
       subject,
       turns: keptTurns(
@@ -163,8 +167,9 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
         long: () => _long,
       ),
       device: askDeviceModel,
-      tell: (id) => askTell(ref, id),
-      learn: (asked, failure, took) => askLearn(ref, asked, failure, took),
+      tell: (id) => askTell(container, id),
+      learn: (asked, failure, took) =>
+          keepTried(container, asked, failure, took),
     )..addListener(_heard);
     if (ask.turns.isEmpty) {
       ask.ask(null, _name == null ? storyQuestion : whoQuestion(_name!));
@@ -226,6 +231,7 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
     return [
       if (_name == null && weeks > 0) l10n.story_last_read(weeks),
       chapter == null ? l10n.story_up_to_page : l10n.story_up_to(chapter),
+      if (_upTo case final upTo? when !upTo.whole) l10n.story_kept_only,
       if (_firstSeen case final first?) l10n.story_first_seen_in(first),
     ].join(' · ');
   }

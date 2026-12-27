@@ -4,6 +4,7 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   app_links_linux
+  desktop_drop
   desktop_webview_window
   flutter_qjs
   flutter_secure_storage_linux

@@ -1,12 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
 import 'package:mangayomi/modules/library/providers/tri_state_filter.dart';
 import 'package:mangayomi/modules/library/widgets/active_filter_chips.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/test_app.dart';
+import '../../support/titles.dart';
 
 class _On extends ActiveFilterChipsState {
   @override
@@ -42,8 +44,11 @@ void main() {
             activeFilterChipsProvider.overrideWith(_On.new),
             libraryPickedSourcesStateProvider(itemType: ItemType.manga)
                 .overrideWithBuild((_, _) => ['Gone']),
-            librarySourceIdsProvider(itemType: ItemType.manga)
-                .overrideWithValue(const []),
+            libraryCategoryMangaProvider(
+              itemType: ItemType.manga,
+              categoryId: null,
+              withoutCategories: false,
+            ).overrideWithValue(AsyncData([testManga(source: 'Here')])),
             for (final filter in LibraryFilter.values)
               libraryFilterStateProvider(
                 itemType: ItemType.manga,

@@ -1,11 +1,11 @@
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:mangayomi/services/discovery/watch_order_plan.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/title/widgets/related_format.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/services/discovery/fetch_watch_order.dart';
 import 'package:mangayomi/services/discovery/search_target.dart';
 import 'package:mangayomi/services/discovery/library_titles.dart';
 import 'package:mangayomi/utils/cached_network.dart';

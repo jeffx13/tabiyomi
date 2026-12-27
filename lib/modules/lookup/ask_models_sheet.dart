@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:mangayomi/modules/lookup/card_asks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/lookup/ask_conversation.dart';
 import 'package:mangayomi/modules/lookup/model_ratings.dart';
@@ -40,20 +41,6 @@ Future<bool> changeAskModel(BuildContext context, String id) async {
   return true;
 }
 
-void keepTried(
-  ProviderContainer container,
-  AiConfig asked,
-  AiFailure? failure,
-  Duration took,
-) {
-  final known = container.read(bookReaderOptionsProvider).askTried;
-  if (tried(known, asked, failure, took: took) case final now?) {
-    container
-        .read(bookReaderOptionsProvider.notifier)
-        .set((o) => o.askTried = now);
-  }
-}
-
 class _Models extends ConsumerStatefulWidget {
   const _Models(this.config);
   final AiConfig config;
@@ -74,7 +61,7 @@ class _ModelsState extends ConsumerState<_Models> {
       : aiModels(widget.config);
   String _query = '';
 
-  var _asked = const <String>{}, _waiting = <String>{};
+  var _asked = <String>{}, _waiting = <String>{};
 
   Completer<void>? _stop;
 
@@ -108,11 +95,18 @@ class _ModelsState extends ConsumerState<_Models> {
     });
     await tryModels(
       widget.config,
-      _asked,
+      {..._asked},
       question: question,
       within: Duration(seconds: options.askPatience),
       stop: stop.future,
       gone: () => !mounted,
+      leftOut: (models) {
+        if (!mounted) return;
+        setState(() {
+          _asked.removeAll(models);
+          _waiting.removeAll(models);
+        });
+      },
       tell: (asked, failure, took) {
         if (failure?.kind == 'stopped') return;
         keepTried(container, asked, failure, took);

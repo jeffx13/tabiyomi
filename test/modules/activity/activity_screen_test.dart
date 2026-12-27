@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:isar_community/isar.dart';
+import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
@@ -17,12 +20,14 @@ import 'package:mangayomi/modules/history/history_tab.dart';
 import 'package:mangayomi/modules/history/providers/isar_providers.dart';
 import 'package:mangayomi/modules/main_view/current_kind.dart';
 import 'package:mangayomi/modules/main_view/widgets/kind_titles.dart';
-import 'package:mangayomi/modules/updates/updates_tab.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
+import 'package:mangayomi/modules/updates/updates_tab.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
+import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
 
 import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
@@ -211,6 +216,37 @@ void main() {
     await tester.pump();
     expect(container.read(currentKindProvider), ItemType.novel);
     expect(shown(), ItemType.novel);
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('back ends a search before it leaves the page', (tester) async {
+    useScreen(tester, const Size(400, 860));
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const Scaffold()),
+        GoRoute(
+          path: '/history',
+          builder: (_, _) =>
+              const ActivityScreen(part: ActivityPart.history, pushed: true),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(ProviderScope(child: testRouterApp(router)));
+    unawaited(router.push('/history'));
+    await pumpFrames(tester, 30);
+    await tester.tap(find.byIcon(Symbols.search_rounded));
+    await pumpFrames(tester, 30);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byType(BackButtonIcon), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await pumpFrames(tester, 30);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(ActivityScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await pumpFrames(tester, 30);
+    expect(find.byType(ActivityScreen), findsNothing);
     await unmountAndClose(tester, db);
   });
 
@@ -426,11 +462,51 @@ void main() {
     await tester.tap(find.text('Undo').hitTestable());
     await pumpUntil(tester, () => line(1).evaluate().isNotEmpty);
     expect(line(2), findsOneWidget);
-    expect(db.historys.countSync(), 3);
+    int lines() => historyRepository.mangaIdsByItemType(ItemType.manga).length;
+    expect(lines(), 3);
 
     await remove(3);
     await tester.pumpWidget(const SizedBox());
-    await pumpUntil(tester, () => db.historys.countSync() == 2);
+    await pumpUntil(tester, () => lines() == 2);
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('a line removed for good is back once its title is read again', (
+    tester,
+  ) async {
+    final manga = testManga(name: 'Series');
+    db.writeTxnSync(() {
+      db.mangas.putSync(manga);
+      _chapters(db, manga, 1, 1);
+      _read(db, manga, 1, 1);
+    });
+    useScreen(tester, const Size(400, 860));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: testApp(
+          navigatorKey: navigatorKey,
+          const Scaffold(
+            body: HistoryTab(itemType: ItemType.manga, query: ''),
+          ),
+        ),
+      ),
+    );
+    final line = find.text('Series');
+    int lines() => historyRepository.mangaIdsByItemType(ItemType.manga).length;
+
+    await pumpUntil(tester, () => line.evaluate().isNotEmpty);
+    await tester.drag(line, const Offset(-120, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove').hitTestable());
+    await tester.pump(const Duration(seconds: 12));
+    await pumpUntil(tester, () => lines() == 0, what: 'the line gone');
+    expect(line, findsNothing);
+
+    await whilePumping(
+      tester,
+      () => historyRepository.readNow(manga, db.chapters.getSync(1001)!),
+    );
+    await pumpUntil(tester, () => line.evaluate().isNotEmpty, what: 'the line');
     await unmountAndClose(tester, db);
   });
 

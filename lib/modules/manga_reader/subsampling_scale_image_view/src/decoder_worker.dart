@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'dart:math';
 
 import 'package:ffi/ffi.dart';
+import 'package:image/image.dart' show decodeJpgExif;
 
 import 'package:mangayomi/modules/manga_reader/subsampling_scale_image_view/src/ffi_image_decoder.dart';
 import 'package:mangayomi/modules/manga_reader/subsampling_scale_image_view/src/native_decoder.dart';
@@ -13,8 +14,76 @@ typedef _Open = ({
   Pointer<Opaque> context,
   int width,
   int height,
+  int turn,
   String stamp,
 });
+
+int _turnOf(String path) {
+  // Android's decoder already applies the EXIF rotation
+  if (Platform.isAndroid) return 1;
+  final file = File(path).openSync();
+  try {
+    final turn = decodeJpgExif(file.readSync(70000))?.imageIfd.orientation;
+    return turn != null && turn >= 1 && turn <= 8 ? turn : 1;
+  } catch (_) {
+    return 1;
+  } finally {
+    file.closeSync();
+  }
+}
+
+bool _decodePart(
+  _Open picture,
+  int left,
+  int top,
+  int right,
+  int bottom,
+  int sample,
+  Pointer<Uint8> out,
+) {
+  final (:context, width: fullWidth, height: fullHeight, :turn, stamp: _) =
+      picture;
+  if (turn == 1) {
+    return nativeDecodeRegion(context, left, top, right, bottom, sample, out);
+  }
+  final aside = turn >= 5;
+  final backAcross = const [2, 3, 7, 8].contains(turn);
+  final backDown = const [3, 4, 6, 7].contains(turn);
+  var (x0, x1) = aside ? (top, bottom) : (left, right);
+  var (y0, y1) = aside ? (left, right) : (top, bottom);
+  final (storedWidth, storedHeight) = aside
+      ? (fullHeight, fullWidth)
+      : (fullWidth, fullHeight);
+  if (backAcross) (x0, x1) = (storedWidth - x1, storedWidth - x0);
+  if (backDown) (y0, y1) = (storedHeight - y1, storedHeight - y0);
+
+  final width = (right - left) ~/ sample;
+  final height = (bottom - top) ~/ sample;
+  final (row, rows) = aside ? (height, width) : (width, height);
+  final stored = calloc<Uint32>(width * height);
+  try {
+    if (!nativeDecodeRegion(context, x0, y0, x1, y1, sample, stored.cast())) {
+      return false;
+    }
+    final from = stored.asTypedList(width * height);
+    final to = out.cast<Uint32>().asTypedList(width * height);
+    final alongRow = backAcross ? -1 : 1;
+    final alongColumn = backDown ? -row : row;
+    final (across, down) = aside
+        ? (alongColumn, alongRow)
+        : (alongRow, alongColumn);
+    final start =
+        (backAcross ? row - 1 : 0) + (backDown ? (rows - 1) * row : 0);
+    for (var y = 0, i = 0; y < height; y++) {
+      for (var x = 0, at = start + y * down; x < width; x++, at += across) {
+        to[i++] = from[at];
+      }
+    }
+    return true;
+  } finally {
+    calloc.free(stored);
+  }
+}
 
 class _OpenPictures {
   static const _maxPictures = 5;
@@ -53,10 +122,12 @@ class _OpenPictures {
         hPtr,
       );
       if (context.address == 0) return null;
+      final turn = _turnOf(params.filePath);
       final picture = (
         context: context,
-        width: wPtr.value,
-        height: hPtr.value,
+        width: turn >= 5 ? hPtr.value : wPtr.value,
+        height: turn >= 5 ? wPtr.value : hPtr.value,
+        turn: turn,
         stamp: stamp,
       );
       _open[key] = picture;
@@ -113,7 +184,7 @@ Future<void> decoderWorker(SendPort mainSendPort) async {
       });
       return;
     }
-    final (context: ctx, width: imgWidth, height: imgHeight, stamp: _) =
+    final (context: _, width: imgWidth, height: imgHeight, turn: _, stamp: _) =
         picture;
 
     if (action == 'getDimensions') {
@@ -137,15 +208,7 @@ Future<void> decoderWorker(SendPort mainSendPort) async {
       if (width > 0 && height > 0) {
         final pixels = calloc<Uint8>(width * height * 4);
         try {
-          if (nativeDecodeRegion(
-            ctx,
-            left,
-            top,
-            right,
-            bottom,
-            sample,
-            pixels,
-          )) {
+          if (_decodePart(picture, left, top, right, bottom, sample, pixels)) {
             responsePort.send({
               'success': true,
               'ground': choosePageGround(
@@ -181,8 +244,8 @@ Future<void> decoderWorker(SendPort mainSendPort) async {
     final Pointer<Uint8> rgbaBuffer = calloc<Uint8>(bufferSize);
 
     try {
-      final bool success = nativeDecodeRegion(
-        ctx,
+      final bool success = _decodePart(
+        picture,
         params.left,
         params.top,
         params.right,

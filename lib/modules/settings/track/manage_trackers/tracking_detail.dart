@@ -7,6 +7,7 @@ import 'package:mangayomi/modules/title/widgets/tracker_widget.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/utils/constant.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/modules/main_view/nav_groups.dart';
@@ -23,8 +24,8 @@ class _TrackingDetailState extends State<TrackingDetail>
     with TickerProviderStateMixin {
   late TabController _tabBarController;
   bool get isMovies =>
-      widget.trackerPref.syncId == TrackerProviders.simkl.syncId ||
-      widget.trackerPref.syncId == TrackerProviders.trakt.syncId;
+      TrackerProviders.of(widget.trackerPref.syncId)?.knows(ItemType.manga) ==
+      false;
 
   @override
   void initState() {
@@ -44,11 +45,7 @@ class _TrackingDetailState extends State<TrackingDetail>
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.trackerPref.syncId == -1
-              ? context.l10n.local
-              : trackInfos(widget.trackerPref.syncId!).$2,
-        ),
+        title: Text(trackerName(l10n, widget.trackerPref.syncId!)),
         bottom: ShioriTabBar(
           controller: _tabBarController,
           tabs: [
@@ -106,36 +103,33 @@ class TrackingTab extends StatelessWidget {
             onAction: () => context.go(libraryRouteFor(itemType)),
           );
         }
-        return Padding(
-          padding: const EdgeInsets.all(ShioriSpace.s8),
-          child: SuperListView.separated(
-            padding: const EdgeInsets.all(0),
-            itemCount: mediaIds.length,
-            primary: false,
-            shrinkWrap: true,
-            itemBuilder: (context, index) {
-              final mediaId = mediaIds[index];
-              final track = trackRes.firstWhere(
-                (element) => element.mediaId == mediaId,
-              );
-              return ExpansionTile(
-                title: Text(
-                  track.title ?? '',
-                  style: context.shiori.text.row.copyWith(
-                    color: context.shiori.color.fg,
-                  ),
+        return SuperListView.separated(
+          padding: const EdgeInsets.all(ShioriSpace.s8)
+              .add(pageInsets(context)),
+          itemCount: mediaIds.length,
+          primary: false,
+          itemBuilder: (context, index) {
+            final mediaId = mediaIds[index];
+            final track = trackRes.firstWhere(
+              (element) => element.mediaId == mediaId,
+            );
+            return ExpansionTile(
+              title: Text(
+                track.title ?? '',
+                style: context.shiori.text.row.copyWith(
+                  color: context.shiori.color.fg,
                 ),
-                children: [
-                  TrackingWidget(
-                    itemType: itemType,
-                    syncId: syncId,
-                    mediaId: mediaId!,
-                  ),
-                ],
-              );
-            },
-            separatorBuilder: (_, _) => const Divider(height: 1),
-          ),
+              ),
+              children: [
+                TrackingWidget(
+                  itemType: itemType,
+                  syncId: syncId,
+                  mediaId: mediaId!,
+                ),
+              ],
+            );
+          },
+          separatorBuilder: (_, _) => const Divider(height: 1),
         );
       },
     );

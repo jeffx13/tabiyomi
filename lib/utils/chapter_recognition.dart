@@ -54,11 +54,6 @@ class ChapterRecognition {
 
   static final Set<String> _loggedUnrecognized = {};
 
-  int parseChapterNumber(String mangaTitle, String chapterName) {
-    final (season, ep) = rawSeasonAndNumber(mangaTitle, chapterName);
-    return _withSeason(season, ep ?? 0).toInt();
-  }
-
   static ({Match at, int first, int last})? _severalIn(String name) {
     for (final match in _several.allMatches(name)) {
       final first = int.parse(match.group(2)!),
@@ -88,14 +83,15 @@ class ChapterRecognition {
         : [for (var n = several.first; n <= several.last; n++) n.toDouble()];
   }
 
-  static String _own(String mangaTitle, String chapterName) => chapterName
+  static String _own(String mangaTitle, String chapterName) =>
+      _plain(chapterName).replaceAll(_plain(mangaTitle), '').trim();
+
+  static String _plain(String name) => name
       .replaceAllMapped(
         _fullWidth,
         (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0xFEE0),
       )
-      .toLowerCase()
-      .replaceAll(mangaTitle.toLowerCase(), '')
-      .trim();
+      .toLowerCase();
 
   (int, double?) seasonAndNumberOf(String mangaTitle, Chapter chapter) =>
       chapter.number != null
@@ -281,9 +277,6 @@ class ChapterRecognition {
     return number + section + digit;
   }
 
-  double _withSeason(int season, double ep) =>
-      season > 0 ? season * 100000 + ep : ep;
-
   double _fromMatch(Match match) {
     final base = double.parse(match.group(1)!);
     return base + _decimalAddition(match.group(2), match.group(3));
@@ -316,3 +309,6 @@ class ChapterRecognition {
     return number / 10.0;
   }
 }
+
+String chapterNumberText(double number) =>
+    number == number.truncate() ? '${number.truncate()}' : '$number';

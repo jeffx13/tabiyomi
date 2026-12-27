@@ -43,6 +43,13 @@ export const launchChrome = async given => {
         ...(process.env.CI ? ['--no-sandbox'] : []),
         'about:blank',
     ], { stdio: ['ignore', 'ignore', 'pipe'] })
+    process.once('SIGINT', () => process.exit(130))
+    process.once('exit', () => {
+        chrome.kill()
+        try {
+            rmSync(profile, { recursive: true, force: true, maxRetries: 30, retryDelay: 100 })
+        } catch {}
+    })
     const browserUrl = await new Promise((ok, fail) => {
         let err = ''
         chrome.stderr.on('data', d => {
@@ -120,13 +127,7 @@ export const launchChrome = async given => {
             },
         }
     }
-    const quit = async () => {
-        socket.close()
-        chrome.kill()
-        await new Promise(r => setTimeout(r, 300))
-        try { rmSync(profile, { recursive: true, force: true }) } catch {}
-    }
-    return { openTab, quit }
+    return { openTab, quit: () => socket.close() }
 }
 
 export const launchWebKit = async dir => {

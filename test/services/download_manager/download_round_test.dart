@@ -13,7 +13,10 @@ void main() {
       pause: Duration.zero,
     );
     Future<void> settle() => round.settle(
-      retry: retried.add,
+      retry: (ids) async {
+        expect(downloadRetryDue.value, isTrue);
+        retried.add(ids);
+      },
       tell: (done, ids) => told.add((done, ids)),
     );
     void fail(int id) {
@@ -30,7 +33,9 @@ void main() {
 
     empty = true;
     await settle();
+    expect(downloadRetryDue.value, isTrue);
     await pumpEventQueue();
+    expect(downloadRetryDue.value, isFalse);
     expect(retried, [
       [2, 3],
     ]);
@@ -50,6 +55,7 @@ void main() {
     await settle();
     failed.remove(4);
     await pumpEventQueue();
+    expect(downloadRetryDue.value, isFalse);
     expect(retried, hasLength(1));
     expect(told, hasLength(1));
   });

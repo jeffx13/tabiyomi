@@ -188,7 +188,7 @@ void main() {
       'a fractional since': ((r) => r['since'] = 1.5, 'since'),
       'a string since': ((r) => r['since'] = '0', 'since'),
       'rows past the cap': (
-        (r) => r['chapters'] = List.filled(5001, <String, dynamic>{}),
+        (r) => r['chapters'] = List.filled(5001, r['chapters'][0]),
         'chapters',
       ),
       'a list that is not a list': ((r) => r['manga'] = {}, 'manga'),

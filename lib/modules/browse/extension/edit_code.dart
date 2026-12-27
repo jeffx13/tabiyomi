@@ -39,8 +39,13 @@ class _CodeEditorPageState extends ConsumerState<CodeEditorPage> {
   final _log = SourceLog();
 
   void _persistSourceCodeNow() {
-    if (source == null) return;
-    sourceRepository.save(source!);
+    if (source case final source?) saveCodeOf(source);
+  }
+
+  void _saveWaiting() {
+    if (!(_saveDebounceTimer?.isActive ?? false)) return;
+    _saveDebounceTimer!.cancel();
+    _persistSourceCodeNow();
   }
 
   _CodeView _view = _CodeView.code;
@@ -53,10 +58,7 @@ class _CodeEditorPageState extends ConsumerState<CodeEditorPage> {
 
   @override
   void dispose() {
-    if (_saveDebounceTimer?.isActive ?? false) {
-      _saveDebounceTimer!.cancel();
-      _persistSourceCodeNow();
-    }
+    _saveWaiting();
     _log.dispose();
     _run.dispose();
     _controller.dispose();
@@ -70,108 +72,108 @@ class _CodeEditorPageState extends ConsumerState<CodeEditorPage> {
     final editor = _editor(context, appFontFamily);
     final runPanel = SourceTestPanel(run: _run);
     final console = SourceConsole(log: _log);
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              source?.name ?? context.l10n.code_editor,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: tokens.text.row.copyWith(
-                color: tokens.color.fg,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            if (source != null)
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) => didPop ? _saveWaiting() : null,
+      child: Scaffold(
+        appBar: AppBar(
+          titleSpacing: 0,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
-                languageName(context, source!.lang ?? ''),
-                style: tokens.caption,
+                source?.name ?? context.l10n.code_editor,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tokens.text.row.copyWith(
+                  color: tokens.color.fg,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-          ],
+              if (source != null)
+                Text(
+                  languageName(context, source!.lang ?? ''),
+                  style: tokens.caption,
+                ),
+            ],
+          ),
+          leading: IconButton(
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            icon: const BackButtonIcon(),
+            onPressed: () => Navigator.pop(context),
+          ),
         ),
-        leading: IconButton(
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          icon: const BackButtonIcon(),
-          onPressed: () {
-            if (source != null) sourceRepository.save(source!);
-            Navigator.pop(context, source);
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            if (context.isTablet) {
+              return Padding(
+                padding: const EdgeInsets.all(ShioriSpace.s12),
+                child: Column(
+                  spacing: ShioriSpace.s12,
+                  children: [
+                    Expanded(
+                      child: Row(
+                        spacing: ShioriSpace.s12,
+                        children: [
+                          Expanded(flex: 7, child: _panel(context, editor)),
+                          Expanded(flex: 3, child: _panel(context, runPanel)),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: 200, child: console),
+                  ],
+                ),
+              );
+            }
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    ShioriSpace.s16,
+                    ShioriSpace.s4,
+                    ShioriSpace.s16,
+                    ShioriSpace.s8,
+                  ),
+                  child: ShioriSegmentedControl<_CodeView>(
+                    segments: [
+                      ShioriSegment(
+                        value: _CodeView.code,
+                        label: context.l10n.code_view_code,
+                        icon: Symbols.code_rounded,
+                      ),
+                      ShioriSegment(
+                        value: _CodeView.test,
+                        label: context.l10n.code_view_test,
+                        icon: Symbols.play_arrow_rounded,
+                      ),
+                      ShioriSegment(
+                        value: _CodeView.console,
+                        label: context.l10n.code_view_console,
+                        icon: Symbols.terminal_rounded,
+                      ),
+                    ],
+                    selected: _view,
+                    onSelected: (view) => setState(() => _view = view),
+                  ),
+                ),
+                Expanded(
+                  child: switch (_view) {
+                    _CodeView.code => editor,
+                    _CodeView.test => runPanel,
+                    _CodeView.console => Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        ShioriSpace.s12,
+                        0,
+                        ShioriSpace.s12,
+                        ShioriSpace.s12,
+                      ),
+                      child: console,
+                    ),
+                  },
+                ),
+              ],
+            );
           },
         ),
-      ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          if (context.isTablet) {
-            return Padding(
-              padding: const EdgeInsets.all(ShioriSpace.s12),
-              child: Column(
-                spacing: ShioriSpace.s12,
-                children: [
-                  Expanded(
-                    child: Row(
-                      spacing: ShioriSpace.s12,
-                      children: [
-                        Expanded(flex: 7, child: _panel(context, editor)),
-                        Expanded(flex: 3, child: _panel(context, runPanel)),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 200, child: console),
-                ],
-              ),
-            );
-          }
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  ShioriSpace.s16,
-                  ShioriSpace.s4,
-                  ShioriSpace.s16,
-                  ShioriSpace.s8,
-                ),
-                child: ShioriSegmentedControl<_CodeView>(
-                  segments: [
-                    ShioriSegment(
-                      value: _CodeView.code,
-                      label: context.l10n.code_view_code,
-                      icon: Symbols.code_rounded,
-                    ),
-                    ShioriSegment(
-                      value: _CodeView.test,
-                      label: context.l10n.code_view_test,
-                      icon: Symbols.play_arrow_rounded,
-                    ),
-                    ShioriSegment(
-                      value: _CodeView.console,
-                      label: context.l10n.code_view_console,
-                      icon: Symbols.terminal_rounded,
-                    ),
-                  ],
-                  selected: _view,
-                  onSelected: (view) => setState(() => _view = view),
-                ),
-              ),
-              Expanded(
-                child: switch (_view) {
-                  _CodeView.code => editor,
-                  _CodeView.test => runPanel,
-                  _CodeView.console => Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      ShioriSpace.s12,
-                      0,
-                      ShioriSpace.s12,
-                      ShioriSpace.s12,
-                    ),
-                    child: console,
-                  ),
-                },
-              ),
-            ],
-          );
-        },
       ),
     );
   }

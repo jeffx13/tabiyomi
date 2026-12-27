@@ -434,7 +434,7 @@ class SubtitleSearch extends ChangeNotifier {
 
   SubtitleBytes? _ofEpisode(List<SubtitleBytes> files, String language) {
     SubtitleBytes? best(List<SubtitleBytes> some) {
-      for (final wanted in [language, '?']) {
+      for (final wanted in [language, unknownLanguage]) {
         for (final file in some) {
           if (languageOfLabel('', file.name) == wanted) return file;
         }

@@ -106,9 +106,13 @@ class AppBackgroundWork {
         case 'stop_library_update':
           _container.read(libraryUpdateProvider.notifier).stop();
         case 'cancel_downloads':
-          for (final id in [...scheduledDownloads.value]) {
-            chapterRepository.findByIdSync(id)?.cancelDownloads(id);
-          }
+          unawaited(
+            cancelDownloads(
+              chapterRepository.getAllByIds([
+                ...scheduledDownloads.value,
+              ]).nonNulls,
+            ),
+          );
       }
     };
   }

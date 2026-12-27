@@ -1,24 +1,24 @@
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/modules/player/widgets/speed_slider.dart';
-import 'package:mangayomi/modules/player/utils/player_sleep.dart';
-import 'package:mangayomi/modules/player/utils/temporary_playback_speed.dart';
 import 'package:mangayomi/models/custom_button.dart';
 import 'package:mangayomi/modules/player/providers/state_provider.dart';
+import 'package:mangayomi/modules/player/utils/player_labels.dart';
+import 'package:mangayomi/modules/player/utils/player_sleep.dart';
+import 'package:mangayomi/modules/player/utils/temporary_playback_speed.dart';
 import 'package:mangayomi/modules/player/utils/video_prefs.dart';
 import 'package:mangayomi/modules/player/widgets/picture_panel.dart';
+import 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
+import 'package:mangayomi/modules/player/widgets/speed_slider.dart';
 import 'package:mangayomi/modules/player/widgets/subtitle_color_editor.dart';
 import 'package:mangayomi/modules/player/widgets/subtitle_setting_widget.dart';
-import 'package:mangayomi/modules/player/widgets/unified_settings_sheet.dart';
-import 'package:mangayomi/modules/player/utils/player_labels.dart';
 import 'package:mangayomi/modules/widgets/sleep_panel.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/sleep_timer.dart';
 import 'package:mangayomi/utils/speed_text.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video_controls/src/controls/extensions/duration.dart';
+import 'package:shiori/shiori.dart';
 
 class VideoQualitySectionWidget extends StatelessWidget {
   final List<VideoPrefs> videoQuality;

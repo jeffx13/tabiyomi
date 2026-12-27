@@ -309,6 +309,7 @@ class LookupCardFrame extends StatelessWidget {
     required this.head,
     required this.body,
     required this.foot,
+    this.onRest,
   });
 
   final CardMotion motion;
@@ -320,6 +321,8 @@ class LookupCardFrame extends StatelessWidget {
   final BookTheme colors;
   final Widget Function(BuildContext context, {required bool wide}) head, foot;
   final WidgetBuilder body;
+
+  final ValueChanged<double>? onRest;
 
   bool _atTop(BuildContext context, Size size, EdgeInsets pad) {
     final top = switch (edge) {
@@ -350,6 +353,7 @@ class LookupCardFrame extends StatelessWidget {
     final m = motion;
     final size = MediaQuery.sizeOf(context);
     final pad = MediaQuery.viewPaddingOf(context);
+    onRest?.call(_restingHeight(context, size));
     // Ignore the keyboard of a sheet on top of the card
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     m._keyboard = ModalRoute.isCurrentOf(context) ?? true

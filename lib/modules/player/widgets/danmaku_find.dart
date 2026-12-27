@@ -193,7 +193,6 @@ class _DanmakuFindState extends ConsumerState<DanmakuFind> {
   }
 
   Widget _asked(DanmakuSearch search, {bool numbered = false}) {
-    final tokens = context.shiori;
     final number = numbered ? search.episode : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -202,52 +201,26 @@ class _DanmakuFindState extends ConsumerState<DanmakuFind> {
         ShioriSpace.s16,
         ShioriSpace.s8,
       ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: ShioriSpace.s8,
-          children: [
-            Expanded(
-              child: ShioriSearchField(
-                controller: _name,
-                focusNode: _focus,
-                hint: context.l10n.search,
-                onSubmitted: _submit,
-              ),
+      child: Row(
+        spacing: ShioriSpace.s8,
+        children: [
+          Expanded(
+            child: ShioriSearchField(
+              controller: _name,
+              focusNode: _focus,
+              hint: context.l10n.search,
+              onSubmitted: _submit,
             ),
-            if (number != null && !search.film)
-              Material(
-                color: tokens.color.fg.withValues(alpha: Alphas.tint),
-                borderRadius: BorderRadius.circular(ShioriShape.card),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => setState(() => _numbers = true),
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      start: ShioriSpace.s12,
-                      end: ShioriSpace.s8,
-                    ),
-                    child: Row(
-                      spacing: ShioriSpace.s4,
-                      children: [
-                        Text(
-                          'E$number',
-                          textDirection: TextDirection.ltr,
-                          style: tokens.text.body.copyWith(
-                            color: tokens.color.fg,
-                          ),
-                        ),
-                        Icon(
-                          Symbols.expand_more_rounded,
-                          color: tokens.color.fgMuted,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
+          ),
+          if (number != null && !search.film)
+            ShioriButton(
+              label: 'E$number',
+              variant: ShioriButtonVariant.secondary,
+              icon: Symbols.expand_more_rounded,
+              iconAtEnd: true,
+              onPressed: () => setState(() => _numbers = true),
+            ),
+        ],
       ),
     );
   }
@@ -380,6 +353,7 @@ class _DanmakuFindState extends ConsumerState<DanmakuFind> {
   }
 
   Widget _listOf<T>(
+    String who,
     AsyncValue<List<T>> list,
     VoidCallback onRetry,
     Widget Function(List<T> list) build,
@@ -391,6 +365,7 @@ class _DanmakuFindState extends ConsumerState<DanmakuFind> {
     ),
     AsyncData(value: final list) => build(list),
     AsyncError(:final error) => ErrorState(
+      who: who,
       detail: '$error',
       onRetry: onRetry,
       compact: true,
@@ -413,6 +388,7 @@ class _DanmakuFindState extends ConsumerState<DanmakuFind> {
           _asked(search),
           Flexible(
             child: _listOf<DanmakuShow>(
+              site.label,
               _shows,
               _findShows,
               (shows) => ListView.builder(
@@ -587,6 +563,7 @@ class _DanmakuFindState extends ConsumerState<DanmakuFind> {
           const Divider(height: 1),
           Expanded(
             child: _listOf<DanmakuEpisode>(
+              show.site.label,
               _episodes,
               () => unawaited(_list(show, picked: _guess)),
               (episodes) => _EpisodeRows(
@@ -882,7 +859,9 @@ class _EpisodeRowsState extends ConsumerState<_EpisodeRows> {
               ),
               if (numbered) Text(length, style: tokens.caption),
               if (chosen)
-                Icon(Symbols.check_rounded, color: tokens.color.accentInk),
+                Icon(Symbols.check_rounded, color: tokens.color.accentInk)
+              else if (numbered)
+                const SizedBox(width: ShioriSpace.s24),
             ],
           ),
         ),
@@ -978,6 +957,11 @@ class _SiteRow extends StatelessWidget {
                   ),
                 ),
               ?action,
+              if (onTap != null && action == null)
+                Icon(
+                  Symbols.chevron_right_rounded,
+                  color: tokens.color.fgMuted,
+                ),
               if (onSwitch != null)
                 Semantics(
                   label: name,

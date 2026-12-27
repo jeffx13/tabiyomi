@@ -43,31 +43,37 @@ String askLanguage(BookReaderOptions o, String tag, String appLanguage) =>
     ? askLanguageOfBook(tag, appLanguage) ?? appLanguage
     : appLanguage;
 
-bool askTell(WidgetRef ref, String id) {
-  if (ref.read(bookReaderOptionsProvider).askTold.contains(id)) return false;
-  ref
+bool askTell(ProviderContainer container, String id) {
+  final options = container.read(bookReaderOptionsProvider);
+  if (options.askTold.contains(id)) return false;
+  container
       .read(bookReaderOptionsProvider.notifier)
       .set((o) => o.askTold = [...o.askTold, id]);
   return true;
 }
 
-void askLearn(
-  WidgetRef ref,
+void keepTried(
+  ProviderContainer container,
   AiConfig asked,
   AiFailure? failure,
   Duration? took,
 ) {
-  final before = ref.read(bookReaderOptionsProvider).askTried;
-  if (tried(before, asked, failure, took: took) case final now?) {
-    ref.read(bookReaderOptionsProvider.notifier).set((o) => o.askTried = now);
+  final known = container.read(bookReaderOptionsProvider).askTried;
+  if (tried(known, asked, failure, took: took) case final now?) {
+    container
+        .read(bookReaderOptionsProvider.notifier)
+        .set((o) => o.askTried = now);
   }
 }
 
 class CardAsks extends ChangeNotifier {
-  CardAsks(this._ref, this._session, {required this.appLocale});
+  CardAsks(this._ref, this._session, {required this.appLocale})
+    : _container = ProviderScope.containerOf(_ref.context, listen: false);
 
   final WidgetRef _ref;
   final LookupSession _session;
+
+  final ProviderContainer _container;
 
   final Locale Function() appLocale;
 
@@ -131,8 +137,9 @@ class CardAsks extends ChangeNotifier {
       turns: keptTurns(_keptAs(subject)),
       route: _route,
       device: askDeviceModel,
-      tell: (id) => askTell(_ref, id),
-      learn: (asked, failure, took) => askLearn(_ref, asked, failure, took),
+      tell: (id) => askTell(_container, id),
+      learn: (asked, failure, took) =>
+          keepTried(_container, asked, failure, took),
     );
     if (ask.turns.isEmpty && o.askAtOnce) ask.ask(AskKind.meaning);
   }
@@ -149,7 +156,9 @@ class CardAsks extends ChangeNotifier {
 
   void askFailed() {
     if (current case final ask?
-        when !ask.running && (ask.turns.lastOrNull?.answer.isEmpty ?? false)) {
+        when !ask.running &&
+            (ask.turns.lastOrNull?.answer.isEmpty ?? false) &&
+            ask.turns.last.failure?.kind != 'stopped') {
       ask.retry();
     }
   }

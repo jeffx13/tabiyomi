@@ -25,7 +25,7 @@ String _srt(String text) =>
 const _chinese = '我们的时间到了，你为什么还在这里呢？';
 const _japanese = 'これはテストの字幕です。どうもありがとうございます。';
 
-ServiceNet _net() => ServiceNet(
+ServiceNet _net({bool known = true}) => ServiceNet(
   client: MockClient((request) async {
     http.Response json(Object body) =>
         http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
@@ -33,7 +33,7 @@ ServiceNet _net() => ServiceNet(
     if (uri.path.contains('/catalog/')) {
       return json({
         'metas': [
-          {'id': 'tt1', 'name': 'Show', 'type': 'series'},
+          if (known) {'id': 'tt1', 'name': 'Show', 'type': 'series'},
         ],
       });
     }
@@ -199,9 +199,9 @@ void main() {
   test(
     'the next episode still knows the name the title was found by',
     () async {
-      Future<List<String>> names(int episode) async {
+      Future<List<String>> names(int episode, {bool known = true}) async {
         final asked = _Names();
-        final net = _net();
+        final net = _net(known: known);
         final search = SubtitleSearch(
           episode: EpisodeQuery(
             names: const ['节目'],
@@ -220,7 +220,7 @@ void main() {
       }
 
       expect(await names(1), contains('Show'));
-      expect(await names(2), contains('Show'));
+      expect(await names(2, known: false), contains('Show'));
     },
   );
 

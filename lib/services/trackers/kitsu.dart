@@ -230,18 +230,22 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
   }
 
   @override
-  Future<List<TrackSearch>> fetchGeneralData({
-    bool isManga = true,
-    String rankingType = "popularityRank",
-  }) async {
+  Future<List<TrackSearch>> ranked(String by, bool isManga) async {
+    final novels = itemType == ItemType.novel;
     final response = await http.get(
-      Uri.parse("$_baseUrl${isManga ? "manga" : "anime"}?sort=$rankingType"),
+      Uri.parse('$_baseUrl${isManga ? 'manga' : 'anime'}').replace(
+        queryParameters: {
+          'sort': by,
+          'page[limit]': '20',
+          if (novels) 'filter[subtype]': 'novel',
+        },
+      ),
     );
     ensureTrackerAnswered(trackerName, response);
     final data = json.decode(utf8.decode(response.bodyBytes));
 
     final entries = List<Map<String, dynamic>>.from(data['data'])
-        .where((element) => element["attributes"]["subtype"] != "novel")
+        .where((e) => (e["attributes"]["subtype"] == "novel") == novels)
         .toList();
     final totalChapter = isManga ? "chapterCount" : "episodeCount";
     return entries.map((jsonRes) {
@@ -266,7 +270,7 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
   }
 
   @override
-  Future<List<TrackSearch>> fetchUserData({bool isManga = true}) async {
+  Future<List<TrackSearch>> listed(TrackStatus status, bool isManga) async {
     final type = isManga ? "manga" : "anime";
     final userId = _getUserId();
     final accessToken = await getAccessToken();
@@ -276,7 +280,7 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
       queryParameters: {
         'filter[user_id]': userId,
         'filter[kind]': type,
-        'filter[status]': "current",
+        'filter[status]': toKitsuStatus(status, isManga),
         'page[limit]': "100",
         'sort': "-progressed_at",
         'include': type,
@@ -291,6 +295,10 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
         final mediaId = kitsuMediaId(obj, type);
         final included = includedById[mediaId];
         if (mediaId == null || included == null) continue;
+        if (isManga &&
+            (included["subtype"] == "novel") != (itemType == ItemType.novel)) {
+          continue;
+        }
         result.add(
           TrackSearch(
             libraryId: int.parse(obj["id"]),

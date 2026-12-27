@@ -21,6 +21,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/utils/retry_when_online.dart';
 
+typedef SourceNothing = ({String reason, bool failed});
+
 class SourceSearchRow extends ConsumerStatefulWidget {
   final String query;
 
@@ -28,9 +30,11 @@ class SourceSearchRow extends ConsumerStatefulWidget {
 
   final FetchGate fetchGate;
 
-  final void Function(String? nothing)? onAnswer;
+  final void Function(SourceNothing? nothing) onAnswer;
 
-  final VoidCallback? onAskedAgain;
+  final Listenable retry;
+
+  final VoidCallback onAskedAgain;
 
   final TrackSearch? found;
 
@@ -41,8 +45,9 @@ class SourceSearchRow extends ConsumerStatefulWidget {
     required this.query,
     required this.source,
     required this.fetchGate,
-    this.onAnswer,
-    this.onAskedAgain,
+    required this.onAnswer,
+    required this.retry,
+    required this.onAskedAgain,
     this.found,
     this.ownQuery,
   });
@@ -55,6 +60,23 @@ class _SourceSearchRowState extends ConsumerState<SourceSearchRow> {
   @override
   void initState() {
     super.initState();
+    widget.retry.addListener(_retry);
+    _init();
+  }
+
+  @override
+  void dispose() {
+    widget.retry.removeListener(_retry);
+    super.dispose();
+  }
+
+  void _retry() {
+    if (_error != null && !_isLoading) _again();
+  }
+
+  void _again() {
+    setState(() => _isLoading = true);
+    widget.onAskedAgain();
     _init();
   }
 
@@ -119,7 +141,6 @@ class _SourceSearchRowState extends ConsumerState<SourceSearchRow> {
     return GlobalSearchResultCard(
       manga: manga,
       source: widget.source,
-      anySource: true,
       lines: 1,
       width: _cover.width,
       height: _cover.height,
@@ -137,29 +158,27 @@ class _SourceSearchRowState extends ConsumerState<SourceSearchRow> {
     final hasResults = error == null && (pages?.list.isNotEmpty ?? false);
     final collapsed = !_isLoading && !hasResults;
 
-    if (!_isLoading && hasResults) widget.onAnswer?.call(null);
+    if (!_isLoading && hasResults) widget.onAnswer(null);
     if (collapsed) {
-      widget.onAnswer?.call(switch (sourceProblem(error)) {
-        _ when error == null => l10n.no_result,
-        SourceProblem.extension =>
-          "${l10n.failed}: ${'$error'.replaceAll(RegExp(r'\s+'), ' ').trim()}",
-        final problem => [
-          problem.text(l10n),
-          ?problem.advice(l10n),
-        ].join(' · '),
-      });
-      void again() {
-        setState(() => _isLoading = true);
-        widget.onAskedAgain?.call();
-        _init();
-      }
-
+      widget.onAnswer((
+        reason: switch (sourceProblem(error)) {
+          _ when error == null => l10n.no_result,
+          SourceProblem.extension =>
+            "${l10n.failed}: "
+                "${'$error'.replaceAll(RegExp(r'\s+'), ' ').trim()}",
+          final problem => [
+            problem.text(l10n),
+            ?problem.advice(l10n),
+          ].join(' · '),
+        },
+        failed: error != null,
+      ));
       return AfterSiteCheck(
         url: checkOf(error),
-        again: again,
+        again: _again,
         child: error == null
             ? const SizedBox.shrink()
-            : RetryWhenOnline(onRetry: again, child: const SizedBox.shrink()),
+            : RetryWhenOnline(onRetry: _again, child: const SizedBox.shrink()),
       );
     }
 

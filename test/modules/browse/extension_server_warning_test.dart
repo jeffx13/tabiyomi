@@ -46,8 +46,10 @@ void main() {
     expect(find.text(l10n.extension_server), findsNothing);
 
     add(2, SourceCodeLanguage.mihon);
-    await settle();
-    expect(find.text(l10n.extension_server), findsOneWidget);
+    await pumpUntil(
+      tester,
+      () => find.text(l10n.extension_server).evaluate().isNotEmpty,
+    );
 
     await tester.pumpWidget(const SizedBox());
     await settle();

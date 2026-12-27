@@ -256,9 +256,11 @@ class _KeptInSightState extends State<_KeptInSight> {
   }
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    controller: _scroll,
-    scrollDirection: Axis.horizontal,
-    child: widget.child,
+  Widget build(BuildContext context) => EdgeFade(
+    child: SingleChildScrollView(
+      controller: _scroll,
+      scrollDirection: Axis.horizontal,
+      child: widget.child,
+    ),
   );
 }

@@ -1,8 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/providers/bar_buttons_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/reader_common/other_places.dart';
 import 'package:mangayomi/modules/reader_common/widgets/other_place_offer.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/manga_reader/managers/page_counter.dart';
+import 'package:mangayomi/modules/manga_reader/managers/page_feed.dart';
 import 'package:mangayomi/modules/manga_reader/managers/reader_chrome.dart';
 import 'package:mangayomi/modules/manga_reader/managers/reader_layout.dart';
 import 'package:mangayomi/modules/manga_reader/managers/reader_position.dart';
@@ -10,6 +13,7 @@ import 'package:mangayomi/modules/manga_reader/widgets/chapter_line.dart';
 import 'package:mangayomi/modules/manga_reader/widgets/page_indicator.dart';
 import 'package:mangayomi/modules/manga_reader/widgets/reader_back_chip.dart';
 import 'package:mangayomi/modules/manga_reader/widgets/reader_bottom_bar.dart';
+import 'package:mangayomi/modules/manga_reader/widgets/reader_page_states.dart';
 import 'package:mangayomi/modules/manga_reader/widgets/reader_slider_preview_overlay.dart';
 import 'package:mangayomi/modules/reader_common/widgets/auto_scroll_button.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_lock.dart';
@@ -17,14 +21,14 @@ import 'package:mangayomi/modules/settings/reader/reader_screen.dart'
     show getReaderModeName;
 import 'package:shiori/shiori.dart';
 
-class ReaderOverPage extends StatelessWidget {
+class ReaderOverPage extends ConsumerWidget {
   const ReaderOverPage({
     super.key,
     required this.at,
     required this.chrome,
     required this.counter,
     required this.layout,
-    required this.betweenChapters,
+    required this.feed,
     required this.chapterTitle,
     required this.fullScreen,
     required this.onUnlock,
@@ -34,15 +38,20 @@ class ReaderOverPage extends StatelessWidget {
   final ReaderChrome chrome;
   final PageCounter counter;
   final ReaderLayout layout;
-
-  final ValueNotifier<bool> betweenChapters;
+  final PageFeed feed;
   final String chapterTitle;
   final bool fullScreen;
   final VoidCallback onUnlock;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final mode = at.mode.value;
+    final overBar = chrome.barsShown
+        ? ReaderBottomBar.heightAbove(
+            context,
+            names: ref.watch(barNamesProvider),
+          )
+        : MediaQuery.viewPaddingOf(context).bottom + ShioriSpace.s48;
     final totalPages = at.controller.getCachedPageLength(at.urlModel.pageUrls);
     return Stack(
       children: [
@@ -64,7 +73,7 @@ class ReaderOverPage extends StatelessWidget {
               RepaintBoundary(
                 child: PageIndicator(
                   isUiVisible: chrome.barsShown,
-                  betweenChapters: betweenChapters,
+                  betweenChapters: feed.transitionOnShow,
                   currentPageListenable: counter.number,
                   totalPages: totalPages,
                   formatCurrentIndex: at.pageLabel,
@@ -90,36 +99,41 @@ class ReaderOverPage extends StatelessWidget {
                   listenable: Listenable.merge([
                     counter.number,
                     counter.wayBack,
+                    feed.waitingForNext,
                     readerLock.locked,
                   ]),
-                  builder: (context, _) => Visibility(
-                    visible: !readerLock.locked.value,
-                    maintainState: true,
-                    child: Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          bottom:
-                              (chrome.barsShown
-                                  ? ReaderBottomBar.heightAbove(context)
-                                  : MediaQuery.viewPaddingOf(context).bottom +
-                                        ShioriSpace.s48) +
-                              (counter.wayBack.value == null
-                                  ? 0
-                                  : ShioriSpace.s48 + ShioriSpace.s8),
-                        ),
-                        child: OtherPlaceOffer(
-                          mangaId: at.chapter.mangaId,
-                          chapterId: at.chapter.id,
-                          here: counter.number.value,
-                          offer: (place) => mangaPlaceOffer(
-                            context,
-                            place,
-                            chapterId: at.chapter.id,
-                            shown: counter.number.value,
-                            jumpTo: counter.jumpTo,
+                  builder: (context, _) => Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        bottom:
+                            overBar +
+                            (counter.wayBack.value == null
+                                ? 0
+                                : ShioriSpace.s48 + ShioriSpace.s8),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (feed.waitingForNext.value)
+                            const NextChapterLoading(),
+                          Visibility(
+                            visible: !readerLock.locked.value,
+                            maintainState: true,
+                            child: OtherPlaceOffer(
+                              mangaId: at.chapter.mangaId,
+                              chapterId: at.chapter.id,
+                              here: counter.number.value,
+                              offer: (place) => mangaPlaceOffer(
+                                context,
+                                place,
+                                chapterId: at.chapter.id,
+                                shown: counter.number.value,
+                                jumpTo: counter.jumpTo,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
                   ),

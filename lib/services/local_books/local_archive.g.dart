@@ -85,7 +85,7 @@ final class ImportArchivesFromFileProvider
 }
 
 String _$importArchivesFromFileHash() =>
-    r'9fa220204ccde7779c73038aafa415a22a3859ba';
+    r'5ae67e440ffdfd4acd15378e04dbc8f1b100738a';
 
 final class ImportArchivesFromFileFamily extends $Family
     with

@@ -215,7 +215,7 @@ class NovelPages {
       _afterFrame(() {
         if (!controller.hasClients) return;
         controller.jumpToPage(target);
-        _place.scrolled = true;
+        _place.restored();
       });
     }
     return pagination!;

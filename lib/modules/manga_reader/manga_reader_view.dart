@@ -12,6 +12,7 @@ import 'package:mangayomi/modules/manga_reader/managers/screen_hold.dart';
 import 'package:mangayomi/modules/manga_reader/reader_view.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/modules/reader_common/widgets/chapter_bar_title.dart';
+import 'package:mangayomi/modules/reader_common/widgets/chapter_loading.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_lock.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
@@ -43,6 +44,7 @@ class _MangaReaderViewState extends ConsumerState<MangaReaderView> {
   int get chapterId => widget.chapterId;
 
   final bool _atEnd = ReaderChapterNavigation.consumeOpenAt() == 1;
+  final PlaceInChapter? _place = ReaderChapterNavigation.consumePlace();
 
   static final _failed = <int>{};
 
@@ -112,7 +114,7 @@ class _MangaReaderViewState extends ConsumerState<MangaReaderView> {
     }
 
     if (chapterData.isRefreshing || chapterData.isReloading) {
-      return scaffoldWith(context, ref, stored, const ShioriLoading());
+      return scaffoldWith(context, ref, stored, ChapterLoading(stored));
     }
     Widget? anotherWay(Chapter? failed) {
       final way = failed == null ? null : _wayPast(failed);
@@ -136,10 +138,10 @@ class _MangaReaderViewState extends ConsumerState<MangaReaderView> {
     }
 
     return chapterData.when(
-      loading: () => scaffoldWith(context, ref, stored, const ShioriLoading()),
+      loading: () => scaffoldWith(context, ref, stored, ChapterLoading(stored)),
       error: (error, _) {
         if (chapterData.isRefreshing || chapterData.isReloading) {
-          return scaffoldWith(context, ref, stored, const ShioriLoading());
+          return scaffoldWith(context, ref, stored, ChapterLoading(stored));
         }
         final manga = stored?.manga.value;
         if (error is SourceNotInstalled && manga != null) {
@@ -240,10 +242,12 @@ class _MangaReaderViewState extends ConsumerState<MangaReaderView> {
           );
         }
 
+        _failed.clear();
         return MangaChapterPageGallery(
           chapter: chapter,
           chapterUrlModel: model,
           atEnd: _atEnd,
+          place: _place,
         );
       },
     );
@@ -278,7 +282,7 @@ class _MangaReaderViewState extends ConsumerState<MangaReaderView> {
         _failed.clear();
       },
       child: IgnorePointer(
-        ignoring: readerLock.locked.value && body is ShioriLoading,
+        ignoring: readerLock.locked.value && body is ChapterLoading,
         child: Scaffold(
           backgroundColor: context.shiori.color.ink0,
           appBar: AppBar(

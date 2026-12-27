@@ -9,6 +9,33 @@ import 'package:mangayomi/models/proto/mihon_extension_store.pb.dart';
 import 'package:mangayomi/services/extension_store_service.dart';
 
 void main() {
+  test('an index named by the repo.json beside it is read once', () async {
+    final asked = <String>[];
+    final client = InterceptedClient.build(
+      client: MockClient((request) async {
+        asked.add(request.url.path);
+        return request.url.path.endsWith('repo.json')
+            ? http.Response(
+                '{"name": "Mock", "index_v2": "https://a.test/new.json"}',
+                200,
+              )
+            : http.Response(
+                '[{"name": "One", "pkg": "a.b", "apk": "a.apk", "lang": "en", '
+                '"code": 1, "version": "1.0.0", "nsfw": 0}]',
+                200,
+              );
+      }),
+      interceptors: [],
+    );
+
+    final result = await ExtensionStoreService.fetchStore(
+      'https://a.test/index.json',
+      client,
+    );
+    expect((result.name, result.sources.single.name), ('Mock', 'One'));
+    expect(asked, ['/index.json', '/repo.json', '/new.json', '/repo.json']);
+  });
+
   group('ExtensionStoreService anime repo parsing', () {
     test('strips Aniyomi: prefix and parses legacy JSON when sources list is empty', () async {
       final legacyPayload = jsonEncode([

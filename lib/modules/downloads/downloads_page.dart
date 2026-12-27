@@ -7,7 +7,6 @@ import 'package:mangayomi/modules/downloads/missing_extras.dart';
 import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
 import 'package:mangayomi/modules/more/data_and_storage/downloads_by_title_screen.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
@@ -397,7 +396,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                   tooltip: l10n.cancel,
                   icon: const Icon(Symbols.close_rounded),
                   color: tokens.color.fgMuted,
-                  onPressed: () => _cancel(element),
+                  onPressed: () => _cancel([element]),
                 ),
               ],
             ),
@@ -510,13 +509,12 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     ];
   }
 
-  Future<void> _cancel(Download element) async {
-    final chapter = element.chapter.value;
-    if (chapter != null) {
-      chapter.cancelDownloads(element.id);
-    } else {
-      await downloadRepository.delete(element.id!);
-    }
+  Future<void> _cancel(Iterable<Download> entries) async {
+    await downloadRepository.deleteAll([
+      for (final entry in entries)
+        if (entry.chapter.value == null) entry.id!,
+    ]);
+    await cancelDownloads([for (final entry in entries) ?entry.chapter.value]);
   }
 
   void _retry(Download element) {
@@ -534,10 +532,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       cancelLabel: l10n.cancel,
       destructive: true,
     );
-    if (!confirmed) return;
-    for (final e in entries) {
-      await _cancel(e);
-    }
+    if (confirmed) await _cancel(entries);
   }
 
   Future<void> _clearFailed(
@@ -551,10 +546,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       confirmLabel: l10n.clear_failed_downloads,
       cancelLabel: l10n.cancel,
     );
-    if (!confirmed) return;
-    for (final e in entries.where((e) => (e.failed ?? 0) > 0)) {
-      await _cancel(e);
-    }
+    if (confirmed) await _cancel(entries.where((e) => (e.failed ?? 0) > 0));
   }
 
   Future<void> _resumeAll(List<Download> entries) async {
@@ -643,14 +635,17 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
               l10n.move_series_to_bottom,
               () => move(series: true, toTop: false),
             ),
-            action(Symbols.close_rounded, l10n.cancel, () => _cancel(element)),
-            action(Symbols.cancel_rounded, l10n.cancel_all_for_this_series, () {
-              for (final e in entries.where(inSeries).toList()) {
-                chapterRepository
-                    .findByIdSync(e.chapter.value!.id!)
-                    ?.cancelDownloads(e.id!);
-              }
-            }, destructive: true),
+            action(
+              Symbols.close_rounded,
+              l10n.cancel_download,
+              () => _cancel([element]),
+            ),
+            action(
+              Symbols.cancel_rounded,
+              l10n.cancel_all_for_this_series,
+              () => _cancel(entries.where(inSeries)),
+              destructive: true,
+            ),
           ],
         );
       },

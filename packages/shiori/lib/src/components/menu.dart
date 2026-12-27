@@ -69,14 +69,10 @@ class ShioriMenuAnchor extends StatelessWidget {
     super.key,
     required this.menuChildren,
     required this.builder,
-    this.onOpen,
-    this.onClose,
   });
 
   final List<Widget> menuChildren;
   final MenuAnchorChildBuilder builder;
-  final VoidCallback? onOpen;
-  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) => MenuAnchor(
@@ -92,8 +88,6 @@ class ShioriMenuAnchor extends StatelessWidget {
       ),
     ),
     alignmentOffset: const Offset(-_MenuShape.inset, 0),
-    onOpen: onOpen,
-    onClose: onClose,
     menuChildren: menuChildren,
     builder: builder,
   );

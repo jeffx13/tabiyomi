@@ -1,12 +1,15 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
 import 'package:mangayomi/modules/reader_common/widgets/chapter_transition_page.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 import '../../support/test_app.dart';
@@ -111,15 +114,32 @@ void main() {
     final l10n = await pump(tester, current: 'Chapter 12');
     expect(find.text(l10n.no_next_chapter), findsOneWidget);
     final end = tester.widget(find.byType(ChapterTransitionPage));
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.push(
-      MaterialPageRoute<void>(
-        builder: (_) => PopScope(canPop: false, child: Scaffold(body: end)),
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const Text('library')),
+        GoRoute(
+          path: '/manga-reader/detail',
+          builder: (_, state) => Text('the page of ${state.extra}'),
+        ),
+        GoRoute(
+          path: '/reader',
+          builder: (_, _) =>
+              PopScope(canPop: false, child: Scaffold(body: end)),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        key: UniqueKey(),
+        overrides: [chapterNumberDisplayProvider.overrideWith(_ByTitle.new)],
+        child: testRouterApp(router),
       ),
     );
+    unawaited(router.push('/reader'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ShioriButton, l10n.back_to_series));
     await tester.pumpAndSettle();
-    expect(navigator.canPop(), isFalse);
+    expect(find.text('the page of 1'), findsOneWidget);
   });
 }

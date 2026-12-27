@@ -43,38 +43,34 @@ void main() {
     expect(TrackSearch().scoreLabel, isNull);
   });
 
-  test('a Trakt cover is its fanart before its poster, the entry before its '
-      'show, with the scheme Trakt leaves off', () {
-    Map<String, dynamic> images(String kind, List<String> urls) => {
-      'images': {kind: urls},
-    };
-    for (final (entry, nested, url) in [
+  test('a Trakt cover is its poster before its fanart, with the scheme Trakt '
+      'leaves off', () {
+    for (final (images, url) in [
       (
-        images('poster', ['media.trakt.tv/p.jpg']),
-        null,
-        'media.trakt.tv/p.jpg',
+        {
+          'fanart': ['media.trakt.tv/f.jpg'],
+          'poster': ['media.trakt.tv/p.jpg'],
+        },
+        'https://media.trakt.tv/p.jpg',
       ),
       (
         {
-          ...images('poster', ['media.trakt.tv/p.jpg']),
-          'show': images('fanart', ['media.trakt.tv/f.jpg']),
+          'fanart': ['media.trakt.tv/f.jpg'],
+          'poster': <String>[],
         },
-        'show',
-        'media.trakt.tv/f.jpg',
+        'https://media.trakt.tv/f.jpg',
       ),
+      (
+        {
+          'poster': ['http://x/p.jpg'],
+        },
+        'http://x/p.jpg',
+      ),
+      (const <String, Object>{}, ''),
     ]) {
-      expect(traktCoverUrl(entry, nested), 'https://$url');
+      expect(traktCoverUrl({'images': images}), url);
     }
-    expect(traktCoverUrl(images('poster', []), 'show'), '');
-    expect(
-      traktCoverUrl(images('poster', ['http://x/p.jpg']), null),
-      'http://x/p.jpg',
-    );
-  });
-
-  test('an anime is one to Simkl, not a TV show; a manga is a movie', () {
-    expect((simklMediaType(false), simklSearchType(false)), ('anime', 'anime'));
-    expect((simklMediaType(true), simklSearchType(true)), ('movies', 'tv'));
+    expect(traktCoverUrl(const {}), '');
   });
 
   test('Simkl gets episodes 1 through the progress, none without any', () {

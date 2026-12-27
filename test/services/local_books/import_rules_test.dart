@@ -15,6 +15,12 @@ void main() {
         'Title',
       );
       expect(seriesOf(['魔法使い 第1巻.epub', '魔法使い 第2巻.epub']), '魔法使い');
+      expect(seriesOf(['三体 第一卷.epub', '三体 第十二卷.epub']), '三体');
+      expect(seriesOf(['魔法使い 第１巻.epub', '魔法使い 第２巻.epub']), '魔法使い');
+      expect(seriesOf(['【精校】活着（上）.txt', '活着（下）.txt']), '活着');
+      expect(seriesOf(['平凡的世界 上册.epub', '平凡的世界 下册.epub']), '平凡的世界');
+      expect(seriesOf(['【推しの子】 1.cbz', '【推しの子】 2.cbz']), '【推しの子】');
+      expect(seriesOf(['【推しの子】第1巻.epub', '【推しの子】第2巻.epub']), '【推しの子】');
     });
 
     test('different books are not a series', () {

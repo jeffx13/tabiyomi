@@ -239,6 +239,8 @@ Future<bool> _restore(
     if (!restored) return false;
     if (!context.mounted) return true;
     ref.invalidate(lastLibrarySnapshotProvider);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!context.mounted) return true;
 
     final back =
         !keysAlone &&

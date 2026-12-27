@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/utils/memory_probe.dart';
+import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:shiori/shiori.dart';
@@ -98,7 +98,7 @@ class _LoadingNoteState extends State<LoadingNote> {
     final said = fetching
         ? l10n.player_finding_video
         : _speed > 0
-        ? '${l10n.loading} · ${formatBytes(_speed)}/s'
+        ? '${l10n.loading} · ${_speed.formattedFileSize()}/s'
         : l10n.loading;
     return CustomSingleChildLayout(
       delegate: const _UnderRing(),

@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/modules/audiobook/book_text_view.dart';
 import 'package:mangayomi/modules/lookup/book_lookup_card.dart';
 import 'package:mangayomi/modules/reader_common/word_place.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/services/book_voice/book_voice.dart';
 import 'package:material_ui/material_ui.dart';
 

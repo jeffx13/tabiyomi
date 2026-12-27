@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart';
+import 'package:http/testing.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/services/title_score.dart';
 
@@ -37,6 +39,31 @@ void main() {
     expect(await ask(mal(70)), 7.0);
     expect(asked, 3);
     expect(starScore(8.4), '★ 8.4');
+  });
+
+  test('an answer that failed is asked for again', () async {
+    final folder = await Directory.systemTemp.createTemp('scores');
+    addTearDown(() => folder.delete(recursive: true));
+    final status = [500, 200];
+    Future<double?> ask() => runWithClient(
+      () => TitleScores(directory: () async => folder)
+          .scoreOf(testManga(id: 1, name: 'Show'), [
+            Track(
+              mediaId: 5,
+              syncId: TrackerProviders.kitsu.syncId,
+              status: TrackStatus.reading,
+            ),
+          ], byName: false),
+      () => MockClient(
+        (_) async => Response(
+          '{"data": {"attributes": {"averageRating": "81.0"}}}',
+          status.removeAt(0),
+        ),
+      ),
+    );
+
+    expect(await ask(), isNull);
+    expect(await ask(), 8.1);
   });
 
   test(

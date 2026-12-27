@@ -17,9 +17,13 @@ class Video {
     this.audios,
   });
   factory Video.fromJson(Map<String, dynamic> json) {
+    final url = json['url'].toString().trim();
     return Video(
-      json['url'].toString().trim(),
-      json['quality'].toString().trim(),
+      url,
+      switch (json['quality']?.toString().trim() ?? '') {
+        '' => Uri.tryParse(url)?.host ?? '',
+        final quality => quality,
+      },
       json['originalUrl'].toString().trim(),
       headers: (json['headers'] as Map?)?.toMapStringString,
       subtitles: json['subtitles'] != null

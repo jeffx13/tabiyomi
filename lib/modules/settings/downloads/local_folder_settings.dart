@@ -1,22 +1,23 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/services/local_books/file_scanner.dart';
-import 'package:mangayomi/services/local_books/local_titles.dart'
-    show folderLabel;
-import 'package:mangayomi/services/local_books/folder_rules.dart';
-import 'package:mangayomi/services/local_books/local_folder_edits.dart';
-import 'package:mangayomi/services/local_books/local_folder_providers.dart';
-import 'package:mangayomi/services/local_books/scan_report.dart';
 import 'package:mangayomi/modules/settings/downloads/folder_place.dart';
 import 'package:mangayomi/modules/settings/downloads/local_folder_help.dart';
 import 'package:mangayomi/modules/settings/downloads/pick_local_folder.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/local_books/file_scanner.dart';
+import 'package:mangayomi/services/local_books/folder_rules.dart';
+import 'package:mangayomi/services/local_books/local_folder_edits.dart';
+import 'package:mangayomi/services/local_books/local_folder_providers.dart';
+import 'package:mangayomi/services/local_books/local_folders.dart';
+import 'package:mangayomi/services/local_books/local_titles.dart'
+    show folderLabel;
+import 'package:mangayomi/services/local_books/scan_report.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/toast.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:shiori/shiori.dart';
 
 class LocalFolderSettings extends ConsumerStatefulWidget {
   const LocalFolderSettings({super.key});
@@ -34,24 +35,20 @@ class _LocalFolderSettingsState extends ConsumerState<LocalFolderSettings> {
   Future<void> _rescan({String? restored}) async {
     if (_scanning) return;
     final l10n = context.l10n;
+    final app = ProviderScope.containerOf(context, listen: false);
     setState(() => _scanning = true);
     try {
-      await ref.read(localScanProvider)(asked: true);
-      final folders = ref.read(localScanReportStateProvider).folders;
-      final back =
-          restored != null &&
-          folders.any(
-            (f) => f.name == restored && f.reach == FolderReach.reachable,
-          );
-      final found = folders.fold<int>(0, (sum, f) => sum + f.titles);
-      botToast(
-        back
-            ? l10n.local_folder_access_restored(restored)
-            : found == 0
-            ? l10n.onboarding_local_empty
-            : l10n.local_folders_read,
-        second: back ? 3 : 2,
-      );
+      await app.read(localScanProvider)(asked: true);
+      final folders = app.read(localScanReportStateProvider).folders;
+      bool reached(FolderReport f) => f.reach == FolderReach.reachable;
+      if (restored != null &&
+          folders.any((f) => f.name == restored && reached(f))) {
+        botToast(l10n.local_folder_access_restored(restored), second: 3);
+      } else if (folders.any((f) => f.titles > 0)) {
+        botToast(l10n.local_folders_read, second: 2);
+      } else if (folders.every(reached)) {
+        botToast(l10n.local_folders_empty, second: 2);
+      }
     } finally {
       if (mounted) setState(() => _scanning = false);
     }

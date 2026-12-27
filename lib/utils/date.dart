@@ -44,11 +44,8 @@ String dateFormat(
   required WidgetRef ref,
   required BuildContext context,
   String? stringDate,
-  bool forHistoryValue = false,
   bool useRelativeTimesTamps = true,
   String dateFormat = "",
-  bool showHOURorMINUTE = false,
-  bool showInDaysFuture = false,
 }) {
   final l10n = l10nLocalizations(context)!;
   final locale = dateLocale(context);
@@ -59,54 +56,25 @@ String dateFormat(
       : DateTime.fromMillisecondsSinceEpoch(int.parse(timestamp!));
   final date = DateTime(dateTime.year, dateTime.month, dateTime.day);
   final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final yesterday = DateTime(now.year, now.month, now.day - 1);
-  final aWeekAgo = DateTime(now.year, now.month, now.day - 7);
-
-  if (date == today && useRelativeTimesTamps && relativeTimestamps != 0) {
-    if (showHOURorMINUTE) {
-      final difference = now.difference(dateTime);
-      if (difference.inMinutes < 60) {
-        return switch (difference.inMinutes) {
-          0 => l10n.now,
-          1 => l10n.n_minute_ago(difference.inMinutes),
-          _ => l10n.n_minutes_ago(difference.inMinutes),
+  // UTC, so every day has 24 hours
+  final ago = DateTime.utc(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime.utc(date.year, date.month, date.day)).inDays;
+  final words = !useRelativeTimesTamps || relativeTimestamps == 0
+      ? null
+      : switch (ago) {
+          0 => l10n.today,
+          1 => l10n.yesterday,
+          > 1 && < 7 when relativeTimestamps == 2 => l10n.n_days_ago(ago),
+          _ => null,
         };
-      } else if (difference.inHours < 24) {
-        return switch (difference.inHours) {
-          1 => l10n.n_hour_ago(difference.inHours),
-          _ => l10n.n_hours_ago(difference.inHours),
-        };
-      }
-    }
-
-    return l10n.today;
-  } else if (date == yesterday &&
-      useRelativeTimesTamps &&
-      relativeTimestamps != 0) {
-    return l10n.yesterday;
-  } else if (useRelativeTimesTamps && relativeTimestamps == 2) {
-    if (date.isAfter(aWeekAgo)) {
-      final difference = today.difference(date).inDays.abs();
-      return switch (difference) {
-        1 =>
-          showInDaysFuture
-              ? l10n.in_n_day(difference)
-              : l10n.n_day_ago(difference),
-        != 7 =>
-          showInDaysFuture
-              ? l10n.in_n_days(difference)
-              : l10n.n_days_ago(difference),
-        _ => showInDaysFuture ? l10n.next_week : l10n.a_week_ago,
-      };
-    }
-  }
-  return forHistoryValue
-      ? DateTime(dateTime.year, dateTime.month, dateTime.day).toString()
-      : _cachedFormatter(
-          dateFormat.isEmpty ? dateFrmt : dateFormat,
-          locale,
-        ).format(date);
+  return words ??
+      _cachedFormatter(
+        dateFormat.isEmpty ? dateFrmt : dateFormat,
+        locale,
+      ).format(date);
 }
 
 String dateFormatHour(String timestamp, BuildContext context) => timeOfDay(

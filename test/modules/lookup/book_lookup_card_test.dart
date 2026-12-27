@@ -6,21 +6,22 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:mangayomi/repositories/lookup_history_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
-import 'package:mangayomi/modules/lookup/book_lookup_card.dart';
-import 'package:mangayomi/modules/lookup/book_lookup.dart';
-import 'package:mangayomi/modules/lookup/lookup_card_parts.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
-import 'package:mangayomi/modules/lookup/tappable_text.dart';
-import 'package:mangayomi/modules/lookup/lookup_sources.dart';
-import 'package:mangayomi/modules/lookup/lookup_keys.dart';
-import 'package:mangayomi/modules/lookup/lookup_translate.dart';
+import 'package:mangayomi/modules/lookup/book_lookup.dart';
+import 'package:mangayomi/modules/lookup/book_lookup_card.dart';
+import 'package:mangayomi/modules/lookup/lookup_card_parts.dart';
 import 'package:mangayomi/modules/lookup/lookup_http.dart';
+import 'package:mangayomi/modules/lookup/lookup_keys.dart';
+import 'package:mangayomi/modules/lookup/lookup_sources.dart';
+import 'package:mangayomi/modules/lookup/lookup_translate.dart';
+import 'package:mangayomi/modules/lookup/tappable_text.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
+import 'package:mangayomi/modules/read_aloud/speech_part.dart';
+import 'package:mangayomi/repositories/lookup_history_repository.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 import '../../support/fake_speech_engine.dart';
@@ -647,6 +648,27 @@ void main() {
     expect(words.saved.last.meaning, '[$unansweredWord]');
     await closeCard(tester);
     words.found = null;
+  });
+
+  testWidgets('Retry asks a failed translation again too', (tester) async {
+    useScreen(tester, phone);
+    const word = '${unansweredWord}s';
+    answering = false;
+    await tester.pumpWidget(
+      shotApp(
+        cardFrame(
+          const Shot('', word, 'He said $word and nothing happened.'),
+          const ValueKey('again'),
+        ),
+      ),
+    );
+    await runOut(tester);
+    expect(find.text('[$word]'), findsNothing);
+    answering = true;
+    await tester.tap(find.text('Retry'));
+    await runOut(tester);
+    expect(find.text('[$word]'), findsOneWidget);
+    await closeCard(tester);
   });
 
   testWidgets('every word looked up is kept with its first meaning', (

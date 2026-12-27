@@ -1,11 +1,16 @@
+import 'dart:math';
+
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/chapter.dart';
 
+int wholeMinutes(int seconds) =>
+    seconds <= 0 ? 0 : max(1, (seconds / 60).round());
+
 String durationText(AppLocalizations l10n, int seconds) {
-  if (seconds < 0) seconds = 0;
-  final days = seconds ~/ 86400;
-  final hours = seconds % 86400 ~/ 3600;
-  final minutes = seconds % 3600 ~/ 60;
+  final time = Duration(minutes: wholeMinutes(seconds));
+  final days = time.inDays;
+  final hours = time.inHours % 24;
+  final minutes = time.inMinutes % 60;
   return [
     if (days > 0) l10n.duration_days(days),
     if (hours > 0) l10n.duration_hours(hours),
@@ -32,8 +37,8 @@ Duration? totalLength(Iterable<Chapter> chapters) {
 }
 
 String listeningTime(AppLocalizations l10n, Duration time) {
-  final minutes = (time.inSeconds / 60).round();
-  if (minutes < 60) return l10n.duration_minutes(minutes < 1 ? 1 : minutes);
+  final minutes = max(1, wholeMinutes(time.inSeconds));
+  if (minutes < 60) return l10n.duration_minutes(minutes);
   final hours = minutes ~/ 60;
   final rest = minutes % 60;
   return rest == 0

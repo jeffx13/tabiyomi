@@ -65,8 +65,21 @@ void main() {
   double sizeOf(WidgetTester tester, String name) =>
       tester.widget<Text>(find.text(name)).style!.fontSize!;
 
-  bool cut(WidgetTester tester, String name) =>
-      tester.renderObject<RenderParagraph>(find.text(name)).didExceedMaxLines;
+  void expectWhole(WidgetTester tester, String name) {
+    final text = find.text(name);
+    final words = tester.renderObject<RenderParagraph>(text);
+    expect(
+      words.size.width,
+      greaterThanOrEqualTo(words.getMaxIntrinsicWidth(double.infinity)),
+      reason: name,
+    );
+    final button = find.ancestor(of: text, matching: find.byType(InkWell));
+    expect(
+      tester.getRect(text).width,
+      lessThan(tester.getSize(button).width + 0.1),
+      reason: name,
+    );
+  }
 
   for (final (language, names) in [
     (
@@ -94,19 +107,21 @@ void main() {
       addTearDown(tester.view.reset);
       await pumpBar(tester, [for (final name in names) action(name)]);
       for (final name in names) {
-        expect(cut(tester, name), isFalse, reason: name);
+        expectWhole(tester, name);
         expect(sizeOf(tester, name), inInclusiveRange(9, 11), reason: name);
       }
     });
   }
 
-  testWidgets('a name too long even at its smallest is cut', (tester) async {
+  testWidgets('a name too long even at its smallest is read whole', (
+    tester,
+  ) async {
+    const long = 'Benachrichtigungseinstellungen';
     await pumpBar(tester, [
       for (var i = 0; i < 6; i++) action('Name $i'),
-      action('Benachrichtigungseinstellungen'),
+      action(long),
     ]);
-    expect(sizeOf(tester, 'Benachrichtigungseinstellungen'), 9);
-    expect(cut(tester, 'Benachrichtigungseinstellungen'), isTrue);
+    expectWhole(tester, long);
   });
 
   testWidgets('a larger text size grows the names by half at most', (

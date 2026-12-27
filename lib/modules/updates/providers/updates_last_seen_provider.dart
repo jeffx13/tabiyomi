@@ -9,9 +9,6 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/new_chapters/new_chapters.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-export 'package:mangayomi/repositories/update_repository.dart'
-    show countNewUpdates;
-
 part 'updates_last_seen_provider.g.dart';
 
 final updatesRuleProvider = Provider.autoDispose<String>((ref) {

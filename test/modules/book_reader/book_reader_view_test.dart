@@ -436,9 +436,6 @@ void main() {
     expect((back.deleted, back.text, back.note), (false, 'Once', 'Why?'));
     expect(back.updated, greaterThan(deleted));
     expect(page.calls.last.$1, 'addAnnotation');
-
-    page.send('annotation', {'op': 'delete', 'annotation': back.toJson()});
-    await settle(tester);
   });
 
   journey('a highlight made in incognito is not stored', (tester) async {

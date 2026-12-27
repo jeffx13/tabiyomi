@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -59,7 +60,20 @@ Future<Isar> open(WidgetTester tester) async {
       overrides: [
         getHtmlContentProvider.overrideWith((_, _) async => (html, null)),
       ],
-      child: testApp(const NovelReaderView(chapterId: 1)),
+      child: testRouterApp(
+        GoRouter(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (_, _) => const NovelReaderView(chapterId: 1),
+            ),
+            GoRoute(
+              path: '/novelReaderView',
+              builder: (_, state) => Text('chapter ${state.extra}'),
+            ),
+          ],
+        ),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -97,6 +111,19 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('a step on from the page after a chapter opens the next one, as '
+      'that page says', (tester) async {
+    await open(tester);
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(find.text('chapter 2'), findsOneWidget);
   });
 
   testWidgets('a place scrolled to is saved once the text lies still, as a '

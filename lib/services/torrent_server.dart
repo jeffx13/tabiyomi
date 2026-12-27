@@ -283,7 +283,7 @@ class MTorrentServer {
             return libmtorrentserver_ffi.start(config);
           });
         }
-        _setBtServerPort(port);
+        await settingsRepository.update((s) => s.btServerPort = port);
       } finally {
         _starting = null;
       }
@@ -385,8 +385,4 @@ String get _baseUrl {
   final settings = settingsRepository.current;
   final port = settings.btServerPort ?? 0;
   return "http://127.0.0.1:$port";
-}
-
-void _setBtServerPort(int newPort) {
-  settingsRepository.update((s) => s.btServerPort = newPort);
 }

@@ -1,3 +1,4 @@
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/settings/settings_pages.dart';
@@ -40,7 +41,12 @@ class _CustomButtonScreenState extends ConsumerState<CustomButtonScreen> {
         }
         return ReorderableListView.builder(
           buildDefaultDragHandles: false,
-          padding: const EdgeInsets.only(bottom: ShioriSpace.s48 * 2),
+          padding: pageInsets(context),
+          footer: ShioriSettingRow(
+            icon: Symbols.add_rounded,
+            title: l10n.custom_buttons_add,
+            onTap: () => _edit(null),
+          ),
           itemCount: data.length,
           itemBuilder: (context, index) {
             final button = data[index];
@@ -133,13 +139,6 @@ class _CustomButtonScreenState extends ConsumerState<CustomButtonScreen> {
               ],
             )
           : content,
-      floatingActionButton: (customButtons.asData?.value.isEmpty ?? true)
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _edit(null),
-              icon: const Icon(Symbols.add_rounded),
-              label: Text(l10n.add),
-            ),
     );
   }
 

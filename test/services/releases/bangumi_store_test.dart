@@ -39,7 +39,7 @@ void main() {
   late Isar db;
   late Directory dir;
   late DateTime now;
-  var offline = false;
+  var offline = false, requests = 0;
 
   final asked = <Object>[];
 
@@ -48,6 +48,7 @@ void main() {
     dir = await Directory.systemTemp.createTemp('bangumi-');
     now = DateTime(2026, 4, 3, 12);
     offline = false;
+    requests = 0;
     asked.clear();
   });
   tearDown(() => dir.delete(recursive: true));
@@ -74,6 +75,7 @@ void main() {
   Future<T> online<T>(Future<T> Function() body) => http.runWithClient(
     body,
     () => MockClient((request) async {
+      requests++;
       if (offline) throw const SocketException('offline');
       final Object answer;
       if (request.method == 'POST') {
@@ -276,7 +278,9 @@ void main() {
     expect(asked, isEmpty);
 
     offline = true;
-    expect(await online(() => kept.refresh([manga])), isFalse);
+    final other = stored(4, '旧梦');
+    expect(await online(() => kept.refresh([manga, other])), isFalse);
+    expect(requests, 1);
     expect(kept.peek(manga), isNull);
   });
 

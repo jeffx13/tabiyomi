@@ -1,3 +1,4 @@
+import 'package:mangayomi/modules/lookup/card_asks.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 
@@ -412,6 +413,8 @@ class _AskServicePageState extends ConsumerState<AskServicePage>
                     detail,
                     style: context.shiori.text.meta.copyWith(color: c.fgMuted),
                   ),
+                if (failure != null)
+                  ShioriButton.quiet(label: l10n.retry, onPressed: _test),
               ],
             ),
           ),

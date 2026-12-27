@@ -26,6 +26,7 @@ import 'package:mangayomi/modules/player/widgets/player_levels.dart';
 import 'package:mangayomi/modules/player/widgets/sound_page.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/modules/reader_common/widgets/chapter_bar_title.dart';
+import 'package:mangayomi/modules/reader_common/widgets/chapter_loading.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart'
     show buildWebViewData;
 import 'package:mangayomi/modules/widgets/error_state.dart';
@@ -288,7 +289,7 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
         data: ref.read(darkThemeProvider),
         child: Builder(
           builder: (context) =>
-              ShioriLoading(label: context.l10n.player_finding_video),
+              ChapterLoading(episode, label: context.l10n.player_finding_video),
         ),
       ),
       onImage: true,

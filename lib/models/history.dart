@@ -32,6 +32,8 @@ class History {
 
   bool? offContinue;
 
+  bool? offHistory;
+
   History({
     this.id = Isar.autoIncrement,
     this.clientId,
@@ -42,6 +44,7 @@ class History {
     this.updatedAt = 0,
     this.readingTimeSeconds,
     this.offContinue,
+    this.offHistory,
   });
 
   History.fromJson(Map<String, dynamic> json) {
@@ -54,6 +57,7 @@ class History {
     updatedAt = json['updatedAt'] ?? 0;
     readingTimeSeconds = json['readingTimeSeconds'];
     offContinue = json['offContinue'];
+    offHistory = json['offHistory'];
   }
 
   Map<String, dynamic> toJson() => {
@@ -66,5 +70,6 @@ class History {
     'updatedAt': updatedAt ?? 0,
     'readingTimeSeconds': readingTimeSeconds ?? 0,
     'offContinue': offContinue ?? false,
+    'offHistory': offHistory ?? false,
   };
 }

@@ -26,7 +26,6 @@ import 'package:mangayomi/utils/toast.dart';
 import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shiori/shiori.dart';
-export 'package:mangayomi/services/local_books/local_folders.dart';
 part 'file_scanner.g.dart';
 
 @Riverpod(keepAlive: true)

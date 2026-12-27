@@ -15,12 +15,7 @@ class ChangedPartRepository {
 
   void recordRemoval(ActionType action, int? isarId, int? clientId) {
     if (!syncPreferenceRepository.isConnected) return;
-    final known = isar.changedParts
-        .where()
-        .isarIdEqualTo(isarId)
-        .filter()
-        .actionTypeEqualTo(action)
-        .findFirstSync();
+    final known = _waiting(action, isarId, clientId).findFirstSync();
     final now = DateTime.now().millisecondsSinceEpoch;
     isar.changedParts.putSync(
       known ??
@@ -35,12 +30,24 @@ class ChangedPartRepository {
     );
   }
 
-  void withdraw(ActionType action, int? isarId) => isar.changedParts
+  void withdraw(ActionType action, int? isarId, int? clientId) =>
+      _waiting(action, isarId, clientId).deleteAllSync();
+
+  /// Match clientId too: a deleted row's id can be reused
+  QueryBuilder<ChangedPart, ChangedPart, QAfterFilterCondition> _waiting(
+    ActionType action,
+    int? isarId,
+    int? clientId,
+  ) => isar.changedParts
       .where()
       .isarIdEqualTo(isarId)
       .filter()
       .actionTypeEqualTo(action)
-      .deleteAllSync();
+      .optional(
+        clientId != null,
+        (q) =>
+            q.group((g) => g.clientIdEqualTo(clientId).or().clientIdIsNull()),
+      );
 
   Future<void> deleteIds(List<int> ids) async {
     if (ids.isEmpty) return;

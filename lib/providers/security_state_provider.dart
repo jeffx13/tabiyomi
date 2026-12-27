@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/secure_screen.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'security_state_provider.g.dart';
 
@@ -37,7 +36,7 @@ class AppUnlockedState extends _$AppUnlockedState {
 
 @riverpod
 bool appLocked(Ref ref) =>
-    !Platform.isLinux &&
+    !isLinux &&
     ref.watch(appLockEnabledStateProvider) &&
     !ref.watch(appUnlockedStateProvider);
 

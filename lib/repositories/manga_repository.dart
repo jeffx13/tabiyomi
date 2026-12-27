@@ -295,8 +295,6 @@ class MangaRepository {
             ),
       );
 
-  bool hasFavoritesOf(Source source) => _favoritesOf(source).isNotEmptySync();
-
   bool hasFavoritesOfType(ItemType type) =>
       isar.mangas.where().favoriteItemTypeEqualTo(true, type).isNotEmptySync();
 
@@ -325,6 +323,14 @@ class MangaRepository {
         final said = ListedSeason.encode(seasons);
         if (manga.seasons == said) return false;
         manga.seasons = said;
+        return true;
+      });
+
+  Future<void> setTrackerIds(int id, String? Function(String? ids) change) =>
+      _change(id, (manga) {
+        final ids = change(manga.trackerIds);
+        if (ids == manga.trackerIds) return false;
+        manga.trackerIds = ids;
         return true;
       });
 
@@ -380,18 +386,6 @@ class MangaRepository {
       .not()
       .isLocalArchiveEqualTo(true)
       .live(pace: pace);
-
-  Stream<List<Manga>> watchByLangNameSource(
-    String? lang,
-    String? name,
-    String? source,
-  ) => isar.mangas
-      .where()
-      .sourceEqualTo(source)
-      .filter()
-      .langEqualTo(lang)
-      .nameEqualTo(name)
-      .live();
 
   Stream<List<Manga>> watchBySourceAndLang(String? source, String? lang) => isar
       .mangas

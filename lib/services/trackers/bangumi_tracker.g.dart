@@ -65,7 +65,7 @@ final class BangumiTrackerProvider
   }
 }
 
-String _$bangumiTrackerHash() => r'1654ad3f8c73b3a532731059daa04ed83aa3b8c3';
+String _$bangumiTrackerHash() => r'45383f52dfd4bc32a4da3d25f4ed0cb211d492b7';
 
 /// Bangumi (bgm.tv). Its statuses are wish, done, doing, on hold and dropped;
 /// an anime's progress is the episodes marked watched, a book's two counts.

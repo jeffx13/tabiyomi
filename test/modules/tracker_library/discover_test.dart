@@ -7,13 +7,13 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track_search.dart';
+import 'package:mangayomi/models/tracker_library_cache.dart';
+import 'package:mangayomi/modules/main_view/current_kind.dart';
 import 'package:mangayomi/modules/widgets/in_library_badge.dart';
 import 'package:mangayomi/modules/tracker_library/discover_view.dart';
-import 'package:mangayomi/modules/tracker_library/tracker_library_card.dart';
-import 'package:mangayomi/modules/tracker_library/discover_sections.dart';
+import 'package:mangayomi/modules/tracker_library/shelf_cover.dart';
 import 'package:mangayomi/repositories/tracker_library_cache_repository.dart';
 import 'package:mangayomi/services/discovery/anilist_limit.dart';
 import 'package:mangayomi/services/discovery/search_target.dart';
@@ -81,7 +81,10 @@ void main() {
       });
       useScreen(tester, const Size(400, 1300));
 
-      Future<void> settle() => pumpFrames(tester, 30);
+      Future<void> settle() async {
+        await pumpFrames(tester, 30);
+        await handOverQueue(tester);
+      }
 
       Future<void> open() async {
         final router = GoRouter(
@@ -107,16 +110,15 @@ void main() {
           ],
         );
         addTearDown(router.dispose);
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        container.read(currentKindProvider.notifier).set(ItemType.anime);
         await http.runWithClient(() async {
           await tester.pumpWidget(const SizedBox());
           await tester.pumpWidget(
-            ProviderScope(
-              child: MaterialApp.router(
-                theme: theme,
-                localizationsDelegates: appLocalizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                routerConfig: router,
-              ),
+            UncontrolledProviderScope(
+              container: container,
+              child: testRouterApp(router, theme: theme),
             ),
           );
           await settle();
@@ -128,16 +130,18 @@ void main() {
         tester.element(find.byType(DiscoverScreen)),
       )!;
       expect(requests, 4);
-      expect(find.bySemanticsLabel(l10n.shelf_this_season), findsOneWidget);
+      expect(find.text(l10n.shelf_this_season), findsOneWidget);
       expect(find.text('Pluto'), findsNWidgets(4));
 
       await open();
       expect(requests, 4);
 
       down = true;
-      final expired = trackerLibraryCacheRepository.expire(
-        discoverCachePrefix(ItemType.anime),
-      );
+      // Must run on the test's clock like the writes queued before it
+      final expired = trackerLibraryCacheRepository.expire([
+        for (final kept in db.trackerLibraryCaches.where().findAllSync())
+          kept.key,
+      ]);
       await settle();
       await expired;
       await open();
@@ -148,7 +152,7 @@ void main() {
       down = false;
       ServiceAvailability.forget();
       await http.runWithClient(() async {
-        await tester.tap(find.byType(TrackerLibraryImageCard).first);
+        await tester.tap(find.byType(ShelfCover).first);
         await settle();
       }, () => client);
       expect(find.text('2023 \u00b7 \u2605 8.5'), findsOneWidget);
@@ -180,7 +184,7 @@ void main() {
       );
       await open();
       expect(find.byType(InLibraryBadge), findsNWidgets(4));
-      await tester.tap(find.byType(TrackerLibraryImageCard).first);
+      await tester.tap(find.byType(ShelfCover).first);
       await settle();
       expect(find.text('title 5'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
@@ -213,18 +217,23 @@ void main() {
             );
     });
     useScreen(tester, const Size(400, 1300));
-    Future<void> settle() => pumpFrames(tester, 30);
+    Future<void> settle() async {
+      await pumpFrames(tester, 30);
+      await handOverQueue(tester);
+    }
 
     await http.runWithClient(() async {
       await tester.pumpWidget(
         ProviderScope(
-          child: testApp(const DiscoverView(itemType: ItemType.manga)),
+          child: testApp(
+            const Material(child: DiscoverView(itemType: ItemType.manga)),
+          ),
         ),
       );
       await settle();
       expect(find.text("AniList isn't answering"), findsOneWidget);
-      expect(find.bySemanticsLabel('Trending manga'), findsOneWidget);
-      expect(find.bySemanticsLabel('Popular manga'), findsNothing);
+      expect(find.text('Trending'), findsOneWidget);
+      expect(find.text('Popular'), findsNothing);
 
       down = false;
       await tester.tap(find.text('Retry'));
@@ -276,7 +285,10 @@ void main() {
         );
       });
       useScreen(tester, const Size(400, 1300));
-      Future<void> settle() => pumpFrames(tester, 30);
+      Future<void> settle() async {
+        await pumpFrames(tester, 30);
+        await handOverQueue(tester);
+      }
 
       TitleNames? names;
       final router = GoRouter(
@@ -304,11 +316,11 @@ void main() {
         await settle();
         await tester.tap(find.text('Novel'));
         await settle();
-        expect(find.bySemanticsLabel('Best rated'), findsOneWidget);
-        expect(find.bySemanticsLabel('Most read'), findsOneWidget);
-        expect(find.bySemanticsLabel('This season'), findsNothing);
+        expect(find.text('Best rated'), findsOneWidget);
+        expect(find.text('Most read'), findsOneWidget);
+        expect(find.text('This season'), findsNothing);
         expect(find.text('Ookami to Koushinryou'), findsNWidgets(2));
-        await tester.tap(find.byType(TrackerLibraryImageCard).first);
+        await tester.tap(find.byType(ShelfCover).first);
         await settle();
         expect(find.text('2006 \u00b7 \u2605 8.7'), findsOneWidget);
         expect(find.text('Fantasy'), findsOneWidget);

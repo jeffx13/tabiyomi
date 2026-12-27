@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:mangayomi/modules/widgets/bottom_text_widget.dart';
+import 'package:mangayomi/modules/widgets/text_lines_height.dart';
 import 'package:mangayomi/modules/widgets/whole_text.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/utils/tv_keys.dart';
@@ -357,7 +359,9 @@ class CoverTile extends StatelessWidget {
     required this.image,
     required this.title,
     required this.onTap,
+    this.onLongPress,
     this.subtitle,
+    this.over,
     this.autofocus = false,
   });
 
@@ -365,23 +369,40 @@ class CoverTile extends StatelessWidget {
   final ImageProvider? image;
   final String title;
   final String? subtitle;
+
+  final Widget? over;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final bool autofocus;
+
+  static double wordsHeight(BuildContext context) {
+    final meta = context.shiori.text.meta;
+    return ShioriSpace.s4 +
+        textLinesHeight(context, BottomTextWidget.nameStyle(context), 2) +
+        math.max(
+          textLinesHeight(context, meta, 1),
+          textLinesHeight(context, meta, 1, line: '★ 8.8'),
+        );
+  }
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.shiori;
+    final cover = CoverPicture(image: image);
     return SizedBox(
       width: width,
       child: Semantics(
         button: true,
         child: CoverViewWidget(
-          picture: CoverPicture(image: image),
+          picture: over == null
+              ? cover
+              : Stack(fit: StackFit.expand, children: [cover, over!]),
           tight: true,
           isComfortableGrid: true,
           label: title,
           autofocus: autofocus,
           onTap: onTap,
+          onLongPress: onLongPress,
           bottomTextWidget: SizedBox(
             width: double.infinity,
             child: Column(
@@ -391,10 +412,7 @@ class CoverTile extends StatelessWidget {
                   title,
                   width: width,
                   maxLines: 2,
-                  style: tokens.text.card.copyWith(
-                    fontSize: BottomTextWidget.nameSize,
-                    color: tokens.color.fg,
-                  ),
+                  style: BottomTextWidget.nameStyle(context),
                 ),
                 if (subtitle != null)
                   Text(

@@ -1,25 +1,34 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/modules/more/data_and_storage/providers/backup.dart';
 import 'package:mangayomi/modules/onboarding/onboarding_screen.dart';
 import 'package:mangayomi/modules/onboarding/providers/onboarding_state_provider.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/picked_files.dart';
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
+import '../../support/test_paths.dart';
 import '../../support/titles.dart';
 
 void main() {
   setUp(openTestDb);
 
-  Future<String> skipThrough(WidgetTester tester, List<Manga> titles) async {
+  Future<void> open(
+    WidgetTester tester, [
+    List<Manga> titles = const [],
+  ]) async {
     useScreen(tester, const Size(400, 2400));
     isar.writeTxnSync(() {
       isar.settings.putSync(Settings()..onboardingCompleted = false);
@@ -47,7 +56,12 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [routerProvider.overrideWithValue(router)],
+        overrides: [
+          routerProvider.overrideWithValue(router),
+          localScanProvider.overrideWithValue(
+            ({bool asked = false}) async => const [],
+          ),
+        ],
         child: MaterialApp.router(
           theme: testTheme(),
           localizationsDelegates: appLocalizationsDelegates,
@@ -62,9 +76,16 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+  }
+
+  String page(WidgetTester tester) =>
+      tester.widget<Text>(find.byType(Text)).data!;
+
+  Future<String> skipThrough(WidgetTester tester, List<Manga> titles) async {
+    await open(tester, titles);
     await tester.tap(find.text('Skip for now'));
     await tester.pumpAndSettle();
-    return tester.widget<Text>(find.byType(Text)).data!;
+    return page(tester);
   }
 
   testWidgets('with nothing added the app opens as it always does', (
@@ -90,5 +111,44 @@ void main() {
       isLocalArchive: true,
     );
     expect(await skipThrough(tester, [found]), 'local anime');
+  });
+
+  testWidgets('a backup that brings its repository along ends in its library, '
+      'as its own bar shows it', (tester) async {
+    final folder = useTestFolders();
+    FlutterSecureStorage.setMockInitialValues({});
+    await tester.runAsync(() async {
+      isar.writeTxnSync(() {
+        isar.settings.putSync(
+          Settings()
+            ..hideItems = ['/MangaLibrary']
+            ..animeExtensionsRepo = [
+              Repo(name: 'Repo', jsonUrl: 'https://example.invalid/a.json'),
+            ],
+        );
+        isar.mangas.putAllSync([
+          for (final type in [ItemType.manga, ItemType.anime])
+            testManga(itemType: type, source: 'local'),
+        ]);
+      });
+      pickFiles([await writeMangayomiBackupZip(directory: folder.path)]);
+      isar.writeTxnSync(isar.clearSync);
+    });
+    await open(tester);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restore a backup'));
+    final ok = find.text('OK').hitTestable();
+    await pumpUntil(tester, () => ok.evaluate().isNotEmpty, what: 'OK');
+    await tester.pumpAndSettle();
+    await tester.tap(ok);
+    await pumpUntil(
+      tester,
+      () => find.byType(OnboardingScreen).evaluate().isEmpty,
+      what: 'the welcome to end',
+    );
+    await tester.pumpAndSettle();
+    expect(page(tester), '/AnimeLibrary');
+    await handOverQueue(tester);
   });
 }

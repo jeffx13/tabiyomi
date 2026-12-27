@@ -24,7 +24,7 @@ typedef AnkiMediaOf = Future<AnkiMedia> Function(VocabularyWord w);
 
 Future<AnkiMedia> _none(VocabularyWord w) async => noAnkiMedia;
 
-Future<({int sent, int updated})> sendToAnkiConnect(
+Future<({int sent, int updated, bool stopped})> sendToAnkiConnect(
   List<VocabularyWord> words,
   AnkiTargets target,
   AppLocalizations l10n, {
@@ -34,7 +34,7 @@ Future<({int sent, int updated})> sendToAnkiConnect(
     for (final w in vocabularyRepository.getAll())
       if (w.ankiNote != null) w.id!: w.ankiNote!,
   };
-  var sent = 0, updated = 0;
+  var sent = 0, updated = 0, stopped = false;
   try {
     for (final w in words) {
       final card = ankiCard(w);
@@ -53,11 +53,13 @@ Future<({int sent, int updated})> sendToAnkiConnect(
       if (result.updated) updated++;
     }
   } on AnkiUnreachable {
+    stopped = true;
     botToast(l10n.anki_connect_missing, second: 5);
   } on AnkiRefused catch (e) {
+    stopped = true;
     botToast(l10n.anki_failed(e.message), second: 5);
   }
-  return (sent: sent, updated: updated);
+  return (sent: sent, updated: updated, stopped: stopped);
 }
 
 List<int>? _queue;

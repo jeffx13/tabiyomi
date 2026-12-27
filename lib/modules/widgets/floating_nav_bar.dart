@@ -214,7 +214,14 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
                       child: LayoutBuilder(
                         builder: (context, constraints) {
                           _width = constraints.maxWidth;
-                          return _slots(context);
+                          return _slots(
+                            context,
+                            tabNameScaler(
+                              context,
+                              widget.destinations,
+                              constraints.maxWidth - 2 * _pad,
+                            ),
+                          );
                         },
                       ),
                     ),
@@ -228,7 +235,7 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
     );
   }
 
-  Widget _slots(BuildContext context) {
+  Widget _slots(BuildContext context, TextScaler nameScaler) {
     final dragging = _dragX != null;
     final (left, right) = _pillEdges();
     final duration = ShioriMotion.of(context, ShioriMotion.standard);
@@ -280,6 +287,7 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
                             index: i,
                             count: _count,
                             onGlass: true,
+                            nameScaler: nameScaler,
                             onTap: () => _tap(i),
                           ),
                         ),

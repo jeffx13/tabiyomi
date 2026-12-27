@@ -249,7 +249,7 @@ class _SettingsStepperRowState extends State<SettingsStepperRow> {
           Expanded(
             child: Text(
               widget.label,
-              style: tokens.text.row.copyWith(color: c.fgMuted),
+              style: tokens.text.row.copyWith(color: c.fg),
             ),
           ),
           Container(

@@ -1,3 +1,4 @@
+import 'package:mangayomi/modules/reader_common/widgets/page_color_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/novel_reader/utils/novel_reader_fonts.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_html_content.dart';
@@ -30,8 +31,8 @@ NovelTextLook watchNovelTextLook(WidgetRef ref) {
       novelRemoveExtraParagraphSpacingStateProvider,
     ),
     textAlign: getNovelTextAlign(ref.watch(novelTextAlignStateProvider)),
-    textColor: parseNovelColor(textColor, fallback: Colors.white),
-    backgroundColor: parseNovelColor(
+    textColor: parsePageColor(textColor, fallback: Colors.white),
+    backgroundColor: parsePageColor(
       backgroundColor,
       // shiori: the book's own styles, set against whatever page colour the reader chose
       fallback: const Color(0xFF292832),

@@ -12,6 +12,19 @@ test('a search sends each chapter its hits, then says it is done', async (page, 
     assert.deepEqual(r.done, ['coaches'])
 })
 
+test('a chapter that cannot be read is left out of a search, not the ones after it', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        const { sections } = t.view().book
+        const own = sections[0].createDocument
+        sections[0].createDocument = async () => { throw new Error('unreadable') }
+        const at = t.at()
+        await reader.search('the')
+        sections[0].createDocument = own
+        return { hits: t.since(at, 'searchResults').map(m => m.index), done: t.since(at, 'searchDone').length }
+    })
+    assert.deepEqual(r, { hits: [1, 2], done: 1 })
+})
+
 test('a space stands between paragraphs in a search excerpt and in a highlight, with none in the HTML', async (page, assert) => {
     await page.evaluate(chapterHelpers)
     const r = await page.evaluate(async () => {

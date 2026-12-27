@@ -129,6 +129,12 @@ class ReaderKeyboardHandler {
     });
   }
 
+  static final _press = {
+    LogicalKeyboardKey.space,
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+  };
+
   static final _ok = {
     LogicalKeyboardKey.select,
     LogicalKeyboardKey.enter,
@@ -178,6 +184,9 @@ class ReaderKeyboardHandler {
       onKeyEvent: (node, event) {
         if (isTv && onToggleUI != null) {
           if (_remote(node, event) case final result?) return result;
+        }
+        if (!node.hasPrimaryFocus && _press.contains(event.logicalKey)) {
+          return KeyEventResult.ignored;
         }
         final back =
             event.logicalKey == LogicalKeyboardKey.escape ||

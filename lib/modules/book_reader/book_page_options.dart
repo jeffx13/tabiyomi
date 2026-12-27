@@ -57,7 +57,7 @@ Map<String, dynamic> bookPageOptions(
       'delete': l10n.delete,
       'goToNote': l10n.book_go_to_note,
       'retry': l10n.retry,
-      'update': ?switch (outdated) {
+      'update': switch (outdated) {
         final source? => l10n.update_named(source.name ?? ''),
         null => null,
       },

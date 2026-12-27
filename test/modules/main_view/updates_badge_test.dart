@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -7,15 +6,17 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/update.dart';
-import 'package:mangayomi/modules/main_view/widgets/nav_badges.dart';
-import 'package:mangayomi/providers/show_updates_badge_state_provider.dart';
-import 'package:mangayomi/modules/updates/providers/updates_last_seen_provider.dart';
 import 'package:mangayomi/modules/activity/activity_part.dart';
 import 'package:mangayomi/modules/activity/activity_screen.dart';
+import 'package:mangayomi/modules/main_view/widgets/nav_badges.dart';
+import 'package:mangayomi/modules/updates/providers/updates_last_seen_provider.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
+import 'package:mangayomi/providers/show_updates_badge_state_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
-import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/router/router.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/pump_until.dart';
 import '../../support/test_app.dart';

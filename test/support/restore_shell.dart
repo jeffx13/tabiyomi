@@ -7,6 +7,7 @@ import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/services/sync_host/sync_host_providers.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _NoRouterLocation extends RouterCurrentLocationState {
@@ -36,7 +37,7 @@ Future<(BuildContext, WidgetRef)> pumpRestoreShell(
           syncHostEngineProvider.overrideWith((ref) async => host),
       ],
       child: MaterialApp(
-        builder: BotToastInit(),
+        builder: MessageHost.over,
         navigatorObservers: [BotToastNavigatorObserver()],
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,

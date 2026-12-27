@@ -20,6 +20,7 @@ void main() {
     });
 
     tearDown(() async {
+      cache.customCacheDir = null;
       if (await tempDir.exists()) {
         await tempDir.delete(recursive: true);
       }

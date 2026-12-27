@@ -3,8 +3,6 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 
-export 'package:mangayomi/models/settings.dart' show SavedSearch;
-
 final savedSearchesProvider =
     NotifierProvider<SavedSearchesNotifier, Map<int, List<SavedSearch>>>(
       SavedSearchesNotifier.new,

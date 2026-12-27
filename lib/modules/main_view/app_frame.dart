@@ -1,4 +1,3 @@
-import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +15,7 @@ import 'package:mangayomi/providers/app_ui_scale_state_provider.dart';
 import 'package:mangayomi/providers/security_state_provider.dart';
 import 'package:mangayomi/utils/legacy_material.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AppFrame extends ConsumerWidget {
@@ -70,9 +70,8 @@ class AppFrame extends ConsumerWidget {
       scale: ref.watch(appUiScaleStateProvider),
       child: content,
     );
-    final base = LegacyMaterialBridge(
-      child: BotToastInit()(context, scaledChild),
-    );
+    // bot_toast and others still need the old built-in Material library
+    final base = LegacyMaterialBridge(child: MessageHost(child: scaledChild));
     final withBackHandler = !isMobile
         ? DesktopKeys(router: router, child: base)
         : base;

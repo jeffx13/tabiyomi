@@ -56,7 +56,7 @@ class PageArrivals {
     if (at.pages.length - 1 - at.readIndex <= feed.preloadAmount) {
       unawaited(feed.loadNext());
     }
-    feed.transitionShown(at.pages[at.readIndex].isTransitionPage);
+    feed.shown(at.math.lastActualIndexOnSpread(at.readIndex));
     feed.evictAndPrefetch();
   }
 
@@ -94,7 +94,7 @@ class PageArrivals {
     final lastShown = math.lastActualIndexOnSpread(
       math.pageViewToActualIndex(last),
     );
-    feed.transitionShown(at.pages[lastShown].isTransitionPage);
+    feed.shown(lastShown);
 
     at.noteEndLeft(lastShown);
     counter.update();

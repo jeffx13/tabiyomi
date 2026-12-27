@@ -77,7 +77,9 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
     return sources.where((e) => !(e.isNsfw ?? false)).toList();
   }();
 
-  final Map<int, String> _nothingToShow = {};
+  final Map<int, SourceNothing> _nothingToShow = {};
+
+  final _retry = ValueNotifier(0);
 
   final Set<int> _withResults = {};
 
@@ -106,7 +108,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
     _withResults.clear();
   });
 
-  void _answered(Source source, String? nothing) {
+  void _answered(Source source, SourceNothing? nothing) {
     final id = source.id;
     if (id == null) return;
     if (nothing == null
@@ -173,6 +175,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                       source: source,
                       fetchGate: _fetchGate,
                       onAnswer: (nothing) => _answered(source, nothing),
+                      retry: _retry,
                       onAskedAgain: () =>
                           setState(() => _nothingToShow.remove(source.id)),
                       found: ofEntry ? widget.found : null,
@@ -235,7 +238,9 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
     final l10n = context.l10n;
     final byId = {for (final s in sourceList) s.id: s};
     final count = _nothingToShow.length;
+    final failed = _nothingToShow.values.where((e) => e.failed).length;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FoldRow(
           title: _query.trim().isEmpty
@@ -244,6 +249,15 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
           open: _nothingOpen,
           onTap: () => setState(() => _nothingOpen = !_nothingOpen),
         ),
+        if (failed > 0)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ShioriButton.quiet(
+              label: l10n.retry_failed_sources(failed),
+              icon: Symbols.refresh_rounded,
+              onPressed: () => _retry.value++,
+            ),
+          ),
         if (_nothingOpen)
           for (final entry in _nothingToShow.entries)
             if (byId[entry.key] != null)
@@ -263,7 +277,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                   );
                 },
                 title: byId[entry.key]!.name!,
-                subtitle: entry.value,
+                subtitle: entry.value.reason,
                 trailing: const ShioriRowArrow(),
               ),
       ],
@@ -274,6 +288,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
   void dispose() {
     _textEditingController.dispose();
     _field.dispose();
+    _retry.dispose();
     super.dispose();
   }
 }

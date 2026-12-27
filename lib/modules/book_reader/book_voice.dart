@@ -1,5 +1,5 @@
-import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/modules/book_reader/book_auto_scroll.dart';
+import 'package:mangayomi/utils/toast.dart';
 
 import 'dart:async';
 
@@ -14,6 +14,7 @@ import 'package:mangayomi/providers/listening_memory.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/modules/read_aloud/read_aloud.dart';
 import 'package:mangayomi/modules/read_aloud/sentences.dart';
+import 'package:mangayomi/modules/read_aloud/spoken.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
 class BookVoice {

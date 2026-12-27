@@ -8,11 +8,11 @@ import 'package:file_picker_platform_interface/file_picker_platform_interface.da
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/main.dart';
 import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/modules/settings/sync/device_sync/device_sync_screen.dart';
 import 'package:mangayomi/modules/settings/sync/device_sync/join_host.dart';
 import 'package:mangayomi/providers/sync_providers.dart';
+import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/services/sync_host/sync_host_controller.dart';
 import 'package:mangayomi/services/sync_host/sync_host_providers.dart';
 import 'package:mangayomi/services/sync_server.dart';

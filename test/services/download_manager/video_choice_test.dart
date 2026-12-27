@@ -27,6 +27,7 @@ void main() {
 
   test('the default keeps the source order, a direct file first', () {
     expect(chooseVideoToDownload(all, VideoDownloadChoice.first), unnamed);
+    expect(chooseVideoToDownload([low, mid], VideoDownloadChoice.first), mid);
     expect(chooseVideoToDownload([low, high], VideoDownloadChoice.first), low);
   });
 

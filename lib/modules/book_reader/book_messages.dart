@@ -12,7 +12,7 @@ import 'package:mangayomi/modules/book_reader/book_links.dart';
 import 'package:mangayomi/modules/book_reader/book_place.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/book_reader/book_reading.dart';
-import 'package:mangayomi/modules/lookup/book_extras.dart';
+import 'package:mangayomi/modules/book_reader/book_picture_view.dart';
 import 'package:mangayomi/modules/lookup/lookup_sources.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_lock.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -184,6 +184,8 @@ class BookMessages {
       reading.lookups.close();
     } else if (reading.chrome.bars) {
       reading.chrome.show(bars: false);
+    } else if (reading.finds.hitShown != null) {
+      reading.finds.clearSearch();
     } else {
       _context.pop();
     }

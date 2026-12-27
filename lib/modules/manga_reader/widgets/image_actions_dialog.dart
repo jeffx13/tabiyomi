@@ -25,7 +25,7 @@ class ImageActionsDialog {
         ? null
         : await _pictureOf(context, data, manga, say: false);
     if (data.isTransitionPage || !context.mounted) return;
-    showShioriSheet<void>(
+    await showShioriSheet<void>(
       context,
       builder: (context) {
         Widget row(IconData icon, String label, VoidCallback act) => ListTile(

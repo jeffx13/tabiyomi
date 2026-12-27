@@ -22,13 +22,7 @@ final class HeadersProvider
     with $Provider<Map<String, String>> {
   HeadersProvider._({
     required HeadersFamily super.from,
-    required ({
-      String source,
-      String lang,
-      int? sourceId,
-      String androidProxyServer,
-    })
-    super.argument,
+    required ({String source, String lang, int? sourceId}) super.argument,
   }) : super(
          retry: null,
          name: r'headersProvider',
@@ -56,19 +50,12 @@ final class HeadersProvider
   @override
   Map<String, String> create(Ref ref) {
     final argument =
-        this.argument
-            as ({
-              String source,
-              String lang,
-              int? sourceId,
-              String androidProxyServer,
-            });
+        this.argument as ({String source, String lang, int? sourceId});
     return headers(
       ref,
       source: argument.source,
       lang: argument.lang,
       sourceId: argument.sourceId,
-      androidProxyServer: argument.androidProxyServer,
     );
   }
 
@@ -91,18 +78,13 @@ final class HeadersProvider
   }
 }
 
-String _$headersHash() => r'bab3cd472710f83cefcfe16939d3a5e1fc950072';
+String _$headersHash() => r'b6e80a091515239975a6ddbcb758382ec9d52b00';
 
 final class HeadersFamily extends $Family
     with
         $FunctionalFamilyOverride<
           Map<String, String>,
-          ({
-            String source,
-            String lang,
-            int? sourceId,
-            String androidProxyServer,
-          })
+          ({String source, String lang, int? sourceId})
         > {
   HeadersFamily._()
     : super(
@@ -117,14 +99,8 @@ final class HeadersFamily extends $Family
     required String source,
     required String lang,
     required int? sourceId,
-    String androidProxyServer = '',
   }) => HeadersProvider._(
-    argument: (
-      source: source,
-      lang: lang,
-      sourceId: sourceId,
-      androidProxyServer: androidProxyServer,
-    ),
+    argument: (source: source, lang: lang, sourceId: sourceId),
     from: this,
   );
 

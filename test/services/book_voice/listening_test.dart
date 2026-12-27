@@ -156,6 +156,14 @@ void main() {
     expect(BookVoice.instance.text(renamed).text!.sentences, hasLength(40));
     expect(BookVoice.instance.spans(renamed), [(0, 200000)]);
 
+    BookVoice.instance.keepTotal(1, const Duration(seconds: 100), [held]);
+    expect(BookVoice.instance.listened(1), 0.5);
+    BookVoice.instance.keepTotal(1, const Duration(seconds: 250), [
+      held,
+      renamed,
+    ]);
+    expect(BookVoice.instance.listened(1), 1);
+
     BookVoice.instance.keepBook(1, null);
     expect(BookVoice.instance.text(file).text, isNull);
     expect(BookVoice.instance.listened(1), 0);

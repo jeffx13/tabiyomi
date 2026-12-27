@@ -1,11 +1,11 @@
-import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/modules/browse/sourceless/missing_sources.dart';
+import 'package:mangayomi/modules/library/providers/library_pages.dart';
 import 'package:mangayomi/modules/library/providers/library_settings_provider.dart';
-import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/modules/library/widgets/active_filter_chips.dart';
 import 'package:mangayomi/modules/library/widgets/continue_shelf.dart';
-import 'package:mangayomi/modules/browse/sourceless/missing_sources.dart';
 import 'package:mangayomi/modules/widgets/bottom_select_bar.dart';
-import 'package:mangayomi/modules/library/providers/library_pages.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/utils/item_type_localization.dart';
 
 import 'dart:async';
 
@@ -25,7 +25,6 @@ import 'package:mangayomi/modules/library/providers/library_source_badge_provide
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
 import 'package:mangayomi/modules/library/widgets/library_gridview_widget.dart';
 import 'package:mangayomi/modules/library/widgets/library_listview_widget.dart';
-import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
@@ -34,7 +33,9 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/library/utils/rescan_local_library.dart';
 import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
+import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/unified_restore.dart';
+import 'package:mangayomi/services/local_books/local_titles.dart';
 
 class LibraryBody extends ConsumerWidget {
   const LibraryBody({super.key, required this.page, required this.searchOpen});
@@ -131,9 +132,7 @@ class LibraryBody extends ConsumerWidget {
                           .watch(installedSourcesProvider)
                           .value
                           ?.any(
-                            (s) =>
-                                s.itemType == itemType &&
-                                !(s.name == 'local' && s.lang == ''),
+                            (s) => s.itemType == itemType && !isLocalSource(s),
                           ) ==
                       false;
               return refreshable(

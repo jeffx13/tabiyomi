@@ -127,6 +127,9 @@ class ShioriSliderRow extends StatelessWidget {
         child: SliderTheme(
           data: SliderTheme.of(context).copyWith(
             tickMarkShape: SliderTickMarkShape.noTickMark,
+            trackShape: min < 0 && max > 0
+                ? _FromZeroTrack(-min / (max - min))
+                : null,
             padding: inline
                 ? const EdgeInsets.symmetric(vertical: ShioriSpace.s12)
                 : null,
@@ -228,7 +231,7 @@ class ShioriSliderRow extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context);
     Widget step(int direction, IconData icon, String tooltip) => IconButton(
       tooltip: tooltip,
-      visualDensity: VisualDensity.compact,
+      visualDensity: const VisualDensity(horizontal: -1),
       padding: EdgeInsets.zero,
       iconSize: tokens.scaled(20),
       onPressed: onChanged == null ? null : () => _stepBy(direction, end),
@@ -499,4 +502,54 @@ class _SaveOnEndSliderState extends State<_SaveOnEndSlider> {
     (v) => setState(() => _dragging = v),
     (_) => setState(() => _dragging = null),
   );
+}
+
+class _FromZeroTrack extends RoundedRectSliderTrackShape {
+  const _FromZeroTrack(this.zero);
+
+  final double zero;
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required TextDirection textDirection,
+    required Offset thumbCenter,
+    Offset? secondaryOffset,
+    bool isDiscrete = false,
+    bool isEnabled = false,
+    double additionalActiveTrackHeight = 2,
+  }) {
+    final track = getPreferredRect(
+      parentBox: parentBox,
+      offset: offset,
+      sliderTheme: sliderTheme,
+      isEnabled: isEnabled,
+      isDiscrete: isDiscrete,
+    );
+    final share = textDirection == TextDirection.ltr ? zero : 1 - zero;
+    final from = track.left + track.width * share;
+    void draw(Rect rect, Color? on, Color? off) => context.canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(track.height / 2)),
+      Paint()..color = Color.lerp(off, on, enableAnimation.value)!,
+    );
+    draw(
+      track,
+      sliderTheme.inactiveTrackColor,
+      sliderTheme.disabledInactiveTrackColor,
+    );
+    draw(
+      Rect.fromLTRB(
+        math.min(from, thumbCenter.dx),
+        track.top,
+        math.max(from, thumbCenter.dx),
+        track.bottom,
+      ),
+      sliderTheme.activeTrackColor,
+      sliderTheme.disabledActiveTrackColor,
+    );
+  }
 }

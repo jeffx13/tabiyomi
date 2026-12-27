@@ -11,9 +11,10 @@ const _leading = ['en', 'zh-Hans', 'zh-Hant', 'ja', 'ko'];
 
 String languageCodeOf(Locale l) {
   if (l.languageCode != 'zh') return l.languageCode;
-  final traditional =
-      l.scriptCode == 'Hant' ||
-      const {'TW', 'HK', 'MO'}.contains(l.countryCode);
+  final traditional = switch (l.scriptCode) {
+    null => const {'TW', 'HK', 'MO'}.contains(l.countryCode),
+    final script => script == 'Hant',
+  };
   return traditional ? 'zh-Hant' : 'zh-Hans';
 }
 

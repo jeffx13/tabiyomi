@@ -29,14 +29,11 @@ class DownloadRepository {
   Future<List<int>> downloadedIds() =>
       isar.downloads.where().isDownloadEqualTo(true).idProperty().findAll();
 
-  List<int> getDownloadedIdsAmong(List<int> chapterIds) => isar.downloads
-      .where()
-      .anyOf(chapterIds, (q, id) => q.idEqualTo(id))
-      .filter()
-      .isDownloadEqualTo(true)
-      .findAllSync()
-      .map((d) => d.id!)
-      .toList();
+  // No anyOf: it copies the id list once per id
+  Set<int> getDownloadedIdsAmong(List<int> chapterIds) => {
+    for (final entry in getByIds(chapterIds))
+      if (entry?.isDownload ?? false) entry!.id!,
+  };
 
   Future<int> countDownloadedByFavoriteItemType(ItemType itemType) => isar
       .downloads

@@ -15,6 +15,40 @@ import 'package:mangayomi/utils/tv_keys.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
+/// Drops messages without a host on screen, BotToast would throw
+class MessageHost extends StatefulWidget {
+  const MessageHost({super.key, required this.child});
+
+  static Widget over(BuildContext context, Widget? child) =>
+      MessageHost(child: child!);
+
+  final Widget child;
+
+  static var _hosts = 0;
+
+  @override
+  State<MessageHost> createState() => _MessageHostState();
+}
+
+class _MessageHostState extends State<MessageHost> {
+  final _host = BotToastInit();
+
+  @override
+  void initState() {
+    super.initState();
+    MessageHost._hosts++;
+  }
+
+  @override
+  void dispose() {
+    MessageHost._hosts--;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _host(context, widget.child);
+}
+
 final tabBarFoot = ValueNotifier<double?>(null);
 
 final _standing = ValueNotifier<Map<Object, double>>(const {});
@@ -107,7 +141,7 @@ void Function() botToast(
   List<ShioriToastAction> actions = const [],
   ValueListenable<(String, double?)>? progress,
 }) {
-  if (WidgetsBinding.instance.rootElement == null) return () {};
+  if (MessageHost._hosts == 0) return () {};
   if (progress != null) {
     return standingCard(
       (close) => ValueListenableBuilder(
@@ -169,7 +203,7 @@ void Function() botToast(
 }
 
 void Function() standingCard(Widget Function(void Function() close) card) {
-  if (WidgetsBinding.instance.rootElement == null) return () {};
+  if (MessageHost._hosts == 0) return () {};
   final who = Object();
   late final void Function() close;
   final dismiss = _show(

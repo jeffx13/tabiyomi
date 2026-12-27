@@ -236,7 +236,8 @@ void main() {
         );
     expect(asked, ['/1', '/2', '/4']);
     expect(progress.first, (0, 0, 3));
-    expect((result.newChapters, result.newTitles, result.skipped), (2, 1, 1));
+    expect(result.found, {ItemType.manga: (chapters: 2, titles: 1)});
+    expect(result.skipped, 1);
     expect(result.queued, 2);
   });
 
@@ -274,7 +275,7 @@ void main() {
         .runUpdate(mangaList: [title], itemtype: 'Manga');
 
     expect(db.chapters.countSync(), 2);
-    expect((result.newChapters, result.newTitles), (0, 0));
+    expect(result.found, isEmpty);
   });
 
   for (final (slow, asks) in [(true, 3), (false, 5)]) {

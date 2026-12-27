@@ -90,9 +90,9 @@ globalThis.reader = {
     hideMenu: () => { hideMenu(); closeNote() },
     endLookup,
     holdLookup,
-    retry: () => Promise.all((view?.renderer?.getContents() ?? [])
-        .filter(c => c.doc.querySelector('.mg-error'))
-        .map(c => refill(c.doc, c.index))),
+    retry: anew => Promise.all((view?.renderer?.getContents() ?? [])
+        .filter(c => c.index === anew || c.doc.querySelector('.mg-error'))
+        .map(c => refill(c.doc, c.index, c.index === anew))),
 }
 
 for (const [name, fn] of Object.entries(globalThis.reader)) {

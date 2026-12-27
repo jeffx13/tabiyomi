@@ -35,7 +35,9 @@ void main() {
             ),
           ],
           child: testApp(
-            Scaffold(body: SourceCodeErrorBanner(source: broken)),
+            Scaffold(
+              body: SourceCodeErrorBanner(source: broken, onEdited: () {}),
+            ),
             theme: testTheme(brightness: Brightness.dark),
           ),
         ),

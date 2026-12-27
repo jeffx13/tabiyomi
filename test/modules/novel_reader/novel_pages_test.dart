@@ -3,14 +3,24 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/novel_reader/novel_pages.dart';
 import 'package:mangayomi/modules/novel_reader/novel_place.dart';
-import 'package:mangayomi/modules/novel_reader/novel_reader_controller_provider.dart';
+import 'package:mangayomi/modules/reader_common/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_progress_slider.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_text_look.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/test_app.dart';
 
-class _Controller extends Fake implements NovelReaderController {}
+class _Controller extends Fake implements NovelReaderController {
+  final saved = <double>[];
+
+  @override
+  void setChapterOffset(
+    double newOffset,
+    double maxOffset,
+    bool save, {
+    Chapter? of,
+  }) => saved.add(newOffset / maxOffset);
+}
 
 final _html = '<p>The lantern swung above the door all night.</p>' * 80;
 
@@ -50,6 +60,22 @@ void main() {
       },
     ),
   );
+
+  test('a section pulled back into counts as read only once it was', () {
+    final controller = _Controller();
+    final place = NovelPlace(
+      controller,
+      Chapter(mangaId: 1, name: 'One'),
+      openAt: 1,
+    );
+    addTearDown(place.dispose);
+    place.turned(1, scrubbing: false);
+    expect(controller.saved, isEmpty);
+    for (final at in [.5, 1.0]) {
+      place.turned(at, scrubbing: false);
+    }
+    expect(controller.saved, [.5, 1.0]);
+  });
 
   testWidgets('the slider hears of pages cut after it was built', (
     tester,

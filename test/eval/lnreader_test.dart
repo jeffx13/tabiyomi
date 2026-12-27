@@ -8,6 +8,7 @@ import 'package:mangayomi/eval/lnreader/service.dart';
 import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/modules/browse/extension/widgets/extension_templates.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/eval/js_runtime.dart';
 import 'package:mangayomi/utils/constant.dart';
@@ -1061,6 +1062,45 @@ void main() {
         'x.com:8080',
         true,
       ]);
+      service.dispose();
+    });
+
+    test('dates in words and numbers given as text are read', () async {
+      final source = Source()
+        ..id = 558
+        ..name = 'Dated'
+        ..sourceCodeLanguage = SourceCodeLanguage.lnreader
+        ..sourceCode = '''
+          exports.default = {
+            parseNovel: async (url) => ({
+              name: "N", path: url,
+              chapters: [
+                { name: "A", path: "/a", chapterNumber: "1", releaseTime: "October 1, 2023" },
+                { name: "B", path: "/b", chapterNumber: 2, releaseTime: 1696172400000 }
+              ]
+            })
+          };
+        ''';
+      final service = LNReaderExtensionService(source);
+      final manga = await service.getDetail('/novel/1');
+      expect(manga.chapters!.map((c) => c.dateUpload), [
+        '1696172400000',
+        '${DateTime(2023, 10).millisecondsSinceEpoch}',
+      ]);
+      service.dispose();
+    });
+
+    test('a plugin begun here runs as it is written', () async {
+      final source = Source()
+        ..id = 559
+        ..name = 'Say "hi"'
+        ..baseUrl = 'https://a.test'
+        ..sourceCodeLanguage = SourceCodeLanguage.lnreader;
+      source.sourceCode = lnReaderPluginTemplate(source);
+      final service = LNReaderExtensionService(source);
+      expect((await service.getPopular(1)).list, isEmpty);
+      expect((await service.search('x', 1, [])).list, isEmpty);
+      expect((await service.getDetail('/n')).link, '/n');
       service.dispose();
     });
 

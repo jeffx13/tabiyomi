@@ -621,9 +621,13 @@ List<String> voiceCalls(WidgetTester tester) {
 
 void useCards() {
   final folder = Directory.systemTemp.createTempSync('lookup');
+  final savedWords = vocabularyRepository;
   setUpAll(() => _setUpCards(folder.path));
   if (!live) useLookupClient(cannedAnswer);
-  tearDownAll(() => folder.deleteSync(recursive: true));
+  tearDownAll(() {
+    vocabularyRepository = savedWords;
+    folder.deleteSync(recursive: true);
+  });
 }
 
 Future<void> _setUpCards(String folder) async {

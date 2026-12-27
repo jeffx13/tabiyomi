@@ -86,7 +86,8 @@ class _SortTab extends ConsumerWidget {
     final useForAll = switch (manga.itemType) {
       ItemType.manga => l10n.use_for_all_manga,
       ItemType.novel => l10n.use_for_all_novels,
-      ItemType.anime => l10n.use_for_all_anime,
+      ItemType.anime =>
+        isAudioTitle(manga) ? l10n.use_for_all_audio : l10n.use_for_all_anime,
     };
     return Column(
       children: [

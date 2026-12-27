@@ -26,6 +26,7 @@ import 'package:mangayomi/services/search.dart';
 import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/services/supports_latest.dart';
 import 'package:mangayomi/utils/headers.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -148,7 +149,7 @@ void main() {
         child: router == null
             ? MaterialApp(
                 theme: theme,
-                builder: BotToastInit(),
+                builder: MessageHost.over,
                 navigatorObservers: [BotToastNavigatorObserver()],
                 localizationsDelegates: appLocalizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,
@@ -347,6 +348,46 @@ void main() {
     expect(find.text('Old title'), findsNothing);
   });
 
+  testWidgets('a source uninstalled in its settings closes its page too', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(body: Text('Browse')),
+        ),
+        GoRoute(
+          path: '/source',
+          builder: (_, _) => MangaHomeScreen(source: source),
+        ),
+        GoRoute(path: '/extension_detail', builder: (_, _) => const Scaffold()),
+      ],
+    );
+    addTearDown(router.dispose);
+    addTearDown(
+      () => db.writeTxnSync(() => db.sources.putSync(source..isAdded = true)),
+    );
+    await show(tester, null, router: router);
+    unawaited(router.push('/source'));
+    await settle(tester);
+    final context = tester.element(find.byType(MangaHomeScreen));
+    await tester.tap(
+      find.byTooltip(MaterialLocalizations.of(context).moreButtonTooltip),
+    );
+    await settle(tester);
+    await tester.tap(find.text(AppLocalizations.of(context)!.settings));
+    await settle(tester);
+
+    db.writeTxnSync(
+      () => db.sources.putSync(db.sources.getSync(1)!..isAdded = false),
+    );
+    router.pop();
+    await settle(tester);
+    expect(find.byType(MangaHomeScreen), findsNothing);
+    expect(find.text('Browse'), findsOneWidget);
+  });
+
   testWidgets("a creator's works come from the source's filter for them, else "
       'from a search by name, and can be looked for everywhere', (
     tester,
@@ -489,6 +530,45 @@ void main() {
     expect(find.text('Found checked'), findsOneWidget);
     expect(find.textContaining('with no results'), findsNothing);
   }, variant: onIPhone);
+
+  testWidgets('one tap asks the sources that failed again, and only those', (
+    tester,
+  ) async {
+    final others = [
+      for (final (id, name) in [(2, 'Empty'), (3, 'Broken')])
+        Source(
+          id: id,
+          name: name,
+          lang: 'en',
+          isAdded: true,
+          itemType: ItemType.manga,
+        ),
+    ];
+    db.writeTxnSync(() => db.sources.putAllSync(others));
+    final empty = Future<MPages?>.value(page([]));
+    final held = <String, Future<MPages?>>{
+      'Empty': empty,
+      'Broken': Future<MPages?>.error(Exception('HTTP 503'))..ignore(),
+    };
+    await show(
+      tester,
+      const GlobalSearchScreen(itemType: ItemType.manga),
+      held: held,
+    );
+    expect(find.text("2 sources didn't load"), findsOneWidget);
+    expect(asked, ['popular 1']);
+
+    held['Empty'] = Future.value(page(['Late']));
+    held['Broken'] = Future.value(page(['Back']));
+    await tester.tap(find.text('Retry 1 failed source'));
+    await settle(tester);
+    expect(find.text('Back'), findsOneWidget);
+    expect(find.text('Late'), findsNothing);
+    expect(asked, ['popular 1']);
+    expect(find.text("1 source didn't load"), findsOneWidget);
+    expect(find.textContaining('Retry'), findsNothing);
+    await closeThen(tester, () => db.sources.deleteAllSync([2, 3]));
+  });
 
   testWidgets('a search asks only for the covers near sight', (tester) async {
     useTestFolders();

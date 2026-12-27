@@ -18,6 +18,7 @@ import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/source_workers.dart';
 import 'package:mangayomi/services/subtitles/subtitle_file.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -135,12 +136,16 @@ Future<bool> _fetchSubtitles(
 ) async {
   final manga = chapter.manga.value!;
   final videos = await sourceWorkers.getVideoList(
-    source: getSource(
-      manga.lang!,
-      manga.source!,
-      manga.sourceId,
-      installedOnly: true,
-    )!,
+    source:
+        getSource(
+          manga.lang!,
+          manga.source!,
+          manga.sourceId,
+          installedOnly: true,
+        ) ??
+        (throw localizedMessage(
+          (l10n) => l10n.source_not_installed_named(manga.source!),
+        )),
     url: chapter.url!,
     proxyServer: proxy,
   );
@@ -152,9 +157,13 @@ Future<bool> _fetchSubtitles(
       chooseVideoToDownload(watched, choice) ??
       chooseVideoToDownload(videos, choice) ??
       videos.first;
+  final tracks = video.subtitles ?? const [];
+  if (tracks.isEmpty) {
+    throw localizedMessage((l10n) => l10n.download_subtitles_none);
+  }
   final client = MClient.downloadClient(MClient.dohProvider);
   return downloadSubtitles(
-    video.subtitles ?? const [],
+    tracks,
     directory,
     (file) =>
         fetchSubtitle(file, client, video: video.url, headers: video.headers),

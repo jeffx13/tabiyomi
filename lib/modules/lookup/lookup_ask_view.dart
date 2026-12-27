@@ -275,10 +275,11 @@ class _LookupAskViewState extends State<LookupAskView> {
               service: turn.by,
               seconds: turn.again,
               ways: [
-                ShioriButton.secondary(
-                  label: l10n.ask_other_model,
-                  onPressed: () => widget.onOtherModel(turn.by),
-                ),
+                if (turn.by != deviceService)
+                  ShioriButton.secondary(
+                    label: l10n.ask_other_model,
+                    onPressed: () => widget.onOtherModel(turn.by),
+                  ),
                 ShioriButton.quiet(
                   label: l10n.retry,
                   onPressed: () => widget.conversation.retry(turn),

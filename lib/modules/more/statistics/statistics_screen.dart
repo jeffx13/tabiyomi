@@ -77,13 +77,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
     return ref
         .watch(provider)
         .when(
-          loading: () => ShioriLoadingRegion(
-            label: l10n.loading,
-            child: ListView(
-              physics: const NeverScrollableScrollPhysics(),
-              children: [for (var i = 0; i < 6; i++) const ShioriSkeletonRow()],
-            ),
-          ),
+          loading: () => const ShioriLoading(),
           error: (err, stack) =>
               ErrorState(detail: err, onRetry: () => ref.invalidate(provider)),
           data: (stats) => SingleChildScrollView(

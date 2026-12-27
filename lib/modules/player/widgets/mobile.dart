@@ -445,6 +445,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
             pictureHeight: _pictureHeight(context, fit),
             covered:
                 (widget.held?.value ?? false) ||
+                _swipe.shown ||
                 _underPanel ||
                 _failed && !_locked,
           ),

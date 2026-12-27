@@ -62,15 +62,29 @@ class PageFeed {
   bool atTitleEnd = false;
 
   bool _loadingNext = false;
+  bool get loadingNext => _loadingNext;
+
+  final waitingForNext = ValueNotifier(false);
+
+  int? _lastShown;
+
+  void _noteWaiting() {
+    final last = _lastShown ?? at.math.lastActualIndexOnSpread(at.readIndex);
+    waitingForNext.value = _loadingNext && last >= at.pages.length - 1;
+  }
 
   int? _nextFailedAfter;
 
   final transitionOnShow = ValueNotifier(false);
 
-  void transitionShown(bool shown) {
-    if (shown == transitionOnShow.value) return;
-    transitionOnShow.value = shown;
-    if (shown) loadNext(again: true);
+  void shown(int last) {
+    _lastShown = last;
+    final transition = at.pages[last].isTransitionPage;
+    if (transition != transitionOnShow.value) {
+      transitionOnShow.value = transition;
+      if (transition) unawaited(loadNext(again: true));
+    }
+    _noteWaiting();
   }
 
   void preloadAtOpen() {
@@ -94,6 +108,7 @@ class PageFeed {
         return;
       }
       if (at.loaded.isChapterLoaded(next)) return;
+      _noteWaiting();
       final data = await at.ref.read(
         getChapterPagesProvider(chapter: next).future,
       );
@@ -118,6 +133,7 @@ class PageFeed {
       if (next != null) _endWithoutNext(chapter, next);
     } finally {
       _loadingNext = false;
+      if (_mounted) _noteWaiting();
     }
   }
 
@@ -299,5 +315,6 @@ class PageFeed {
   void dispose() {
     _later?.cancel();
     transitionOnShow.dispose();
+    waitingForNext.dispose();
   }
 }

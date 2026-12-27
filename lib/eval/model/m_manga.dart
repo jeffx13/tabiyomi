@@ -42,12 +42,12 @@ class MManga {
 
   factory MManga.fromJson(Map<String, dynamic> json) {
     return MManga(
-      name: json['name'],
-      link: json['link'],
-      imageUrl: json['imageUrl'],
-      description: json['description'],
-      author: json['author'],
-      artist: json['artist'],
+      name: json['name']?.toString(),
+      link: json['link']?.toString(),
+      imageUrl: json['imageUrl']?.toString(),
+      description: json['description']?.toString(),
+      author: json['author']?.toString(),
+      artist: json['artist']?.toString(),
       status: switch (json['status'] as int?) {
         0 => Status.ongoing,
         1 => Status.completed,

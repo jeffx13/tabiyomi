@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:mangayomi/modules/manga_reader/managers/place_keeper.dart';
 import 'package:mangayomi/modules/manga_reader/managers/reader_position.dart';
 import 'package:mangayomi/modules/manga_reader/managers/reader_views.dart';
-import 'package:mangayomi/modules/manga_reader/providers/reader_controller_provider.dart';
 import 'package:mangayomi/modules/manga_reader/widgets/reader_back_chip.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
@@ -46,12 +45,7 @@ class PageCounter {
       whole: at.showsWholePages,
     );
     place.saveSoon();
-    _tell(index);
   }
-
-  void _tell(int index) => at.ref
-      .read(currentIndexProvider(at.chapter).notifier)
-      .setCurrentIndex(index);
 
   void goTo(int target) {
     final actual = at.indexOfPage(target);
@@ -76,7 +70,6 @@ class PageCounter {
     if (dragged.value == null) _dragFrom = number.value;
     dragged.value = value;
     number.value = value;
-    _tell(value);
   }
 
   void release(int value) {

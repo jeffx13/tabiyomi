@@ -253,7 +253,7 @@ void main() {
     await tap(
       tester,
       l10n.discover,
-      find.bySemanticsLabel(l10n.shelf_trending_novels),
+      find.bySemanticsLabel(l10n.shelf_trending),
     );
   });
 }

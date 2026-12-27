@@ -1,19 +1,20 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/utils/extensions/manga_extensions.dart';
-import 'package:mangayomi/utils/cached_network.dart';
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
-import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/widgets/continue_reader_button.dart';
+import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
 import 'package:mangayomi/modules/library/widgets/library_grid_layout.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
-import 'package:mangayomi/utils/platform_utils.dart';
-import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
 import 'package:mangayomi/modules/widgets/bottom_text_widget.dart';
 import 'package:mangayomi/modules/widgets/cover_hero.dart';
 import 'package:mangayomi/modules/widgets/cover_view_widget.dart';
+import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 import 'package:mangayomi/modules/widgets/text_lines_height.dart';
+import 'package:mangayomi/utils/cached_network.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 class LibraryGridViewWidget extends ConsumerWidget {
@@ -68,7 +69,7 @@ class LibraryGridViewWidget extends ConsumerWidget {
                 autofocus: isTv && index == 0,
                 tight: !isTv,
                 fly: fly,
-                label: isCoverOnlyGrid ? entry.name : null,
+                label: compact ? null : entry.name,
                 isLongPressed: mangaIdsList.contains(entry.id),
                 isComfortableGrid: isComfortableGrid,
                 bottomTextWidget: BottomTextWidget(
@@ -185,13 +186,7 @@ Widget libraryGrid(
           );
   } else {
     final below = comfortable
-        ? textLinesHeight(
-                context,
-                context.shiori.text.card.copyWith(
-                  fontSize: BottomTextWidget.nameSize,
-                ),
-                2,
-              ) +
+        ? textLinesHeight(context, BottomTextWidget.nameStyle(context), 2) +
               ShioriSpace.s8
         : 0.0;
     delegate = LibraryGridDelegate(columns: gridSize, below: below);

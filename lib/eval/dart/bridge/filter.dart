@@ -92,7 +92,7 @@ class FilterBridge {
       },
     },
     getters: {
-      'type': (visitor, target) => (target as SeparatorFilter),
+      'type': (visitor, target) => (target as SeparatorFilter).type,
       'typeName': (visitor, target) => (target as SeparatorFilter).typeName,
     },
     setters: {
@@ -229,7 +229,7 @@ class FilterBridge {
           positionalArgs.get<String?>(2),
           positionalArgs.get<String>(0)!,
           positionalArgs.get<String>(1)!,
-          positionalArgs.get<String?>(3),
+          null,
           state: positionalArgs.get<int?>(3) ?? 0,
         );
       },

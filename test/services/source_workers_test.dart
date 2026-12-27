@@ -124,6 +124,11 @@ void main() {
   });
 
   test('what it logs is heard', () async {
+    final heard = <String>[];
+    final listening = Logger.logStreamController.stream.listen(
+      (line) => heard.add(line.$2),
+    );
+    addTearDown(listening.cancel);
     final comments = await sourceWorkers.getDanmaku(
       url: '/ep1',
       source: source(
@@ -131,10 +136,7 @@ void main() {
       ),
     );
     expect([for (final d in comments) (d.time, d.text)], [(1.5, '/ep1')]);
-    expect(
-      Logger.logs.map((l) => l.$2),
-      contains(contains('1 malformed danmaku entries')),
-    );
+    expect(heard, contains(contains('1 malformed danmaku entries')));
   });
 
   test('a failure says why, with what the site answered', () async {

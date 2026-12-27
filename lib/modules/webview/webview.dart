@@ -21,6 +21,7 @@ import 'package:mangayomi/utils/constant.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/share.dart';
+import 'package:mangayomi/utils/toast.dart';
 
 class MangaWebView extends ConsumerStatefulWidget {
   final String url;
@@ -372,6 +373,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                           onSelected: () async {
                             if (Platform.isLinux) WebviewWindow.clearAll();
                             await MClient.deleteAllCookies(_url);
+                            botToast(l10n.cookies_deleted);
                           },
                         ),
                       ],

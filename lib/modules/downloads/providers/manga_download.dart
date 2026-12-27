@@ -87,9 +87,9 @@ class MangaDownload extends ChapterDownload {
     await _takeCover();
     if (!ref.read(saveAsCBZArchiveStateProvider)) return;
     try {
-      final number = ChapterRecognition().parseChapterNumber(
+      final (_, number) = ChapterRecognition().seasonAndNumberOf(
         manga.name!,
-        chapter.name!,
+        chapter,
       );
       await ref.read(
         convertToCBZProvider(
@@ -103,7 +103,7 @@ class MangaDownload extends ChapterDownload {
           comicInfo: ComicInfoData(
             title: chapter.name,
             series: manga.name,
-            number: number.toString(),
+            number: number == null ? null : chapterNumberText(number),
             writer: manga.author,
             penciller: manga.artist,
             summary: manga.description,

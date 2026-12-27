@@ -40,13 +40,8 @@ class AppLogger {
       }
 
       _written = await _logFile!.length();
-      _sink = _logFile!.openWrite(mode: FileMode.append);
       _initialized = true;
-
-      for (final line in _pending) {
-        _sink!.writeln(line);
-      }
-      _pending.clear();
+      _goOn(_logFile!.openWrite(mode: FileMode.append));
 
       log('\n\nLogger initialized\n\n');
     } finally {
@@ -74,6 +69,31 @@ class AppLogger {
   static String get _oldPath =>
       path.join(_logFile!.parent.path, 'logs.old.txt');
 
+  static Future<List<File>> files() async {
+    if (_sink case final sink?) {
+      _sink = null;
+      try {
+        await sink.flush();
+      } finally {
+        _initialized ? _goOn(sink) : await sink.close();
+      }
+    }
+    final folder = (await StorageProvider().getDefaultDirectory())!.path;
+    return [
+      for (final name in const ['logs.old.txt', 'logs.txt'])
+        if (File(path.join(folder, name)) case final file
+            when file.existsSync())
+          file,
+    ];
+  }
+
+  static void _goOn(IOSink sink) {
+    _sink = sink;
+    _pending
+      ..forEach(sink.writeln)
+      ..clear();
+  }
+
   static void _rotate() {
     final old = _sink!;
     final file = _logFile!;
@@ -87,11 +107,7 @@ class AppLogger {
       } catch (_) {}
       if (!_initialized) return;
       _written = 0;
-      _sink = file.openWrite(mode: FileMode.append);
-      for (final line in _pending) {
-        _sink!.writeln(line);
-      }
-      _pending.clear();
+      _goOn(file.openWrite(mode: FileMode.append));
     }());
   }
 
@@ -99,11 +115,12 @@ class AppLogger {
     if (!_initialized || _busy) return;
     _busy = true;
     try {
-      await _sink?.flush();
-      await _sink?.close();
+      final sink = _sink;
       _sink = null;
-      _logFile = null;
       _initialized = false;
+      await sink?.flush();
+      await sink?.close();
+      _logFile = null;
     } finally {
       _busy = false;
     }
