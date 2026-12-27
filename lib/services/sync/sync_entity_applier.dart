@@ -52,8 +52,7 @@ class SyncEntityApplier {
 
     final picks = <int, TitleChoice>{};
     final places = PulledPlaces();
-    final tombstoned = response['tombstones'] as Map<String, dynamic>?;
-    if (tombstoned != null) await deleteDownloadedFilesOf(tombstoned);
+    await deleteDownloadsGoneWith(response);
     // One synchronous transaction per page, so nothing runs in between
     await mangaRepository.writeTransaction(() {
       takeHostIds(response);
@@ -311,6 +310,9 @@ class SyncEntityApplier {
       ...wire,
       'itemType': itemTypeFromWire(wire['itemType'] as String).index,
     });
+    if (existing != null && existing.own && row.takeCounts(existing)) {
+      row.updatedAt = DateTime.now().millisecondsSinceEpoch;
+    }
     readingDayRepository.putSync(
       row
         ..id = existing?.id ?? Isar.autoIncrement

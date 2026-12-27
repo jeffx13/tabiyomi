@@ -49,6 +49,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get downloaded => 'İndirildi';
 
   @override
+  String get not_downloaded => 'İndirilmedi';
+
+  @override
   String get unread => 'Okunmamış';
 
   @override
@@ -380,6 +383,27 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String mass_migration_there_already(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bunlardan $count tanesi zaten orada',
+      one: 'Bunlardan 1 tanesi zaten orada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mass_migration_becomes_one(String title, String source) {
+    return '$source kaynağındaki “$title” ile tek başlık olur. İkisinde de okuduklarınız korunur.';
+  }
+
+  @override
+  String mass_migration_becomes_one_episodes(String title, String source) {
+    return '$source kaynağındaki “$title” ile tek başlık olur. İkisinde de izledikleriniz korunur.';
+  }
+
+  @override
   String get mass_migration_processed => 'İşlendi';
 
   @override
@@ -498,17 +522,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String cleaned_database(num x) {
-    String _temp0 = intl.Intl.pluralLogic(
-      x,
-      locale: localeName,
-      other: '$x içerik',
-      one: '1 içerik',
-    );
-    return 'Veritabanı temizlendi: $_temp0 kaldırıldı';
-  }
-
-  @override
   String get incognito_mode => 'Gizli Mod';
 
   @override
@@ -524,7 +537,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get downloaded_only_description =>
-      'Kütüphanede yalnızca indirilen içerikleri göster';
+      'Yalnızca indirilen içerikleri ve bölümleri göster';
 
   @override
   String get download_queue => 'İndirme Kuyruğu';
@@ -2850,6 +2863,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get you_have_finished_reading => 'Okumayı bitirdiniz';
 
   @override
+  String get no_more_downloaded => 'İndirilmiş başka bölüm yok';
+
+  @override
+  String mode_is_on(String mode) {
+    return '“$mode” açık';
+  }
+
+  @override
   String get read_next => 'Sıradakini oku';
 
   @override
@@ -4630,7 +4651,7 @@ class AppLocalizationsTr extends AppLocalizations {
       other: '$updateCount güncelleme kaydını',
       one: '1 güncelleme kaydını',
     );
-    return 'Bu işlem $_temp0, $_temp1, $_temp2 ve $_temp3 kalıcı olarak siler. Bunların takip bağlantıları burada kaldırılır; takipçilerdeki listeleriniz kalır. Yalnızca geri alarak döndürülebilir.';
+    return 'Bu işlem $_temp0, $_temp1, $_temp2 ve $_temp3 siler. İndirilenleri de silinir. Bunların takip bağlantıları burada kaldırılır; takipçilerdeki listeleriniz kalır.';
   }
 
   @override
@@ -4664,17 +4685,11 @@ class AppLocalizationsTr extends AppLocalizations {
       other: '$updateCount güncelleme kaydını',
       one: '1 güncelleme kaydını',
     );
-    return 'Bu işlem $_temp0, $_temp1, $_temp2 ve $_temp3 kalıcı olarak siler. Bunların takip bağlantıları burada kaldırılır; takipçilerdeki listeleriniz kalır. Yalnızca geri alarak döndürülebilir.';
+    return 'Bu işlem $_temp0, $_temp1, $_temp2 ve $_temp3 siler. İndirilenleri de silinir. Bunların takip bağlantıları burada kaldırılır; takipçilerdeki listeleriniz kalır.';
   }
 
   @override
   String get delete_source_also_remove_extension => 'Yüklü uzantıyı da kaldır';
-
-  @override
-  String get delete_source_keep_history => 'Okuma geçmişini koru';
-
-  @override
-  String get delete_source_keep_downloads => 'İndirme kayıtlarını koru';
 
   @override
   String get delete_source_button => 'Sil';
@@ -5929,6 +5944,32 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String remove_titles_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n içerik ve geçmişleri kaldırılsın mı?',
+      one: '$n içerik ve geçmişi kaldırılsın mı?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get removed_titles_note =>
+      'Onlara ayırdığınız süre İstatistikler’de kalır. Geri almak, silinen dosyalar dışında her şeyi geri getirir.';
+
+  @override
+  String n_titles_removed(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n içerik',
+      one: '1 içerik',
+    );
+    return '$_temp0 kaldırıldı';
+  }
+
+  @override
   String get group_library_maintenance => 'Kütüphane bakımı';
 
   @override
@@ -7131,6 +7172,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get also_delete_downloads => 'İndirilen dosyalarını da sil';
+
+  @override
+  String get also_delete_imported_files =>
+      'İndirilen ve içe aktarılan dosyalarını da sil';
 
   @override
   String get backup_restored => 'Yedek geri yüklendi';
@@ -9973,6 +10018,58 @@ class AppLocalizationsTr extends AppLocalizations {
       'Kaynak şu anda hiç bölüm listelemiyor';
 
   @override
+  String source_lacks_title(String source) {
+    return '$source artık bu başlığı içermiyor';
+  }
+
+  @override
+  String get source_lacks_title_chapters =>
+      'Yeni bölümler yalnızca başka bir kaynaktan gelebilir.';
+
+  @override
+  String get source_lacks_title_episodes =>
+      'Yeni bölümler yalnızca başka bir kaynaktan gelebilir.';
+
+  @override
+  String chapters_not_at_source(String chapters, String source) {
+    return '$chapters artık $source kaynağında yok';
+  }
+
+  @override
+  String chapters_back_at_source(String chapters, String source) {
+    return '$chapters yeniden $source kaynağında';
+  }
+
+  @override
+  String not_at_source(String source) {
+    return 'Artık $source kaynağında yok';
+  }
+
+  @override
+  String get not_at_source_info =>
+      'Siz kaldırana kadar kalırlar. İndirmesi, yer imi veya notu olanlar işaretli değildir.';
+
+  @override
+  String source_dropped_most(String source) {
+    return '$source bu başlığın çoğunu kaldırdı. Başka bir kaynakta hâlâ tamamı olabilir.';
+  }
+
+  @override
+  String remove_chapters(String chapters) {
+    return '$chapters kaldır';
+  }
+
+  @override
+  String chapters_removed(String chapters) {
+    return '$chapters kaldırıldı';
+  }
+
+  @override
+  String last_loaded(String when) {
+    return 'Son yükleme: $when';
+  }
+
+  @override
   String get source_problem_browser => 'Tarayıcıda doğrulama gerekiyor';
 
   @override
@@ -11455,7 +11552,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get danmaku_not_there => 'Orada yok';
 
   @override
-  String get danmaku_choose => 'Seç';
+  String get choose => 'Seç';
 
   @override
   String get danmaku_use_it => 'Bunu kullan';
@@ -11479,7 +11576,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String danmaku_lacks_episode(String show) {
+  String lacks_episode(String show) {
     return '$show var, ama bu bölüm yok';
   }
 
@@ -11489,17 +11586,17 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get danmaku_choose_show => 'diziyi seçin';
+  String get choose_show => 'diziyi seçin';
 
   @override
   String get danmaku_choose_episode => 'bölümü seçin';
 
   @override
-  String get danmaku_choice_stays =>
+  String get choice_stays =>
       'Seçiminiz bu dizi için kalır, sonraki bölümler kendiliğinden gelir.';
 
   @override
-  String get danmaku_search_again => 'Yeniden kendisi arasın';
+  String get search_automatically_again => 'Yeniden kendisi arasın';
 
   @override
   String next_in(int seconds) {

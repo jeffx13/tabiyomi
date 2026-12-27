@@ -7,14 +7,19 @@ import 'package:isar_community/isar.dart';
 import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/history_filters.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/modules/activity/activity_part.dart';
 import 'package:mangayomi/modules/activity/activity_screen.dart';
 import 'package:mangayomi/modules/activity/activity_selection.dart';
+import 'package:mangayomi/modules/downloads/providers/download_provider.dart';
+import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
 import 'package:mangayomi/modules/history/history_feed.dart';
 import 'package:mangayomi/modules/history/history_tab.dart';
 import 'package:mangayomi/modules/history/providers/isar_providers.dart';
@@ -22,6 +27,7 @@ import 'package:mangayomi/modules/main_view/current_kind.dart';
 import 'package:mangayomi/modules/main_view/widgets/kind_titles.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/updates/updates_tab.dart';
+import 'package:mangayomi/providers/installed_sources_provider.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/router/router.dart';
@@ -601,6 +607,96 @@ void main() {
     expect(next(2), findsOneWidget);
     seen.value = true;
     await pumpUntil(tester, () => next(3).evaluate().isNotEmpty, what: 'next');
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('with Downloaded only on, a line goes on with what is downloaded '
+      'as soon as it is, and Download with the chapter after', (tester) async {
+    db.writeTxnSync(() {
+      final manga = testManga(id: 1, name: 'Series');
+      db.mangas.putSync(manga);
+      _chapters(db, manga, 1, 4, unread: 2);
+      _read(db, manga, 1, 0);
+      db.updates.putSync(
+        Update(mangaId: 1, chapterName: 'Chapter 4', date: '$_now')
+          ..chapter.value = db.chapters.getSync(1004),
+      );
+      db.settings.putSync(Settings()..downloadedOnlyMode = true);
+      db.sources.putSync(
+        Source(name: 'Demo', lang: 'en', isAdded: true, isActive: true),
+      );
+    });
+    void downloaded(int n) => db.writeTxnSync(
+      () => db.downloads.putSync(
+        Download(
+          id: 1000 + n,
+          succeeded: 1,
+          failed: 0,
+          total: 1,
+          isDownload: true,
+          isStartDownload: false,
+        ),
+      ),
+    );
+    useScreen(tester, const Size(400, 860));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          downloadChapterProvider.overrideWith((ref, argument) async {}),
+          processDownloadsProvider.overrideWith((ref) async {}),
+        ],
+        child: testApp(
+          navigatorKey: navigatorKey,
+          Scaffold(
+            body: Column(
+              children: [
+                const Expanded(
+                  child: HistoryTab(itemType: ItemType.manga, query: ''),
+                ),
+                Expanded(
+                  child: UpdateTab(
+                    itemType: ItemType.manga,
+                    query: '',
+                    onRefresh: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    ProviderScope.containerOf(tester.element(find.byType(HistoryTab)))
+        .listen(installedSourcesProvider, (_, _) {});
+    Future<void> both(String history, String updates) => pumpUntil(
+      tester,
+      () =>
+          find.textContaining(history).evaluate().isNotEmpty &&
+          find.textContaining(updates).evaluate().isNotEmpty,
+      what: '$history and $updates',
+    );
+    await both('Chapter 1, read', 'Chapter 4');
+    downloaded(3);
+    await both('Chapter 1, next: Chapter 3', 'Chapter 4 · next: Chapter 3');
+    downloaded(2);
+    await both('Chapter 1, next: Chapter 2', 'Chapter 4 · next: Chapter 2');
+
+    await whilePumping(tester, () => db.writeTxn(() => db.downloads.clear()));
+    await both('Chapter 1, read', 'Chapter 4');
+    await tester.longPress(find.text('Series').first);
+    await tester.pumpAndSettle();
+    final tab = tester.state(find.byType(HistoryTab)) as ActivitySelection;
+    tab
+        .selectionActions(tester.element(find.byType(HistoryTab)))
+        .firstWhere((action) => action.id == 'download')
+        .onPressed!();
+    await pumpUntil(
+      tester,
+      () => db.downloads.countSync() > 0,
+      what: 'a download',
+    );
+    expect(db.downloads.where().findAllSync().single.id, 1002);
+    await tester.pump(const Duration(seconds: 12));
     await unmountAndClose(tester, db);
   });
 

@@ -1,7 +1,9 @@
+import 'package:mangayomi/modules/more/data_and_storage/providers/pre_import_backup.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/storage_usage.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -24,10 +26,16 @@ class LibraryCleanupRows extends ConsumerWidget {
           title: l10n.titles_outside_library,
           subtitle: l10n.titles_outside_library_subtitle,
           destructive: true,
-          onTap: () => _wipe(context, ref, [
-            for (final manga in mangaRepository.getNonFavorites())
-              if (manga.source != 'local') manga,
-          ], hereOnly: true),
+          onTap: () => _wipe(
+            context,
+            ref,
+            [
+              for (final manga in mangaRepository.getNonFavorites())
+                if (manga.source != 'local') manga,
+            ],
+            safetyCopy: true,
+            hereOnly: true,
+          ),
         ),
         ShioriSettingRow(
           icon: Symbols.folder_delete_rounded,
@@ -39,7 +47,7 @@ class LibraryCleanupRows extends ConsumerWidget {
             ref,
             mangaRepository.getBySourceLocalOrArchive(),
             message: l10n.clear_local_library_msg,
-            offerDownloads: false,
+            offerFiles: false,
             keepFolderRecords: true,
           ),
         ),
@@ -68,7 +76,12 @@ Future<void> _clearLibrary(BuildContext context, WidgetRef ref) async {
     ],
   );
   if (types == null || types.isEmpty || !context.mounted) return;
-  await _wipe(context, ref, mangaRepository.getByItemTypeNames(types));
+  await _wipe(
+    context,
+    ref,
+    mangaRepository.getByItemTypeNames(types),
+    safetyCopy: true,
+  );
 }
 
 Future<void> _wipe(
@@ -76,28 +89,42 @@ Future<void> _wipe(
   WidgetRef ref,
   List<Manga> mangas, {
   String? message,
-  bool offerDownloads = true,
+  bool safetyCopy = false,
+  bool offerFiles = true,
   bool keepFolderRecords = false,
   bool hereOnly = false,
 }) async {
   final l10n = context.l10n;
+  if (mangas.isEmpty) {
+    botToast(l10n.n_titles_removed(0));
+    return;
+  }
   final container = ProviderScope.containerOf(context, listen: false);
-  var deleteDownloads = offerDownloads;
+  final imported = offerFiles && await haveKeptCopies(mangas);
+  if (!context.mounted) return;
+  var deleteFiles = true;
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, setState) => ShioriDialog(
-        title: l10n.remove_entries_confirm(mangas.length),
+        title: safetyCopy
+            ? l10n.remove_titles_confirm(mangas.length)
+            : l10n.remove_entries_confirm(mangas.length),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ShioriSpace.s8,
           children: [
-            if (message != null) Text(message),
-            if (offerDownloads)
+            if (message ?? (safetyCopy ? l10n.removed_titles_note : null)
+                case final text?)
+              Text(text),
+            if (offerFiles)
               ShioriSwitchRow(
-                title: l10n.also_delete_downloads,
-                value: deleteDownloads,
-                onChanged: (v) => setState(() => deleteDownloads = v),
+                title: imported
+                    ? l10n.also_delete_imported_files
+                    : l10n.also_delete_downloads,
+                value: deleteFiles,
+                onChanged: (v) => setState(() => deleteFiles = v),
               ),
           ],
         ),
@@ -116,7 +143,16 @@ Future<void> _wipe(
     ),
   );
   if (confirmed != true) return;
-  if (deleteDownloads) {
+  if (safetyCopy) {
+    try {
+      await takeLibrarySafetyCopy(l10n.n_titles_removed(mangas.length));
+    } catch (error, stack) {
+      toastError(error, stack: stack, source: 'library_cleanup');
+      return;
+    }
+    container.invalidate(lastLibrarySnapshotProvider);
+  }
+  if (offerFiles && deleteFiles) {
     for (final manga in mangas) {
       for (final chapter in chapterRepository.getAllByMangaId(manga.id)) {
         chapter.manga.value = manga;
@@ -134,11 +170,12 @@ Future<void> _wipe(
     await mangaRepository.wipeMangas(mangas);
   }
   for (final manga in mangas) {
-    if ((manga.isLocalArchive ?? false) &&
+    if (deleteFiles &&
+        (manga.isLocalArchive ?? false) &&
         mangaRepository.findById(manga.id!) == null) {
       await deleteKeptCopies(manga.id!);
     }
   }
   container.invalidate(storageUsageProvider);
-  botToast(l10n.cleaned_database(mangas.length));
+  botToast(l10n.n_titles_removed(mangas.length));
 }

@@ -1,12 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
+import 'package:mangayomi/modules/title/detail_overflow_actions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
-import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/services/title_score.dart';
 import 'package:mangayomi/services/trackers/myanimelist.dart';
 import 'package:mangayomi/utils/constant.dart';
@@ -103,12 +102,7 @@ class TitleStateLine extends ConsumerWidget {
     if (!missing) return line;
     return InkWell(
       borderRadius: BorderRadius.circular(ShioriShape.badge),
-      onTap: () => manga.favorite ?? false
-          ? context.push('/migrate', extra: manga)
-          : context.push(
-              '/globalSearch',
-              extra: (withoutDub(manga.name ?? ''), manga.itemType),
-            ),
+      onTap: () => changeSourceOf(context, manga),
       child: line,
     );
   }

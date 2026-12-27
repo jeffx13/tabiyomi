@@ -58,17 +58,17 @@ dependencies:
     git:
       url: https://github.com/jeffx13/media-kit.git
       path: media_kit
-      ref: 41dd22d108cd9cc0d888d471efc616f2e37567ff
+      ref: a6bb5181d1d8cd8f8fd6fa3498c043a233d57372
   media_kit_video:
     git:
       url: https://github.com/jeffx13/media-kit.git
       path: media_kit_video
-      ref: 41dd22d108cd9cc0d888d471efc616f2e37567ff
+      ref: a6bb5181d1d8cd8f8fd6fa3498c043a233d57372
   media_kit_libs_video:
     git:
       url: https://github.com/jeffx13/media-kit.git
       path: libs/universal/media_kit_libs_video
-      ref: 41dd22d108cd9cc0d888d471efc616f2e37567ff
+      ref: a6bb5181d1d8cd8f8fd6fa3498c043a233d57372
   crypto: ^3.0.7
   window_manager: ^0.5.1
   screen_retriever: ^0.2.2
@@ -78,7 +78,7 @@ dependencies:
   flutter_qjs:
     git:
       url: https://github.com/jeffx13/flutter_qjs.git
-      ref: 8ffdc3e4ac6beddeaddc3c8fa53d1852bfc3a332
+      ref: 746a274589b49f4fcabfe2227d10a941c5266a46
   http: ^1.6.0
   image: ^4.12.0
   re_editor: ^0.10.0
@@ -127,7 +127,7 @@ dependency_overrides:
     git:
       url: https://github.com/jeffx13/media-kit.git
       path: media_kit
-      ref: 41dd22d108cd9cc0d888d471efc616f2e37567ff
+      ref: a6bb5181d1d8cd8f8fd6fa3498c043a233d57372
   # The fork's iOS fixes only apply if the iOS package is named here
   flutter_inappwebview_ios:
     git:

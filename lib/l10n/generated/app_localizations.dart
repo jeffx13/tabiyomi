@@ -208,6 +208,12 @@ abstract class AppLocalizations {
   /// **'Downloaded'**
   String get downloaded;
 
+  /// No description provided for @not_downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded'**
+  String get not_downloaded;
+
   /// No description provided for @unread.
   ///
   /// In en, this message translates to:
@@ -742,6 +748,24 @@ abstract class AppLocalizations {
   /// **'{source} → {destination}'**
   String mass_migration_route_summary(Object source, Object destination);
 
+  /// No description provided for @mass_migration_there_already.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 of these is there already} other{{count} of these are there already}}'**
+  String mass_migration_there_already(int count);
+
+  /// No description provided for @mass_migration_becomes_one.
+  ///
+  /// In en, this message translates to:
+  /// **'Becomes one title with “{title}” from {source}. What you read in both is kept.'**
+  String mass_migration_becomes_one(String title, String source);
+
+  /// No description provided for @mass_migration_becomes_one_episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Becomes one title with “{title}” from {source}. What you watched in both is kept.'**
+  String mass_migration_becomes_one_episodes(String title, String source);
+
   /// No description provided for @mass_migration_processed.
   ///
   /// In en, this message translates to:
@@ -916,12 +940,6 @@ abstract class AppLocalizations {
   /// **'Chapters {first}–{last}'**
   String upcoming_chapters(int first, int last);
 
-  /// No description provided for @cleaned_database.
-  ///
-  /// In en, this message translates to:
-  /// **'Database cleaned: {x, plural, =1{1 title} other{{x} titles}} removed'**
-  String cleaned_database(num x);
-
   /// No description provided for @incognito_mode.
   ///
   /// In en, this message translates to:
@@ -949,7 +967,7 @@ abstract class AppLocalizations {
   /// No description provided for @downloaded_only_description.
   ///
   /// In en, this message translates to:
-  /// **'Only show downloaded titles in your library'**
+  /// **'Show only downloaded titles and chapters'**
   String get downloaded_only_description;
 
   /// No description provided for @download_queue.
@@ -4960,6 +4978,18 @@ abstract class AppLocalizations {
   /// **'You have finished reading'**
   String get you_have_finished_reading;
 
+  /// No description provided for @no_more_downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'No more downloaded chapters'**
+  String get no_more_downloaded;
+
+  /// No description provided for @mode_is_on.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} is on'**
+  String mode_is_on(String mode);
+
   /// No description provided for @read_next.
   ///
   /// In en, this message translates to:
@@ -7688,7 +7718,7 @@ abstract class AppLocalizations {
   /// No description provided for @delete_source_confirm_message.
   ///
   /// In en, this message translates to:
-  /// **'This permanently deletes {mangaCount, plural, =1{1 title} other{{mangaCount} titles}}, {chapterCount, plural, =1{1 chapter} other{{chapterCount} chapters}}, {historyCount, plural, =1{1 history entry} other{{historyCount} history entries}} and {updateCount, plural, =1{1 update entry} other{{updateCount} update entries}}. Their trackers are unlinked here; your lists on the trackers stay. This can\'t be undone except by rolling back.'**
+  /// **'This deletes {mangaCount, plural, =1{1 title} other{{mangaCount} titles}}, {chapterCount, plural, =1{1 chapter} other{{chapterCount} chapters}}, {historyCount, plural, =1{1 history entry} other{{historyCount} history entries}} and {updateCount, plural, =1{1 update entry} other{{updateCount} update entries}}. Their downloads go too. Their trackers are unlinked here; your lists on the trackers stay.'**
   String delete_source_confirm_message(
     num mangaCount,
     num chapterCount,
@@ -7699,7 +7729,7 @@ abstract class AppLocalizations {
   /// No description provided for @delete_source_confirm_message_episodes.
   ///
   /// In en, this message translates to:
-  /// **'This permanently deletes {mangaCount, plural, =1{1 title} other{{mangaCount} titles}}, {chapterCount, plural, =1{1 episode} other{{chapterCount} episodes}}, {historyCount, plural, =1{1 history entry} other{{historyCount} history entries}} and {updateCount, plural, =1{1 update entry} other{{updateCount} update entries}}. Their trackers are unlinked here; your lists on the trackers stay. This can\'t be undone except by rolling back.'**
+  /// **'This deletes {mangaCount, plural, =1{1 title} other{{mangaCount} titles}}, {chapterCount, plural, =1{1 episode} other{{chapterCount} episodes}}, {historyCount, plural, =1{1 history entry} other{{historyCount} history entries}} and {updateCount, plural, =1{1 update entry} other{{updateCount} update entries}}. Their downloads go too. Their trackers are unlinked here; your lists on the trackers stay.'**
   String delete_source_confirm_message_episodes(
     num mangaCount,
     num chapterCount,
@@ -7712,18 +7742,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Also remove the installed extension'**
   String get delete_source_also_remove_extension;
-
-  /// No description provided for @delete_source_keep_history.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep reading history'**
-  String get delete_source_keep_history;
-
-  /// No description provided for @delete_source_keep_downloads.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep download records'**
-  String get delete_source_keep_downloads;
 
   /// No description provided for @delete_source_button.
   ///
@@ -9721,6 +9739,24 @@ abstract class AppLocalizations {
   /// **'{n, plural, =1{Remove 1 title and its history? This can\'t be undone.} other{Remove {n} titles and their history? This can\'t be undone.}}'**
   String remove_entries_confirm(int n);
 
+  /// No description provided for @remove_titles_confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Remove 1 title and its history?} other{Remove {n} titles and their history?}}'**
+  String remove_titles_confirm(int n);
+
+  /// No description provided for @removed_titles_note.
+  ///
+  /// In en, this message translates to:
+  /// **'The time you spent on them stays in Statistics. Rolling back brings everything back except deleted files.'**
+  String get removed_titles_note;
+
+  /// No description provided for @n_titles_removed.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 title} other{{n} titles}} removed'**
+  String n_titles_removed(int n);
+
   /// No description provided for @group_library_maintenance.
   ///
   /// In en, this message translates to:
@@ -11621,6 +11657,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Also delete their downloaded files'**
   String get also_delete_downloads;
+
+  /// No description provided for @also_delete_imported_files.
+  ///
+  /// In en, this message translates to:
+  /// **'Also delete their downloaded and imported files'**
+  String get also_delete_imported_files;
 
   /// No description provided for @backup_restored.
   ///
@@ -15946,6 +15988,72 @@ abstract class AppLocalizations {
   /// **'The source lists no episodes now'**
   String get source_lists_no_episodes;
 
+  /// No description provided for @source_lacks_title.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} no longer has this title'**
+  String source_lacks_title(String source);
+
+  /// No description provided for @source_lacks_title_chapters.
+  ///
+  /// In en, this message translates to:
+  /// **'New chapters can only come from another source.'**
+  String get source_lacks_title_chapters;
+
+  /// No description provided for @source_lacks_title_episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'New episodes can only come from another source.'**
+  String get source_lacks_title_episodes;
+
+  /// No description provided for @chapters_not_at_source.
+  ///
+  /// In en, this message translates to:
+  /// **'{chapters} no longer at {source}'**
+  String chapters_not_at_source(String chapters, String source);
+
+  /// No description provided for @chapters_back_at_source.
+  ///
+  /// In en, this message translates to:
+  /// **'{chapters} back at {source}'**
+  String chapters_back_at_source(String chapters, String source);
+
+  /// No description provided for @not_at_source.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer at {source}'**
+  String not_at_source(String source);
+
+  /// No description provided for @not_at_source_info.
+  ///
+  /// In en, this message translates to:
+  /// **'They stay until you remove them. Those with a download, a bookmark or notes are not ticked.'**
+  String get not_at_source_info;
+
+  /// No description provided for @source_dropped_most.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} dropped most of this title. Another source may still have all of it.'**
+  String source_dropped_most(String source);
+
+  /// No description provided for @remove_chapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {chapters}'**
+  String remove_chapters(String chapters);
+
+  /// No description provided for @chapters_removed.
+  ///
+  /// In en, this message translates to:
+  /// **'{chapters} removed'**
+  String chapters_removed(String chapters);
+
+  /// No description provided for @last_loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Last loaded: {when}'**
+  String last_loaded(String when);
+
   /// No description provided for @source_problem_browser.
   ///
   /// In en, this message translates to:
@@ -18032,11 +18140,11 @@ abstract class AppLocalizations {
   /// **'Not found'**
   String get danmaku_not_there;
 
-  /// No description provided for @danmaku_choose.
+  /// No description provided for @choose.
   ///
   /// In en, this message translates to:
   /// **'Choose'**
-  String get danmaku_choose;
+  String get choose;
 
   /// No description provided for @danmaku_use_it.
   ///
@@ -18068,11 +18176,11 @@ abstract class AppLocalizations {
   /// **'Not sure: found as {name}'**
   String danmaku_unsure_name(String name);
 
-  /// No description provided for @danmaku_lacks_episode.
+  /// No description provided for @lacks_episode.
   ///
   /// In en, this message translates to:
   /// **'{show} is there, but not this episode'**
-  String danmaku_lacks_episode(String show);
+  String lacks_episode(String show);
 
   /// No description provided for @danmaku_video_length.
   ///
@@ -18080,11 +18188,11 @@ abstract class AppLocalizations {
   /// **'This video is {length} long'**
   String danmaku_video_length(String length);
 
-  /// No description provided for @danmaku_choose_show.
+  /// No description provided for @choose_show.
   ///
   /// In en, this message translates to:
   /// **'choose the show'**
-  String get danmaku_choose_show;
+  String get choose_show;
 
   /// No description provided for @danmaku_choose_episode.
   ///
@@ -18092,17 +18200,17 @@ abstract class AppLocalizations {
   /// **'choose the episode'**
   String get danmaku_choose_episode;
 
-  /// No description provided for @danmaku_choice_stays.
+  /// No description provided for @choice_stays.
   ///
   /// In en, this message translates to:
   /// **'Your choice is kept for this show and used for the next episodes.'**
-  String get danmaku_choice_stays;
+  String get choice_stays;
 
-  /// No description provided for @danmaku_search_again.
+  /// No description provided for @search_automatically_again.
   ///
   /// In en, this message translates to:
   /// **'Search automatically again'**
-  String get danmaku_search_again;
+  String get search_automatically_again;
 
   /// No description provided for @next_in.
   ///

@@ -9,13 +9,13 @@ class MassMigrationApplyingPhase extends StatelessWidget {
   const MassMigrationApplyingPhase({
     super.key,
     required this.destinationSource,
-    required this.sourceGroup,
+    required this.groups,
     required this.selectedItems,
     required this.currentIndex,
   });
 
   final Source destinationSource;
-  final MassMigrationSourceGroup sourceGroup;
+  final List<MassMigrationSourceGroup> groups;
   final List<MassMigrationResolvedItem> selectedItems;
   final int currentIndex;
 
@@ -26,6 +26,7 @@ class MassMigrationApplyingPhase extends StatelessWidget {
     final currentItem = selectedItems.isEmpty
         ? null
         : selectedItems[currentIndex.clamp(0, selectedItems.length - 1)];
+    final destination = currentItem?.destination ?? destinationSource;
 
     return Padding(
       padding: const EdgeInsets.all(ShioriSpace.s16),
@@ -33,9 +34,7 @@ class MassMigrationApplyingPhase extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            l10n.mass_migration_migrating_selected(
-              destinationSource.name ?? '',
-            ),
+            l10n.mass_migration_migrating_selected(destination.name ?? ''),
             style: context.shiori.text.section.copyWith(
               color: context.shiori.color.fg,
             ),
@@ -61,14 +60,14 @@ class MassMigrationApplyingPhase extends StatelessWidget {
                   children: [
                     MassMigrationCover(
                       libraryItem: currentItem.sourceItem,
-                      source: sourceGroup.source,
+                      source: groups.of(currentItem.sourceItem).source,
                     ),
                     const SizedBox(width: ShioriSpace.s12),
                     const Icon(Symbols.arrow_forward_rounded, fill: 1),
                     const SizedBox(width: ShioriSpace.s12),
                     MassMigrationCover(
                       remoteItem: currentItem.selectedCandidate,
-                      source: destinationSource,
+                      source: destination,
                     ),
                     const SizedBox(width: ShioriSpace.s12),
                     Expanded(

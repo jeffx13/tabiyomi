@@ -140,11 +140,11 @@ extension ChapterExtension on Chapter {
 
   void updateTrackChapterRead(dynamic ref) {
     if (!(ref is WidgetRef || ref is Ref || ref is ProviderContainer)) return;
-    final library = librarysOwn(this);
-    if (library == null) {
-      final own = manga.value!;
-      return _tellTrackers(ref, mangaRepository.findById(own.id!) ?? own);
-    }
+    final own = manga.value!;
+    final opened = mangaRepository.findById(own.id!) ?? own;
+    final library = librarysOwn(this, beside: true);
+    if (library == null || opened.favorite == true) _tellTrackers(ref, opened);
+    if (library == null) return;
     if (library.rows.isEmpty) return _tellTrackers(ref, library.title);
     final unread = [
       for (final c in library.rows)

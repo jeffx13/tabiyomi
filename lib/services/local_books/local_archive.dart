@@ -502,16 +502,30 @@ Future<String> keepImported(String source, int mangaId) async {
   if (!await _isTemporary(source)) return source;
   final storage = await StorageProvider().getDefaultDirectory();
   if (storage == null) return source;
-  final dir = p.join(storage.path, 'imports', '$mangaId');
-  await Directory(dir).create(recursive: true);
-  return (await _place(source, dir)).path;
+  final dir = _copiesOf(mangaId, storage);
+  await dir.create(recursive: true);
+  return (await _place(source, dir.path)).path;
+}
+
+Directory _copiesOf(int mangaId, Directory storage) =>
+    Directory(p.join(storage.path, 'imports', '$mangaId'));
+
+Future<bool> haveKeptCopies(List<Manga> titles) async {
+  final local = [
+    for (final title in titles)
+      if (title.isLocalArchive ?? false) title.id!,
+  ];
+  if (local.isEmpty) return false;
+  final storage = await StorageProvider().getDefaultDirectory();
+  return storage != null &&
+      local.any((id) => _copiesOf(id, storage).existsSync());
 }
 
 /// Windows can't delete a file that is open
 Future<bool> deleteKeptCopies(int mangaId) async {
   final storage = await StorageProvider().getDefaultDirectory();
   if (storage == null) return true;
-  final dir = Directory(p.join(storage.path, 'imports', '$mangaId'));
+  final dir = _copiesOf(mangaId, storage);
   try {
     if (dir.existsSync()) dir.deleteSync(recursive: true);
     return true;

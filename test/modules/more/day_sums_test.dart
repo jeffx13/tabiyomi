@@ -26,6 +26,15 @@ void main() {
     expect(daysInARow([row(20261229)], today), 0);
   });
 
+  test('a line leads to where its title was last', () {
+    final sum = byTitle([
+      row(20261230)..source = 'Old',
+      row(20270101)..source = 'New',
+      row(20261231)..source = 'Old',
+    ]).single;
+    expect(sum.last.source, 'New');
+  });
+
   test('the rows of two devices for one title are one line', () {
     final sum = byTitle([
       row(20270101, episodes: ['1', '2']),

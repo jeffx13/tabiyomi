@@ -7,6 +7,7 @@ import 'package:mangayomi/modules/read_aloud/azure_speech_engine.dart';
 import 'package:mangayomi/modules/read_aloud/speech_engine.dart';
 import 'package:mangayomi/modules/read_aloud/voices.dart';
 import 'package:mangayomi/services/secure_storage.dart';
+import 'package:mangayomi/utils/app_mpv.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -83,12 +84,14 @@ Future<AzureUsage> azureUsage() async {
 class MediaKitAzurePlayer implements AzureAudioPlayer {
   MediaKitAzurePlayer()
     : _player = Player(
-        configuration: const PlayerConfiguration(
-          options: {
-            'audio-pitch-correction': 'yes',
-            // Gapless ends a file 0.25 s early
-            'gapless-audio': 'no',
-          },
+        platformPlayer: AppMpv(
+          configuration: const PlayerConfiguration(
+            options: {
+              'audio-pitch-correction': 'yes',
+              // Gapless ends a file 0.25 s early
+              'gapless-audio': 'no',
+            },
+          ),
         ),
       ) {
     _player.stream.completed.listen((done) {

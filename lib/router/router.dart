@@ -345,13 +345,6 @@ class RouterNotifier extends ChangeNotifier {
     _genericRoute<dynamic>(
       name: "massMigration",
       builder: (data) {
-        if (data is (ItemType, Manga?, List<Manga>?)) {
-          return MassMigrationSourceSelectionScreen(
-            itemType: data.$1,
-            prioritizedManga: data.$2,
-            selectedMangas: data.$3,
-          );
-        }
         if (data is (ItemType, Manga?)) {
           return MassMigrationSourceSelectionScreen(
             itemType: data.$1,

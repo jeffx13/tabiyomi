@@ -1,4 +1,5 @@
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
@@ -10,17 +11,21 @@ import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 
-Future<void> deleteDownloadedFilesOf(Map<String, dynamic> tombstones) async {
-  final chapters = <Chapter>[
-    for (final id in (tombstones['chapters'] as List? ?? []))
-      ?chapterRepository.getByClientId(id as int),
+Future<void> deleteDownloadsGoneWith(Map<String, dynamic> response) async {
+  final tombstones = response['tombstones'] as Map<String, dynamic>? ?? {};
+  final titles = [
+    for (final id in (tombstones['manga'] as List? ?? []))
+      ?mangaRepository.getByClientId(id as int),
+    for (final row in (response['manga'] as List? ?? []))
+      ?_movedBy(row as Map<String, dynamic>),
   ];
-  for (final id in (tombstones['manga'] as List? ?? [])) {
-    final manga = mangaRepository.getByClientId(id as int);
-    if (manga != null) {
-      chapters.addAll(chapterRepository.getAllByMangaId(manga.id));
-    }
-  }
+  final chapters = [
+    for (final id in (tombstones['chapters'] as List? ?? []))
+      if (chapterRepository.getByClientId(id as int) case final row?
+          when !_isKept(row))
+        row,
+    for (final title in titles) ...chapterRepository.getAllByMangaId(title.id),
+  ];
   for (final chapter in chapters) {
     if (downloadRepository.getById(chapter.id!) == null) continue;
     chapter.manga.value = mangaRepository.findById(chapter.mangaId!);
@@ -28,9 +33,26 @@ Future<void> deleteDownloadedFilesOf(Map<String, dynamic> tombstones) async {
       await chapter.deleteDownloadedFiles();
     } catch (error, stack) {
       recordError(error, stack: stack, source: 'sync_apply');
+      await downloadRepository.delete(chapter.id!);
     }
   }
 }
+
+Manga? _movedBy(Map<String, dynamic> row) {
+  final title = mangaRepository.getByClientId(row['clientId'] as int);
+  if (title == null || (title.updatedAt ?? 0) >= (row['updatedAt'] as int)) {
+    return null;
+  }
+  final lang = row['lang'] as String? ?? '';
+  final moves =
+      title.source != row['source'] || lang.isNotEmpty && title.lang != lang;
+  return moves ? title : null;
+}
+
+/// The source may have removed it, so these files can be the only copy
+bool _isKept(Chapter chapter) =>
+    downloadRepository.getById(chapter.id!)?.isDownload == true &&
+    mangaRepository.findById(chapter.mangaId!)?.isLocalArchive != true;
 
 // Direct writes aren't recorded as local changes
 void applyDeletions(Map<String, dynamic> tombstones) {
@@ -46,7 +68,7 @@ void applyDeletions(Map<String, dynamic> tombstones) {
   }
   for (final clientId in (tombstones['chapters'] as List? ?? [])) {
     final row = chapterRepository.getByClientId(clientId as int);
-    if (row == null) continue;
+    if (row == null || _isKept(row)) continue;
     downloadRepository.deleteSync(row.id!);
     chapterRepository.deleteSync(row.id!);
   }

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/learning_options.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -1341,6 +1342,55 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(shownPage(tester), 2);
     await tester.tap(find.byType(PageView));
+    await tester.pump(const Duration(seconds: 3));
+    await close(tester);
+  });
+
+  testWidgets('with Downloaded only on, a chapter whose download ends follows '
+      'the end page, also once one has turned back from it', (tester) async {
+    isar.writeTxnSync(
+      () => isar.settings.putSync(
+        isar.settings.getSync(227)!..downloadedOnlyMode = true,
+      ),
+    );
+    final ids = await openSeries(tester, chapters: [2, 2, 2], online: true);
+    void downloaded(int id) => isar.writeTxnSync(
+      () => isar.downloads.putSync(
+        Download(
+          id: id,
+          succeeded: 1,
+          failed: 0,
+          total: 1,
+          isDownload: true,
+          isStartDownload: false,
+        ),
+      ),
+    );
+    final end = find.text('No more downloaded chapters');
+    Future<void> turn(Offset side, int times) async {
+      for (var i = 0; i < times; i++) {
+        await tapAt(tester, side);
+      }
+    }
+
+    await turn(next, 2);
+    expect(end, findsOneWidget);
+    downloaded(ids[1]);
+    await pumpUntil(tester, () => end.evaluate().isEmpty);
+    await tester.pump(const Duration(seconds: 1));
+    expect(shownPage(tester), 2);
+
+    await turn(next, 2);
+    expect(end, findsOneWidget);
+    await turn(previous, 3);
+    expect(shownPage(tester), 1);
+    downloaded(ids[2]);
+    await pumpFrames(tester, 5);
+    await turn(next, 1);
+    await pumpFrames(tester, 5);
+    await turn(next, 2);
+    expect(end, findsNothing);
+    expect(shownPage(tester), 4);
     await tester.pump(const Duration(seconds: 3));
     await close(tester);
   });

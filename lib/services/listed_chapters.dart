@@ -15,6 +15,11 @@ import 'package:mangayomi/utils/chapter_order.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 
+const _goneAfter = Duration(days: 1);
+
+bool isMissingUnsure(int mangaId, {required int now}) =>
+    chapterRepository.anyMissingSince(mangaId, now - _goneAfter.inMilliseconds);
+
 class ListedChapters {
   ListedChapters(
     this.manga,
@@ -67,6 +72,7 @@ class ListedChapters {
     await _markWatchedElsewhere();
     final oldestFirst = setPlaces(_title, _rows);
     final gone = await _dropTrailers();
+    _noteUnlisted(chapters, gone.keys);
     await _put(oldestFirst ? _added : _added.reversed.toList());
     return gone;
   }
@@ -194,6 +200,41 @@ class ListedChapters {
     };
     await chapterRepository.removeAllAsync([...gone.keys]);
     return gone;
+  }
+
+  void _noteUnlisted(List<MChapter> chapters, Iterable<int> trailersGone) {
+    for (final row in _rows) {
+      row
+        ..unlistedSince = null
+        ..isUnlisted = null;
+    }
+    final listed = _rows.toSet();
+    final left = [
+      for (final c in consolidated.chapters)
+        if (c.place != null && !listed.contains(c)) c,
+    ]..removeWhere((c) => trailersGone.contains(c.id));
+    if (left.isEmpty) return;
+    final recognition = ChapterRecognition();
+    String? nameOf(String? name, String? scanlator, double? number) =>
+        number != null
+        ? null
+        : recognition.sameChapterKey(_title, name ?? '', scanlator ?? '');
+    final addresses = {for (final c in chapters) _urlKey(c.url)};
+    final names = {
+      for (final c in chapters) ?nameOf(c.name, c.scanlator, c.number),
+    };
+    for (final row in left) {
+      _before[row] = _fromSource(row);
+      final isListed =
+          addresses.contains(_urlKey(row.url)) ||
+          names.contains(nameOf(row.name, row.scanlator, row.number));
+      final since = isListed ? null : row.unlistedSince ?? now;
+      row
+        ..unlistedSince = since
+        ..isUnlisted = since != null && now - since >= _goneAfter.inMilliseconds
+            ? true
+            : null;
+    }
   }
 
   Future<void> _put(List<Chapter> added) async {
@@ -364,4 +405,6 @@ Object _fromSource(Chapter c) => (
   c.isExtra,
   c.isTrailer,
   c.place,
+  c.unlistedSince,
+  c.isUnlisted,
 );

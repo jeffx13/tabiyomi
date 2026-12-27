@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/player/utils/playback_media.dart';
+import 'package:media_kit/media_kit.dart' show Media;
 
 void main() {
   test('a local path becomes the address mpv opens', () {
@@ -34,6 +35,13 @@ void main() {
     );
 
     expect(media.uri, 'file://nas/media/Anime/Show/ep01.mkv');
+  });
+
+  test('a film another Android app lends is opened by media_kit', () {
+    final media = playbackMedia('content://media/video/36', isLocal: true);
+
+    expect(media.runtimeType, Media);
+    expect(media.uri, 'content://media/video/36');
   });
 
   test('remote media retains normal media_kit handling', () {

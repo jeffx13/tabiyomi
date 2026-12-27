@@ -9,10 +9,12 @@ import 'package:mangayomi/modules/manga_reader/providers/reader_controller_provi
 import 'package:mangayomi/modules/reader_common/missing_chapters_warning.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 
 class ReaderChapterSwitch {
   ReaderChapterSwitch(this.at, this.place);
@@ -63,19 +65,31 @@ class ReaderChapterSwitch {
     return true;
   }
 
-  StreamSubscription<void>? _watch;
+  List<StreamSubscription<void>> _watches = const [];
   late (int, int?) _count;
 
   void watch(void Function() changed) {
     final id = at.controller.getManga().id!;
     _count = chapterRepository.sizeOf(id);
-    _watch = chapterRepository.watchNamesByMangaId(id).listen((_) {
-      final now = chapterRepository.sizeOf(id);
-      if (!at.context.mounted || now == _count) return;
-      _count = now;
-      at.controller.getManga().chapters.loadSync();
-      changed();
-    });
+    _watches = [
+      chapterRepository.watchNamesByMangaId(id).listen((_) {
+        final now = chapterRepository.sizeOf(id);
+        if (!at.context.mounted || now == _count) return;
+        _count = now;
+        at.controller.getManga().chapters.loadSync();
+        changed();
+      }),
+      downloadRepository.watchDownloadedChanges().listen((_) {
+        if (!at.context.mounted || !at.controller.getManga().goesByDownloads) {
+          return;
+        }
+        final now = at.controller.readNeighbours();
+        if (now.next?.id != beside.next?.id ||
+            now.previous?.id != beside.previous?.id) {
+          changed();
+        }
+      }),
+    ];
   }
 
   Future<void> open({required bool next}) async {
@@ -139,5 +153,9 @@ class ReaderChapterSwitch {
     }
   }
 
-  void dispose() => unawaited(_watch?.cancel());
+  void dispose() {
+    for (final watch in _watches) {
+      unawaited(watch.cancel());
+    }
+  }
 }

@@ -49,6 +49,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get downloaded => 'دانلودشده';
 
   @override
+  String get not_downloaded => 'دانلود نشده';
+
+  @override
   String get unread => 'خوانده‌نشده';
 
   @override
@@ -378,6 +381,27 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
+  String mass_migration_there_already(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مورد از این‌ها از قبل آنجا هستند',
+      one: '$count مورد از این‌ها از قبل آنجاست',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mass_migration_becomes_one(String title, String source) {
+    return 'با «$title» از $source یک عنوان می‌شود. آنچه در هر دو خوانده‌اید حفظ می‌شود.';
+  }
+
+  @override
+  String mass_migration_becomes_one_episodes(String title, String source) {
+    return 'با «$title» از $source یک عنوان می‌شود. آنچه در هر دو دیده‌اید حفظ می‌شود.';
+  }
+
+  @override
   String get mass_migration_processed => 'پردازش‌شده';
 
   @override
@@ -496,17 +520,6 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String cleaned_database(num x) {
-    String _temp0 = intl.Intl.pluralLogic(
-      x,
-      locale: localeName,
-      other: '$x عنوان',
-      one: '$x عنوان',
-    );
-    return 'پایگاه داده پاک‌سازی شد: $_temp0 حذف شد';
-  }
-
-  @override
   String get incognito_mode => 'حالت ناشناس';
 
   @override
@@ -523,7 +536,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get downloaded_only_description =>
-      'فقط عنوان‌های بارگیری‌شده را در کتابخانه نشان بده';
+      'فقط عنوان‌ها و فصل‌های دانلودشده را نشان بده';
 
   @override
   String get download_queue => 'صف دانلود';
@@ -2851,6 +2864,14 @@ class AppLocalizationsFa extends AppLocalizations {
   String get you_have_finished_reading => 'خواندن را به پایان رساندید';
 
   @override
+  String get no_more_downloaded => 'فصل دانلودشدهٔ دیگری نیست';
+
+  @override
+  String mode_is_on(String mode) {
+    return '«$mode» روشن است';
+  }
+
+  @override
   String get read_next => 'خواندن بعدی';
 
   @override
@@ -4631,7 +4652,7 @@ class AppLocalizationsFa extends AppLocalizations {
       other: '$updateCount مورد به‌روزرسانی',
       one: '$updateCount مورد به‌روزرسانی',
     );
-    return '$_temp0، $_temp1، $_temp2 و $_temp3 برای همیشه حذف می‌شود. پیوند آن‌ها با سرویس‌های پیگیری اینجا قطع می‌شود؛ فهرست‌های شما در آن سرویس‌ها می‌ماند. فقط با «بازگشت به عقب» می‌توان آن را برگرداند.';
+    return '$_temp0، $_temp1، $_temp2 و $_temp3 حذف می‌شود. دانلودهایشان هم حذف می‌شود. پیوند آن‌ها با سرویس‌های پیگیری اینجا قطع می‌شود؛ فهرست‌های شما در آن سرویس‌ها می‌ماند.';
   }
 
   @override
@@ -4665,18 +4686,12 @@ class AppLocalizationsFa extends AppLocalizations {
       other: '$updateCount مورد به‌روزرسانی',
       one: '$updateCount مورد به‌روزرسانی',
     );
-    return '$_temp0، $_temp1، $_temp2 و $_temp3 برای همیشه حذف می‌شود. پیوند آن‌ها با سرویس‌های پیگیری اینجا قطع می‌شود؛ فهرست‌های شما در آن سرویس‌ها می‌ماند. فقط با «بازگشت به عقب» می‌توان آن را برگرداند.';
+    return '$_temp0، $_temp1، $_temp2 و $_temp3 حذف می‌شود. دانلودهایشان هم حذف می‌شود. پیوند آن‌ها با سرویس‌های پیگیری اینجا قطع می‌شود؛ فهرست‌های شما در آن سرویس‌ها می‌ماند.';
   }
 
   @override
   String get delete_source_also_remove_extension =>
       'افزونه نصب‌شده نیز حذف شود';
-
-  @override
-  String get delete_source_keep_history => 'حفظ تاریخچه خواندن';
-
-  @override
-  String get delete_source_keep_downloads => 'حفظ سوابق دانلود';
 
   @override
   String get delete_source_button => 'حذف';
@@ -5936,6 +5951,32 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
+  String remove_titles_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n عنوان و تاریخچه‌شان حذف شود؟',
+      one: '$n عنوان و تاریخچه‌اش حذف شود؟',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get removed_titles_note =>
+      'زمانی که صرفشان کرده‌اید در آمار می‌ماند. «بازگشت به عقب» همه چیز را برمی‌گرداند، جز فایل‌های حذف‌شده.';
+
+  @override
+  String n_titles_removed(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n عنوان',
+      one: '$n عنوان',
+    );
+    return '$_temp0 حذف شد';
+  }
+
+  @override
   String get group_library_maintenance => 'نگهداری کتابخانه';
 
   @override
@@ -7136,6 +7177,10 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get also_delete_downloads => 'فایل‌های دانلودشده‌شان هم حذف شود';
+
+  @override
+  String get also_delete_imported_files =>
+      'فایل‌های دانلودشده و واردشده‌شان هم حذف شود';
 
   @override
   String get backup_restored => 'پشتیبان بازیابی شد';
@@ -9976,6 +10021,58 @@ class AppLocalizationsFa extends AppLocalizations {
   String get source_lists_no_episodes => 'منبع اکنون هیچ قسمتی فهرست نمی‌کند';
 
   @override
+  String source_lacks_title(String source) {
+    return '$source دیگر این عنوان را ندارد';
+  }
+
+  @override
+  String get source_lacks_title_chapters =>
+      'فصل‌های جدید فقط از منبعی دیگر می‌آیند.';
+
+  @override
+  String get source_lacks_title_episodes =>
+      'قسمت‌های جدید فقط از منبعی دیگر می‌آیند.';
+
+  @override
+  String chapters_not_at_source(String chapters, String source) {
+    return '$chapters دیگر در $source نیست';
+  }
+
+  @override
+  String chapters_back_at_source(String chapters, String source) {
+    return '$chapters دوباره در $source است';
+  }
+
+  @override
+  String not_at_source(String source) {
+    return 'دیگر در $source نیست';
+  }
+
+  @override
+  String get not_at_source_info =>
+      'تا وقتی حذفشان نکنید می‌مانند. آن‌هایی که دانلود، نشانک یا یادداشت دارند تیک نخورده‌اند.';
+
+  @override
+  String source_dropped_most(String source) {
+    return '$source بیشتر این عنوان را برداشته است. شاید منبعی دیگر هنوز کامل آن را داشته باشد.';
+  }
+
+  @override
+  String remove_chapters(String chapters) {
+    return 'حذف $chapters';
+  }
+
+  @override
+  String chapters_removed(String chapters) {
+    return '$chapters حذف شد';
+  }
+
+  @override
+  String last_loaded(String when) {
+    return 'آخرین بارگذاری: $when';
+  }
+
+  @override
   String get source_problem_browser => 'نیاز به تأیید در مرورگر دارد';
 
   @override
@@ -11447,7 +11544,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get danmaku_not_there => 'آنجا نیست';
 
   @override
-  String get danmaku_choose => 'انتخاب';
+  String get choose => 'انتخاب';
 
   @override
   String get danmaku_use_it => 'استفاده';
@@ -11471,7 +11568,7 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String danmaku_lacks_episode(String show) {
+  String lacks_episode(String show) {
     return '$show هست، اما این قسمت نه';
   }
 
@@ -11481,17 +11578,17 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get danmaku_choose_show => 'اثر را انتخاب کنید';
+  String get choose_show => 'اثر را انتخاب کنید';
 
   @override
   String get danmaku_choose_episode => 'قسمت را انتخاب کنید';
 
   @override
-  String get danmaku_choice_stays =>
+  String get choice_stays =>
       'انتخاب شما برای این اثر می‌ماند و قسمت‌های بعدی خودبه‌خود دنبال می‌شوند.';
 
   @override
-  String get danmaku_search_again => 'دوباره خودکار جستجو شود';
+  String get search_automatically_again => 'دوباره خودکار جستجو شود';
 
   @override
   String next_in(int seconds) {

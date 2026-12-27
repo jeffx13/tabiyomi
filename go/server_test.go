@@ -1,8 +1,12 @@
 package server
 
 import (
+	"bytes"
 	"context"
+	"fmt"
 	"io"
+	"io/fs"
+	"math/rand"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,6 +17,8 @@ import (
 	"time"
 
 	"github.com/anacrolix/torrent"
+	"github.com/anacrolix/torrent/bencode"
+	"github.com/anacrolix/torrent/metainfo"
 )
 
 type fakeTorrentReader struct {
@@ -265,6 +271,110 @@ func TestInitMagnetDropsTorrentWhenMetadataNeverArrives(t *testing.T) {
 	}
 	if n := len(client.Torrents()); n != 0 {
 		t.Fatalf("expected the torrent to be dropped, %d remain", n)
+	}
+}
+
+func TestStreamsFromAPeerAndRemovesEverything(t *testing.T) {
+	seedDir := t.TempDir()
+	show := filepath.Join(seedDir, "Show")
+	if err := os.Mkdir(show, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	random := rand.New(rand.NewSource(1))
+	whole, partly := make([]byte, 700_000), make([]byte, 1_500_000)
+	random.Read(whole)
+	random.Read(partly)
+	write := func(name string, data []byte) {
+		if err := os.WriteFile(filepath.Join(show, name), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("1.mkv", whole)
+	write("2.mkv", partly)
+	info := metainfo.Info{PieceLength: 64 << 10}
+	if err := info.BuildFromFilePath(show); err != nil {
+		t.Fatal(err)
+	}
+	write("2.mkv", append(bytes.Clone(partly[:1_000_000]), make([]byte, 500_000)...))
+
+	cfg := torrent.NewDefaultClientConfig()
+	cfg.DataDir = seedDir
+	cfg.ListenHost = torrent.LoopbackListenHost
+	cfg.ListenPort = 0
+	cfg.DisableIPv6 = true
+	cfg.NoDHT = true
+	cfg.DisableTrackers = true
+	cfg.NoDefaultPortForwarding = true
+	cfg.Seed = true
+	peer, err := torrent.NewClient(cfg)
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+	defer peer.Close()
+	offered, err := peer.AddTorrent(&metainfo.MetaInfo{InfoBytes: bencode.MustMarshal(info)})
+	if err != nil {
+		t.Fatalf("AddTorrent: %v", err)
+	}
+	if err := offered.VerifyDataContext(t.Context()); err != nil {
+		t.Fatalf("VerifyDataContext: %v", err)
+	}
+
+	dataDir := t.TempDir()
+	port, err := Start(&Config{Path: dataDir})
+	if err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	defer Stop()
+	client := &http.Client{Timeout: 30 * time.Second}
+	get := func(path, part string) []byte {
+		t.Helper()
+		request, err := http.NewRequest("GET", fmt.Sprintf("http://127.0.0.1:%d/torrent/%s", port, path), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if part != "" {
+			request.Header.Set("Range", "bytes="+part)
+		}
+		response, err := client.Do(request)
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		defer response.Body.Close()
+		body, err := io.ReadAll(response.Body)
+		if err != nil || response.StatusCode >= 300 {
+			t.Fatalf("%s: HTTP %d, %v", path, response.StatusCode, err)
+		}
+		return body
+	}
+	onDisk := func() (names []string) {
+		filepath.WalkDir(dataDir, func(path string, entry fs.DirEntry, err error) error {
+			if path != dataDir && !strings.HasPrefix(filepath.Base(path), ".torrent") {
+				names = append(names, filepath.Base(path))
+			}
+			return err
+		})
+		return names
+	}
+
+	hash := offered.InfoHash().HexString()
+	magnet := fmt.Sprintf("magnet:?xt=urn:btih:%s&x.pe=127.0.0.1:%d", hash, peer.LocalPort())
+	if playlist := string(get("play?magnet="+url.QueryEscape(magnet), "")); !strings.Contains(playlist, "file=2.mkv") {
+		t.Fatalf("expected both files in the playlist, got %q", playlist)
+	}
+	if got := get("stream?file=1.mkv&infohash="+hash, ""); !bytes.Equal(got, whole) {
+		t.Fatalf("the whole file came wrong, %d bytes", len(got))
+	}
+	if got := get("stream?file=2.mkv&infohash="+hash, "300000-399999"); !bytes.Equal(got, partly[300_000:400_000]) {
+		t.Fatalf("the part asked for came wrong, %d bytes", len(got))
+	}
+	if names := onDisk(); len(names) != 3 {
+		t.Fatalf("expected the folder and both files on disk, got %v", names)
+	}
+
+	get("remove?infohash="+hash, "")
+	removals.Wait()
+	if names := onDisk(); len(names) != 0 {
+		t.Fatalf("expected nothing to stay on disk, got %v", names)
 	}
 }
 

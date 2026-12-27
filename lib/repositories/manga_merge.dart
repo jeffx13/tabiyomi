@@ -13,6 +13,7 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
+import 'package:mangayomi/repositories/reading_day_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
@@ -38,6 +39,12 @@ Future<void> mergeTitles(int primaryId, List<int> otherIds) => dbWriteQueue.run(
           chapters,
           kept,
         );
+        readingDayRepository.followTitleSync((
+          name: other.name,
+          source: other.source,
+          lang: other.lang,
+          link: other.link,
+        ), primary);
         _moveHistory(other.id!, primary, kept, now);
         _moveUpdates(other.id!, primary, kept, now);
         _moveTracks(other.id!, primary, now);
@@ -82,6 +89,9 @@ String? _dedupKey(Chapter c) =>
     } else {
       chapter.mangaId = primary.id;
       chapter.updatedAt = now;
+      chapter.place = null;
+      chapter.unlistedSince = null;
+      chapter.isUnlisted = null;
       chapter.manga.value = primary;
       isar.chapters.putSync(chapter);
       chapter.manga.saveSync();

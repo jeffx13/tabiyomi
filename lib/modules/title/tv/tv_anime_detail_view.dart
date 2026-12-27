@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
 import 'package:mangayomi/modules/title/audio_length.dart';
@@ -20,9 +21,12 @@ import 'package:mangayomi/services/update_manga_detail_providers.dart';
 import 'package:mangayomi/modules/title/tv/widgets/tv_detail_episodes_panel.dart';
 import 'package:mangayomi/modules/title/tv/widgets/tv_detail_left_info.dart';
 import 'package:mangayomi/modules/title/tv/widgets/tv_detail_top_bar.dart';
+import 'package:mangayomi/modules/title/widgets/source_trouble.dart';
 import 'package:mangayomi/modules/title/widgets/tracking_menu.dart';
+import 'package:mangayomi/modules/title/widgets/unlisted_chapters.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
+import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
 import 'package:mangayomi/providers/tracker_links.dart';
@@ -30,6 +34,7 @@ import 'package:mangayomi/services/trackers/source_links.dart';
 import 'package:mangayomi/services/library_removal.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/services/sourceless_titles.dart';
+import 'package:mangayomi/services/update_errors_provider.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
@@ -53,6 +58,7 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
   late final List<FocusNode> _actionFocus;
   final _rootFocus = FocusNode(debugLabel: 'tvDetailRoot');
   final _topBarFocus = FocusNode(debugLabel: 'tvDetailTopBar');
+  final _troubleFocus = FocusNode(debugLabel: 'tvDetailTrouble');
   int _lastAction = 0;
 
   int? _linksAt = -1;
@@ -81,6 +87,7 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
     }
     _rootFocus.dispose();
     _topBarFocus.dispose();
+    _troubleFocus.dispose();
     super.dispose();
   }
 
@@ -128,6 +135,9 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
 
   @override
   Widget build(BuildContext context) {
+    if (ref.watch(downloadedOnlyStateProvider)) {
+      ref.watch(downloadedChapterIdsProvider);
+    }
     final change = ref.watch(chapterChangesProvider(mangaId: manga.id!)).value;
     if (change != _linksAt) {
       _linksAt = change;
@@ -149,7 +159,9 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
     );
     final bg = context.shiori.color.ink0;
     final l10n = context.l10n;
-    final offer = lacksSource(manga) ? offeredSourceOf(manga) : null;
+    final missing = lacksSource(manga);
+    final offer = missing ? offeredSourceOf(manga) : null;
+    final trouble = missing ? null : ref.watch(titleTroubleProvider(manga.id!));
     final length = isAudioTitle(manga)
         ? audioTitleLength(l10n, manga.chapters)
         : l10n.n_episodes(counted.length);
@@ -213,6 +225,20 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
                               watched: watched,
                               resume: resume,
                               actionFocus: _actionFocus,
+                              trouble: trouble == null
+                                  ? null
+                                  : SourceTroubleLine(
+                                      manga: manga,
+                                      trouble: trouble,
+                                      focusNode: _troubleFocus,
+                                      onTap: () => showSourceTrouble(
+                                        context,
+                                        ref,
+                                        manga,
+                                        trouble,
+                                        onRetry: _refresh,
+                                      ),
+                                    ),
                               install: offer == null
                                   ? null
                                   : (
@@ -242,12 +268,19 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
                                 '/massMigration',
                                 extra: (manga.itemType, manga),
                               ),
-                              onExitUp: () => _topBarFocus.requestFocus(),
+                              onExitUp: () =>
+                                  (trouble == null
+                                          ? _topBarFocus
+                                          : _troubleFocus)
+                                      .requestFocus(),
                             ),
                           ),
                           Expanded(
                             child: TvDetailEpisodesPanel(
                               heading: length,
+                              underHeading: missing
+                                  ? null
+                                  : UnlistedChaptersLine(manga: manga),
                               title: manga.name ?? '',
                               episodes: episodes,
                               ascending: ref
@@ -262,7 +295,7 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
                               onClearFilters:
                                   episodes.isEmpty && manga.chapters.isNotEmpty
                                   ? () => setState(
-                                      () => clearChapterFilters(ref, manga.id!),
+                                      () => clearChapterFilters(ref, manga),
                                     )
                                   : null,
                               onExitLeft: () =>

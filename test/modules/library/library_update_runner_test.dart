@@ -198,6 +198,28 @@ void main() {
     await unmountAndClose(tester, db);
   });
 
+  testWidgets('a connection lost ends the update and is no title\'s failure', (
+    tester,
+  ) async {
+    answer = (url) async {
+      links = ['none'];
+      throw Exception('Failed host lookup');
+    };
+    await open(tester, ['A', 'A', 'A']);
+    await pumpUntil(
+      tester,
+      () => find.text('No internet').evaluate().isNotEmpty,
+    );
+    await settle(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('Update')),
+    );
+    final failed = container.read(updateErrorsProvider);
+    await unmountAndClose(tester, db);
+    expect(asked, ['/Title 1']);
+    expect(failed, isEmpty);
+  });
+
   testWidgets('titles whose site wants a person wait, and then go on', (
     tester,
   ) async {

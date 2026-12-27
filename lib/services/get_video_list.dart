@@ -83,14 +83,18 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
       final path = isLocalArchive
           ? resolvedArchivePath
           : p.join(downloadedDirectory!.path, '$downloadedName.mp4');
-      final subtitlesDir = Directory(
-        isLocalArchive && !opened
-            ? '${(await storageProvider.getMangaChapterDirectory(episode, mangaMainDirectory: animeDir ?? candidateDirectories.first))!.path}_subtitles'
-            : p.join(downloadedDirectory!.path, '${downloadedName}_subtitles'),
-      );
       final subtitles = opened
           ? subtitlesBeside(path!)
-          : _tracksIn(subtitlesDir);
+          : _tracksIn(
+              Directory(
+                isLocalArchive
+                    ? '${(await storageProvider.getMangaChapterDirectory(episode, mangaMainDirectory: animeDir ?? candidateDirectories.first))!.path}_subtitles'
+                    : p.join(
+                        downloadedDirectory!.path,
+                        '${downloadedName}_subtitles',
+                      ),
+              ),
+            );
       final soundDir = isLocalArchive
           ? null
           : Directory(

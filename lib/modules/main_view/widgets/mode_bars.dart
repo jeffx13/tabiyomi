@@ -17,9 +17,27 @@ class DownloadedOnlyBar extends StatelessWidget {
     visible: downloadedOnly,
     fill: context.shiori.color.fgMuted,
     label: context.l10n.downloaded_only,
-    set: (container, on) => container
-        .read(downloadedOnlyStateProvider.notifier)
-        .setDownloadedOnly(on),
+    set: _setDownloadedOnly,
+  );
+}
+
+void _setDownloadedOnly(ProviderContainer container, bool on) =>
+    container.read(downloadedOnlyStateProvider.notifier).setDownloadedOnly(on);
+
+void endDownloadedOnly(BuildContext context) =>
+    _end(context, context.l10n.downloaded_only, _setDownloadedOnly);
+
+void _end(
+  BuildContext context,
+  String label,
+  void Function(ProviderContainer container, bool on) set,
+) {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final l10n = context.l10n;
+  set(container, false);
+  botToast(
+    l10n.mode_turned_off(label),
+    actions: [ShioriToastAction(l10n.undo, () => set(container, true))],
   );
 }
 
@@ -51,16 +69,6 @@ class _ModeBar extends StatelessWidget {
 
   final void Function(ProviderContainer container, bool on) set;
 
-  void _end(BuildContext context) {
-    final container = ProviderScope.containerOf(context);
-    final l10n = context.l10n;
-    set(container, false);
-    botToast(
-      l10n.mode_turned_off(label),
-      actions: [ShioriToastAction(l10n.undo, () => set(container, true))],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final onFill = ShioriColors.onFill(fill);
@@ -81,7 +89,7 @@ class _ModeBar extends StatelessWidget {
             Material(
               type: MaterialType.transparency,
               child: InkWell(
-                onTap: visible ? () => _end(context) : null,
+                onTap: visible ? () => _end(context, label, set) : null,
                 child: Padding(
                   padding: const EdgeInsets.all(ShioriSpace.s8),
                   child: Row(

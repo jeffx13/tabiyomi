@@ -1,23 +1,21 @@
 import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/modules/reader_common/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class NovelStraightOn {
-  NovelStraightOn(this._context, this._readerController, this._chapter);
+  NovelStraightOn(this._context, this._chapter, {required this._beside});
 
   final BuildContext _context;
-  final NovelReaderController _readerController;
   final Chapter _chapter;
+
+  final ({Chapter? previous, Chapter? next}) Function() _beside;
 
   final double? openAt = ReaderChapterNavigation.consumeOpenAt();
 
   bool get _reads => (_chapter.archivePath ?? '').isNotEmpty;
 
-  late final _around = _readerController.readNeighbours();
-
-  bool get atEnd => _reads && _around.next != null;
+  bool get atEnd => _reads && _beside().next != null;
 
   bool _turning = false;
   double _pulled = 0;
@@ -48,7 +46,7 @@ class NovelStraightOn {
 
   bool open(bool next) {
     if (_turning || !next && !_reads) return false;
-    final target = next ? _around.next : _around.previous;
+    final target = next ? _beside().next : _beside().previous;
     if (target == null) return false;
     _turning = true;
     ReaderChapterNavigation.markNavigatingToChapter();

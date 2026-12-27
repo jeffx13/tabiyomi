@@ -32,6 +32,7 @@ import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_interactive_region.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
@@ -40,6 +41,7 @@ import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 import 'package:mangayomi/services/get_html_content.dart';
 import 'package:mangayomi/services/keep_awake.dart';
 import 'package:mangayomi/src/rust/api/epub.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/system_ui.dart';
@@ -124,6 +126,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     // On a chapter switch the new reader already owns wakelock and fullscreen
     final switching = ReaderChapterNavigation.consume();
     _controllerHold?.close();
+    unawaited(_downloads.cancel());
     WidgetsBinding.instance.removeObserver(this);
     _savePlace(leaving: switching);
     // After the save above, it may mark this chapter read
@@ -172,7 +175,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     final controller = novelReaderControllerProvider(chapter: chapter);
     _controllerHold = ref.listenManual(controller, (_, _) {});
     readerController = ref.read(controller.notifier);
-    _straightOn = NovelStraightOn(context, readerController, chapter);
+    _straightOn = NovelStraightOn(context, chapter, beside: () => _around);
     _place = NovelPlace(
       readerController,
       chapter,
@@ -193,9 +196,12 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
         );
         _pages.follow(paragraph);
       },
-      openNext: () async =>
-          _around.next != null && await _goToChapter(true, confirmGap: false),
+      openNext: () => _goToChapter(true, confirmGap: false),
     );
+    _downloads = downloadRepository.watchDownloadedChanges().listen((_) {
+      if (!mounted || !readerController.getManga().goesByDownloads) return;
+      setState(() => _around = readerController.readNeighbours());
+    });
     WidgetsBinding.instance.addObserver(this);
     _autoScroll.addListener(onAutoScrollChanged);
     if (ref.read(keepScreenOnReaderStateProvider)) {
@@ -224,7 +230,8 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
         )
       : null;
 
-  late final _around = readerController.readNeighbours();
+  late final StreamSubscription<void> _downloads;
+  late var _around = readerController.readNeighbours();
 
   Widget _endPage() => ChapterTransitionPage(
     currentChapter: chapter,

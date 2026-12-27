@@ -25,6 +25,8 @@ import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/modules/settings/settings_pages.dart';
 import 'package:mangayomi/modules/widgets/tv_row_button.dart';
 import 'package:mangayomi/modules/library/providers/isar_providers.dart';
+import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
+import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
 import 'package:mangayomi/providers/history_filters_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/sync_progress_provider.dart';
@@ -203,7 +205,9 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
         onPressed: () {
           clearSelection();
           downloadFromSources(this.context, ref, [
-            for (final line in lines) _opens(line)..manga.value = line.manga,
+            for (final (history: _, :chapter, :manga) in lines)
+              pickUpAfter(manga, chapter..manga.value = manga, toDownload: true)
+                ..manga.value = manga,
           ]);
         },
       ),
@@ -225,6 +229,9 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
     final l10n = context.l10n;
     _visible = TickerMode.valuesOf(context).enabled;
     ref.watch(todayProvider);
+    if (ref.watch(downloadedOnlyStateProvider)) {
+      ref.watch(downloadedChapterIdsProvider);
+    }
     final filters = ref.watch(
       historyFiltersProvider.select(
         (all) => all[widget.itemType] ?? const HistoryFilters(),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -19,11 +21,17 @@ import 'package:mangayomi/modules/title/manga_detail_main.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_count_header.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_list_tile_widget.dart';
 import 'package:mangayomi/modules/title/widgets/download_quick_menu.dart';
+import 'package:mangayomi/modules/title/widgets/read_action.dart';
+import 'package:mangayomi/modules/title/widgets/source_trouble.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
 import 'package:mangayomi/services/get_detail.dart';
+import 'package:mangayomi/services/http/site_checks.dart';
+import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../support/connectivity.dart';
+import '../../support/platform.dart';
 import '../../support/pump_until.dart';
 import '../../support/status_bar.dart';
 import '../../support/test_app.dart';
@@ -70,7 +78,7 @@ void main() {
     List<Override> overrides = const [],
   }) async {
     useScreen(tester, size);
-    final manga = await tester.runAsync(() => db.mangas.where().findFirst());
+    final manga = db.mangas.where().findFirstSync();
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
@@ -336,6 +344,76 @@ void main() {
     await tester.pumpAndSettle();
     await unmountAndClose(tester, db);
     expect(said, 1);
+  });
+
+  testWidgets('with Downloaded only on, the list has what is downloaded, and '
+      'its chip says so and ends it', (tester) async {
+    await withSource(tester, lastUpdate: DateTime.now().millisecondsSinceEpoch);
+    await tester.runAsync(
+      () => db.writeTxn(() async {
+        await db.settings.put(Settings()..downloadedOnlyMode = true);
+        final second = await db.chapters
+            .filter()
+            .nameEqualTo('Chapter 2')
+            .findFirst();
+        await db.downloads.put(
+          Download(
+            id: second!.id,
+            succeeded: 1,
+            failed: 0,
+            total: 1,
+            isDownload: true,
+            isStartDownload: false,
+          ),
+        );
+      }),
+    );
+    List<int> listed() => [
+      for (var n = 3; n > 0; n--)
+        if (find
+            .descendant(
+              of: find.byType(ChapterListTileWidget),
+              matching: find.text('Chapter $n'),
+            )
+            .evaluate()
+            .isNotEmpty)
+          n,
+    ];
+    bool lit() => tester
+        .widget<FilterChip>(
+          find.ancestor(
+            of: find.textContaining('Downloaded · '),
+            matching: find.byType(FilterChip),
+          ),
+        )
+        .selected;
+    final chip = find.textContaining('Downloaded · 1');
+    await open(tester, const Size(400, 900));
+    await pumpUntil(tester, () => chip.evaluate().isNotEmpty);
+    final narrowed = (listed(), lit());
+
+    await tester.tap(chip);
+    await pumpUntil(
+      tester,
+      () => find.text('Downloaded only turned off').evaluate().isNotEmpty,
+    );
+    final ended = (listed(), lit());
+    await pumpFrames(tester, 20);
+    await tester.tap(find.text('Undo'));
+    await pumpUntil(tester, () => listed().length == 1);
+
+    await whilePumping(tester, () => db.writeTxn(() => db.downloads.clear()));
+    await pumpUntil(tester, () => listed().isEmpty);
+    final said = find.text('Nothing matches the filters').evaluate().length;
+    await tester.ensureVisible(find.text('Clear filters'));
+    await pumpFrames(tester, 5);
+    await tester.tap(find.text('Clear filters'));
+    await pumpUntil(tester, () => listed().isNotEmpty);
+    await tester.pump(const Duration(minutes: 1));
+    await unmountAndClose(tester, db);
+    expect(narrowed.$1, [2]);
+    expect(ended.$1, [3, 2, 1]);
+    expect((narrowed.$2, ended.$2, said), (true, false, 1));
   });
 
   testWidgets('a title whose source is gone does not say to pull', (
@@ -624,7 +702,310 @@ void main() {
     expect(spinners, 0);
   });
 
-  testWidgets('a quiet look that fails says nothing', (tester) async {
+  testWidgets('a quiet look that fails is one line, whose Retry ends it', (
+    tester,
+  ) async {
+    await withSource(tester, lastUpdate: 1);
+    var asked = 0;
+    await open(
+      tester,
+      const Size(400, 900),
+      overrides: [
+        getDetailProvider.overrideWith((ref, args) async {
+          if (++asked == 1) throw Exception('HTTP 503');
+          return answer(3);
+        }),
+      ],
+    );
+    final line = find.text("Demo isn't answering");
+    await pumpUntil(tester, () => line.evaluate().isNotEmpty);
+    final said = [
+      for (final text in ['Retry', 'HTTP 503'])
+        find.textContaining(text).evaluate().length,
+      find.text('Chapter 3').evaluate().length,
+    ];
+    final listed = db.settings.getSync(227)!.updateErrorsList;
+    await tester.tap(line);
+    await tester.pumpAndSettle();
+    final ways = [
+      for (final way in ['Retry', 'Change source'])
+        tester.getTopLeft(find.text(way)).dy,
+    ];
+    await tester.tap(find.text('Retry'));
+    await pumpUntil(tester, () => line.evaluate().isEmpty);
+    await unmountAndClose(tester, db);
+    expect(said, [0, 0, 1]);
+    expect(listed, isNull);
+    expect(ways, orderedEquals([...ways]..sort()));
+  });
+
+  const long = 'That Time I Got Reincarnated as a Slime Again';
+  for (final (name, status, scale, isFree) in [
+    ('Series', Status.ongoing, 1.0, true),
+    ('Series', Status.completed, 1.0, true),
+    (long, Status.ongoing, 1.0, true),
+    (long, Status.ongoing, 1.6, false),
+    (long, Status.completed, 1.3, false),
+  ]) {
+    testWidgets('its line moves nothing: $name, ${status.name}, $scale', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await withSource(tester, lastUpdate: 1);
+      await tester.runAsync(
+        () => db.writeTxn(() async {
+          final manga = (await db.mangas.where().findFirst())!;
+          await db.mangas.put(
+            manga
+              ..name = name
+              ..status = status,
+          );
+        }),
+      );
+      final gate = Completer<MManga>();
+      await open(
+        tester,
+        const Size(400, 900),
+        overrides: [getDetailProvider.overrideWith((ref, args) => gate.future)],
+      );
+      await tester.pump(const Duration(seconds: 1));
+      final state = find.textContaining('Demo (EN)');
+      List<double> places() => [
+        for (final found in [
+          find.text(name),
+          find.text('Author'),
+          state,
+          find.textContaining('Continue'),
+          find.text('In library'),
+          find.text('Drama'),
+        ])
+          tester.getTopLeft(found.last).dy,
+      ];
+      final before = places();
+      gate.completeError(Exception('HTTP 503'));
+      final line = find.text("Demo isn't answering");
+      await pumpUntil(tester, () => line.evaluate().isNotEmpty);
+      final with_ = places();
+      final place = tester.getRect(find.byType(SourceTroubleLine));
+      final from = tester.getRect(state);
+      final button = tester.getTopLeft(find.byType(ReadActionButton)).dy;
+      final isStateShown = state.hitTestable().evaluate().isNotEmpty;
+      await tester.tap(line);
+      await tester.pumpAndSettle();
+      final ways = find.text('Retry').evaluate().length;
+      await unmountAndClose(tester, db);
+      expect(with_, before);
+      expect(isStateShown, isFree);
+      expect(place.top, isFree ? from.bottom : from.top);
+      expect(place.bottom, lessThan(button + ShioriSpace.s8));
+      expect(ways, 1);
+    });
+  }
+
+  testWidgets('on a TV only what stands under its line steps down', (
+    tester,
+  ) async {
+    debugIsTvOverride = true;
+    addTearDown(() => debugIsTvOverride = null);
+    await withSource(tester, lastUpdate: 1);
+    await tester.runAsync(
+      () => db.writeTxn(() async {
+        final manga = (await db.mangas.where().findFirst())!;
+        await db.mangas.put(manga..itemType = ItemType.anime);
+        final source = (await db.sources.get(1))!;
+        await db.sources.put(source..itemType = ItemType.anime);
+      }),
+    );
+    useScreen(tester, const Size(1280, 720));
+    final manga = await tester.runAsync(() => db.mangas.where().findFirst());
+    final gate = Completer<MManga>();
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [getDetailProvider.overrideWith((ref, args) => gate.future)],
+        child: testApp(MangaReaderDetail(mangaId: manga!.id!)),
+      ),
+    );
+    final play = find.textContaining('Continue');
+    await pumpUntil(tester, () => play.evaluate().isNotEmpty);
+    await tester.pump(const Duration(seconds: 1));
+    final state = find.textContaining('Author');
+    List<double> places() => [
+      for (final found in [
+        find.text('Series'),
+        state,
+        find.text('A description.'),
+        play,
+        find.text('In library'),
+        find.text('Chapter 3'),
+      ])
+        tester.getTopLeft(found.last).dy,
+    ];
+    final before = places();
+    gate.completeError(Exception('HTTP 503'));
+    final line = find.byType(SourceTroubleLine);
+    await pumpUntil(tester, () => line.evaluate().isNotEmpty);
+    final with_ = places();
+    final gaps = [
+      tester.getTopLeft(line).dy - tester.getBottomLeft(state).dy,
+      tester.getTopLeft(find.text('Drama')).dy - tester.getBottomLeft(line).dy,
+    ];
+    await unmountAndClose(tester, db);
+    expect(with_, before);
+    expect(gaps, everyElement(greaterThan(0)));
+  });
+
+  testWidgets('chapters its source dropped are offered as the page opens, and '
+      'go with Undo', (tester) async {
+    final now = DateTime.now();
+    await withSource(tester, lastUpdate: now.millisecondsSinceEpoch);
+    await tester.runAsync(
+      () => db.writeTxn(() async {
+        for (final chapter in await db.chapters.where().findAll()) {
+          final number = chapter.name!.split(' ').last;
+          chapter
+            ..url = '/series/$number'
+            ..place = int.parse(number);
+          if (number == '3') {
+            chapter.unlistedSince = now
+                .subtract(const Duration(days: 2))
+                .millisecondsSinceEpoch;
+          }
+          await db.chapters.put(chapter);
+        }
+      }),
+    );
+    final gate = Completer<MManga>();
+    final overrides = [
+      getDetailProvider.overrideWith((ref, args) => gate.future),
+    ];
+    bool isGone() =>
+        db.chapters.filter().isUnlistedEqualTo(true).isNotEmptySync();
+    final line = find.text('1 chapter no longer at Demo');
+    final last = find.text('Chapter 3');
+    await open(tester, const Size(400, 900), overrides: overrides);
+    await pumpUntil(tester, () => last.evaluate().isNotEmpty);
+    final place = tester.getTopLeft(last).dy;
+    gate.complete(answer(2));
+    await pumpUntil(tester, isGone, what: 'the quiet look');
+    await pumpFrames(tester, 5);
+    final came = (line.evaluate().length, tester.getTopLeft(last).dy);
+
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, const Size(400, 900), overrides: overrides);
+    await pumpUntil(tester, () => last.evaluate().isNotEmpty);
+    final offered = line.evaluate().length;
+    await tester.tap(line);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove 1 chapter'));
+    await pumpUntil(tester, () => last.evaluate().isEmpty);
+    final left = (line.evaluate().length, db.chapters.countSync());
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Undo'));
+    await pumpUntil(tester, () => line.evaluate().isNotEmpty);
+    final back = last.evaluate().length;
+    await tester.pump(const Duration(minutes: 1));
+    final under = tester.getTopLeft(last).dy;
+    await whilePumping(
+      tester,
+      () => db.writeTxn(() async {
+        for (final chapter in await db.chapters.where().findAll()) {
+          await db.chapters.put(chapter..isUnlisted = null);
+        }
+        await db.mangas.put((await db.mangas.where().findFirst())!);
+      }),
+    );
+    final again = find.text('1 chapter back at Demo');
+    await pumpUntil(tester, () => again.evaluate().isNotEmpty);
+    final stays = tester.getTopLeft(last).dy;
+    await unmountAndClose(tester, db);
+    expect(came, (0, place));
+    expect((offered, left, back), (1, (0, 2), 1));
+    expect(stays, under);
+  });
+
+  testWidgets('a TV\'s remote reaches what is wrong from the first action', (
+    tester,
+  ) async {
+    debugIsTvOverride = true;
+    addTearDown(() => debugIsTvOverride = null);
+    await withSource(tester, lastUpdate: 1);
+    await tester.runAsync(
+      () => db.writeTxn(() async {
+        final source = (await db.sources.get(1))!;
+        await db.sources.put(source..itemType = ItemType.anime);
+        final manga = (await db.mangas.where().findFirst())!;
+        await db.mangas.put(manga..itemType = ItemType.anime);
+        await db.settings.put(
+          (await db.settings.get(227))!..webEpisodeInfo = false,
+        );
+      }),
+    );
+    useScreen(tester, const Size(1280, 720));
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          getDetailProvider.overrideWith(
+            (ref, args) async => throw Exception('HTTP 503'),
+          ),
+        ],
+        child: testApp(const MangaReaderDetail(mangaId: 1)),
+      ),
+    );
+    await pumpUntil(
+      tester,
+      () => find.text("Demo isn't answering").evaluate().isNotEmpty,
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    final ways = find.text('Retry').evaluate().length;
+    await unmountAndClose(tester, db);
+    expect(ways, 1);
+  });
+
+  testWidgets('what an update could not load is looked for again on opening', (
+    tester,
+  ) async {
+    await withSource(tester, lastUpdate: DateTime.now().millisecondsSinceEpoch);
+    await tester.runAsync(
+      () => db.writeTxn(() async {
+        await db.settings.put(
+          (await db.settings.get(227))!
+            ..updateErrorsList = [
+              UpdateError(
+                mangaId: (await db.mangas.where().findFirst())!.id!,
+                problem: SourceProblem.pageMissing.name,
+                at: 1,
+              ),
+            ],
+        );
+      }),
+    );
+    final gate = Completer<MManga>();
+    await open(
+      tester,
+      const Size(400, 900),
+      overrides: [getDetailProvider.overrideWith((ref, args) => gate.future)],
+    );
+    final line = find.text('Demo no longer has this title');
+    final before = line.evaluate().length;
+    gate.complete(answer(3));
+    await pumpUntil(tester, () => line.evaluate().isEmpty);
+    final failed = db.settings.getSync(227)!.updateErrorsList;
+    await unmountAndClose(tester, db);
+    expect(before, 1);
+    expect(failed, isEmpty);
+  });
+
+  testWidgets('a look that fails without a connection blames no source', (
+    tester,
+  ) async {
+    mockConnectivity(tester.binding.defaultBinaryMessenger, () => ['none']);
     await withSource(tester, lastUpdate: 1);
     var asked = 0;
     await open(
@@ -633,20 +1014,50 @@ void main() {
       overrides: [
         getDetailProvider.overrideWith((ref, args) async {
           asked++;
-          throw Exception('HTTP 503');
+          throw Exception('Failed host lookup');
         }),
       ],
     );
     await pumpUntil(tester, () => asked > 0);
     await tester.pump(const Duration(seconds: 1));
-    final said = [
-      for (final text in ['Retry', 'HTTP 503'])
-        find.textContaining(text).evaluate().length,
-    ];
-    final listed = find.text('Chapter 3').evaluate().length;
+    final said = find.textContaining("isn't answering").evaluate().length;
     await unmountAndClose(tester, db);
-    expect([...said, listed], [0, 0, 1]);
+    expect(said, 0);
   });
+
+  testWidgets('past its site\'s check a title loads by itself', (tester) async {
+    addTearDown(siteChecks.forget);
+    await withSource(tester, lastUpdate: 1);
+    const check = 'https://demo.test/series';
+    var asked = 0;
+    await open(
+      tester,
+      const Size(400, 900),
+      overrides: [
+        getDetailProvider.overrideWith((ref, args) async {
+          if (++asked > 1) return answer(4);
+          siteChecks.met(check);
+          throw SourceFailure(
+            'HTTP 403',
+            SourceProblem.browserCheck,
+            check: check,
+          );
+        }),
+      ],
+    );
+    final line = find.text("Demo wants to know you're human");
+    await pumpUntil(tester, () => line.evaluate().isNotEmpty);
+    await tester.tap(line);
+    await tester.pumpAndSettle();
+    final first = find.text('Open the check').evaluate().length;
+    await tester.tapAt(const Offset(200, 20));
+    await tester.pumpAndSettle();
+    siteChecks.pass(check);
+    await pumpUntil(tester, () => find.text('Chapter 4').evaluate().isNotEmpty);
+    final left = line.evaluate().length;
+    await unmountAndClose(tester, db);
+    expect((first, asked, left), (1, 2, 0));
+  }, variant: onIPhone);
 
   testWidgets('chapters arriving above the list leave its top row in place', (
     tester,

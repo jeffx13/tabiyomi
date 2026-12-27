@@ -466,6 +466,29 @@ void main() {
     );
   });
 
+  test('a run leaves out what has had an answer since it failed', () {
+    db.writeTxnSync(
+      () => db.mangas.putAllSync([
+        _manga(1, 'A')..lastUpdate = 20,
+        _manga(2, 'A')..lastUpdate = 5,
+      ]),
+    );
+    final (container, _) = sources((url) => MManga(link: url));
+    container
+        .read(updateErrorsProvider.notifier)
+        .merge(
+          [1, 2],
+          [
+            for (final id in [1, 2])
+              UpdateError(mangaId: id, error: 'down', at: 9),
+          ],
+        );
+    expect(
+      [for (final e in container.read(updateErrorsProvider)) e.mangaId],
+      [2],
+    );
+  });
+
   test('a run replaces the failures of the entries it tried', () {
     UpdateError failure(int id, [String text = 'x']) =>
         UpdateError(mangaId: id, name: 'm$id', error: text);

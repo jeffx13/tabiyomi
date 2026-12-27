@@ -22,6 +22,8 @@ class NextReleaseLine extends ConsumerWidget {
   final String? Function(ReleaseOutlook outlook)? otherwise;
   final VoidCallback? onTap;
 
+  static const room = 32.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final outlook = ref.outlook(manga);
@@ -57,7 +59,7 @@ class NextReleaseLine extends ConsumerWidget {
       borderRadius: BorderRadius.circular(ShioriShape.badge),
       onTap: onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 32),
+        constraints: const BoxConstraints(minHeight: room),
         child: Align(
           alignment: AlignmentDirectional.topStart,
           widthFactor: 1,

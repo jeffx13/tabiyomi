@@ -49,6 +49,9 @@ class AppLocalizationsAs extends AppLocalizations {
   String get downloaded => 'ডাউনলোড কৰা';
 
   @override
+  String get not_downloaded => 'ডাউনলোড কৰা হোৱা নাই';
+
+  @override
   String get unread => 'নপঢ়া';
 
   @override
@@ -382,6 +385,27 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
+  String mass_migration_there_already(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ইয়াৰে $countটা তাত আগৰে পৰাই আছে',
+      one: 'ইয়াৰে $countটা তাত আগৰে পৰাই আছে',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mass_migration_becomes_one(String title, String source) {
+    return '$sourceৰ “$title”ৰ সৈতে এটা শিৰোনাম হ\'ব। দুয়োটাত পঢ়া সকলো থাকি যাব।';
+  }
+
+  @override
+  String mass_migration_becomes_one_episodes(String title, String source) {
+    return '$sourceৰ “$title”ৰ সৈতে এটা শিৰোনাম হ\'ব। দুয়োটাত চোৱা সকলো থাকি যাব।';
+  }
+
+  @override
   String get mass_migration_processed => 'প্ৰক্ৰিয়াকৃত';
 
   @override
@@ -500,17 +524,6 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
-  String cleaned_database(num x) {
-    String _temp0 = intl.Intl.pluralLogic(
-      x,
-      locale: localeName,
-      other: '$xটা শিৰোনাম',
-      one: '$xটা শিৰোনাম',
-    );
-    return 'ডাটাবেছ পৰিষ্কাৰ কৰা হ\'ল: $_temp0 আঁতৰোৱা হ\'ল';
-  }
-
-  @override
   String get incognito_mode => 'গোপন মোড';
 
   @override
@@ -526,7 +539,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get downloaded_only_description =>
-      'পুথিভঁৰালত কেৱল ডাউনলোড কৰা শিৰোনাম দেখুৱাওক';
+      'কেৱল ডাউনলোড কৰা শিৰোনাম আৰু অধ্যায় দেখুৱাওক';
 
   @override
   String get download_queue => 'ডাউনলোড শাৰী';
@@ -2842,6 +2855,14 @@ class AppLocalizationsAs extends AppLocalizations {
   String get you_have_finished_reading => 'আপুনি পঢ়া শেষ কৰিলে';
 
   @override
+  String get no_more_downloaded => 'ডাউনলোড কৰা আৰু কোনো অধ্যায় নাই';
+
+  @override
+  String mode_is_on(String mode) {
+    return '“$mode” অন আছে';
+  }
+
+  @override
   String get read_next => 'পৰৱৰ্তীটো পঢ়ক';
 
   @override
@@ -4618,7 +4639,7 @@ class AppLocalizationsAs extends AppLocalizations {
       other: '$updateCountটা আপডেট প্ৰৱিষ্টি',
       one: '$updateCountটা আপডেট প্ৰৱিষ্টি',
     );
-    return 'ই $_temp0, $_temp1, $_temp2 আৰু $_temp3 স্থায়ীভাৱে মচিব। সেইবোৰৰ ট্ৰেকাৰ ইয়াত আনলিংক কৰা হয়; ট্ৰেকাৰবোৰত থকা আপোনাৰ তালিকা থাকি যায়। ৰ\'ল বেকৰ বাহিৰে ইয়াক ঘূৰাই নিব নোৱাৰি।';
+    return 'ই $_temp0, $_temp1, $_temp2 আৰু $_temp3 মচিব। সেইবোৰৰ ডাউনলোডো মচা হ\'ব। সেইবোৰৰ ট্ৰেকাৰ ইয়াত আনলিংক কৰা হয়; ট্ৰেকাৰবোৰত থকা আপোনাৰ তালিকা থাকি যায়।';
   }
 
   @override
@@ -4652,18 +4673,12 @@ class AppLocalizationsAs extends AppLocalizations {
       other: '$updateCountটা আপডেট প্ৰৱিষ্টি',
       one: '$updateCountটা আপডেট প্ৰৱিষ্টি',
     );
-    return 'ই $_temp0, $_temp1, $_temp2 আৰু $_temp3 স্থায়ীভাৱে মচিব। সেইবোৰৰ ট্ৰেকাৰ ইয়াত আনলিংক কৰা হয়; ট্ৰেকাৰবোৰত থকা আপোনাৰ তালিকা থাকি যায়। ৰ\'ল বেকৰ বাহিৰে ইয়াক ঘূৰাই নিব নোৱাৰি।';
+    return 'ই $_temp0, $_temp1, $_temp2 আৰু $_temp3 মচিব। সেইবোৰৰ ডাউনলোডো মচা হ\'ব। সেইবোৰৰ ট্ৰেকাৰ ইয়াত আনলিংক কৰা হয়; ট্ৰেকাৰবোৰত থকা আপোনাৰ তালিকা থাকি যায়।';
   }
 
   @override
   String get delete_source_also_remove_extension =>
       'ইনষ্টল কৰা এক্সটেনশনো আঁতৰাওক';
-
-  @override
-  String get delete_source_keep_history => 'পঢ়াৰ ইতিহাস ৰাখক';
-
-  @override
-  String get delete_source_keep_downloads => 'ডাউনলোড ৰেকৰ্ড ৰাখক';
 
   @override
   String get delete_source_button => 'মচক';
@@ -5917,6 +5932,32 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
+  String remove_titles_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nটা শিৰোনাম আৰু ইতিহাস আঁতৰাবনে?',
+      one: '$nটা শিৰোনাম আৰু ইতিহাস আঁতৰাবনে?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get removed_titles_note =>
+      'সেইবোৰত কটোৱা সময় পৰিসংখ্যাত থাকি যায়। ৰ\'ল বেক কৰিলে মচা ফাইলৰ বাহিৰে সকলো ঘূৰি আহে।';
+
+  @override
+  String n_titles_removed(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nটা শিৰোনাম',
+      one: '$nটা শিৰোনাম',
+    );
+    return '$_temp0 আঁতৰোৱা হ\'ল';
+  }
+
+  @override
   String get group_library_maintenance => 'পুথিভঁৰালৰ ৰক্ষণাবেক্ষণ';
 
   @override
@@ -7117,6 +7158,10 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get also_delete_downloads => 'সেইবোৰৰ ডাউনলোড কৰা ফাইলো মচক';
+
+  @override
+  String get also_delete_imported_files =>
+      'সেইবোৰৰ ডাউনলোড আৰু ইমপৰ্ট কৰা ফাইলো মচক';
 
   @override
   String get backup_restored => 'বেকআপ পুনৰুদ্ধাৰ হ\'ল';
@@ -9956,6 +10001,58 @@ class AppLocalizationsAs extends AppLocalizations {
       'উৎসটোত এতিয়া কোনো খণ্ড তালিকাভুক্ত নাই';
 
   @override
+  String source_lacks_title(String source) {
+    return '$sourceত এই শিৰোনামটো আৰু নাই';
+  }
+
+  @override
+  String get source_lacks_title_chapters =>
+      'নতুন অধ্যায় কেৱল আন এটা উৎসৰ পৰাহে আহিব পাৰে।';
+
+  @override
+  String get source_lacks_title_episodes =>
+      'নতুন খণ্ড কেৱল আন এটা উৎসৰ পৰাহে আহিব পাৰে।';
+
+  @override
+  String chapters_not_at_source(String chapters, String source) {
+    return '$chapters $sourceত আৰু নাই';
+  }
+
+  @override
+  String chapters_back_at_source(String chapters, String source) {
+    return '$chapters $sourceত আকৌ আছে';
+  }
+
+  @override
+  String not_at_source(String source) {
+    return '$sourceত আৰু নাই';
+  }
+
+  @override
+  String get not_at_source_info =>
+      'আপুনি আঁতৰোৱালৈকে সেইবোৰ থাকিব। যিবোৰৰ ডাউনলোড, বুকমাৰ্ক বা টোকা আছে, সেইবোৰ বাছি থোৱা নাই।';
+
+  @override
+  String source_dropped_most(String source) {
+    return '$sourceএ এই শিৰোনামৰ বেছিভাগ আঁতৰাই দিছে। আন এটা উৎসত হয়তো এতিয়াও সম্পূৰ্ণ আছে।';
+  }
+
+  @override
+  String remove_chapters(String chapters) {
+    return '$chapters আঁতৰাওক';
+  }
+
+  @override
+  String chapters_removed(String chapters) {
+    return '$chapters আঁতৰোৱা হ\'ল';
+  }
+
+  @override
+  String last_loaded(String when) {
+    return 'শেষবাৰ লোড: $when';
+  }
+
+  @override
   String get source_problem_browser => 'ব্ৰাউজাৰত পৰীক্ষা দৰকাৰ';
 
   @override
@@ -11420,7 +11517,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get danmaku_not_there => 'তাত নাই';
 
   @override
-  String get danmaku_choose => 'বাছনি কৰক';
+  String get choose => 'বাছনি কৰক';
 
   @override
   String get danmaku_use_it => 'ব্যৱহাৰ কৰক';
@@ -11444,7 +11541,7 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
-  String danmaku_lacks_episode(String show) {
+  String lacks_episode(String show) {
     return '$show আছে, কিন্তু এই খণ্ড নাই';
   }
 
@@ -11454,17 +11551,17 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
-  String get danmaku_choose_show => 'অনুষ্ঠান বাছক';
+  String get choose_show => 'অনুষ্ঠান বাছক';
 
   @override
   String get danmaku_choose_episode => 'খণ্ড বাছক';
 
   @override
-  String get danmaku_choice_stays =>
+  String get choice_stays =>
       'আপোনাৰ পচন্দ এই অনুষ্ঠানৰ বাবে থাকিব, পিছৰ খণ্ডবোৰ নিজে নিজে আহিব।';
 
   @override
-  String get danmaku_search_again => 'আকৌ নিজে বিচাৰক';
+  String get search_automatically_again => 'আকৌ নিজে বিচাৰক';
 
   @override
   String next_in(int seconds) {

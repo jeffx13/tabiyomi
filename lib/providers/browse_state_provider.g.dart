@@ -272,7 +272,7 @@ final class ExtensionsRepoStateProvider
 }
 
 String _$extensionsRepoStateHash() =>
-    r'82a7446b0f189bb607c5b506042c2486a8bf2212';
+    r'c2bb5b7e551a1789a4f306e4bad4443d7a717fa9';
 
 final class ExtensionsRepoStateFamily extends $Family
     with

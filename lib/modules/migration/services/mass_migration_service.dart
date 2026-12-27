@@ -23,6 +23,7 @@ import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_merge.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/repositories/reading_day_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
@@ -81,11 +82,14 @@ Future<void> migrateLibraryItem({
     for (final e in oldFiles.entries)
       if (isDownloadScheduled(e.key.id)) e.key: e.value,
   });
-  final twins = mangaRepository.twinsOf(title, {
-    ?selectedManga.link,
-    ?title.link,
-  });
-  if (twins.isNotEmpty) await mergeTitles(id, [for (final t in twins) t.id!]);
+  final twins = [
+    for (final t in mangaRepository.titlesAt(destinationSource, {
+      ?selectedManga.link,
+      ?title.link,
+    }))
+      if (t.id != id) t.id!,
+  ];
+  if (twins.isNotEmpty) await mergeTitles(id, twins);
   container.read(updateErrorsProvider.notifier).remove(id);
   container.invalidate(getMangaDetailStreamProvider(mangaId: id));
 }
@@ -95,6 +99,7 @@ class _MigrationSnapshot {
     required this.chaptersProgress,
     required this.sourceTitle,
     required this.source,
+    required this.lang,
     required this.link,
     this.historyChapter,
     this.historyDate,
@@ -107,7 +112,7 @@ class _MigrationSnapshot {
 
   final String sourceTitle;
 
-  final String? source, link;
+  final String? source, lang, link;
 
   final Chapter? historyChapter;
   final String? historyDate;
@@ -154,6 +159,7 @@ _MigrationSnapshot _captureMigrationSnapshot(Manga oldManga) {
     chaptersProgress: chaptersProgress,
     sourceTitle: sourceTitle,
     source: oldManga.source,
+    lang: oldManga.lang,
     link: oldManga.link,
     historyChapter: historyChapter,
     historyDate: last?.date,
@@ -307,6 +313,12 @@ void _restoreMigrationProgress({
     snapshot.chaptersProgress,
     replacementFor,
   );
+  readingDayRepository.followTitleSync((
+    name: snapshot.sourceTitle,
+    source: snapshot.source,
+    lang: snapshot.lang,
+    link: snapshot.link,
+  ), oldManga);
   final updatedChapters = <Chapter>[];
   for (final MapEntry(key: chapter, value: olds)
       in olds.groupListsBy((c) => replacementFor[c.id]).entries) {
@@ -347,6 +359,8 @@ void _restoreMigrationProgress({
         offHistory: snapshot.offHistory,
       )..chapter.value = historyChapter,
     );
+  } else if (snapshot.readingSeconds > 0) {
+    readingDayRepository.keepSync(oldManga, snapshot.readingSeconds);
   }
 }
 

@@ -333,6 +333,13 @@ Future<void> _takeBack(List<Chapter> queued, Map<int, Download> before) async {
   }
 }
 
+final downloadHeldChanges = Listenable.merge([
+  downloadWait,
+  downloadsPaused,
+  downloadHold,
+  scheduledDownloads,
+]);
+
 String? downloadHeldBy(AppLocalizations l10n, int? id) {
   if (isDownloadPausedFor(id)) return l10n.paused;
   if (isDownloadScheduled(id)) return null;

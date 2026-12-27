@@ -11,6 +11,8 @@ import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/modules/migration/change_source_screen.dart';
+import 'package:mangayomi/modules/migration/mass_migration_destination_screen.dart';
 import 'package:mangayomi/modules/migration/mass_migration_runner_screen.dart';
 import 'package:mangayomi/modules/migration/models/mass_migration_models.dart';
 import 'package:mangayomi/modules/migration/widgets/mass_migration_resolved_item_card.dart';
@@ -79,11 +81,13 @@ void main() {
     for (final page in [
       const Scaffold(body: Text('Pick a source')),
       MassMigrationRunnerScreen(
-        sourceGroup: MassMigrationSourceGroup(
-          sourceName: 'Old',
-          itemType: ItemType.manga,
-          items: titles,
-        ),
+        groups: [
+          MassMigrationSourceGroup(
+            sourceName: 'Old',
+            itemType: ItemType.manga,
+            items: titles,
+          ),
+        ],
         destinationSource: Source(id: 2, name: 'New', lang: 'en'),
       ),
     ]) {
@@ -176,11 +180,13 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: MassMigrationRunnerScreen(
-            sourceGroup: MassMigrationSourceGroup(
-              sourceName: 'Old',
-              itemType: ItemType.manga,
-              items: titles,
-            ),
+            groups: [
+              MassMigrationSourceGroup(
+                sourceName: 'Old',
+                itemType: ItemType.manga,
+                items: titles,
+              ),
+            ],
             destinationSource: Source(id: 2, name: 'New', lang: 'en'),
           ),
         ),
@@ -235,11 +241,13 @@ void main() {
         ],
         child: testApp(
           MassMigrationRunnerScreen(
-            sourceGroup: MassMigrationSourceGroup(
-              sourceName: 'Old',
-              itemType: ItemType.manga,
-              items: titles,
-            ),
+            groups: [
+              MassMigrationSourceGroup(
+                sourceName: 'Old',
+                itemType: ItemType.manga,
+                items: titles,
+              ),
+            ],
             destinationSource: Source(id: 2, name: 'New', lang: 'en'),
           ),
         ),
@@ -274,6 +282,227 @@ void main() {
     );
     expect(find.text('Failed titles'), findsOneWidget);
     expect(find.text('Vanishes'), findsOneWidget);
+    await handOverQueue(tester);
+  });
+
+  testWidgets('of several sources, what is at the new one already stays, and two '
+      'that are one title there become one', (tester) async {
+    useTestFolders();
+    useScreen(tester, const Size(800, 3000));
+    final [there, one, same, other] = [
+      title('There')..source = 'New',
+      title('One'),
+      title('Same')..source = 'Older',
+      title('Other')..source = 'Older',
+    ];
+    final titles = [there, one, same, other]
+      ..forEach((t) => t.sourceId = t == there ? 2 : null);
+    db.writeTxnSync(() {
+      db.sources.putSync(
+        Source(
+          id: 2,
+          name: 'New',
+          lang: 'en',
+          isAdded: true,
+          isActive: true,
+          itemType: ItemType.manga,
+        )..sourceCode = '//',
+      );
+      db.mangas.putAllSync(titles);
+      for (final (t, read) in [(one, 1), (same, 2), (other, 0)]) {
+        for (var n = 1; n <= 2; n++) {
+          db.chapters.putSync(
+            Chapter(
+              mangaId: t.id,
+              name: 'Chapter $n',
+              url: '/$n',
+              isRead: n == read,
+            )..manga.value = t,
+          );
+        }
+      }
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          searchProvider.overrideWith(
+            (ref, args) async => MPages(
+              list: [
+                MManga(
+                  name: args.query,
+                  link: args.query == 'Other' ? '/other' : '/one',
+                ),
+              ],
+              hasNextPage: false,
+            ),
+          ),
+          getDetailProvider.overrideWith(
+            (ref, args) async => MManga(
+              chapters: [
+                for (var n = 2; n > 0; n--)
+                  MChapter(name: 'Chapter $n', url: '${args.url}/$n'),
+              ],
+            ),
+          ),
+        ],
+        child: testApp(
+          MassMigrationDestinationScreen(
+            groups: buildMassMigrationSourceGroups(
+              itemType: ItemType.manga,
+              selectedMangas: titles,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 of these is there already'), findsOneWidget);
+    await tester.tap(find.text('New'));
+    await tester.pumpAndSettle();
+
+    Iterable<String?> becoming() => tester
+        .widgetList<MassMigrationResolvedItemCard>(
+          find.byType(MassMigrationResolvedItemCard),
+        )
+        .map((card) => card.becomesOneWith?.name);
+    expect(becoming(), unorderedEquals(['Same', 'One', null]));
+    expect(
+      find.text(
+        'Becomes one title with “One” from Old. What you read in both is kept.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Change the source of 3 titles'));
+    await pumpUntil(
+      tester,
+      () => find.text('Sources changed').evaluate().isNotEmpty,
+      what: 'the summary',
+    );
+    final now = db.mangas
+        .getAllSync([for (final t in titles) t.id!])
+        .nonNulls
+        .toList();
+    expect(now.map((t) => (t.source, t.link)), [
+      ('New', '/There'),
+      ('New', '/one'),
+      ('New', '/other'),
+    ]);
+    expect(
+      db.chapters
+          .filter()
+          .mangaIdEqualTo(now[1].id)
+          .findAllSync()
+          .map((c) => c.isRead),
+      [true, true],
+    );
+    expect(find.text('2 sources → New'), findsOneWidget);
+    await handOverQueue(tester);
+  });
+
+  testWidgets('a title makes room before another one goes where it stood, and '
+      "one is known by its own page's address", (tester) async {
+    useTestFolders();
+    useScreen(tester, const Size(800, 3000));
+    final beta = Source(
+      id: 3,
+      name: 'Beta',
+      lang: 'en',
+      isAdded: true,
+      isActive: true,
+      itemType: ItemType.manga,
+    )..sourceCode = '//';
+    final here = title('Here')
+      ..source = 'New'
+      ..sourceId = 2
+      ..link = '/dawn-2';
+    final [dawn, noon, dusk] = [
+      title('Dawn'),
+      title('Noon')..source = 'Alpha',
+      title('Dusk')
+        ..source = 'Beta'
+        ..sourceId = 3,
+    ];
+    final titles = [dawn, noon, dusk];
+    db.writeTxnSync(() {
+      db.sources.putSync(beta);
+      db.mangas.putAllSync([here, ...titles]);
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          searchProvider.overrideWith(
+            (ref, args) async => MPages(
+              list: [
+                MManga(name: args.query, link: '/${args.query.toLowerCase()}'),
+              ],
+              hasNextPage: false,
+            ),
+          ),
+          getDetailProvider.overrideWith(
+            (ref, args) async => MManga(
+              link: args.url == '/dawn' ? '/dawn-2' : args.url,
+              chapters: [MChapter(name: 'Chapter 1', url: '${args.url}/1')],
+            ),
+          ),
+        ],
+        child: testApp(
+          MassMigrationRunnerScreen(
+            groups: buildMassMigrationSourceGroups(
+              itemType: ItemType.manga,
+              selectedMangas: titles,
+            ),
+            destinationSource: Source(id: 2, name: 'New', lang: 'en'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Finder card(Manga of) => find.byWidgetPredicate(
+      (w) => w is MassMigrationResolvedItemCard && w.item.sourceItem == of,
+    );
+    String? becoming(Manga of) => tester
+        .widget<MassMigrationResolvedItemCard>(card(of))
+        .becomesOneWith
+        ?.name;
+    expect(becoming(dawn), 'Here');
+
+    await tester.tap(
+      find.descendant(of: card(noon), matching: find.text('Search by hand')),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    final picked = MManga(
+      name: 'Dusk',
+      link: '/Dusk',
+      chapters: [MChapter(name: 'Chapter 1', url: '/Dusk/1')],
+    );
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .pop<PickedSource>((source: beta, title: picked, preview: picked));
+    await tester.pumpAndSettle();
+    expect((becoming(noon), becoming(dusk)), (null, null));
+
+    await tester.tap(find.text('Change the source of 3 titles'));
+    await pumpUntil(
+      tester,
+      () => find.text('Sources changed').evaluate().isNotEmpty,
+      what: 'the summary',
+    );
+    expect(find.text('Failed titles'), findsNothing);
+    expect(
+      {
+        for (final t in db.mangas.getAllSync([
+          for (final t in [here, ...titles]) t.id!,
+        ]).nonNulls)
+          (t.id, t.source, t.link),
+      },
+      {
+        (dawn.id, 'New', '/dawn-2'),
+        (noon.id, 'Beta', '/Dusk'),
+        (dusk.id, 'New', '/dusk'),
+      },
+    );
     await handOverQueue(tester);
   });
 }

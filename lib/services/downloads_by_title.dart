@@ -21,6 +21,7 @@ typedef DownloadedTitle = ({Manga manga, List<Chapter> chapters});
 typedef FoundFile = ({String path, int bytes});
 
 typedef TitleSearch = ({
+  int? title,
   List<String> folders,
   Map<int, DownloadNames> chapters,
 });
@@ -65,6 +66,7 @@ bool isDoneWith(Chapter chapter) =>
 Future<List<TitleSearch>> searchesFor(List<DownloadedTitle> titles) async => [
   for (final (:manga, :chapters) in titles)
     (
+      title: manga.id,
       folders: [
         for (final folder in await downloadDirectories(
           chapters.first..manga.value = manga,
@@ -180,12 +182,10 @@ Future<void> _deleteInBackground(List<TitleSearch> searches) => Isolate.run(() {
   }
 });
 
-Map<int, DownloadNames> _stillGone(Map<int, DownloadNames> searched) {
-  final title = switch (searched.keys.firstOrNull) {
-    final id? => chapterRepository.findByIdSync(id)?.mangaId,
-    null => null,
-  };
-  final manga = title == null ? null : mangaRepository.getById(title);
+Map<int, DownloadNames> _stillGone(TitleSearch search) {
+  final manga = search.title == null
+      ? null
+      : mangaRepository.findById(search.title!);
   final inFolder = manga == null
       ? const <Chapter>[]
       : chaptersInFolderOf(manga);
@@ -202,7 +202,7 @@ Map<int, DownloadNames> _stillGone(Map<int, DownloadNames> searched) {
       if (!taken.contains(name)) name,
   ];
   return {
-    for (final MapEntry(key: id, value: names) in searched.entries)
+    for (final MapEntry(key: id, value: names) in search.chapters.entries)
       if (downloadRepository.getById(id) == null)
         id: (
           files: free(names.files),
@@ -229,6 +229,7 @@ class DownloadRemoval {
       left = DownloadRemoval._(const [], [
         for (final search in jsonDecode(file.readAsStringSync()) as List)
           (
+            title: search['title'] as int?,
             folders: (search['folders'] as List).cast(),
             chapters: {
               for (final MapEntry(key: id, value: [files, folders, segments])
@@ -261,6 +262,7 @@ class DownloadRemoval {
           for (final removal in _waiting)
             for (final search in removal._searches)
               {
+                'title': search.title,
                 'folders': search.folders,
                 'chapters': {
                   for (final MapEntry(key: id, value: names)
@@ -313,7 +315,11 @@ class DownloadRemoval {
     _settled = true;
     await _deleteInBackground([
       for (final search in _searches)
-        (folders: search.folders, chapters: _stillGone(search.chapters)),
+        (
+          title: search.title,
+          folders: search.folders,
+          chapters: _stillGone(search),
+        ),
     ]);
     _done();
   }

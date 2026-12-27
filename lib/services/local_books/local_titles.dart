@@ -13,6 +13,8 @@ Source localSource(ItemType type) =>
 bool isLocalSource(Source source) =>
     source.name == 'local' && source.lang == '';
 
+bool isOwnFiles(String? source) => source == 'local' || source == 'archive';
+
 final localTitlesProvider = StreamProvider.autoDispose
     .family<List<Manga>, ItemType>(
       (ref, type) => mangaRepository.watchLocalByItemType(type),

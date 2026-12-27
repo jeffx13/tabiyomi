@@ -69,7 +69,10 @@ class ShioriDialog extends StatelessWidget {
           : _UnmeasuredHeight(
               child: DefaultTextStyle.merge(
                 style: tokens.text.body.copyWith(color: tokens.color.fgMuted),
-                child: content!,
+                child: ListTileTheme.merge(
+                  contentPadding: EdgeInsets.zero,
+                  child: content!,
+                ),
               ),
             ),
       actionsPadding: const EdgeInsets.fromLTRB(

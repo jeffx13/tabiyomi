@@ -49,6 +49,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloaded => '已下载';
 
   @override
+  String get not_downloaded => '未下载';
+
+  @override
   String get unread => '未读';
 
   @override
@@ -372,6 +375,21 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String mass_migration_there_already(int count) {
+    return '其中 $count 部已在那里';
+  }
+
+  @override
+  String mass_migration_becomes_one(String title, String source) {
+    return '将与来自 $source 的《$title》合并为一部，两边的阅读进度都会保留。';
+  }
+
+  @override
+  String mass_migration_becomes_one_episodes(String title, String source) {
+    return '将与来自 $source 的《$title》合并为一部，两边的观看进度都会保留。';
+  }
+
+  @override
   String get mass_migration_processed => '已处理';
 
   @override
@@ -486,11 +504,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String cleaned_database(num x) {
-    return '数据库已清理，移除了 $x 部作品';
-  }
-
-  @override
   String get incognito_mode => '无痕模式';
 
   @override
@@ -505,7 +518,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloaded_only => '仅已下载';
 
   @override
-  String get downloaded_only_description => '书架中只显示已下载的作品';
+  String get downloaded_only_description => '只显示已下载的作品和章节';
 
   @override
   String get download_queue => '下载队列';
@@ -2687,6 +2700,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get you_have_finished_reading => '你已读完';
 
   @override
+  String get no_more_downloaded => '没有更多已下载的章节';
+
+  @override
+  String mode_is_on(String mode) {
+    return '$mode已开启';
+  }
+
+  @override
   String get read_next => '接下来读';
 
   @override
@@ -4305,7 +4326,7 @@ class AppLocalizationsZh extends AppLocalizations {
     num historyCount,
     num updateCount,
   ) {
-    return '将永久删除 $mangaCount 部作品、$chapterCount 个章节、$historyCount 条历史记录和 $updateCount 条更新记录。它们在本应用中的追踪链接也会删除，追踪网站上的列表不受影响。除非回滚，否则无法撤销。';
+    return '将删除 $mangaCount 部作品、$chapterCount 个章节、$historyCount 条历史记录和 $updateCount 条更新记录。下载内容也会删除。它们在本应用中的追踪链接也会删除，追踪网站上的列表不受影响。';
   }
 
   @override
@@ -4315,17 +4336,11 @@ class AppLocalizationsZh extends AppLocalizations {
     num historyCount,
     num updateCount,
   ) {
-    return '将永久删除 $mangaCount 部作品、$chapterCount 集、$historyCount 条历史记录和 $updateCount 条更新记录。它们在本应用中的追踪链接也会删除，追踪网站上的列表不受影响。除非回滚，否则无法撤销。';
+    return '将删除 $mangaCount 部作品、$chapterCount 集、$historyCount 条历史记录和 $updateCount 条更新记录。下载内容也会删除。它们在本应用中的追踪链接也会删除，追踪网站上的列表不受影响。';
   }
 
   @override
   String get delete_source_also_remove_extension => '同时卸载对应扩展';
-
-  @override
-  String get delete_source_keep_history => '保留阅读历史';
-
-  @override
-  String get delete_source_keep_downloads => '保留下载记录';
 
   @override
   String get delete_source_button => '删除';
@@ -5470,6 +5485,25 @@ class AppLocalizationsZh extends AppLocalizations {
       one: '要移除 1 部作品及其历史记录吗？此操作无法撤销。',
     );
     return '$_temp0';
+  }
+
+  @override
+  String remove_titles_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '要移除 $n 部作品及其历史记录吗？',
+      one: '要移除 1 部作品及其历史记录吗？',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get removed_titles_note => '花在它们上的时间仍保留在统计中。回滚可恢复除已删除文件之外的所有内容。';
+
+  @override
+  String n_titles_removed(int n) {
+    return '已移除 $n 部作品';
   }
 
   @override
@@ -6630,6 +6664,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get also_delete_downloads => '同时删除已下载的文件';
+
+  @override
+  String get also_delete_imported_files => '同时删除已下载和导入的文件';
 
   @override
   String get backup_restored => '备份已恢复';
@@ -9298,6 +9335,55 @@ class AppLocalizationsZh extends AppLocalizations {
   String get source_lists_no_episodes => '来源现在没有列出任何剧集';
 
   @override
+  String source_lacks_title(String source) {
+    return '$source 已没有这部作品';
+  }
+
+  @override
+  String get source_lacks_title_chapters => '新章节只能来自其他来源。';
+
+  @override
+  String get source_lacks_title_episodes => '新剧集只能来自其他来源。';
+
+  @override
+  String chapters_not_at_source(String chapters, String source) {
+    return '$source 已不再提供 $chapters';
+  }
+
+  @override
+  String chapters_back_at_source(String chapters, String source) {
+    return '$source 已重新提供 $chapters';
+  }
+
+  @override
+  String not_at_source(String source) {
+    return '$source 已不再提供';
+  }
+
+  @override
+  String get not_at_source_info => '在你移除之前会一直保留。有下载、书签或笔记的不会预先勾选。';
+
+  @override
+  String source_dropped_most(String source) {
+    return '$source 已移除这部作品的大部分内容。其他来源可能仍有全部内容。';
+  }
+
+  @override
+  String remove_chapters(String chapters) {
+    return '移除 $chapters';
+  }
+
+  @override
+  String chapters_removed(String chapters) {
+    return '已移除 $chapters';
+  }
+
+  @override
+  String last_loaded(String when) {
+    return '上次加载：$when';
+  }
+
+  @override
   String get source_problem_browser => '需要在浏览器中通过验证';
 
   @override
@@ -10700,7 +10786,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get danmaku_not_there => '没有找到';
 
   @override
-  String get danmaku_choose => '选择';
+  String get choose => '选择';
 
   @override
   String get danmaku_use_it => '使用';
@@ -10724,7 +10810,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String danmaku_lacks_episode(String show) {
+  String lacks_episode(String show) {
     return '有《$show》，但没有这一集';
   }
 
@@ -10734,16 +10820,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get danmaku_choose_show => '选择节目';
+  String get choose_show => '选择节目';
 
   @override
   String get danmaku_choose_episode => '选择集数';
 
   @override
-  String get danmaku_choice_stays => '你的选择会用于整部剧，之后的集数会自动跟上。';
+  String get choice_stays => '你的选择会用于整部剧，之后的集数会自动跟上。';
 
   @override
-  String get danmaku_search_again => '重新自动搜索';
+  String get search_automatically_again => '重新自动搜索';
 
   @override
   String next_in(int seconds) {

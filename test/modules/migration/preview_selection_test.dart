@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/migration/mass_migration_preview_screen.dart';
 import 'package:mangayomi/modules/migration/models/mass_migration_models.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 import '../../support/test_app.dart';
@@ -23,11 +24,13 @@ void main() {
       ProviderScope(
         child: testApp(
           MassMigrationPreviewScreen(
-            sourceGroup: MassMigrationSourceGroup(
-              sourceName: 'Old',
-              itemType: ItemType.manga,
-              items: titles,
-            ),
+            groups: [
+              MassMigrationSourceGroup(
+                sourceName: 'Old',
+                itemType: ItemType.manga,
+                items: titles,
+              ),
+            ],
           ),
         ),
       ),
@@ -54,6 +57,57 @@ void main() {
     expect(picked(), 3);
   });
 
+  testWidgets(
+    'titles of several sources stand under the name of theirs, and one '
+    'button takes or leaves all of one',
+    (tester) async {
+      useScreen(tester, const Size(800, 2400));
+      Manga of(int id, String source, String lang) =>
+          testManga(id: id, name: 'Title $id', source: source)..lang = lang;
+      await tester.pumpWidget(
+        ProviderScope(
+          child: testApp(
+            MassMigrationPreviewScreen(
+              groups: buildMassMigrationSourceGroups(
+                itemType: ItemType.manga,
+                selectedMangas: [
+                  of(1, 'Zeta', 'en'),
+                  of(2, 'Alpha', 'en'),
+                  of(3, 'Alpha', 'fr'),
+                  of(4, 'local', ''),
+                  of(5, 'Alpha', 'en'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      List<String?> picked() => [
+        for (final row in tester.widgetList<ShioriListRow>(
+          find.byType(ShioriListRow),
+        ))
+          if (row.selected) row.title,
+      ];
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+
+      final heads = [
+        for (final name in ['English · 2 selected', 'Français · 1 selected'])
+          top(name),
+        top('Own files'),
+        top('Zeta'),
+      ];
+      expect(heads, orderedEquals([...heads]..sort()));
+      expect(picked(), hasLength(5));
+
+      await tester.tap(find.byTooltip('Deselect all · Zeta'));
+      await tester.pump();
+      expect(picked(), ['Title 2', 'Title 5', 'Title 3', 'Title 4']);
+      await tester.tap(find.byTooltip('Select all · Zeta'));
+      await tester.pump();
+      expect(picked(), hasLength(5));
+    },
+  );
+
   testWidgets('long names do not cut off the chapter count', (tester) async {
     final title = testManga(
       id: 1,
@@ -64,11 +118,13 @@ void main() {
       ProviderScope(
         child: testApp(
           MassMigrationPreviewScreen(
-            sourceGroup: MassMigrationSourceGroup(
-              sourceName: 'Old',
-              itemType: ItemType.manga,
-              items: [title],
-            ),
+            groups: [
+              MassMigrationSourceGroup(
+                sourceName: 'Old',
+                itemType: ItemType.manga,
+                items: [title],
+              ),
+            ],
           ),
         ),
       ),

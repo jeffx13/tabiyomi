@@ -138,6 +138,12 @@ class PulledChapters {
     // Downloads are found by chapter name, don't rename downloaded ones
     final keepsName =
         existing != null && downloadRepository.getById(existing.id!) != null;
+    if (chapter.mangaId != mangaLocal.id) {
+      chapter
+        ..place = null
+        ..unlistedSince = null
+        ..isUnlisted = null;
+    }
     chapter
       ..clientId = taken ? chapter.clientId ?? generateClientId() : clientId
       ..mangaId = mangaLocal.id

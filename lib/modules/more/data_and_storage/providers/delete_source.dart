@@ -1,7 +1,10 @@
 import 'dart:io';
 
+import 'package:collection/collection.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
@@ -11,170 +14,76 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
+import 'package:mangayomi/services/uninstall_source.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:path/path.dart' as p;
 
 class LibrarySourceGroup {
-  LibrarySourceGroup({
-    required this.sourceId,
-    required this.sourceName,
-    required this.lang,
-    required this.itemType,
-    required this.mangaCount,
-  });
+  LibrarySourceGroup(this.itemType, this.sourceId, this.titles);
 
-  final int? sourceId;
-  final String sourceName;
-  final String? lang;
   final ItemType itemType;
-  final int mangaCount;
+  final int? sourceId;
+  final List<Manga> titles;
+
+  String? get source => titles.first.source;
+  String get lang => titles.first.lang ?? '';
 }
 
 List<LibrarySourceGroup> librarySourceGroups({bool favoritesOnly = false}) {
-  final counts = <String, LibrarySourceGroup>{};
-  final mangas = favoritesOnly
-      ? mangaRepository.getFavorites()
-      : mangaRepository.getAll();
-  for (final m in mangas) {
-    final key = "${m.sourceId}|${m.source}|${m.lang}|${m.itemType.index}";
-    final existing = counts[key];
-    counts[key] = LibrarySourceGroup(
-      sourceId: m.sourceId,
-      sourceName: m.source ?? "Unknown",
-      lang: m.lang,
-      itemType: m.itemType,
-      mangaCount: (existing?.mangaCount ?? 0) + 1,
-    );
+  final groups = <(ItemType, int?, String?, String?), LibrarySourceGroup>{};
+  for (final manga
+      in favoritesOnly
+          ? mangaRepository.getFavorites()
+          : mangaRepository.getAll()) {
+    final id = manga.sourceId;
+    final key = id == null
+        ? (manga.itemType, null, manga.source, manga.lang)
+        : (manga.itemType, id, null, null);
+    (groups[key] ??= LibrarySourceGroup(
+      manga.itemType,
+      id,
+      [],
+    )).titles.add(manga);
   }
-  final list = counts.values.toList()
-    ..sort((a, b) => b.mangaCount.compareTo(a.mangaCount));
-  return list;
+  return groups.values.toList()
+    ..sort((a, b) => b.titles.length.compareTo(a.titles.length));
 }
 
-List<Manga> mangaForGroup(
-  LibrarySourceGroup group, {
-  bool favoritesOnly = false,
-}) {
-  return mangaRepository.getAll().where((m) {
-    if (favoritesOnly && !(m.favorite ?? false)) return false;
-    if (m.itemType != group.itemType) return false;
-    if (group.sourceId != null) return m.sourceId == group.sourceId;
-    return m.sourceId == null &&
-        m.source == group.sourceName &&
-        m.lang == group.lang;
-  }).toList();
-}
-
-class DeleteSourceCounts {
-  DeleteSourceCounts({
-    required this.mangaCount,
-    required this.chapterCount,
-    required this.historyCount,
-    required this.updateCount,
-  });
-
-  final int mangaCount;
-  final int chapterCount;
-  final int historyCount;
-  final int updateCount;
-}
-
-DeleteSourceCounts previewDeleteSource(List<Manga> mangaList) {
-  final mangaIds = mangaList.map((m) => m.id!).toList();
-  final chapterCount = mangaIds.isEmpty
-      ? 0
-      : chapterRepository.countByMangaIds(mangaIds);
-  final historyCount = mangaIds.isEmpty
-      ? 0
-      : historyRepository.countByMangaIds(mangaIds);
-  final updateCount = mangaIds.isEmpty
-      ? 0
-      : updateRepository.countByMangaIds(mangaIds);
-  return DeleteSourceCounts(
-    mangaCount: mangaList.length,
-    chapterCount: chapterCount,
-    historyCount: historyCount,
-    updateCount: updateCount,
+({int chapters, int history, int updates}) recordsOf(LibrarySourceGroup group) {
+  final ids = [for (final manga in group.titles) manga.id!];
+  return (
+    chapters: chapterRepository.countByMangaIds(ids),
+    history: historyRepository.countByMangaIds(ids),
+    updates: updateRepository.countByMangaIds(ids),
   );
 }
 
-Future<void> deleteSourceLibrary(
-  List<Manga> mangaList,
-  LibrarySourceGroup group, {
-  bool alsoRemoveExtension = false,
-  bool keepHistory = false,
-  bool keepDownloads = false,
+Future<void> deleteSourceTitles(
+  LibrarySourceGroup group,
+  ProviderContainer container, {
+  Source? extension,
 }) async {
-  if (!keepDownloads) {
-    for (final manga in mangaList) {
-      final chapters = chapterRepository.getAllByMangaId(manga.id);
-      for (final chapter in chapters) {
-        chapter.manga.value = manga;
-        await chapter.deleteDownloadedFiles();
-      }
+  for (final manga in group.titles) {
+    for (final chapter in chapterRepository.getAllByMangaId(manga.id)) {
+      chapter.manga.value = manga;
+      await chapter.deleteDownloadedFiles();
     }
   }
-  await mangaRepository.deleteLibrarySourceGroup(
-    mangaList,
-    removeSourceId: alsoRemoveExtension ? group.sourceId : null,
-    keepHistory: keepHistory,
-    keepDownloads: keepDownloads,
-  );
+  await mangaRepository.wipeMangas(group.titles);
+  if (extension != null) await uninstallSource(container, extension);
 }
 
-List<List<T>> _clusterByPairwiseMatch<T>(
-  List<T> items,
-  bool Function(T a, T b) matches,
-) {
-  final n = items.length;
-  final parent = List.generate(n, (i) => i);
-  int find(int x) {
-    while (parent[x] != x) {
-      parent[x] = parent[parent[x]];
-      x = parent[x];
-    }
-    return x;
-  }
-
-  void union(int x, int y) {
-    final rx = find(x), ry = find(y);
-    if (rx != ry) parent[rx] = ry;
-  }
-
-  for (var i = 0; i < n; i++) {
-    for (var j = i + 1; j < n; j++) {
-      if (matches(items[i], items[j])) union(i, j);
-    }
-  }
-  final clusters = <int, List<T>>{};
-  for (var i = 0; i < n; i++) {
-    clusters.putIfAbsent(find(i), () => []).add(items[i]);
-  }
-  return clusters.values.where((g) => g.length > 1).toList();
-}
-
-class DuplicateMangaCluster {
-  DuplicateMangaCluster(this.mangaList);
-
-  final List<Manga> mangaList;
-}
-
-String _normalizeMangaTitle(String name) =>
-    name.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
-
-bool _looksLikeSameManga(Manga a, Manga b) {
-  final ta = _normalizeMangaTitle(a.name ?? '');
-  final tb = _normalizeMangaTitle(b.name ?? '');
-  return ta.isNotEmpty && ta == tb;
-}
-
-List<DuplicateMangaCluster> findDuplicateMangaClusters(List<Manga> mangaList) {
-  return _clusterByPairwiseMatch(
-    mangaList,
-    _looksLikeSameManga,
-  ).map(DuplicateMangaCluster.new).toList();
+List<List<Manga>> titlesOfOneName(List<Manga> titles) {
+  final marks = RegExp(r'[^\p{L}\p{N}]', unicode: true);
+  final byName = titles.groupListsBy(
+    (manga) => (manga.name ?? '').toLowerCase().replaceAll(marks, ''),
+  )..remove('');
+  return [
+    for (final titles in byName.values)
+      if (titles.length > 1) titles,
+  ];
 }
 
 class MergeMangaPreview {

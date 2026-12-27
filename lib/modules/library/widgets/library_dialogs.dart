@@ -41,25 +41,22 @@ Future<void> removeMarkedTitles(
         return StatefulBuilder(
           builder: (context, setState) => ShioriDialog(
             title: l10n.remove_n_titles(titles.length),
-            content: ListTileTheme.merge(
-              contentPadding: EdgeInsets.zero,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ShioriSwitchRow(
-                    title: l10n.from_library,
-                    value: fromLibrary,
-                    onChanged: (v) => setState(() => fromLibrary = v),
-                  ),
-                  ShioriSwitchRow(
-                    title: itemType == ItemType.anime
-                        ? l10n.downloaded_episodes
-                        : l10n.downloaded_chapters,
-                    value: deleteDownloads,
-                    onChanged: (v) => setState(() => deleteDownloads = v),
-                  ),
-                ],
-              ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ShioriSwitchRow(
+                  title: l10n.from_library,
+                  value: fromLibrary,
+                  onChanged: (v) => setState(() => fromLibrary = v),
+                ),
+                ShioriSwitchRow(
+                  title: itemType == ItemType.anime
+                      ? l10n.downloaded_episodes
+                      : l10n.downloaded_chapters,
+                  value: deleteDownloads,
+                  onChanged: (v) => setState(() => deleteDownloads = v),
+                ),
+              ],
             ),
             actions: [
               ShioriButton.quiet(

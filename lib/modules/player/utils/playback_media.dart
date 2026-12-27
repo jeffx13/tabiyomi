@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:media_kit/media_kit.dart';
 
+bool isLentFilm(String resource) => resource.startsWith('content:');
+
 /// media_kit's URI parser drops the host of a Windows UNC path
 Media playbackMedia(
   String resource, {
@@ -10,7 +12,8 @@ Media playbackMedia(
   Duration? start,
   bool? windows,
 }) {
-  if (!isLocal) {
+  // Android opens these addresses only through media_kit's Media
+  if (!isLocal || isLentFilm(resource)) {
     return Media(resource, httpHeaders: httpHeaders, start: start);
   }
 
@@ -24,9 +27,7 @@ Media playbackMedia(
 
 String localFileUri(String resource, {required bool windows}) {
   final uri = Uri.tryParse(resource);
-  if (uri != null && (uri.isScheme('file') || uri.isScheme('content'))) {
-    return uri.toString();
-  }
+  if (uri != null && uri.isScheme('file')) return uri.toString();
   return Uri.file(resource, windows: windows).toString();
 }
 

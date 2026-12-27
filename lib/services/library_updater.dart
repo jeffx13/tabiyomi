@@ -225,18 +225,16 @@ class LibraryUpdateNotifier extends Notifier<bool> {
         AppLogger.log("Failed to update $itemtype:", logLevel: LogLevel.error);
         AppLogger.log(e.toString(), logLevel: LogLevel.error);
         failures.add(
-          UpdateError(
-            mangaId: manga.id!,
-            name: manga.name ?? "Unknown $itemtype",
-            error: e is _SourceMissing
-                ? localizedMessage(
+          e is _SourceMissing
+              ? UpdateError(
+                  mangaId: manga.id!,
+                  name: manga.name ?? '',
+                  error: localizedMessage(
                     (l) => l.source_not_installed_named(manga.source!),
-                  )
-                : failureInWords(e),
-            problem: e is _SourceMissing
-                ? UpdateError.notInstalled
-                : sourceProblem(e).name,
-          ),
+                  ),
+                  problem: UpdateError.notInstalled,
+                )
+              : updateErrorOf(manga, e),
         );
       }
       if (stop.isCompleted) return;

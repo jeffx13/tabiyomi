@@ -12,8 +12,7 @@ import 'package:mangayomi/modules/widgets/tv_row_button.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/extension_update.dart';
-import 'package:mangayomi/services/get_source_baseurl.dart';
-import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/services/uninstall_source.dart';
 import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/toast.dart';
@@ -254,23 +253,12 @@ Future<bool> confirmUninstall(BuildContext context, Source source) async {
     destructive: true,
   );
   if (confirmed && context.mounted) {
-    final addresses = {
-      source.baseUrl,
-      ProviderScope.containerOf(
-        context,
-        listen: false,
-      ).read(sourceBaseUrlProvider(source: source)),
-    };
-    final others = [
-      for (final other in sourceRepository.getAdded())
-        if (other.id != source.id) other.baseUrl,
-    ];
-    unawaited(sourceRepository.uninstall(source));
-    unawaited(() async {
-      for (final address in addresses) {
-        await MClient.signOutUnlessShared(address, others);
-      }
-    }());
+    unawaited(
+      uninstallSource(
+        ProviderScope.containerOf(context, listen: false),
+        source,
+      ),
+    );
   }
   return confirmed;
 }

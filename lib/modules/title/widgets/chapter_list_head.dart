@@ -9,8 +9,10 @@ import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_count_header.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_quick_filters.dart';
 import 'package:mangayomi/modules/title/widgets/read_action.dart';
+import 'package:mangayomi/modules/title/widgets/unlisted_chapters.dart';
 import 'package:mangayomi/modules/widgets/bottom_select_bar.dart';
 import 'package:mangayomi/modules/widgets/chapter_range_chips.dart';
+import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
@@ -76,6 +78,7 @@ class ChapterListHead extends ConsumerWidget {
             onSort: none ? null : onSort,
             onNumber: chapters.isEmpty ? null : onNumber,
           ),
+        if (sourceExist) UnlistedChaptersLine(manga: manga),
         if (!none)
           Consumer(
             builder: (context, ref, child) => OffWhileSelecting(
@@ -102,9 +105,10 @@ class ChapterListHead extends ConsumerWidget {
 
   Widget _empty(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final filtering = !ref.watch(
-      chapterFilterResultStateProvider(manga: manga),
-    );
+    final filtering =
+        manga.chapters.isNotEmpty &&
+        (ref.watch(downloadedOnlyStateProvider) ||
+            !ref.watch(chapterFilterResultStateProvider(manga: manga)));
     final gone = !filtering && !isLocalArchive && !sourceExist;
     final searched = gone && !(manga.favorite ?? false);
     return Padding(
@@ -130,7 +134,7 @@ class ChapterListHead extends ConsumerWidget {
             ? l10n.refresh
             : null,
         onAction: filtering
-            ? () => clearChapterFilters(ref, manga.id!)
+            ? () => clearChapterFilters(ref, manga)
             : searched
             ? () => context.push(
                 '/globalSearch',
@@ -144,7 +148,12 @@ class ChapterListHead extends ConsumerWidget {
   }
 }
 
-void clearChapterFilters(WidgetRef ref, int id) {
+void clearChapterFilters(WidgetRef ref, Manga manga) {
+  final id = manga.id!;
+  if (ref.read(downloadedOnlyStateProvider) &&
+      !(manga.isLocalArchive ?? false)) {
+    ref.read(downloadedOnlyStateProvider.notifier).setDownloadedOnly(false);
+  }
   ref.read(chapterFilterUnreadStateProvider(mangaId: id).notifier).setType(0);
   ref
       .read(chapterFilterBookmarkedStateProvider(mangaId: id).notifier)

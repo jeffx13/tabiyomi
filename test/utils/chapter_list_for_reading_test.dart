@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 
 import '../support/test_db.dart';
@@ -138,6 +141,70 @@ void main() {
     expect(manga.getChapterListForReading(), isEmpty);
     expect(manga.getChapterListForReading(toDownload: true), hasLength(4));
   });
+
+  test(
+    'with Downloaded only on, a title lists and goes on by its downloads',
+    () async {
+      await seed((s) => s.downloadedOnlyMode = true);
+      Future<void> download(List<Chapter> chapters) => isar.writeTxn(() async {
+        await isar.downloads.clear();
+        await isar.downloads.putAll([
+          for (final c in chapters)
+            Download(
+              id: c.id,
+              succeeded: 1,
+              failed: 0,
+              total: 1,
+              isDownload: true,
+              isStartDownload: false,
+            ),
+        ]);
+      });
+      final second = chapter('Chapter 2', 'B');
+      await download([second, chapter('Chapter 4', 'B')]);
+
+      expect(
+        names(manga.getSortedFilteredChapters()),
+        unorderedEquals(['Chapter 2/B', 'Chapter 4/B']),
+      );
+      expect(names(manga.getChapterListForReading()), [
+        'Chapter 2/B',
+        'Chapter 4/B',
+      ]);
+      expect(
+        names(
+          manga.getChapterListForReading(current: chapter('Chapter 3', 'B')),
+        ),
+        ['Chapter 2/B', 'Chapter 3/B', 'Chapter 4/B'],
+      );
+      expect(manga.getChapterListForReading(toDownload: true), hasLength(4));
+
+      await settingsRepository.update(
+        (s) => s.chapterFilterDownloadedList = [
+          ChapterFilterDownloaded(mangaId: 1, type: 2),
+        ],
+      );
+      expect(manga.getSortedFilteredChapters(), hasLength(2));
+
+      await settingsRepository.update((s) => s.skipFilteredChapters = false);
+      expect(names(manga.getChapterListForReading()), [
+        'Chapter 2/B',
+        'Chapter 4/B',
+      ]);
+
+      expect(manga.holdsBackAfter(chapter('Chapter 4', 'B')), isFalse);
+      await download([second]);
+      expect(manga.holdsBackAfter(second), isTrue);
+
+      await download(const []);
+      expect(manga.getSortedFilteredChapters(), isEmpty);
+      expect(firstUnreadChapterFor(manga)?.name, 'Chapter 2');
+
+      manga.isLocalArchive = true;
+      expect(manga.getSortedFilteredChapters(), hasLength(5));
+      expect(manga.holdsBackAfter(second), isFalse);
+    },
+  );
 
   test('the chapter being read stays when a filter hides it', () async {
     await seed((_) {}, unreadOnly: true);

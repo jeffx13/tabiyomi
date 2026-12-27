@@ -152,13 +152,19 @@ final _continueEntriesProvider = Provider.autoDispose
       final onDevice = ref.watch(downloadedOnlyStateProvider)
           ? ref.watch(downloadedChapterIdsProvider).value ?? const <int>{}
           : null;
+      final titlesOnDevice = onDevice == null
+          ? null
+          : chapterRepository.titlesOf(onDevice);
       final pickUps = ref.watch(pickUpsProvider);
       final removed = ref.watch(removedLocalFoldersProvider);
       return continueEntries(
         historyRepository.newestByItemType(itemType),
         chaptersByIds: chapterRepository.getAllByIds,
         mangaByIds: mangaRepository.getAllByIds,
-        pickUp: (manga, last) => chapterRepository.unreadOf(manga.id!) == 0
+        pickUp: (manga, last) =>
+            chapterRepository.unreadOf(manga.id!) == 0 ||
+                !(manga.isLocalArchive ?? false) &&
+                    !(titlesOnDevice?.contains(manga.id) ?? true)
             ? last
             : pickUps.after(manga, last),
         progressOf: _progress,

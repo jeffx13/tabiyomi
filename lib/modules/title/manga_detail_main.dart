@@ -8,6 +8,7 @@ import 'package:mangayomi/modules/browse/extension/widgets/update_extension.dart
 import 'package:mangayomi/modules/title/detail_overflow_actions.dart';
 import 'package:mangayomi/modules/title/manga_details_view.dart';
 import 'package:mangayomi/services/ended_titles.dart';
+import 'package:mangayomi/services/listed_chapters.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
 import 'package:mangayomi/modules/title/providers/isar_providers.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
@@ -20,6 +21,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
 import 'package:mangayomi/services/new_chapters/turns.dart';
 import 'package:mangayomi/services/source_failure.dart';
+import 'package:mangayomi/services/update_errors_provider.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/log/logger.dart';
@@ -51,8 +53,6 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
 
   late final ProviderContainer _container;
 
-  VoidCallback? _leaveCheck;
-
   @override
   void initState() {
     super.initState();
@@ -62,12 +62,6 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
     _flight = takeCoverFlight(widget.mangaId);
     _atOpening = manga;
     _open();
-  }
-
-  @override
-  void dispose() {
-    _leaveCheck?.call();
-    super.dispose();
   }
 
   bool _neverHad(Manga manga) =>
@@ -104,6 +98,7 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
   bool _listsItself(Manga manga) => isTv && manga.itemType == ItemType.anime;
 
   Future<void> _load(Manga manga, {required bool isInit}) async {
+    if (!mounted) return;
     final inPlace =
         !_listsItself(manga) &&
         chapterRepository.countByMangaId(widget.mangaId) == 0;
@@ -127,26 +122,28 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
     }
     final asked = ref.read(_askedOnOpen);
     final now = DateTime.now().millisecondsSinceEpoch;
-    if (!dueOnOpen(
-      manga,
-      asked: asked[widget.mangaId] ?? 0,
-      now: now,
-      ended: () => hasEndedInFull(manga),
-    )) {
+    final trouble = ref.read(titleTroubleProvider(widget.mangaId));
+    final failed = trouble != null && trouble.check == null;
+    if (!failed &&
+        !isMissingUnsure(widget.mangaId, now: now) &&
+        !dueOnOpen(
+          manga,
+          asked: asked[widget.mangaId] ?? 0,
+          now: now,
+          ended: () => hasEndedInFull(manga),
+        )) {
       return;
     }
     asked[widget.mangaId] = now;
+    // iOS cuts off requests when the app is left
+    var left = false;
+    final leaving = AppLifecycleListener(onHide: () => left = true);
     try {
       await _fetch(isInit: false, showToast: false);
     } catch (e, stack) {
-      if (checkOf(e) case final check?) {
-        _leaveCheck = siteChecks.waitFor(
-          check,
-          () => _load(manga, isInit: false),
-          who: widget.mangaId,
-        );
-      } else {
-        asked.remove(widget.mangaId);
+      if (checkOf(e) == null) asked.remove(widget.mangaId);
+      if (!left) {
+        await _container.read(updateErrorsProvider.notifier).note(manga, e);
       }
       recordError(
         e,
@@ -154,6 +151,8 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
         source: 'updateMangaDetail',
         level: LogLevel.warning,
       );
+    } finally {
+      leaving.dispose();
     }
   }
 
@@ -273,6 +272,14 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
         },
       ),
     );
-    return CoverFlightScope(flight: _flight, child: page);
+    final check = ref.watch(titleTroubleProvider(widget.mangaId))?.check;
+    return AfterSiteCheck(
+      url: check != null && siteChecks.waitsForPerson(check) ? check : null,
+      again: () {
+        final title = mangaRepository.findById(widget.mangaId);
+        if (title != null && !_isLoading) _load(title, isInit: false);
+      },
+      child: CoverFlightScope(flight: _flight, child: page),
+    );
   }
 }

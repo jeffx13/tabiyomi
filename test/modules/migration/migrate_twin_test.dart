@@ -11,6 +11,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/reading_day.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/migration/services/mass_migration_service.dart';
@@ -18,6 +19,7 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/db.dart' as app;
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/repositories/reading_day_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
@@ -133,6 +135,25 @@ void main() {
           ),
         );
       }
+      for (final (source, lang, own, link) in [
+        ('Old', 'en', true, '/title-Old'),
+        ('New', 'en', true, '/title-New'),
+        ('Old', 'fr', true, '/title-Old'),
+        ('Old', 'en', false, '/title-Old'),
+        ('Old', 'en', true, '/title-first'),
+      ]) {
+        app.isar.readingDays.putSync(
+          ReadingDay(
+            day: 20261225,
+            itemType: ItemType.novel,
+            name: 'Title',
+            source: source,
+            lang: lang,
+            link: link,
+            own: own,
+          ),
+        );
+      }
       _chapter(
         old,
         2,
@@ -198,6 +219,14 @@ void main() {
       ),
       [('New', '/title-New', '/new/1'), ('New', '/title-New', '/new/1')],
     );
+
+    expect(readingDayRepository.getAll().map((d) => (d.link, d.lang, d.own)), [
+      ('/title-New', 'en', true),
+      ('/title-New', 'en', true),
+      ('/title-Old', 'fr', true),
+      ('/title-New', 'en', false),
+      ('/title-New', 'en', true),
+    ]);
 
     final history = historyRepository.getAll().single;
     expect(history.chapter.value?.name, 'Chapter 2');

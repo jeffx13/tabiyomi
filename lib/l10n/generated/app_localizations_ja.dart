@@ -49,6 +49,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get downloaded => 'ダウンロード済み';
 
   @override
+  String get not_downloaded => '未ダウンロード';
+
+  @override
   String get unread => '未読';
 
   @override
@@ -375,6 +378,21 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String mass_migration_there_already(int count) {
+    return 'このうち$count作品はすでにあります';
+  }
+
+  @override
+  String mass_migration_becomes_one(String title, String source) {
+    return '$sourceの『$title』と1つの作品になります。どちらで読んだ分も残ります。';
+  }
+
+  @override
+  String mass_migration_becomes_one_episodes(String title, String source) {
+    return '$sourceの『$title』と1つの作品になります。どちらで見た分も残ります。';
+  }
+
+  @override
   String get mass_migration_processed => '処理済み';
 
   @override
@@ -491,11 +509,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String cleaned_database(num x) {
-    return 'データベースを整理し、$x件の作品を削除しました';
-  }
-
-  @override
   String get incognito_mode => 'シークレットモード';
 
   @override
@@ -510,7 +523,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get downloaded_only => 'ダウンロード済みのみ';
 
   @override
-  String get downloaded_only_description => 'ライブラリにダウンロード済みの作品のみを表示';
+  String get downloaded_only_description => 'ダウンロード済みの作品とチャプターだけを表示';
 
   @override
   String get download_queue => 'ダウンロードキュー';
@@ -2713,6 +2726,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get you_have_finished_reading => '読了しました';
 
   @override
+  String get no_more_downloaded => 'ダウンロード済みのチャプターはここまでです';
+
+  @override
+  String mode_is_on(String mode) {
+    return '$modeがオンです';
+  }
+
+  @override
   String get read_next => '次に読む';
 
   @override
@@ -4354,7 +4375,7 @@ class AppLocalizationsJa extends AppLocalizations {
     num historyCount,
     num updateCount,
   ) {
-    return '$mangaCount作品、$chapterCountチャプター、$historyCount件の履歴、$updateCount件の更新が完全に削除されます。このアプリでのトラッキングのリンクも外れますが、トラッカー側のリストは残ります。ロールバックしない限り元に戻せません。';
+    return '$mangaCount作品、$chapterCountチャプター、$historyCount件の履歴、$updateCount件の更新が削除されます。ダウンロードも削除されます。このアプリでのトラッキングのリンクも外れますが、トラッカー側のリストは残ります。';
   }
 
   @override
@@ -4364,17 +4385,11 @@ class AppLocalizationsJa extends AppLocalizations {
     num historyCount,
     num updateCount,
   ) {
-    return '$mangaCount作品、$chapterCountエピソード、$historyCount件の履歴、$updateCount件の更新が完全に削除されます。このアプリでのトラッキングのリンクも外れますが、トラッカー側のリストは残ります。ロールバックしない限り元に戻せません。';
+    return '$mangaCount作品、$chapterCountエピソード、$historyCount件の履歴、$updateCount件の更新が削除されます。ダウンロードも削除されます。このアプリでのトラッキングのリンクも外れますが、トラッカー側のリストは残ります。';
   }
 
   @override
   String get delete_source_also_remove_extension => 'インストール済み拡張機能も削除';
-
-  @override
-  String get delete_source_keep_history => '読書履歴を保持';
-
-  @override
-  String get delete_source_keep_downloads => 'ダウンロード記録を保持';
 
   @override
   String get delete_source_button => '削除';
@@ -5523,6 +5538,20 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String remove_entries_confirm(int n) {
     return '$n件の作品とその履歴を削除しますか？元に戻せません。';
+  }
+
+  @override
+  String remove_titles_confirm(int n) {
+    return '$n件の作品とその履歴を削除しますか？';
+  }
+
+  @override
+  String get removed_titles_note =>
+      '費やした時間は統計に残ります。ロールバックすると、削除したファイル以外はすべて元に戻ります。';
+
+  @override
+  String n_titles_removed(int n) {
+    return '$n件の作品を削除しました';
   }
 
   @override
@@ -6702,6 +6731,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get also_delete_downloads => 'ダウンロードしたファイルも削除';
+
+  @override
+  String get also_delete_imported_files => 'ダウンロードやインポートしたファイルも削除';
 
   @override
   String get backup_restored => 'バックアップを復元しました';
@@ -9384,6 +9416,56 @@ class AppLocalizationsJa extends AppLocalizations {
   String get source_lists_no_episodes => 'ソースにエピソードがひとつもありません';
 
   @override
+  String source_lacks_title(String source) {
+    return '$sourceにこの作品はもうありません';
+  }
+
+  @override
+  String get source_lacks_title_chapters => '新しいチャプターは別のソースからしか届きません。';
+
+  @override
+  String get source_lacks_title_episodes => '新しいエピソードは別のソースからしか届きません。';
+
+  @override
+  String chapters_not_at_source(String chapters, String source) {
+    return '$chaptersが$sourceにもうありません';
+  }
+
+  @override
+  String chapters_back_at_source(String chapters, String source) {
+    return '$chaptersが$sourceに戻りました';
+  }
+
+  @override
+  String not_at_source(String source) {
+    return '$sourceにもうないもの';
+  }
+
+  @override
+  String get not_at_source_info =>
+      '削除するまで残ります。ダウンロード、ブックマーク、メモのあるものには、チェックが入っていません。';
+
+  @override
+  String source_dropped_most(String source) {
+    return '$sourceからこの作品の大半がなくなりました。別のソースには、まだすべてあるかもしれません。';
+  }
+
+  @override
+  String remove_chapters(String chapters) {
+    return '$chaptersを削除';
+  }
+
+  @override
+  String chapters_removed(String chapters) {
+    return '$chaptersを削除しました';
+  }
+
+  @override
+  String last_loaded(String when) {
+    return '前回の読み込み：$when';
+  }
+
+  @override
   String get source_problem_browser => 'ブラウザでの認証が必要です';
 
   @override
@@ -10792,7 +10874,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get danmaku_not_there => '見つかりません';
 
   @override
-  String get danmaku_choose => '選ぶ';
+  String get choose => '選ぶ';
 
   @override
   String get danmaku_use_it => '使う';
@@ -10816,7 +10898,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String danmaku_lacks_episode(String show) {
+  String lacks_episode(String show) {
     return '「$show」はありますが、この回はありません';
   }
 
@@ -10826,16 +10908,16 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get danmaku_choose_show => '作品を選ぶ';
+  String get choose_show => '作品を選ぶ';
 
   @override
   String get danmaku_choose_episode => '話数を選ぶ';
 
   @override
-  String get danmaku_choice_stays => '選んだ内容はこの作品に保存され、次の話も自動で続きます。';
+  String get choice_stays => '選んだ内容はこの作品に保存され、次の話も自動で続きます。';
 
   @override
-  String get danmaku_search_again => '自動で探し直す';
+  String get search_automatically_again => '自動で探し直す';
 
   @override
   String next_in(int seconds) {

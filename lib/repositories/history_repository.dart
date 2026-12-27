@@ -7,6 +7,7 @@ import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/repositories/reading_day_repository.dart';
 import 'package:mangayomi/utils/stream_throttle.dart';
 
 extension on QueryBuilder<History, History, QFilterCondition> {
@@ -176,6 +177,7 @@ class HistoryRepository {
               itemType: manga.itemType,
               chapterId: chapter.id,
               date: '$now',
+              readingTimeSeconds: readingDayRepository.secondsKept(manga),
             );
         history
           ..chapterId = chapter.id

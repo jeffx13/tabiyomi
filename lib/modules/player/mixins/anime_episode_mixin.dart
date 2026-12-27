@@ -500,6 +500,9 @@ mixin AnimeEpisodeMixin
     videosAhead.take();
     _episodeWhenBack = null;
 
+    if (next.mangaId != episode.mangaId) {
+      sourcePicks = SeriesPicks.ofSource(next.mangaId);
+    }
     episode = next;
     videos = nextVideos;
     this.isLocal = isLocal;

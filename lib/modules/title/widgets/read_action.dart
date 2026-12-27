@@ -132,10 +132,7 @@ class ReadActionButton extends ConsumerWidget {
             ? null
             : () => pushMangaReaderView(
                 context: context,
-                chapter:
-                    named?.chapter ??
-                    firstUnreadChapterFor(manga) ??
-                    chapters.first,
+                chapter: named?.chapter ?? firstUnreadChapterFor(manga)!,
               ),
       ),
     );

@@ -49,6 +49,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get downloaded => '다운로드됨';
 
   @override
+  String get not_downloaded => '다운로드 안 됨';
+
+  @override
   String get unread => '안 읽음';
 
   @override
@@ -375,6 +378,21 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String mass_migration_there_already(int count) {
+    return '이 중 $count개는 이미 있습니다';
+  }
+
+  @override
+  String mass_migration_becomes_one(String title, String source) {
+    return '$source의 ‘$title’와 하나의 작품이 됩니다. 양쪽에서 읽은 기록은 모두 유지됩니다.';
+  }
+
+  @override
+  String mass_migration_becomes_one_episodes(String title, String source) {
+    return '$source의 ‘$title’와 하나의 작품이 됩니다. 양쪽에서 시청한 기록은 모두 유지됩니다.';
+  }
+
+  @override
   String get mass_migration_processed => '처리됨';
 
   @override
@@ -491,11 +509,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String cleaned_database(num x) {
-    return '데이터베이스를 정리하고 작품 $x개를 삭제했습니다';
-  }
-
-  @override
   String get incognito_mode => '시크릿 모드';
 
   @override
@@ -510,7 +523,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get downloaded_only => '다운로드 항목만';
 
   @override
-  String get downloaded_only_description => '보관함에 다운로드한 항목만 표시합니다.';
+  String get downloaded_only_description => '다운로드한 작품과 화만 표시합니다.';
 
   @override
   String get download_queue => '다운로드 대기열';
@@ -2717,6 +2730,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get you_have_finished_reading => '다 읽었습니다';
 
   @override
+  String get no_more_downloaded => '다운로드한 화가 더 없습니다';
+
+  @override
+  String mode_is_on(String mode) {
+    return '$mode 켜짐';
+  }
+
+  @override
   String get read_next => '다음에 읽을 작품';
 
   @override
@@ -4364,7 +4385,7 @@ class AppLocalizationsKo extends AppLocalizations {
     num historyCount,
     num updateCount,
   ) {
-    return '작품 $mangaCount개, $chapterCount화, 기록 $historyCount개, 업데이트 $updateCount개가 영구적으로 삭제됩니다. 앱의 트래킹 링크도 사라지지만 트래커 사이트의 목록은 그대로 남습니다. 롤백하지 않는 한 되돌릴 수 없습니다.';
+    return '작품 $mangaCount개, $chapterCount화, 기록 $historyCount개, 업데이트 $updateCount개가 삭제됩니다. 다운로드도 삭제됩니다. 앱의 트래킹 링크도 사라지지만 트래커 사이트의 목록은 그대로 남습니다.';
   }
 
   @override
@@ -4374,17 +4395,11 @@ class AppLocalizationsKo extends AppLocalizations {
     num historyCount,
     num updateCount,
   ) {
-    return '작품 $mangaCount개, 에피소드 $chapterCount개, 기록 $historyCount개, 업데이트 $updateCount개가 영구적으로 삭제됩니다. 앱의 트래킹 링크도 사라지지만 트래커 사이트의 목록은 그대로 남습니다. 롤백하지 않는 한 되돌릴 수 없습니다.';
+    return '작품 $mangaCount개, 에피소드 $chapterCount개, 기록 $historyCount개, 업데이트 $updateCount개가 삭제됩니다. 다운로드도 삭제됩니다. 앱의 트래킹 링크도 사라지지만 트래커 사이트의 목록은 그대로 남습니다.';
   }
 
   @override
   String get delete_source_also_remove_extension => '설치된 확장 프로그램도 함께 제거';
-
-  @override
-  String get delete_source_keep_history => '읽기 기록 유지';
-
-  @override
-  String get delete_source_keep_downloads => '다운로드 기록 유지';
 
   @override
   String get delete_source_button => '삭제';
@@ -5528,6 +5543,20 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String remove_entries_confirm(int n) {
     return '작품 $n개와 그 기록을 삭제할까요? 되돌릴 수 없습니다.';
+  }
+
+  @override
+  String remove_titles_confirm(int n) {
+    return '작품 $n개와 그 기록을 삭제할까요?';
+  }
+
+  @override
+  String get removed_titles_note =>
+      '감상한 시간은 통계에 남습니다. 롤백하면 삭제한 파일을 제외하고 모두 되돌아옵니다.';
+
+  @override
+  String n_titles_removed(int n) {
+    return '작품 $n개를 삭제했습니다';
   }
 
   @override
@@ -6706,6 +6735,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get also_delete_downloads => '다운로드한 파일도 삭제';
+
+  @override
+  String get also_delete_imported_files => '다운로드하거나 가져온 파일도 삭제';
 
   @override
   String get backup_restored => '백업을 복원했습니다';
@@ -9380,6 +9412,56 @@ class AppLocalizationsKo extends AppLocalizations {
   String get source_lists_no_episodes => '소스에 에피소드가 하나도 없습니다';
 
   @override
+  String source_lacks_title(String source) {
+    return '$source에 이 작품이 더 이상 없습니다';
+  }
+
+  @override
+  String get source_lacks_title_chapters => '새 회차는 다른 소스에서만 받을 수 있습니다.';
+
+  @override
+  String get source_lacks_title_episodes => '새 에피소드는 다른 소스에서만 받을 수 있습니다.';
+
+  @override
+  String chapters_not_at_source(String chapters, String source) {
+    return '$chapters가 $source에 더 이상 없습니다';
+  }
+
+  @override
+  String chapters_back_at_source(String chapters, String source) {
+    return '$chapters가 $source에 다시 있습니다';
+  }
+
+  @override
+  String not_at_source(String source) {
+    return '$source에 더 이상 없음';
+  }
+
+  @override
+  String get not_at_source_info =>
+      '삭제할 때까지 남아 있습니다. 다운로드나 북마크, 메모가 있는 것은 선택되어 있지 않습니다.';
+
+  @override
+  String source_dropped_most(String source) {
+    return '$source에서 이 작품의 대부분이 사라졌습니다. 다른 소스에는 아직 전부 있을 수 있습니다.';
+  }
+
+  @override
+  String remove_chapters(String chapters) {
+    return '$chapters 삭제';
+  }
+
+  @override
+  String chapters_removed(String chapters) {
+    return '$chapters를 삭제했습니다';
+  }
+
+  @override
+  String last_loaded(String when) {
+    return '마지막으로 불러옴: $when';
+  }
+
+  @override
   String get source_problem_browser => '브라우저에서 확인 절차가 필요합니다';
 
   @override
@@ -10783,7 +10865,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get danmaku_not_there => '없음';
 
   @override
-  String get danmaku_choose => '선택';
+  String get choose => '선택';
 
   @override
   String get danmaku_use_it => '사용';
@@ -10807,7 +10889,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String danmaku_lacks_episode(String show) {
+  String lacks_episode(String show) {
     return '$show은(는) 있지만 이 회차는 없음';
   }
 
@@ -10817,16 +10899,16 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get danmaku_choose_show => '작품 선택';
+  String get choose_show => '작품 선택';
 
   @override
   String get danmaku_choose_episode => '회차 선택';
 
   @override
-  String get danmaku_choice_stays => '선택은 이 작품에 유지되며 다음 회차는 자동으로 따라갑니다.';
+  String get choice_stays => '선택은 이 작품에 유지되며 다음 회차는 자동으로 따라갑니다.';
 
   @override
-  String get danmaku_search_again => '다시 자동으로 검색';
+  String get search_automatically_again => '다시 자동으로 검색';
 
   @override
   String next_in(int seconds) {

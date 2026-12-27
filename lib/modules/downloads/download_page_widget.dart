@@ -8,8 +8,6 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/services/download_manager/download_gate.dart';
-import 'package:mangayomi/services/download_manager/download_limits.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
@@ -227,12 +225,7 @@ class ChapterPageDownload extends ConsumerWidget {
                 }
 
                 return ListenableBuilder(
-                  listenable: Listenable.merge([
-                    downloadsPaused,
-                    downloadWait,
-                    downloadHold,
-                    scheduledDownloads,
-                  ]),
+                  listenable: downloadHeldChanges,
                   builder: (context, _) {
                     final heldBy = downloadHeldBy(l10n, chapter.id);
                     return _statusMenu(

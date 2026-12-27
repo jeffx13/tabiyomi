@@ -41,7 +41,7 @@ import 'package:shiori/shiori.dart';
 
 mixin AnimePlayerSessionMixin on riv.ConsumerState<AnimeStreamPage> {
   late final seriesPicks = SeriesPicks.of(widget.episode.mangaId);
-  late final sourcePicks = SeriesPicks.ofSource(widget.episode.mangaId);
+  late SeriesPicks sourcePicks = SeriesPicks.ofSource(widget.episode.mangaId);
   late final setup = PlayerSetup(ref, seriesPicks, widget.mpvDirectory);
   late final Player player = setup.createPlayer(handleMpvEvents);
   late final VideoController videoController;
@@ -177,6 +177,7 @@ mixin AnimePlayerSessionMixin on riv.ConsumerState<AnimeStreamPage> {
     if (track == null ||
         widget.isTorrent ||
         soundOnly ||
+        (isLocal && isLentFilm(videos.first.originalUrl)) ||
         !ref.read(scrubPicturesStateProvider) ||
         player.state.duration <= Duration.zero) {
       return null;

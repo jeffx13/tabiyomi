@@ -35,6 +35,11 @@ class Chapter {
   int? pageSpotAt;
   double? spotToResume() => pageSpotAt == updatedAt ? pageSpot : null;
 
+  void touch(int now) {
+    if (pageSpotAt == updatedAt) pageSpotAt = now;
+    updatedAt = now;
+  }
+
   String? archivePath;
 
   String? fileStamp;
@@ -59,6 +64,11 @@ class Chapter {
   bool? isTrailer;
 
   int? place;
+
+  int? unlistedSince;
+
+  /// Only set after a day, a broken site may list fewer chapters
+  bool? isUnlisted;
 
   int? depth;
 
@@ -122,6 +132,8 @@ class Chapter {
     isExtra = json['isExtra'] ?? false;
     isTrailer = json['isTrailer'] ?? false;
     place = json['place'];
+    unlistedSince = json['unlistedSince'];
+    isUnlisted = json['isUnlisted'];
     depth = json['depth'];
     position = json['position'];
     annotations = json['annotations'];
@@ -150,6 +162,8 @@ class Chapter {
     'isExtra': isExtra ?? false,
     'isTrailer': isTrailer ?? false,
     'place': place,
+    'unlistedSince': unlistedSince,
+    'isUnlisted': isUnlisted,
     'depth': depth,
     'position': position,
     'annotations': annotations,

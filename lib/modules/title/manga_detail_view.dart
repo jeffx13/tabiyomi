@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
+import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/title/detail_overflow_actions.dart';
 import 'package:mangayomi/modules/title/providers/isar_providers.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
@@ -22,6 +23,7 @@ import 'package:mangayomi/modules/title/widgets/local_missing_banner.dart';
 import 'package:mangayomi/modules/title/widgets/manga_info_header.dart';
 import 'package:mangayomi/modules/title/widgets/read_action.dart';
 import 'package:mangayomi/modules/widgets/chapter_range_chips.dart';
+import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
@@ -43,7 +45,7 @@ import 'package:shiori/shiori.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
 class MangaDetailView extends ConsumerStatefulWidget {
-  final Widget titleDescription;
+  final TitleWords words;
   final Widget action;
 
   final Widget? instead;
@@ -54,7 +56,7 @@ class MangaDetailView extends ConsumerStatefulWidget {
 
   const MangaDetailView({
     super.key,
-    required this.titleDescription,
+    required this.words,
     required this.action,
     this.instead,
     required this.sourceExist,
@@ -291,7 +293,13 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
     ref.watch(sortChapterStateProvider(mangaId: widget.manga!.id!));
     ref.watch(chapterFilterUnreadStateProvider(mangaId: widget.manga!.id!));
     ref.watch(chapterFilterBookmarkedStateProvider(mangaId: widget.manga!.id!));
-    ref.watch(chapterFilterDownloadedStateProvider(mangaId: widget.manga!.id!));
+    final byDownload =
+        ref.watch(
+              chapterFilterDownloadedStateProvider(mangaId: widget.manga!.id!),
+            ) !=
+            0 ||
+        ref.watch(downloadedOnlyStateProvider);
+    if (byDownload) ref.watch(downloadedChapterIdsProvider);
     final change = ref
         .watch(chapterChangesProvider(mangaId: widget.manga!.id!))
         .value;
@@ -372,7 +380,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
     final info = MangaInfoHeader(
       manga: widget.manga!,
       isLocalArchive: isLocalArchive,
-      titleDescription: widget.titleDescription,
+      words: widget.words,
       action: widget.action,
     );
     final instead = widget.manga!.chapters.isEmpty ? widget.instead : null;

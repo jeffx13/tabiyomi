@@ -7,10 +7,13 @@ import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/delete_source.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/pre_import_backup.dart';
+import 'package:mangayomi/modules/more/data_and_storage/providers/sign_ins_change.dart';
+import 'package:mangayomi/modules/more/data_and_storage/providers/storage_usage.dart';
 import 'package:mangayomi/modules/more/widgets/dialog_actions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
+import 'package:mangayomi/services/local_books/local_titles.dart';
 import 'package:mangayomi/services/sourceless_titles.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
@@ -93,12 +96,13 @@ class MergeDuplicateMangaTile extends ConsumerWidget {
   }
 }
 
-String _groupName(LibrarySourceGroup g) =>
-    g.lang != null ? "${g.sourceName} (${g.lang})" : g.sourceName;
-
 Future<void> _deleteSource(BuildContext context, WidgetRef ref) async {
   final l10n = context.l10n;
-  final groups = librarySourceGroups();
+  final container = ProviderScope.containerOf(context, listen: false);
+  final groups = [
+    for (final group in librarySourceGroups())
+      if (!isOwnFiles(group.source)) group,
+  ];
   if (groups.isEmpty) {
     botToast(l10n.delete_source_empty);
     return;
@@ -111,102 +115,78 @@ Future<void> _deleteSource(BuildContext context, WidgetRef ref) async {
       for (final g in groups)
         ShioriChoice(
           g,
-          _groupName(g),
-          subtitle: "${_itemTypeLabel(context, g.itemType)} · ${g.mangaCount}",
+          g.lang.isEmpty
+              ? g.source ?? l10n.unknown
+              : '${g.source ?? l10n.unknown} (${g.lang})',
+          subtitle:
+              '${_itemTypeLabel(context, g.itemType)} · ${g.titles.length}',
         ),
     ],
   );
   if (group == null || !context.mounted) return;
 
-  final mangaList = mangaForGroup(group);
-  final counts = previewDeleteSource(mangaList);
-  var removeExtension = group.sourceId != null;
-  var keepHistory = false;
-  var keepDownloads = false;
+  final name = group.source ?? l10n.unknown;
+  final titles = group.titles.length;
+  final records = recordsOf(group);
+  final id = group.sourceId;
+  final installed = id == null ? null : sourceRepository.getById(id);
+  final extension = installed?.isAdded ?? false ? installed : null;
+  var removeExtension = extension != null;
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) {
-      return StatefulBuilder(
-        builder: (dialogContext, setState) {
-          return ShioriDialog(
-            title: l10n.delete_source_confirm_title(
-              "${group.sourceName} (${_itemTypeLabel(context, group.itemType)})",
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, setState) => ShioriDialog(
+        title: l10n.delete_source_confirm_title(
+          '$name (${_itemTypeLabel(context, group.itemType)})',
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ShioriSpace.s12,
+          children: [
+            Text(
+              (group.itemType == ItemType.anime
+                  ? l10n.delete_source_confirm_message_episodes
+                  : l10n.delete_source_confirm_message)(
+                titles,
+                records.chapters,
+                records.history,
+                records.updates,
+              ),
             ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  (group.itemType == ItemType.anime
-                      ? l10n.delete_source_confirm_message_episodes
-                      : l10n.delete_source_confirm_message)(
-                    counts.mangaCount,
-                    counts.chapterCount,
-                    counts.historyCount,
-                    counts.updateCount,
-                  ),
-                ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    l10n.delete_source_keep_history,
-                    style: context.shiori.text.row,
-                  ),
-                  value: keepHistory,
-                  onChanged: (value) =>
-                      setState(() => keepHistory = value ?? false),
-                ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    l10n.delete_source_keep_downloads,
-                    style: context.shiori.text.row,
-                  ),
-                  value: keepDownloads,
-                  onChanged: (value) =>
-                      setState(() => keepDownloads = value ?? false),
-                ),
-                if (group.sourceId != null)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      l10n.delete_source_also_remove_extension,
-                      style: context.shiori.text.row,
-                    ),
-                    value: removeExtension,
-                    onChanged: (value) =>
-                        setState(() => removeExtension = value ?? true),
-                  ),
-              ],
-            ),
-            actions: dialogCancelConfirmActions(
-              dialogContext: dialogContext,
-              confirmLabel: l10n.delete_source_button,
-              confirmColor: context.shiori.color.error.foreground,
-            ),
-          );
-        },
-      );
-    },
+            Text(l10n.removed_titles_note),
+            if (extension != null)
+              ShioriSwitchRow(
+                title: l10n.delete_source_also_remove_extension,
+                value: removeExtension,
+                onChanged: (on) => setState(() => removeExtension = on),
+              ),
+          ],
+        ),
+        actions: dialogCancelConfirmActions(
+          dialogContext: dialogContext,
+          confirmLabel: l10n.delete_source_button,
+          confirmColor: context.shiori.color.error.foreground,
+        ),
+      ),
+    ),
   );
-  if (confirmed != true || !context.mounted) return;
+  if (confirmed != true) return;
 
+  final result = l10n.delete_source_result_message(titles, name);
   try {
-    await takeLibrarySafetyCopy(
-      l10n.delete_source_result_message(counts.mangaCount, group.sourceName),
+    final copy = await takeLibrarySafetyCopy(result);
+    container.invalidate(lastLibrarySnapshotProvider);
+    await SignInsChange.record(
+      copy,
+      () => deleteSourceTitles(
+        group,
+        container,
+        extension: removeExtension ? extension : null,
+      ),
     );
-    await deleteSourceLibrary(
-      mangaList,
-      group,
-      keepHistory: keepHistory,
-      keepDownloads: keepDownloads,
-      alsoRemoveExtension: removeExtension,
-    );
-    if (!context.mounted) return;
-    ref.invalidate(lastLibrarySnapshotProvider);
-    botToast(
-      l10n.delete_source_result_message(counts.mangaCount, group.sourceName),
-    );
+    container.invalidate(storageUsageProvider);
+    botToast(result);
   } catch (e, s) {
     toastError(
       e,
@@ -217,44 +197,40 @@ Future<void> _deleteSource(BuildContext context, WidgetRef ref) async {
   }
 }
 
-class _TaggedMangaCluster {
-  _TaggedMangaCluster(this.group, this.cluster);
-
-  final LibrarySourceGroup group;
-  final DuplicateMangaCluster cluster;
-}
-
 Future<void> _mergeDuplicateManga(BuildContext context, WidgetRef ref) async {
   final l10n = context.l10n;
-  final taggedClusters = <_TaggedMangaCluster>[];
-  for (final group in librarySourceGroups(favoritesOnly: true)) {
-    final mangaList = mangaForGroup(group, favoritesOnly: true);
-    for (final cluster in findDuplicateMangaClusters(mangaList)) {
-      taggedClusters.add(_TaggedMangaCluster(group, cluster));
-    }
-  }
-  if (taggedClusters.isEmpty) {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final found = [
+    for (final group in librarySourceGroups(favoritesOnly: true))
+      for (final titles in titlesOfOneName(group.titles))
+        (group: group, titles: titles),
+  ];
+  if (found.isEmpty) {
     botToast(l10n.merge_manga_none_found);
     return;
   }
 
-  final picked = await showShioriChoice<_TaggedMangaCluster>(
+  final picked = await showShioriChoice(
     context,
     title: l10n.merge_manga_pick_title,
     options: [
-      for (final t in taggedClusters)
+      for (final same in found)
         ShioriChoice(
-          t,
-          t.cluster.mangaList.first.name ?? '',
-          subtitle:
-              "${_itemTypeLabel(context, t.group.itemType)} · ${t.group.sourceName} · "
-              "${t.cluster.mangaList.length}",
+          same,
+          same.titles.first.name ?? '',
+          subtitle: [
+            _itemTypeLabel(context, same.group.itemType),
+            isOwnFiles(same.group.source)
+                ? l10n.own_files
+                : same.group.source ?? l10n.unknown,
+            '${same.titles.length}',
+          ].join(' · '),
         ),
     ],
   );
   if (picked == null || !context.mounted) return;
 
-  final mangaList = [...picked.cluster.mangaList];
+  final mangaList = [...picked.titles];
   final chapterCounts = <int, int>{
     for (final m in mangaList) m.id!: chapterRepository.countByMangaId(m.id),
   };
@@ -313,9 +289,8 @@ Future<void> _mergeDuplicateManga(BuildContext context, WidgetRef ref) async {
     await takeLibrarySafetyCopy(
       l10n.merge_manga_result_message(others.length, primary.name ?? ''),
     );
+    container.invalidate(lastLibrarySnapshotProvider);
     await mergeMangaGroup(primary, others);
-    if (!context.mounted) return;
-    ref.invalidate(lastLibrarySnapshotProvider);
     botToast(
       l10n.merge_manga_result_message(others.length, primary.name ?? ''),
     );

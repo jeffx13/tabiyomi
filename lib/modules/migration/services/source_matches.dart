@@ -106,11 +106,15 @@ class SourceMatch {
     required this.title,
     required this.results,
     required this.score,
+    this.query,
     this.detail,
     this.chapters,
+    this.picked,
   });
 
   final Source source;
+
+  final String? query;
 
   final MManga title;
   final List<MManga> results;
@@ -119,10 +123,15 @@ class SourceMatch {
   final MManga? detail;
   final SourceChapters? chapters;
 
+  final Manga? picked;
+
   bool get sure => score >= massMigrationPreselectScore;
 
-  Future<Manga> store(Manga manga) async {
-    final stored = await mangaRepository.findOrCreate(
+  Future<Manga> store() => storeFound(source, title);
+}
+
+Future<Manga> storeFound(Source source, MManga title) =>
+    mangaRepository.findOrCreate(
       Manga(
         imageUrl: title.imageUrl,
         name: title.name!.trim(),
@@ -140,12 +149,6 @@ class SourceMatch {
       ),
       lang: source.lang!,
     );
-    if (stored.favorite != true) {
-      await mangaRepository.setStandsFor(stored.id!, manga.id!);
-    }
-    return stored;
-  }
-}
 
 List<Source> otherSourcesOf(WidgetRef ref, Manga manga) {
   final adult = ref.read(showNSFWStateProvider);
@@ -230,6 +233,9 @@ class SourceMatches extends ChangeNotifier {
   }
 
   void retry(Source source) {
+    if (searching.any((s) => s.id == source.id)) return;
+    found.removeWhere((match) => match.source.id == source.id);
+    nothing.removeWhere((s) => s.id == source.id);
     failed.removeWhere((f) => f.$1.id == source.id);
     searching.add(source);
     _waiting.add(source);
@@ -267,50 +273,90 @@ class SourceMatches extends ChangeNotifier {
   }
 
   Future<SourceMatch?> _match(Source source) async {
-    final result = await findBestMassMigrationMatch(
-      ref: ref,
-      manga: manga,
-      destinationSource: source,
-      typed: _typed,
-    );
-    final results = [
-      for (final title in result.candidates)
-        if (source.id != manga.sourceId || title.link != manga.link) title,
-    ];
-    if (results.isEmpty) return null;
-    final title = results.first;
-    final score = scoreMassMigrationCandidate(
-      manga: manga,
-      candidate: title,
-      trackTitles: [...massMigrationTrackTitles(manga), ?_typed],
-    );
-    if (score < massMigrationPreselectScore || _disposed) {
-      return SourceMatch(
-        source: source,
-        title: title,
-        results: results,
-        score: score,
-      );
+    final typed = _typed;
+    bool own(String? link) => source.id == manga.sourceId && link == manga.link;
+    final (search, kept) = await (
+      AsyncValue.guard(
+        () => findBestMassMigrationMatch(
+          ref: ref,
+          manga: manga,
+          destinationSource: source,
+          typed: typed,
+        ),
+      ),
+      typed == null ? _keptAt(source, but: own) : Future.value(null),
+    ).wait;
+    if (kept == null) {
+      if (search case AsyncError(:final error, :final stackTrace)) {
+        Error.throwWithStackTrace(error, stackTrace);
+      }
     }
-    final detail = await ref.read(
-      getDetailProvider(url: title.link!, source: source).future,
-    );
+    final candidates = [
+      for (final title in search.value?.candidates ?? const <MManga>[])
+        if (!own(title.link)) title,
+    ];
+    final byName = candidates.firstOrNull;
+    final score = byName == null
+        ? 0.0
+        : scoreMassMigrationCandidate(
+            manga: manga,
+            candidate: byName,
+            trackTitles: [...massMigrationTrackTitles(manga), ?typed],
+          );
+    final sure = score >= massMigrationPreselectScore;
+    final title = kept == null
+        ? byName
+        : MManga(
+            name: kept.title.name,
+            link: kept.title.link,
+            imageUrl: kept.title.imageUrl,
+            genre: kept.title.genre,
+          );
+    if (title == null) return null;
+    final detail =
+        kept?.detail ??
+        (sure && !_disposed ? await _detailOf(source, title.link!) : null);
     return SourceMatch(
       source: source,
+      query: search.value?.usedQuery,
       title: title,
-      results: results,
-      score: score,
+      results: [
+        title,
+        for (final other in candidates)
+          if (other.link != title.link) other,
+      ],
+      score: kept == null ? score : 100,
+      picked: sure && byName!.link == title.link ? null : kept?.title,
       detail: detail,
-      chapters: readSourceChapters(manga.name ?? title.name ?? '', [
-        for (final c in detail.chapters ?? const [])
-          (
-            name: c.name ?? '',
-            badge: c.scanlator ?? '',
-            date: c.dateUpload,
-            number: c.number,
-          ),
-      ], place),
+      chapters: detail == null
+          ? null
+          : readSourceChapters(manga.name ?? title.name ?? '', [
+              for (final c in detail.chapters ?? const [])
+                (
+                  name: c.name ?? '',
+                  badge: c.scanlator ?? '',
+                  date: c.dateUpload,
+                  number: c.number,
+                ),
+            ], place),
     );
+  }
+
+  Future<MManga> _detailOf(Source source, String url) =>
+      ref.read(getDetailProvider(url: url, source: source).future);
+
+  Future<({Manga title, MManga detail})?> _keptAt(
+    Source source, {
+    required bool Function(String? link) but,
+  }) async {
+    final title = await mangaRepository.standingAt(manga.id!, source);
+    final link = title?.link;
+    if (link == null || but(link)) return null;
+    try {
+      return (title: title!, detail: await _detailOf(source, link));
+    } catch (_) {
+      return null;
+    }
   }
 
   var _disposed = false;

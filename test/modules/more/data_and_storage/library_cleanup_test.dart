@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
@@ -10,10 +11,20 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/delete_source.dart';
+import 'package:mangayomi/modules/more/data_and_storage/providers/pre_import_backup.dart';
+import 'package:mangayomi/modules/more/data_and_storage/providers/sign_ins_change.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/library_cleanup_rows.dart';
+import 'package:mangayomi/modules/more/data_and_storage/widgets/source_management_tiles.dart';
+import 'package:mangayomi/modules/more/statistics/statistics_provider.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/repositories/history_repository.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,21 +95,28 @@ Set<int> _filesLeft(Map<int, File> files) => {
     if (value.existsSync()) key,
 };
 
-Future<void> _pumpRows(WidgetTester tester) => tester.pumpWidget(
+Future<void> _pumpRows(
+  WidgetTester tester, [
+  Widget rows = const LibraryCleanupRows(),
+]) => tester.pumpWidget(
   ProviderScope(
     child: MaterialApp(
       builder: MessageHost.over,
       navigatorObservers: [BotToastNavigatorObserver()],
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: LibraryCleanupRows()),
+      home: Scaffold(body: rows),
     ),
   ),
 );
 
-Future<void> _remove(WidgetTester tester, bool Function() done) async {
+Future<void> _remove(
+  WidgetTester tester,
+  bool Function() done, {
+  String button = 'Remove',
+}) async {
   await tester.runAsync(() async {
-    await tester.tap(find.text('Remove'));
+    await tester.tap(find.text(button));
     for (var i = 0; i < 200 && !done(); i++) {
       await tester.pump(const Duration(milliseconds: 20));
       await Future<void>.delayed(const Duration(milliseconds: 5));
@@ -149,34 +167,200 @@ void main() {
     expect(_titles(), {_anime});
     expect(_histories(), {_anime});
     expect(_filesLeft(files), _all);
+
+    final copy = (await tester.runAsync(
+      () => ProviderScope.containerOf(
+        tester.element(find.byType(LibraryCleanupRows)),
+      ).read(lastLibrarySnapshotProvider.future),
+    ))!.single;
+    expect(copy.description, contains('3 titles removed'));
+    expect(File(copy.backupPath).existsSync(), isTrue);
   });
 
-  for (final keepHistory in [true, false]) {
-    final keepDownloads = !keepHistory;
-    test(
-      'removing a source ${keepHistory ? 'keeps the history' : 'keeps the '
-                'downloads'} when only that is ticked',
-      () async {
-        final files = await _seed();
-        final group = librarySourceGroups().firstWhere(
-          (g) => g.sourceId == 1 && g.itemType == ItemType.manga,
-        );
-
-        await deleteSourceLibrary(
-          mangaForGroup(group),
-          group,
-          keepHistory: keepHistory,
-          keepDownloads: keepDownloads,
-        );
-
-        const others = {_local, _anime};
-        expect(_titles(), others);
-        expect(_histories(), keepHistory ? _all : others);
-        expect(_downloads(), keepDownloads ? _all : others);
-        expect(_filesLeft(files), keepDownloads ? _all : others);
-      },
+  test('a source goes with its history and downloads, the time spent on its '
+      'titles stays', () async {
+    final files = await _seed();
+    await historyRepository.addTime(_inLibrary, 40);
+    await historyRepository.addTime(_browsed, 2);
+    final group = librarySourceGroups().firstWhere(
+      (g) => g.sourceId == 1 && g.itemType == ItemType.manga,
     );
-  }
+    final extension = Source(id: 1, name: 'A', itemType: ItemType.manga)
+      ..isAdded = true
+      ..sourceCode = 'code';
+    await sourceRepository.save(extension);
+    await deleteSourceTitles(
+      group,
+      ProviderContainer.test(),
+      extension: extension,
+    );
+
+    const others = {_local, _anime};
+    expect(_titles(), others);
+    expect(_histories(), others);
+    expect(_downloads(), others);
+    expect(_filesLeft(files), others);
+    expect(sourceRepository.getAdded(), isEmpty);
+    expect(await readingSeconds(ItemType.manga), 42);
+    expect(await readingSeconds(ItemType.manga, inLibrary: true), 0);
+    expect(await readingSeconds(ItemType.anime), 0);
+
+    final again = testManga(id: 9, name: 'Kept', sourceId: 1);
+    final chapter = Chapter(id: 9, mangaId: 9, name: 'Chapter 1');
+    isar.writeTxnSync(() {
+      isar.mangas.putSync(again);
+      isar.chapters.putSync(chapter..manga.value = again);
+    });
+    expect(await readingSeconds(ItemType.manga), 42);
+    await historyRepository.readNow(again, chapter, seconds: 3);
+    expect(await readingSeconds(ItemType.manga), 45);
+    await mangaRepository.wipeMangas([again]);
+    expect(await readingSeconds(ItemType.manga), 45);
+  });
+
+  testWidgets('a source deleted with its extension signs out of its site, '
+      'until rolled back', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await tester.runAsync(() async {
+      await _seed();
+      await sourceRepository.save(
+        Source(
+            id: 1,
+            name: 'Demo',
+            baseUrl: 'https://demo.example',
+            itemType: ItemType.manga,
+          )
+          ..isAdded = true
+          ..sourceCode = 'code',
+      );
+      await settingsRepository.update(
+        (s) => s.cookiesList = [
+          MCookie(host: 'demo.example', cookie: 'session=1'),
+        ],
+      );
+    });
+    await _pumpRows(tester, const DeleteSourceTile());
+    await tester.tap(find.text('Delete a source and its titles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manga · 2'));
+    await tester.pumpAndSettle();
+    await _remove(
+      tester,
+      () => find.textContaining('from Demo').evaluate().isNotEmpty,
+      button: 'Delete',
+    );
+    expect(_titles(), {_local, _anime});
+
+    await tester.runAsync(() async {
+      expect(settingsRepository.current.cookiesList, isEmpty);
+      final copy = (await ProviderContainer.test().read(
+        lastLibrarySnapshotProvider.future,
+      )).single;
+      await (await SignInsChange.of(copy.backupPath))!.undo();
+      expect(
+        settingsRepository.current.cookiesList!.single.cookie,
+        'session=1',
+      );
+    });
+  });
+
+  test('titles without an address keep the time spent on each', () async {
+    Manga torrent(int id, {int? clientId}) => testManga(
+      id: id,
+      name: 'Torrent',
+      source: 'torrent',
+      link: '',
+      lang: '',
+      itemType: ItemType.anime,
+      isLocalArchive: true,
+    )..clientId = clientId;
+    Future<Manga> watch(Manga title, int seconds) async {
+      final file = Chapter(id: title.id, mangaId: title.id, name: 'File');
+      isar.writeTxnSync(() {
+        isar.mangas.putSync(title);
+        isar.chapters.putSync(file..manga.value = title);
+      });
+      await historyRepository.readNow(title, file, seconds: seconds);
+      return title;
+    }
+
+    final watched = [await watch(torrent(1), 120), await watch(torrent(2), 30)];
+    await createLibrarySafetyBackup();
+    final ownId = mangaRepository.getById(1).clientId;
+    await mangaRepository.wipeMangas(watched);
+    expect(await readingSeconds(ItemType.anime), 150);
+
+    await watch(torrent(3), 1);
+    expect(historyRepository.findFirstByMangaId(3)!.readingTimeSeconds, 1);
+    expect(await readingSeconds(ItemType.anime), 151);
+
+    isar.writeTxnSync(() {
+      isar.mangas.putSync(torrent(1, clientId: ownId));
+      isar.historys.putSync(
+        History(
+          itemType: ItemType.anime,
+          chapterId: 1,
+          mangaId: 1,
+          date: '1',
+          readingTimeSeconds: 120,
+        ),
+      );
+    });
+    expect(await readingSeconds(ItemType.anime), 151);
+  });
+
+  testWidgets('imported files stay for a rollback unless they are to go', (
+    tester,
+  ) async {
+    final base = Platform.isIOS ? directory.path : '${directory.path}/Tabiyomi';
+    final copy = File('$base/imports/1/video.mkv');
+    void imported() {
+      copy.createSync(recursive: true);
+      isar.writeTxnSync(
+        () => isar.mangas.putSync(
+          testManga(
+            id: 1,
+            source: 'archive',
+            link: '',
+            itemType: ItemType.anime,
+            isLocalArchive: true,
+          ),
+        ),
+      );
+    }
+
+    await _pumpRows(tester);
+    for (final keep in [true, false]) {
+      imported();
+      await tester.tap(find.text('The library'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Anime'));
+      await tester.pump();
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Remove'));
+        for (
+          var i = 0;
+          i < 200 && find.byType(ShioriSwitchRow).evaluate().isEmpty;
+          i++
+        ) {
+          await tester.pump(const Duration(milliseconds: 20));
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+      });
+      await tester.pumpAndSettle();
+      final files = find.text(
+        'Also delete their downloaded and imported files',
+      );
+      expect(files, findsOneWidget);
+      if (keep) await tester.tap(files);
+      await tester.pumpAndSettle();
+      await _remove(
+        tester,
+        () => _titles().isEmpty && copy.existsSync() == keep,
+      );
+      expect(copy.existsSync(), keep);
+    }
+  });
 
   testWidgets('clearing the local library takes the copies of what it '
       'forgets', (tester) async {

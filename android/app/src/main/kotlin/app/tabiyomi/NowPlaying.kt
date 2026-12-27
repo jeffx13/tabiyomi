@@ -36,6 +36,7 @@ import io.flutter.plugin.common.MethodChannel
 object NowPlaying {
     const val NOTIFICATION = 1208
     private const val CHANNEL = "tabiyomi_playback"
+    private const val DART = "com.kodjodevf.mangayomi.now_playing"
 
     private const val PAUSE_MS = 10 * 60 * 1000L
 
@@ -86,13 +87,15 @@ object NowPlaying {
     fun attach(app: Context, messenger: BinaryMessenger) {
         context = app.applicationContext
         this.messenger = messenger
-        channel = MethodChannel(messenger, "com.kodjodevf.mangayomi.now_playing").also {
+        channel = MethodChannel(messenger, DART).also {
             it.setMethodCallHandler(::handle)
         }
         if (session == null) notifications.cancel(NOTIFICATION)
     }
 
     fun detach(from: BinaryMessenger) {
+        // Messages Dart sends while detaching would restart the service
+        from.setMessageHandler(DART, null)
         if (messenger != from) return
         messenger = null
         channel = null

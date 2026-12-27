@@ -9,6 +9,10 @@ import 'package:mangayomi/utils/constant.dart';
 import 'package:shiori/shiori.dart';
 
 import 'package:mangayomi/modules/title/tv/widgets/tv_key_utils.dart';
+import 'package:mangayomi/modules/title/widgets/words_beside_cover.dart';
+
+const _coverWidth = 150.0;
+const _coverHeight = _coverWidth / 0.68;
 
 class TvDetailLeftInfo extends StatelessWidget {
   const TvDetailLeftInfo({
@@ -19,6 +23,7 @@ class TvDetailLeftInfo extends StatelessWidget {
     required this.watched,
     required this.resume,
     required this.actionFocus,
+    required this.trouble,
     required this.install,
     required this.onPlay,
     required this.onToggleLibrary,
@@ -38,6 +43,8 @@ class TvDetailLeftInfo extends StatelessWidget {
   final int watched;
   final Chapter? resume;
   final List<FocusNode> actionFocus;
+
+  final Widget? trouble;
 
   final ({String label, VoidCallback onPressed})? install;
   final VoidCallback onPlay;
@@ -89,72 +96,84 @@ class TvDetailLeftInfo extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(ShioriShape.card),
                 child: SizedBox(
-                  width: 150,
-                  child: AspectRatio(
-                    aspectRatio: 0.68,
-                    child: Image(image: cover, fit: BoxFit.cover),
-                  ),
+                  width: _coverWidth,
+                  height: _coverHeight,
+                  child: Image(image: cover, fit: BoxFit.cover),
                 ),
               ),
               const SizedBox(width: 22),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      manga.name ?? '',
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: ShioriType.reference.screenTitle.fontSize,
-                        fontWeight: FontWeight.w800,
-                        height: 1.12,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: _coverHeight),
+                  child: WordsBesideCover(
+                    names: Padding(
+                      padding: EdgeInsets.only(
+                        bottom: metaBits.isEmpty ? 0 : 10,
                       ),
-                    ),
-                    if (metaBits.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        metaBits,
+                      child: Text(
+                        manga.name ?? '',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: ShioriType.reference.row.fontSize,
-                          color: context.shiori.color.fgMuted,
+                          fontSize: ShioriType.reference.screenTitle.fontSize,
+                          fontWeight: FontWeight.w800,
+                          height: 1.12,
                         ),
                       ),
-                    ],
-                    const SizedBox(height: 6),
-                    NextReleaseLine(manga: manga),
-                    if (genres.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final g in genres.take(8))
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: accent.withValues(alpha: Alphas.focus),
-                                borderRadius: BorderRadius.circular(
-                                  ShioriShape.sheet,
-                                ),
-                              ),
-                              child: Text(
-                                g,
-                                style: TextStyle(
-                                  fontSize: ShioriType.reference.meta.fontSize,
-                                  color: context.shiori.color.fg,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                    ),
+                    state: Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: metaBits.isEmpty
+                          ? null
+                          : Text(
+                              metaBits,
+                              style: TextStyle(
+                                fontSize: ShioriType.reference.row.fontSize,
+                                color: context.shiori.color.fgMuted,
                               ),
                             ),
+                    ),
+                    trouble: trouble,
+                    release: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        NextReleaseLine(manga: manga),
+                        if (genres.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final g in genres.take(8))
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: accent.withValues(
+                                      alpha: Alphas.focus,
+                                    ),
+                                    borderRadius: BorderRadius.circular(
+                                      ShioriShape.sheet,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    g,
+                                    style: TextStyle(
+                                      fontSize:
+                                          ShioriType.reference.meta.fontSize,
+                                      color: context.shiori.color.fg,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ],
-                      ),
-                    ],
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],

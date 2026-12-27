@@ -1,10 +1,13 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/services/reader/next_chapter.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/test_db.dart';
 import '../../support/titles.dart';
 
@@ -30,7 +33,9 @@ void main() {
         chapter.manga.saveSync();
       }
     });
-    final pickUps = PickUps();
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final pickUps = container.read(pickUpsProvider);
     String? next() =>
         pickUps.after(isar.mangas.getSync(manga.id!)!, chapters.first).name;
     void mark(Chapter chapter, {bool read = false, bool bookmarked = false}) =>
@@ -60,5 +65,31 @@ void main() {
     expect(next(), 'Chapter 4');
     mark(chapters[2], bookmarked: true);
     expect(next(), 'Chapter 3');
+
+    void download(Chapter chapter) => isar.writeTxnSync(
+      () => isar.downloads.putSync(
+        Download(
+          id: chapter.id,
+          succeeded: 1,
+          failed: 0,
+          total: 1,
+          isDownload: true,
+          isStartDownload: false,
+        ),
+      ),
+    );
+    isar.writeTxnSync(
+      () => isar.settings.putSync(Settings()..downloadedOnlyMode = true),
+    );
+    expect(next(), 'Chapter 1');
+    download(chapters[3]);
+    expect(next(), 'Chapter 1');
+    await waitUntil(() => next() == 'Chapter 4');
+    expect(
+      pickUpAfter(manga, chapters.first, toDownload: true).name,
+      'Chapter 3',
+    );
+    download(chapters[2]);
+    await waitUntil(() => next() == 'Chapter 3');
   });
 }

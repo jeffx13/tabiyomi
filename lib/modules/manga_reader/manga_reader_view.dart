@@ -258,7 +258,7 @@ class _MangaReaderViewState extends ConsumerState<MangaReaderView> {
     if (manga == null) return null;
     _failed.add(failed.id!);
     final copy = manga
-        .copiesOf([failed])
+        .onDevice(manga.copiesOf([failed]))
         .firstWhereOrNull((c) => !_failed.contains(c.id));
     if (copy != null) return (copy: copy, next: null);
     final list = manga.getChapterListForReading(current: failed);

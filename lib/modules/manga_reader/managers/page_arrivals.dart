@@ -116,13 +116,21 @@ class PageArrivals {
   void _followChapter() {
     if (!chapters.follow(number: counter.number.value)) return;
     rebuild(() {});
+    unawaited(_goPastEnd());
     counter.wayBack.drop();
     if (!at.mode.value.isContinuous) chrome.hint(chapter: true);
   }
 
-  Future<void> chaptersChanged() async {
+  Future<void> chaptersChanged() {
     rebuild(chapters.look);
-    if (!feed.atTitleEnd || chapters.beside.next == null) return;
+    return _goPastEnd();
+  }
+
+  Future<void> _goPastEnd() async {
+    final next = chapters.beside.next;
+    if (!feed.atTitleEnd || next == null || at.loaded.isChapterLoaded(next)) {
+      return;
+    }
     feed.atTitleEnd = false;
     await feed.loadNext(again: true);
     if (at.context.mounted && !at.mode.value.isContinuous) {

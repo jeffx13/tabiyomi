@@ -3,6 +3,7 @@ import 'dart:ffi';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:mangayomi/utils/app_mpv.dart';
 import 'package:media_kit/generated/libmpv/bindings.dart' as generated;
 import 'package:media_kit/media_kit.dart';
 
@@ -109,31 +110,33 @@ class MpvScrubCamera implements ScrubCamera {
   final double aspect;
   late final Future<void> _opened;
   late final Player _player = Player(
-    configuration: PlayerConfiguration(
-      autoLoadScripts: false,
-      bufferSize: 4 * 1024 * 1024,
-      iosManageAudioSession: false,
-      options: {
-        'vid': 'auto',
-        'aid': 'no',
-        'sid': 'no',
-        'sub-auto': 'no',
-        'audio-file-auto': 'no',
-        'hwdec': 'no',
-        'hls-bitrate': 'min',
-        // vd-lavc-skipframe would read to the end of the file
-        'vd-lavc-skiploopfilter': 'all',
-        'vd-lavc-threads': '2',
-        'vf': smallPicture(aspect),
-      },
-      eventHandler: (event) async {
-        if (event.ref.event_id ==
-            generated.mpv_event_id.MPV_EVENT_PLAYBACK_RESTART) {
-          if (_frame case final frame? when !frame.isCompleted) {
-            frame.complete();
+    platformPlayer: AppMpv(
+      configuration: PlayerConfiguration(
+        autoLoadScripts: false,
+        bufferSize: 4 * 1024 * 1024,
+        iosManageAudioSession: false,
+        options: {
+          'vid': 'auto',
+          'aid': 'no',
+          'sid': 'no',
+          'sub-auto': 'no',
+          'audio-file-auto': 'no',
+          'hwdec': 'no',
+          'hls-bitrate': 'min',
+          // vd-lavc-skipframe would read to the end of the file
+          'vd-lavc-skiploopfilter': 'all',
+          'vd-lavc-threads': '2',
+          'vf': smallPicture(aspect),
+        },
+        eventHandler: (event) async {
+          if (event.ref.event_id ==
+              generated.mpv_event_id.MPV_EVENT_PLAYBACK_RESTART) {
+            if (_frame case final frame? when !frame.isCompleted) {
+              frame.complete();
+            }
           }
-        }
-      },
+        },
+      ),
     ),
   );
 

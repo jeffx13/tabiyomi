@@ -139,6 +139,38 @@ extension MangaExtensions on Manga {
 
   List<Chapter> chaptersInOrder() => _order.chapters;
 
+  List<Chapter> onDevice(Iterable<Chapter> chapters) =>
+      _onDevice([...chapters], settingsRepository.current);
+
+  List<Chapter> _onDevice(List<Chapter> chapters, Settings settings) {
+    if (chapters.isEmpty || !_onlyDownloaded(settings)) return chapters;
+    final ids = downloadRepository.getDownloadedIdsAmong([
+      for (final c in chapters) ?c.id,
+    ]);
+    return [
+      for (final c in chapters)
+        if (ids.contains(c.id)) c,
+    ];
+  }
+
+  bool _onlyDownloaded(Settings settings) =>
+      (settings.downloadedOnlyMode ?? false) && !(isLocalArchive ?? false);
+
+  bool get goesByDownloads {
+    final settings = settingsRepository.current;
+    return _onlyDownloaded(settings) ||
+        (settings.chapterFilterDownloadedList ?? const []).any(
+          (e) => e.mangaId == id && e.type != 0,
+        );
+  }
+
+  bool holdsBackAfter(Chapter last) {
+    if (!_onlyDownloaded(settingsRepository.current)) return false;
+    final list = getChapterListForReading(current: last, toDownload: true);
+    final at = list.indexWhere((c) => c.id == last.id);
+    return at >= 0 && at + 1 < list.length;
+  }
+
   List<Chapter> getFilteredChapters({bool toDownload = false}) => _filtered(
     chaptersInOrder(),
     settingsRepository.current,
@@ -164,7 +196,7 @@ extension MangaExtensions on Manga {
                 ChapterFilterBookmarked(mangaId: id, type: 0))
             .type!;
 
-    final filterDownloaded = toDownload
+    final filterDownloaded = toDownload || _onlyDownloaded(settings)
         ? 0
         : ((settings.chapterFilterDownloadedList ?? const [])
                       .where((e) => e.mangaId == id)
@@ -181,7 +213,7 @@ extension MangaExtensions on Manga {
         ? const <int>{}
         : downloadRepository.getDownloadedIdsAmong(chapterIds);
 
-    return data
+    return (toDownload ? data : _onDevice(data, settings))
         .where(
           (e) => filterUnread == 1
               ? e.isRead == false
@@ -286,7 +318,9 @@ extension MangaExtensions on Manga {
     final chosen =
         (!followSkipSettings || (settings.skipFilteredChapters ?? true))
         ? _filtered(order.chapters, settings, toDownload: toDownload)
-        : order.chapters;
+        : toDownload
+        ? order.chapters
+        : _onDevice(order.chapters, settings);
     var list = _keeping(current, withoutTrailers(chosen), order);
     if (current != null && (settings.skipReadChapters ?? false)) {
       list = [

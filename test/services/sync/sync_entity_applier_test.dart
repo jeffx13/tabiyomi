@@ -844,8 +844,8 @@ void main() {
     },
   );
 
-  test('a pulled removal deletes the downloaded files of what it names '
-      'alone', () async {
+  test('a pulled removal leaves a chapter downloaded here, and a title that '
+      'goes or moves takes its files along', () async {
     useTestFolders();
     const applier = SyncEntityApplier();
     Map<String, dynamic> title(int id, String name) => {
@@ -862,11 +862,12 @@ void main() {
       'url': '/$id',
     };
     await applier.apply({
-      'manga': [title(2, 'Gone'), title(9, 'Kept')],
+      'manga': [title(2, 'Moved'), title(9, 'Gone'), title(7, 'Kept')],
       'chapters': [
         episode(2, 2, 'Episode 1'),
         episode(3, 2, 'Episode 2'),
         episode(4, 9, 'Episode 1'),
+        episode(5, 7, 'Episode 1'),
       ],
     });
     final files = <File>[];
@@ -890,27 +891,33 @@ void main() {
           ..createSync(recursive: true),
       );
     }
-    List<bool> there() => [for (final file in files) file.existsSync()];
-    expect(
-      [for (final c in isar.chapters.where().findAllSync()) c.id],
-      [1, 2, 3],
-    );
-    expect([for (final m in isar.mangas.where().findAllSync()) m.id], [1, 2]);
-    expect(there(), [true, true, true]);
+    List<Object> left() => [
+      for (final file in files) file.existsSync(),
+      isar.chapters.countSync(),
+    ];
+    expect(left(), [true, true, true, true, 4]);
+
+    final chapters = {
+      'chapters': [2, 3],
+    };
+    await applier.apply({'tombstones': chapters});
+    expect(left(), [true, true, true, true, 4]);
+
+    await applier.apply({
+      'manga': [
+        {...title(2, 'Moved'), 'source': 'Other', 'updatedAt': 2},
+      ],
+    });
+    await applier.apply({'tombstones': chapters});
+    expect(left(), [false, false, true, true, 2]);
 
     await applier.apply({
       'tombstones': {
-        'chapters': [2],
+        'manga': [9],
       },
     });
-    expect(there(), [false, true, true]);
-
-    await applier.apply({
-      'tombstones': {
-        'manga': [2],
-      },
-    });
-    expect(there(), [false, false, true]);
+    expect(left(), [false, false, false, true, 1]);
+    expect(isar.downloads.countSync(), 1);
   });
 
   test(
@@ -944,6 +951,9 @@ void main() {
       );
 
       await applier.apply({
+        'manga': [
+          {...show(), 'source': 'Other', 'updatedAt': 2},
+        ],
         'tombstones': {
           'chapters': [2],
         },

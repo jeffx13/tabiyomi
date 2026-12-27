@@ -14,15 +14,15 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/modules/browse/show_extensions.dart';
 
 class MassMigrationDestinationScreen extends ConsumerWidget {
-  const MassMigrationDestinationScreen({required this.sourceGroup, super.key});
+  const MassMigrationDestinationScreen({required this.groups, super.key});
 
-  final MassMigrationSourceGroup sourceGroup;
+  final List<MassMigrationSourceGroup> groups;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final sources = buildMassMigrationDestinationSources(
-      sourceGroup: sourceGroup,
+      groups: groups,
       showNSFW: ref.watch(showNSFWStateProvider),
     );
 
@@ -34,8 +34,7 @@ class MassMigrationDestinationScreen extends ConsumerWidget {
               title: l10n.mass_migration_no_destination_sources,
               compact: true,
               actionLabel: l10n.show_extensions,
-              onAction: () =>
-                  showExtensionsPage(ref, context, sourceGroup.itemType),
+              onAction: () => showExtensionsPage(ref, context, groups.itemType),
             )
           : ListView.separated(
               padding: pageInsets(context),
@@ -43,16 +42,21 @@ class MassMigrationDestinationScreen extends ConsumerWidget {
               separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, index) {
                 final source = sources[index];
+                final moving = [
+                  for (final group in groups)
+                    if (!group.isAt(source)) group,
+                ];
                 return _DestinationSourceTile(
                   autofocus: index == 0,
                   source: source,
+                  there: groups.titles.length - moving.titles.length,
                   onTap: () {
                     Navigator.push(
                       context,
                       createRoute(
                         name: massMigrationRoute,
                         page: MassMigrationRunnerScreen(
-                          sourceGroup: sourceGroup,
+                          groups: moving,
                           destinationSource: source,
                         ),
                       ),
@@ -68,11 +72,14 @@ class MassMigrationDestinationScreen extends ConsumerWidget {
 class _DestinationSourceTile extends StatelessWidget {
   const _DestinationSourceTile({
     required this.source,
+    required this.there,
     required this.onTap,
     this.autofocus = false,
   });
 
   final Source source;
+
+  final int there;
   final VoidCallback onTap;
   final bool autofocus;
 
@@ -85,6 +92,7 @@ class _DestinationSourceTile extends StatelessWidget {
       subtitle: [
         if ((source.lang ?? '').isNotEmpty) languageName(context, source.lang!),
         l10n.mass_migration_installed,
+        if (there > 0) l10n.mass_migration_there_already(there),
       ].join(' · '),
       arrow: true,
       onTap: onTap,

@@ -31,6 +31,7 @@ import 'package:mangayomi/modules/player/mixins/anime_skip_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_sleep_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_stall_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_track_selection_mixin.dart';
+import 'package:mangayomi/modules/player/utils/playback_media.dart';
 import 'package:mangayomi/modules/player/utils/player_lifecycle.dart';
 import 'package:mangayomi/modules/player/utils/player_labels.dart';
 import 'package:mangayomi/modules/player/utils/player_lock.dart';
@@ -160,7 +161,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     final file = isLocal ? videos.first.originalUrl : null;
     final gone =
         file != null &&
-        !file.startsWith('content:') &&
+        !isLentFilm(file) &&
         !File(file.startsWith('file:') ? Uri.parse(file).toFilePath() : file)
             .existsSync();
     return failure.said ??

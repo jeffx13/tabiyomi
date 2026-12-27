@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -273,6 +274,14 @@ void main() {
       expect(unread.queued.map((c) => c.id), unorderedEquals([2, 5]));
       final all = await queueNextDownloads(container, title, count: null);
       expect(all.queued.map((c) => c.id), [1]);
+
+      database.writeTxnSync(() {
+        database.downloads.clearSync();
+        database.chapters.putSync(chapters[2]..isRead = true);
+        database.settings.putSync(Settings()..downloadedOnlyMode = true);
+      });
+      final next = await queueNextDownloads(container, title, count: 2);
+      expect(next.queued.map((c) => c.id), [4, 5]);
       await dbWriteQueue.run(() {});
     },
   );

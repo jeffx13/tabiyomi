@@ -2,10 +2,11 @@ import 'dart:async';
 import 'dart:ffi';
 
 import 'package:ffi/ffi.dart';
+import 'package:mangayomi/utils/app_mpv.dart';
 import 'package:media_kit/generated/libmpv/bindings.dart' as generated;
-import 'package:media_kit/media_kit.dart';
 
-class PatientMpv extends NativePlayer {
+/// A decoder with no picture blocks mpv for good, never wait on it
+class PatientMpv extends AppMpv {
   PatientMpv({required super.configuration}) {
     observedEvents[generated.mpv_event_id.MPV_EVENT_GET_PROPERTY_REPLY] =
         _onAnswer;

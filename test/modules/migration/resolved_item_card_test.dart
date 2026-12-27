@@ -8,8 +8,11 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/migration/models/mass_migration_models.dart';
 import 'package:mangayomi/modules/migration/widgets/mass_migration_resolved_item_card.dart';
+import 'package:mangayomi/modules/migration/widgets/mass_migration_widgets.dart';
+import 'package:mangayomi/utils/cached_network.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/titles.dart';
 
@@ -91,6 +94,26 @@ void main() {
       );
     });
   }
+
+  testWidgets("a cover that can't be had takes the room of one", (
+    tester,
+  ) async {
+    final title = testManga(id: 1)..imageUrl = 'data:image/png;base64,AAAA';
+    await tester.pumpWidget(
+      ProviderScope(
+        child: testApp(Center(child: MassMigrationCover(libraryItem: title))),
+      ),
+    );
+    await pumpUntil(
+      tester,
+      () => find.byType(MissingCover).evaluate().isNotEmpty,
+    );
+
+    expect(
+      tester.getSize(find.byType(MassMigrationCover)),
+      const Size(72, 104),
+    );
+  });
 
   testWidgets('an anime counts episodes, from the one source to the other', (
     tester,

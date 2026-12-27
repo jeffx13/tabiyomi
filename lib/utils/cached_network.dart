@@ -165,8 +165,11 @@ class _RetriedCoverState extends State<RetriedCover> {
     excludeFromSemantics: widget.excludeFromSemantics,
     errorBuilder: (_, _, _) => RetryWhenOnline(
       onRetry: _ask,
-      child:
-          widget.failed ?? SizedBox(width: widget.width, height: widget.height),
+      child: SizedBox(
+        width: widget.width,
+        height: widget.height,
+        child: widget.failed,
+      ),
     ),
   );
 }

@@ -1,3 +1,5 @@
+import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
+import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/reader_common/open_title_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
@@ -7,10 +9,12 @@ import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_interactive_region.dart';
 import 'package:mangayomi/modules/reader_common/widgets/read_next_row.dart';
 import 'package:mangayomi/utils/chapter_gaps.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
 
 class ChapterTransitionPage extends ConsumerWidget {
   final Chapter currentChapter;
@@ -163,7 +167,9 @@ class ChapterTransitionPage extends ConsumerWidget {
       isPrimary: false,
     );
 
-    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.2;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final stacked =
+        scale > 1.2 || MediaQuery.sizeOf(context).width < 330 * scale;
     final direction = readerMode.isVertical ? null : TextDirection.ltr;
     final Widget arrowIcon = Icon(
       fill: 1,
@@ -345,7 +351,6 @@ class ChapterTransitionPage extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
-        spacing: ShioriSpace.s4,
         children: [
           ShioriGroupLabel(
             label,
@@ -353,6 +358,7 @@ class ChapterTransitionPage extends ConsumerWidget {
             color: isPrimary ? null : c.fgMuted,
             textAlign: TextAlign.center,
           ),
+          const SizedBox(height: ShioriSpace.s4),
           Text(
             name,
             style: tokens.text.section.copyWith(color: c.fg),
@@ -360,8 +366,9 @@ class ChapterTransitionPage extends ConsumerWidget {
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
           ),
+          if (isPrimary) _DownloadState(nextChapter!, after: currentChapter),
           if (isPrimary && _gap() > 0) ...[
-            const SizedBox(height: ShioriSpace.s4),
+            const SizedBox(height: ShioriSpace.s8),
             ShioriStatusChip(
               kind: ShioriStatusKind.error,
               icon: Symbols.warning_rounded,
@@ -377,6 +384,8 @@ class ChapterTransitionPage extends ConsumerWidget {
     final l10n = context.l10n;
     final tokens = context.shiori;
     final c = tokens.color;
+    final heldBack =
+        currentChapter.manga.value?.holdsBackAfter(currentChapter) ?? false;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: ShioriSpace.s16,
@@ -404,16 +413,84 @@ class ChapterTransitionPage extends ConsumerWidget {
             ),
           ),
           Text(
-            l10n.no_next_chapter,
+            heldBack ? l10n.no_more_downloaded : l10n.no_next_chapter,
             style: tokens.text.section.copyWith(color: c.fg),
             textAlign: TextAlign.center,
           ),
           Text(
-            l10n.you_have_finished_reading,
+            heldBack
+                ? l10n.mode_is_on(l10n.downloaded_only)
+                : l10n.you_have_finished_reading,
             style: tokens.caption,
             textAlign: TextAlign.center,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DownloadState extends ConsumerWidget {
+  const _DownloadState(this.chapter, {required this.after});
+
+  final Chapter chapter;
+  final Chapter after;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final id = chapter.id;
+    if (id == null) return const SizedBox.shrink();
+    ref
+      ..watch(
+        downloadedChapterIdsProvider.select((ids) => ids.value?.contains(id)),
+      )
+      ..watch(
+        pendingDownloadsProvider.select(
+          (records) => records.value?[id]?.isStartDownload,
+        ),
+      );
+    return ListenableBuilder(
+      listenable: downloadHeldChanges,
+      builder: (context, _) => _line(context, id),
+    );
+  }
+
+  Widget _line(BuildContext context, int id) {
+    final l10n = context.l10n;
+    bool downloaded(int? id) =>
+        downloadRepository.getByChapterId(id)?.isDownload ?? false;
+    final IconData icon;
+    final String words;
+    if (downloaded(id)) {
+      icon = Symbols.check_circle_rounded;
+      words = l10n.downloaded;
+    } else if (downloadRepository.getById(id)?.isStartDownload ?? false) {
+      icon = Symbols.download_rounded;
+      words = downloadHeldBy(l10n, id) ?? l10n.background_downloading;
+    } else if (downloaded(after.id)) {
+      icon = Symbols.cloud_rounded;
+      words = l10n.not_downloaded;
+    } else {
+      return const SizedBox.shrink();
+    }
+    final color = context.shiori.color.fgMuted;
+    return Padding(
+      padding: const EdgeInsets.only(top: ShioriSpace.s8),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(end: ShioriSpace.s4),
+                child: Icon(icon, size: 16, fill: 1, color: color),
+              ),
+            ),
+            TextSpan(text: words),
+          ],
+        ),
+        style: context.shiori.caption,
+        textAlign: TextAlign.center,
       ),
     );
   }

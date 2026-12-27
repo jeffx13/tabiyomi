@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/novel_reader/novel_reader_view.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_bottom_bar.dart';
 import 'package:mangayomi/services/get_html_content.dart';
@@ -18,7 +20,7 @@ import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 import '../../support/titles.dart';
 
-Future<Isar> open(WidgetTester tester) async {
+Future<Isar> open(WidgetTester tester, {bool downloadedOnly = false}) async {
   late Isar isar;
   FlutterSecureStorage.setMockInitialValues({});
   debugPlatformOverride = TargetPlatform.windows;
@@ -44,6 +46,9 @@ Future<Isar> open(WidgetTester tester) async {
       favorite: false,
     );
     await db.writeTxn(() async {
+      if (downloadedOnly) {
+        await db.settings.put(Settings()..downloadedOnlyMode = true);
+      }
       await db.mangas.put(manga);
       for (final id in [2, 1]) {
         final chapter = Chapter(mangaId: 1, name: 'Chapter $id', url: '/$id')
@@ -85,7 +90,7 @@ void main() {
   testWidgets('a resized window moves the end page, not the bars', (
     tester,
   ) async {
-    await open(tester);
+    final isar = await open(tester);
 
     Finder endPage(double height) => find.byWidgetPredicate(
       (w) => w is SizedBox && ((w.height ?? 0) - height).abs() < 0.1,
@@ -109,13 +114,12 @@ void main() {
     expect(endPage(490), findsOneWidget);
     expect(tester.widget(find.byType(NovelBottomBar)), same(bar));
 
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpAndSettle();
+    await unmountAndClose(tester, isar);
   });
 
   testWidgets('a step on from the page after a chapter opens the next one, as '
       'that page says', (tester) async {
-    await open(tester);
+    final isar = await open(tester);
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position;
@@ -124,6 +128,38 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     expect(find.text('chapter 2'), findsOneWidget);
+    await unmountAndClose(tester, isar);
+  });
+
+  testWidgets('with Downloaded only on, the next chapter follows once its '
+      'download ends', (tester) async {
+    final isar = await open(tester, downloadedOnly: true);
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    final held = find.text('No more downloaded chapters');
+    expect(held, findsOneWidget);
+    await handOverQueue(tester);
+    isar.writeTxnSync(
+      () => isar.downloads.putSync(
+        Download(
+          id: 2,
+          succeeded: 1,
+          failed: 0,
+          total: 1,
+          isDownload: true,
+          isStartDownload: false,
+        ),
+      ),
+    );
+    await pumpUntil(tester, () => held.evaluate().isEmpty);
+    await pumpFrames(tester, 5);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(find.text('chapter 2'), findsOneWidget);
+    await unmountAndClose(tester, isar);
   });
 
   testWidgets('a place scrolled to is saved once the text lies still, as a '
@@ -145,7 +181,6 @@ void main() {
     expect(saved(), isNot(before));
     expect(isar.chapters.getSync(1)!.isBookmarked, isTrue);
 
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpAndSettle();
+    await unmountAndClose(tester, isar);
   });
 }

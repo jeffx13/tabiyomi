@@ -272,6 +272,14 @@ class ChapterRepository {
     return (ids.length, ids.lastOrNull);
   }
 
+  bool anyMissingSince(int mangaId, int time) =>
+      _of(mangaId)
+          .filter()
+          .unlistedSinceBetween(0, time)
+          .not()
+          .isUnlistedEqualTo(true)
+          .isNotEmptySync();
+
   Chapter? lastCountedOf(int mangaId) {
     final ids = _of(mangaId)
         .filter()
@@ -327,7 +335,7 @@ class ChapterRepository {
       isar.chapters.putSync(
         stored
           ..setBookmarked(bookmarked)
-          ..updatedAt = DateTime.now().millisecondsSinceEpoch,
+          ..touch(DateTime.now().millisecondsSinceEpoch),
       );
     });
   });

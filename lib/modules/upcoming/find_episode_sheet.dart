@@ -8,6 +8,7 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/migration/services/source_matches.dart';
 import 'package:mangayomi/modules/migration/widgets/source_match_row.dart';
 import 'package:mangayomi/modules/migration/widgets/mass_migration_widgets.dart';
+import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
@@ -130,9 +131,12 @@ class _FindEpisodeState extends ConsumerState<_FindEpisode> {
     if (_opening != null) return;
     setState(() => _opening = found.source.id);
     try {
-      final stored = await found.store(_manga);
+      final stored = await found.store();
       final chapter = await _episodeOf(stored.id!);
-      if (chapter != null) return _open(chapter);
+      if (chapter != null) {
+        await SeriesPicks.standIn(stored.id!, _manga.id);
+        return _open(chapter);
+      }
     } catch (error) {
       if (mounted) botToast(failureInWords(error));
     }

@@ -35,7 +35,7 @@ void main() {
   });
 
   test('duplicates are told by the whole title, in any script', () {
-    final found = findDuplicateMangaClusters([
+    final found = titlesOfOneName([
       for (final name in const [
         '斗破苍穹',
         '斗破苍穹！',
@@ -48,7 +48,7 @@ void main() {
     ]);
     expect(
       [
-        for (final c in found) [for (final m in c.mangaList) m.name],
+        for (final titles in found) [for (final m in titles) m.name],
       ],
       [
         ['斗破苍穹', '斗破苍穹！'],

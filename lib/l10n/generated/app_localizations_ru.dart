@@ -49,6 +49,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get downloaded => 'Загружено';
 
   @override
+  String get not_downloaded => 'Не загружено';
+
+  @override
   String get unread => 'Непрочитанное';
 
   @override
@@ -387,6 +390,29 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String mass_migration_there_already(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count из них уже там',
+      many: '$count из них уже там',
+      few: '$count из них уже там',
+      one: '$count из них уже там',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mass_migration_becomes_one(String title, String source) {
+    return 'Станет одним тайтлом с «$title» из $source. Всё прочитанное в обоих сохранится.';
+  }
+
+  @override
+  String mass_migration_becomes_one_episodes(String title, String source) {
+    return 'Станет одним тайтлом с «$title» из $source. Всё просмотренное в обоих сохранится.';
+  }
+
+  @override
   String get mass_migration_processed => 'Обработано';
 
   @override
@@ -505,19 +531,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String cleaned_database(num x) {
-    String _temp0 = intl.Intl.pluralLogic(
-      x,
-      locale: localeName,
-      other: 'удалено $x тайтла',
-      many: 'удалено $x тайтлов',
-      few: 'удалено $x тайтла',
-      one: 'удалён $x тайтл',
-    );
-    return 'База данных очищена: $_temp0';
-  }
-
-  @override
   String get incognito_mode => 'Режим инкогнито';
 
   @override
@@ -534,7 +547,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get downloaded_only_description =>
-      'Показывать в библиотеке только скачанные тайтлы';
+      'Показывать только загруженные тайтлы и главы';
 
   @override
   String get download_queue => 'Очередь загрузки';
@@ -2907,6 +2920,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get you_have_finished_reading => 'Вы закончили чтение';
 
   @override
+  String get no_more_downloaded => 'Больше нет загруженных глав';
+
+  @override
+  String mode_is_on(String mode) {
+    return 'Включён режим «$mode»';
+  }
+
+  @override
   String get read_next => 'Читать дальше';
 
   @override
@@ -4710,7 +4731,7 @@ class AppLocalizationsRu extends AppLocalizations {
       few: '$updateCount записи обновлений',
       one: '$updateCount запись обновлений',
     );
-    return 'Будет безвозвратно удалено: $_temp0, $_temp1, $_temp2 и $_temp3. Их привязка к трекерам здесь будет снята, а ваши списки на трекерах останутся. Отменить это можно только откатом.';
+    return 'Будет удалено: $_temp0, $_temp1, $_temp2 и $_temp3. Их загрузки тоже будут удалены. Их привязка к трекерам здесь будет снята, а ваши списки на трекерах останутся.';
   }
 
   @override
@@ -4752,18 +4773,12 @@ class AppLocalizationsRu extends AppLocalizations {
       few: '$updateCount записи обновлений',
       one: '$updateCount запись обновлений',
     );
-    return 'Будет безвозвратно удалено: $_temp0, $_temp1, $_temp2 и $_temp3. Их привязка к трекерам здесь будет снята, а ваши списки на трекерах останутся. Отменить это можно только откатом.';
+    return 'Будет удалено: $_temp0, $_temp1, $_temp2 и $_temp3. Их загрузки тоже будут удалены. Их привязка к трекерам здесь будет снята, а ваши списки на трекерах останутся.';
   }
 
   @override
   String get delete_source_also_remove_extension =>
       'Также удалить установленное расширение';
-
-  @override
-  String get delete_source_keep_history => 'Сохранить историю чтения';
-
-  @override
-  String get delete_source_keep_downloads => 'Сохранить записи загрузок';
 
   @override
   String get delete_source_button => 'Удалить';
@@ -6014,6 +6029,34 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String remove_titles_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Убрать тайтлов: $n вместе с историей?',
+      one: 'Убрать тайтлов: $n вместе с историей?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get removed_titles_note =>
+      'Потраченное на них время останется в статистике. Откат вернёт всё, кроме удалённых файлов.';
+
+  @override
+  String n_titles_removed(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Удалено $n тайтла',
+      many: 'Удалено $n тайтлов',
+      few: 'Удалено $n тайтла',
+      one: 'Удалён $n тайтл',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get group_library_maintenance => 'Обслуживание библиотеки';
 
   @override
@@ -7253,6 +7296,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get also_delete_downloads => 'Удалить и загруженные файлы';
+
+  @override
+  String get also_delete_imported_files =>
+      'Удалить и загруженные, и импортированные файлы';
 
   @override
   String get backup_restored => 'Резервная копия восстановлена';
@@ -10201,6 +10248,58 @@ class AppLocalizationsRu extends AppLocalizations {
       'В источнике сейчас нет ни одного эпизода';
 
   @override
+  String source_lacks_title(String source) {
+    return 'В источнике $source больше нет этого тайтла';
+  }
+
+  @override
+  String get source_lacks_title_chapters =>
+      'Новые главы могут появиться только из другого источника.';
+
+  @override
+  String get source_lacks_title_episodes =>
+      'Новые эпизоды могут появиться только из другого источника.';
+
+  @override
+  String chapters_not_at_source(String chapters, String source) {
+    return 'Больше нет в $source: $chapters';
+  }
+
+  @override
+  String chapters_back_at_source(String chapters, String source) {
+    return 'Снова в $source: $chapters';
+  }
+
+  @override
+  String not_at_source(String source) {
+    return 'Больше нет в $source';
+  }
+
+  @override
+  String get not_at_source_info =>
+      'Они останутся, пока вы их не удалите. Те, у которых есть загрузка, закладка или заметки, не отмечены.';
+
+  @override
+  String source_dropped_most(String source) {
+    return '$source убрал большую часть этого тайтла. В другом источнике он, возможно, ещё есть целиком.';
+  }
+
+  @override
+  String remove_chapters(String chapters) {
+    return 'Удалить: $chapters';
+  }
+
+  @override
+  String chapters_removed(String chapters) {
+    return 'Удалено: $chapters';
+  }
+
+  @override
+  String last_loaded(String when) {
+    return 'Последняя загрузка: $when';
+  }
+
+  @override
   String get source_problem_browser => 'Нужна проверка в браузере';
 
   @override
@@ -11714,7 +11813,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get danmaku_not_there => 'Там нет';
 
   @override
-  String get danmaku_choose => 'Выбрать';
+  String get choose => 'Выбрать';
 
   @override
   String get danmaku_use_it => 'Взять';
@@ -11738,7 +11837,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String danmaku_lacks_episode(String show) {
+  String lacks_episode(String show) {
     return '$show есть, но этой серии нет';
   }
 
@@ -11748,17 +11847,17 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get danmaku_choose_show => 'выберите тайтл';
+  String get choose_show => 'выберите тайтл';
 
   @override
   String get danmaku_choose_episode => 'выберите эпизод';
 
   @override
-  String get danmaku_choice_stays =>
+  String get choice_stays =>
       'Выбор сохраняется для этого тайтла, следующие эпизоды подбираются сами.';
 
   @override
-  String get danmaku_search_again => 'Искать снова автоматически';
+  String get search_automatically_again => 'Искать снова автоматически';
 
   @override
   String next_in(int seconds) {

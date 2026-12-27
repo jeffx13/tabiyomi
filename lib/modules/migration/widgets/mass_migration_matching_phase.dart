@@ -10,13 +10,13 @@ import 'package:shiori/shiori.dart';
 class MassMigrationMatchingPhase extends StatelessWidget {
   const MassMigrationMatchingPhase({
     super.key,
-    required this.sourceGroup,
+    required this.groups,
     required this.destinationSource,
     required this.currentIndex,
     required this.resolvedItems,
   });
 
-  final MassMigrationSourceGroup sourceGroup;
+  final List<MassMigrationSourceGroup> groups;
   final Source destinationSource;
   final int currentIndex;
   final List<MassMigrationResolvedItem> resolvedItems;
@@ -24,9 +24,11 @@ class MassMigrationMatchingPhase extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final total = sourceGroup.items.length;
+    final titles = groups.titles;
+    final total = titles.length;
     final at = (resolvedItems.length + 1).clamp(1, total);
-    final currentItem = sourceGroup.items[currentIndex];
+    final currentItem = titles[currentIndex];
+    final sourceGroup = groups.of(currentItem);
 
     return Padding(
       padding: const EdgeInsets.all(ShioriSpace.s16),
@@ -79,7 +81,7 @@ class MassMigrationMatchingPhase extends StatelessWidget {
                         const SizedBox(height: ShioriSpace.s8),
                         Text(
                           [
-                            sourceGroup.sourceName,
+                            sourceGroup.nameIn(l10n),
                             countOfChapters(
                               l10n,
                               sourceGroup.itemType,

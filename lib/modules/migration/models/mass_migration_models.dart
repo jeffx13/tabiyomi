@@ -1,8 +1,10 @@
 import 'package:mangayomi/eval/model/m_manga.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
+import 'package:mangayomi/services/local_books/local_titles.dart';
 
 class MassMigrationSourceGroup {
   const MassMigrationSourceGroup({
@@ -22,6 +24,30 @@ class MassMigrationSourceGroup {
   final List<Manga> items;
 
   int get count => items.length;
+
+  String nameIn(AppLocalizations l10n) =>
+      isOwnFiles(sourceName) ? l10n.own_files : sourceName;
+
+  bool isAt(Source source) => source.name == sourceName && source.lang == lang;
+
+  MassMigrationSourceGroup withOnly(List<Manga> items) =>
+      MassMigrationSourceGroup(
+        sourceName: sourceName,
+        itemType: itemType,
+        items: items,
+        source: source,
+        lang: lang,
+        sourceId: sourceId,
+      );
+}
+
+extension MassMigrationGroups on List<MassMigrationSourceGroup> {
+  ItemType get itemType => first.itemType;
+
+  List<Manga> get titles => [for (final group in this) ...group.items];
+
+  MassMigrationSourceGroup of(Manga title) =>
+      firstWhere((group) => group.items.contains(title));
 }
 
 class MassMigrationSearchResult {
@@ -64,6 +90,11 @@ class MassMigrationResolvedItem {
   final bool shouldMigrate;
 
   final LeftBehind lost;
+
+  Set<String> get links => {
+    for (final title in [selectedCandidate, destinationPreview])
+      if (title?.link?.trim() case final link? when link.isNotEmpty) link,
+  };
 
   bool get hasMatch => selectedCandidate != null;
   bool get destinationHasChapters =>
@@ -139,17 +170,16 @@ List<MassMigrationSourceGroup> buildMassMigrationSourceGroups({
 }
 
 List<Source> buildMassMigrationDestinationSources({
-  required MassMigrationSourceGroup sourceGroup,
+  required List<MassMigrationSourceGroup> groups,
   required bool showNSFW,
 }) {
   final sources = sourceRepository
-      .getUsableByItemType(sourceGroup.itemType)
+      .getUsableByItemType(groups.itemType)
       .where(
         (source) =>
             source.sourceCode != null &&
             (showNSFW || !(source.isNsfw ?? false)) &&
-            !(source.name == sourceGroup.sourceName &&
-                source.lang == sourceGroup.lang),
+            !groups.every((group) => group.isAt(source)),
       )
       .toList();
 

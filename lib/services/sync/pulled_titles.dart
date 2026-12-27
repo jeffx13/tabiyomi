@@ -6,6 +6,7 @@ import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/repositories/reading_day_repository.dart';
 import 'package:mangayomi/services/local_books/local_sync.dart';
 import 'package:mangayomi/services/sync/sync_wire_types.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
@@ -127,6 +128,12 @@ class PulledTitles {
           description: null,
           sourceId: null,
         );
+    final was = (
+      name: manga.name,
+      source: manga.source,
+      lang: manga.lang,
+      link: manga.link,
+    );
     final sent = wire['lang'] as String?;
     final lang = (sent ?? '').isEmpty ? manga.lang ?? sent : sent;
     if (manga.source != wire['source'] || manga.lang != lang) {
@@ -168,6 +175,10 @@ class PulledTitles {
       if (manga.trackerIds != ids) manga.updatedAt = now;
     }
     mangaRepository.putSync(manga);
+    if ((was.source, was.lang, was.link) !=
+        (manga.source, manga.lang, manga.link)) {
+      readingDayRepository.followTitleSync(was, manga, ownOnly: true);
+    }
   }
 
   late final Set<int?> _downloaded = {

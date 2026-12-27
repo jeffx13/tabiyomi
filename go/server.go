@@ -406,7 +406,8 @@ func torrentDataPaths(t *torrent.Torrent) []string {
 
 	var paths []string
 	for _, f := range info.UpvertedFiles() {
-		paths = append(paths, filepath.Join(append([]string{info.BestName()}, f.BestPath()...)...))
+		path := filepath.Join(append([]string{info.BestName()}, f.BestPath()...)...)
+		paths = append(paths, path, path+".part")
 	}
 	return paths
 }

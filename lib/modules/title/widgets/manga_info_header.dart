@@ -11,6 +11,7 @@ import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/modules/title/counting.dart';
 import 'package:mangayomi/modules/title/detail_overflow_actions.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
+import 'package:mangayomi/modules/title/widgets/creator_names.dart';
 import 'package:mangayomi/modules/title/widgets/detail_genre_chip.dart';
 import 'package:mangayomi/modules/title/widgets/detail_header_action.dart';
 import 'package:mangayomi/modules/title/widgets/edit_local_archive_dialog.dart';
@@ -18,6 +19,7 @@ import 'package:mangayomi/modules/title/widgets/manga_cover_viewer.dart';
 import 'package:mangayomi/modules/title/widgets/read_action.dart';
 import 'package:mangayomi/modules/title/widgets/synopsis.dart';
 import 'package:mangayomi/modules/title/widgets/tracking_menu.dart';
+import 'package:mangayomi/modules/title/widgets/words_beside_cover.dart';
 import 'package:mangayomi/modules/widgets/bottom_select_bar.dart';
 import 'package:mangayomi/modules/widgets/cover_hero.dart';
 import 'package:mangayomi/modules/widgets/whole_text.dart';
@@ -34,17 +36,19 @@ import 'package:mangayomi/utils/utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
+typedef TitleWords = ({Widget state, Widget? trouble, Widget release});
+
 class MangaInfoHeader extends ConsumerStatefulWidget {
   final Manga manga;
   final bool isLocalArchive;
-  final Widget titleDescription;
+  final TitleWords words;
   final Widget action;
 
   const MangaInfoHeader({
     super.key,
     required this.manga,
     required this.isLocalArchive,
-    required this.titleDescription,
+    required this.words,
     required this.action,
   });
 
@@ -274,10 +278,9 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
     if (mounted) botToast(context.l10n.error_reports_copied, second: 2);
   }
 
-  Widget _titles() {
-    return Column(
+  Widget _titles() => WordsBesideCover(
+    names: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         InkWell(
           borderRadius: BorderRadius.circular(ShioriShape.badge),
@@ -300,10 +303,13 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
             ),
           ),
         ),
-        widget.titleDescription,
+        CreatorNames(manga: widget.manga),
       ],
-    );
-  }
+    ),
+    state: widget.words.state,
+    trouble: widget.words.trouble,
+    release: widget.words.release,
+  );
 
   Widget _actions() {
     final l10n = context.l10n;

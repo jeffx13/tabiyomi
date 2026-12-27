@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/reader_common/word_place.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_view.dart';
@@ -380,6 +381,31 @@ void main() {
     await settle(tester);
     expect(find.text('Next: Chapter 4'), findsOne);
     expect(asked, 1);
+  });
+
+  journey('its end says so where Downloaded only keeps back a chapter that '
+      'came since', (tester) async {
+    var asked = 0;
+    refreshed = () async {
+      if (++asked == 1) throw StateError('offline');
+      db.writeTxnSync(() {
+        final row = Chapter(mangaId: 1, name: 'Chapter 4', url: '/4')..id = 4;
+        db.chapters.putSync(row);
+        row.manga.value = db.mangas.getSync(1);
+        row.manga.saveSync();
+      });
+    };
+    final page = await openAndShow(tester, 3);
+    db.writeTxnSync(
+      () => db.settings.putSync(
+        db.settings.getSync(227)!..downloadedOnlyMode = true,
+      ),
+    );
+    page.send('end');
+    await settle(tester);
+    expect(asked, 2);
+    expect(find.text('No more downloaded chapters'), findsOne);
+    expect(find.text('Next: Chapter 4'), findsNothing);
   });
 
   const highlight = <String, Object?>{

@@ -35,6 +35,11 @@ class UpdateError {
 
   String? problem;
 
+  int? status;
+  String? check;
+
+  int? at;
+
   static const notInstalled = 'notInstalled';
 
   UpdateError({
@@ -42,17 +47,26 @@ class UpdateError {
     this.name = '',
     this.error = '',
     this.problem,
+    this.status,
+    this.check,
+    this.at,
   });
   UpdateError.fromJson(Map<String, dynamic> json)
     : mangaId = json['mangaId'] ?? 0,
       name = json['name'] ?? '',
       error = json['error'] ?? '',
-      problem = json['problem'];
+      problem = json['problem'],
+      status = json['status'],
+      check = json['check'],
+      at = json['at'];
   Map<String, dynamic> toJson() => {
     'mangaId': mangaId,
     'name': name,
     'error': error,
     'problem': problem,
+    'status': status,
+    'check': check,
+    'at': at,
   };
 }
 

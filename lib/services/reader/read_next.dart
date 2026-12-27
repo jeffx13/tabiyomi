@@ -7,6 +7,7 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/local_books/folder_rules.dart';
 import 'package:mangayomi/services/reader/next_chapter.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/item_type_filters.dart';
 
 typedef ReadNext = ({Manga manga, Chapter chapter, int left});
@@ -73,11 +74,15 @@ Future<List<ReadNext>> findReadNext(
               inRemovedFolder(title.link, removed)))
         title,
   ];
+  final downloadedOnly =
+      settingsRepository.currentOrNull?.downloadedOnlyMode ?? false;
+  final onDevice = offline || downloadedOnly ? await _onDevice(titles) : null;
+  if (downloadedOnly) titles.removeWhere((t) => !onDevice!.contains(t.id));
   final found = <ReadNext>[];
   for (final manga in rankReadNext(
     titles,
     genres: after.genre,
-    onDevice: offline ? await _onDevice(titles) : null,
+    onDevice: onDevice,
   )) {
     final left = leftOf(manga);
     if (left <= 0) continue;
@@ -86,7 +91,8 @@ Future<List<ReadNext>> findReadNext(
         firstUnreadChapterFor(manga);
     if (chapter == null ||
         (chapter.isRead ?? false) ||
-        !canOpenChapter(manga, chapter)) {
+        !canOpenChapter(manga, chapter) ||
+        manga.onDevice([chapter]).isEmpty) {
       continue;
     }
     found.add((manga: manga, chapter: chapter, left: left));

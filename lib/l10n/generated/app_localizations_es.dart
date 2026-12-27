@@ -49,6 +49,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get downloaded => 'Descargado';
 
   @override
+  String get not_downloaded => 'No descargado';
+
+  @override
   String get unread => 'Sin leer';
 
   @override
@@ -384,6 +387,27 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String mass_migration_there_already(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de estos ya están allí',
+      one: '1 de estos ya está allí',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mass_migration_becomes_one(String title, String source) {
+    return 'Se une a «$title» de $source en un solo título. Se conserva lo que leíste en ambos.';
+  }
+
+  @override
+  String mass_migration_becomes_one_episodes(String title, String source) {
+    return 'Se une a «$title» de $source en un solo título. Se conserva lo que viste en ambos.';
+  }
+
+  @override
   String get mass_migration_processed => 'Procesado';
 
   @override
@@ -502,17 +526,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String cleaned_database(num x) {
-    String _temp0 = intl.Intl.pluralLogic(
-      x,
-      locale: localeName,
-      other: '$x títulos eliminados',
-      one: '1 título eliminado',
-    );
-    return 'Base de datos limpiada: $_temp0';
-  }
-
-  @override
   String get incognito_mode => 'Modo incógnito';
 
   @override
@@ -528,7 +541,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get downloaded_only_description =>
-      'Mostrar solo los títulos descargados de la biblioteca';
+      'Mostrar solo los títulos y capítulos descargados';
 
   @override
   String get download_queue => 'Cola de descarga';
@@ -2870,6 +2883,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get you_have_finished_reading => 'Has terminado de leer';
 
   @override
+  String get no_more_downloaded => 'No hay más capítulos descargados';
+
+  @override
+  String mode_is_on(String mode) {
+    return '«$mode» está activado';
+  }
+
+  @override
   String get read_next => 'Leer siguiente';
 
   @override
@@ -4707,7 +4728,7 @@ class AppLocalizationsEs extends AppLocalizations {
       other: '$updateCount entradas de actualizaciones',
       one: '1 entrada de actualizaciones',
     );
-    return 'Esto elimina permanentemente $_temp0, $_temp1, $_temp2 y $_temp3. Sus seguimientos se desvinculan aquí; tus listas en esos servicios se conservan. Solo se puede deshacer revirtiendo.';
+    return 'Esto elimina $_temp0, $_temp1, $_temp2 y $_temp3. También se eliminan sus descargas. Sus seguimientos se desvinculan aquí; tus listas en esos servicios se conservan.';
   }
 
   @override
@@ -4741,18 +4762,12 @@ class AppLocalizationsEs extends AppLocalizations {
       other: '$updateCount entradas de actualizaciones',
       one: '1 entrada de actualizaciones',
     );
-    return 'Esto elimina permanentemente $_temp0, $_temp1, $_temp2 y $_temp3. Sus seguimientos se desvinculan aquí; tus listas en esos servicios se conservan. Solo se puede deshacer revirtiendo.';
+    return 'Esto elimina $_temp0, $_temp1, $_temp2 y $_temp3. También se eliminan sus descargas. Sus seguimientos se desvinculan aquí; tus listas en esos servicios se conservan.';
   }
 
   @override
   String get delete_source_also_remove_extension =>
       'Eliminar también la extensión instalada';
-
-  @override
-  String get delete_source_keep_history => 'Conservar historial de lectura';
-
-  @override
-  String get delete_source_keep_downloads => 'Conservar registros de descargas';
 
   @override
   String get delete_source_button => 'Eliminar';
@@ -6042,6 +6057,32 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String remove_titles_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '¿Quitar $n títulos y su historial?',
+      one: '¿Quitar $n título y su historial?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get removed_titles_note =>
+      'El tiempo que les dedicaste se conserva en Estadísticas. Al revertir vuelve todo, salvo los archivos eliminados.';
+
+  @override
+  String n_titles_removed(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n títulos eliminados',
+      one: '1 título eliminado',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get group_library_maintenance => 'Mantenimiento de la biblioteca';
 
   @override
@@ -7255,6 +7296,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get also_delete_downloads => 'Eliminar también sus descargas';
+
+  @override
+  String get also_delete_imported_files =>
+      'Eliminar también sus descargas y archivos importados';
 
   @override
   String get backup_restored => 'Copia de seguridad restaurada';
@@ -10114,6 +10159,58 @@ class AppLocalizationsEs extends AppLocalizations {
       'La fuente ya no muestra ningún episodio';
 
   @override
+  String source_lacks_title(String source) {
+    return '$source ya no tiene este título';
+  }
+
+  @override
+  String get source_lacks_title_chapters =>
+      'Los capítulos nuevos solo pueden venir de otra fuente.';
+
+  @override
+  String get source_lacks_title_episodes =>
+      'Los episodios nuevos solo pueden venir de otra fuente.';
+
+  @override
+  String chapters_not_at_source(String chapters, String source) {
+    return 'Ya no en $source: $chapters';
+  }
+
+  @override
+  String chapters_back_at_source(String chapters, String source) {
+    return 'De nuevo en $source: $chapters';
+  }
+
+  @override
+  String not_at_source(String source) {
+    return 'Ya no en $source';
+  }
+
+  @override
+  String get not_at_source_info =>
+      'Se quedan hasta que los quites. Los que tienen descarga, marcador o notas no están marcados.';
+
+  @override
+  String source_dropped_most(String source) {
+    return '$source quitó la mayor parte de este título. Puede que otra fuente aún lo tenga completo.';
+  }
+
+  @override
+  String remove_chapters(String chapters) {
+    return 'Quitar $chapters';
+  }
+
+  @override
+  String chapters_removed(String chapters) {
+    return 'Quitado de la lista: $chapters';
+  }
+
+  @override
+  String last_loaded(String when) {
+    return 'Última carga: $when';
+  }
+
+  @override
   String get source_problem_browser => 'Pide una comprobación en el navegador';
 
   @override
@@ -11615,7 +11712,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get danmaku_not_there => 'No está';
 
   @override
-  String get danmaku_choose => 'Elegir';
+  String get choose => 'Elegir';
 
   @override
   String get danmaku_use_it => 'Usarlo';
@@ -11639,7 +11736,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String danmaku_lacks_episode(String show) {
+  String lacks_episode(String show) {
     return '$show está, pero no este episodio';
   }
 
@@ -11649,17 +11746,17 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get danmaku_choose_show => 'elige la serie';
+  String get choose_show => 'elige la serie';
 
   @override
   String get danmaku_choose_episode => 'elige el episodio';
 
   @override
-  String get danmaku_choice_stays =>
+  String get choice_stays =>
       'Tu elección se mantiene para esta serie; los siguientes episodios la siguen solos.';
 
   @override
-  String get danmaku_search_again => 'Volver a buscar solo';
+  String get search_automatically_again => 'Volver a buscar solo';
 
   @override
   String next_in(int seconds) {
@@ -11709,6 +11806,9 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get downloaded => 'Descargado';
+
+  @override
+  String get not_downloaded => 'No descargado';
 
   @override
   String get unread => 'Sin leer';
@@ -12046,6 +12146,27 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   }
 
   @override
+  String mass_migration_there_already(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de estos ya están allí',
+      one: '1 de estos ya está allí',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mass_migration_becomes_one(String title, String source) {
+    return 'Se une a «$title» de $source en un solo título. Se conserva lo que leíste en ambos.';
+  }
+
+  @override
+  String mass_migration_becomes_one_episodes(String title, String source) {
+    return 'Se une a «$title» de $source en un solo título. Se conserva lo que viste en ambos.';
+  }
+
+  @override
   String get mass_migration_processed => 'Procesado';
 
   @override
@@ -12165,17 +12286,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   }
 
   @override
-  String cleaned_database(num x) {
-    String _temp0 = intl.Intl.pluralLogic(
-      x,
-      locale: localeName,
-      other: '$x títulos eliminados',
-      one: '1 título eliminado',
-    );
-    return 'Base de datos limpiada: $_temp0';
-  }
-
-  @override
   String get incognito_mode => 'Modo incógnito';
 
   @override
@@ -12191,7 +12301,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get downloaded_only_description =>
-      'Mostrar solo los títulos descargados de la biblioteca';
+      'Mostrar solo los títulos y capítulos descargados';
 
   @override
   String get download_queue => 'Cola de descarga';
@@ -14532,6 +14642,14 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get you_have_finished_reading => 'Has terminado de leer';
 
   @override
+  String get no_more_downloaded => 'No hay más capítulos descargados';
+
+  @override
+  String mode_is_on(String mode) {
+    return '«$mode» está activado';
+  }
+
+  @override
   String get read_next => 'Leer siguiente';
 
   @override
@@ -16367,7 +16485,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
       other: '$updateCount entradas de actualizaciones',
       one: '1 entrada de actualizaciones',
     );
-    return 'Esto elimina permanentemente $_temp0, $_temp1, $_temp2 y $_temp3. Sus seguimientos se desvinculan aquí; tus listas en esos servicios se conservan. Solo se puede deshacer revirtiendo.';
+    return 'Esto elimina $_temp0, $_temp1, $_temp2 y $_temp3. También se eliminan sus descargas. Sus seguimientos se desvinculan aquí; tus listas en esos servicios se conservan.';
   }
 
   @override
@@ -16401,18 +16519,12 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
       other: '$updateCount entradas de actualizaciones',
       one: '1 entrada de actualizaciones',
     );
-    return 'Esto elimina permanentemente $_temp0, $_temp1, $_temp2 y $_temp3. Sus seguimientos se desvinculan aquí; tus listas en esos servicios se conservan. Solo se puede deshacer revirtiendo.';
+    return 'Esto elimina $_temp0, $_temp1, $_temp2 y $_temp3. También se eliminan sus descargas. Sus seguimientos se desvinculan aquí; tus listas en esos servicios se conservan.';
   }
 
   @override
   String get delete_source_also_remove_extension =>
       'Eliminar también la extensión instalada';
-
-  @override
-  String get delete_source_keep_history => 'Conservar historial de lectura';
-
-  @override
-  String get delete_source_keep_downloads => 'Conservar registros de descargas';
 
   @override
   String get delete_source_button => 'Eliminar';
@@ -17703,6 +17815,32 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   }
 
   @override
+  String remove_titles_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '¿Quitar $n títulos y su historial?',
+      one: '¿Quitar $n título y su historial?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get removed_titles_note =>
+      'El tiempo que les dedicaste se conserva en Estadísticas. Al revertir vuelve todo, salvo los archivos eliminados.';
+
+  @override
+  String n_titles_removed(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n títulos eliminados',
+      one: '1 título eliminado',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get group_library_maintenance => 'Mantenimiento de la biblioteca';
 
   @override
@@ -18916,6 +19054,10 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get also_delete_downloads => 'Eliminar también sus descargas';
+
+  @override
+  String get also_delete_imported_files =>
+      'Eliminar también sus descargas y archivos importados';
 
   @override
   String get backup_restored => 'Copia de seguridad restaurada';
@@ -21775,6 +21917,58 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
       'La fuente ya no muestra ningún episodio';
 
   @override
+  String source_lacks_title(String source) {
+    return '$source ya no tiene este título';
+  }
+
+  @override
+  String get source_lacks_title_chapters =>
+      'Los capítulos nuevos solo pueden venir de otra fuente.';
+
+  @override
+  String get source_lacks_title_episodes =>
+      'Los episodios nuevos solo pueden venir de otra fuente.';
+
+  @override
+  String chapters_not_at_source(String chapters, String source) {
+    return 'Ya no en $source: $chapters';
+  }
+
+  @override
+  String chapters_back_at_source(String chapters, String source) {
+    return 'De nuevo en $source: $chapters';
+  }
+
+  @override
+  String not_at_source(String source) {
+    return 'Ya no en $source';
+  }
+
+  @override
+  String get not_at_source_info =>
+      'Se quedan hasta que los quites. Los que tienen descarga, marcador o notas no están marcados.';
+
+  @override
+  String source_dropped_most(String source) {
+    return '$source quitó la mayor parte de este título. Puede que otra fuente aún lo tenga completo.';
+  }
+
+  @override
+  String remove_chapters(String chapters) {
+    return 'Quitar $chapters';
+  }
+
+  @override
+  String chapters_removed(String chapters) {
+    return 'Quitado de la lista: $chapters';
+  }
+
+  @override
+  String last_loaded(String when) {
+    return 'Última carga: $when';
+  }
+
+  @override
   String get source_problem_browser => 'Pide una comprobación en el navegador';
 
   @override
@@ -23274,7 +23468,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get danmaku_not_there => 'No está';
 
   @override
-  String get danmaku_choose => 'Elegir';
+  String get choose => 'Elegir';
 
   @override
   String get danmaku_use_it => 'Usarlo';
@@ -23298,7 +23492,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   }
 
   @override
-  String danmaku_lacks_episode(String show) {
+  String lacks_episode(String show) {
     return '$show está, pero no este episodio';
   }
 
@@ -23308,17 +23502,17 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   }
 
   @override
-  String get danmaku_choose_show => 'elige la serie';
+  String get choose_show => 'elige la serie';
 
   @override
   String get danmaku_choose_episode => 'elige el episodio';
 
   @override
-  String get danmaku_choice_stays =>
+  String get choice_stays =>
       'Tu elección se mantiene para esta serie; los siguientes episodios la siguen solos.';
 
   @override
-  String get danmaku_search_again => 'Volver a buscar solo';
+  String get search_automatically_again => 'Volver a buscar solo';
 
   @override
   String next_in(int seconds) {

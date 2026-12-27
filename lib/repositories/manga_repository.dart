@@ -17,6 +17,7 @@ import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/manga_identity.dart';
+import 'package:mangayomi/repositories/reading_day_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/utils/pinyin.dart';
@@ -99,11 +100,10 @@ class MangaRepository {
     ItemType itemType,
   ) {
     final found = isar.mangas
-        .filter()
+        .where()
         .sourceEqualTo(source)
-        .and()
+        .filter()
         .linkEqualTo(link)
-        .and()
         .itemTypeEqualTo(itemType)
         .findAllSync();
     return found.where((m) => m.lang == lang).firstOrNull ??
@@ -112,19 +112,26 @@ class MangaRepository {
             .firstOrNull;
   }
 
-  List<Manga> twinsOf(Manga manga, Set<String> links) => isar.mangas
+  Manga? findByName(String name, ItemType itemType) {
+    final found = isar.mangas
+        .filter()
+        .nameEqualTo(name)
+        .itemTypeEqualTo(itemType)
+        .standsForIsNull()
+        .findAllSync();
+    return found.where((m) => m.favorite ?? false).firstOrNull ??
+        found.firstOrNull;
+  }
+
+  List<Manga> titlesAt(Source source, Set<String> links) => isar.mangas
       .where()
-      .sourceEqualTo(manga.source)
+      .sourceEqualTo(source.name)
       .filter()
-      .langEqualTo(manga.lang)
-      .itemTypeEqualTo(manga.itemType)
+      .langEqualTo(source.lang)
+      .itemTypeEqualTo(source.itemType)
       .anyOf(links, (q, link) => q.linkEqualTo(link))
       .findAllSync()
-      .where(
-        (m) =>
-            m.id != manga.id &&
-            (m.sourceId == null || m.sourceId == manga.sourceId),
-      )
+      .where((m) => m.sourceId == null || m.sourceId == source.id)
       .toList();
 
   Future<Manga?> findLocalByLink(String link, ItemType itemType) => isar.mangas
@@ -334,23 +341,48 @@ class MangaRepository {
         return true;
       });
 
-  Future<void> setStandsFor(int id, int libraryId) => writeTransaction(() {
-    final manga = isar.mangas.getSync(id);
-    if (manga == null || manga.standsFor == libraryId) return;
-    isar.mangas.putSync(manga..standsFor = libraryId);
-  });
+  Future<List<int>> setStandsFor(int id, int? libraryId) =>
+      writeTransaction(() {
+        final manga = isar.mangas.getSync(id);
+        if (manga == null) return const [];
+        final others = [
+          if (libraryId != null)
+            for (final other in _standingAt(
+              libraryId,
+              manga.source,
+              manga.sourceId,
+            ).findAllSync())
+              if (other.id != id) other,
+        ];
+        if (others.isEmpty && manga.standsFor == libraryId) return const [];
+        isar.mangas.putAllSync([
+          for (final other in others) other..standsFor = null,
+          manga..standsFor = libraryId,
+        ]);
+        return [for (final other in others) other.id!];
+      });
 
   Manga? stoodFor(Manga opened) =>
       opened.favorite == true || opened.standsFor == null
       ? null
       : findById(opened.standsFor!);
 
-  Future<List<Manga>> standingFor(int id) => isar.mangas
+  Future<Manga?> standingAt(int id, Source source) =>
+      _standingAt(id, source.name, source.id).findFirst();
+
+  QueryBuilder<Manga, Manga, QAfterFilterCondition> _standingAt(
+    int id,
+    String? source,
+    int? sourceId,
+  ) => isar.mangas
+      .where()
+      .sourceEqualTo(source)
       .filter()
-      .standsForEqualTo(id)
-      .not()
-      .favoriteEqualTo(true)
-      .findAll();
+      .sourceIdEqualTo(sourceId)
+      .standsForEqualTo(id);
+
+  Future<List<Manga>> standingFor(int id) =>
+      isar.mangas.filter().standsForEqualTo(id).findAll();
 
   Future<void> setCover(
     int id, {
@@ -527,12 +559,14 @@ class MangaRepository {
   Future<void> forgetHere(List<Manga> mangas) => dbWriteQueue.run(() {
     isar.writeTxnSync(() {
       for (final manga in mangas) {
+        _keepTime(manga);
         deleteWithChildrenSync(manga.id!);
       }
     });
   });
 
   void wipeManga(Manga manga) {
+    _keepTime(manga);
     deleteWithChildrenSync(manga.id!);
     changedPartRepository.recordRemoval(
       ActionType.removeItem,
@@ -541,48 +575,31 @@ class MangaRepository {
     );
   }
 
-  void deleteWithChildrenSync(
-    int id, {
-    bool keepHistory = false,
-    bool keepDownloads = false,
-  }) {
+  void _keepTime(Manga manga) {
+    final seconds = isar.historys
+        .where()
+        .mangaIdEqualTo(manga.id)
+        .readingTimeSecondsProperty()
+        .findAllSync()
+        .nonNulls
+        .sum;
+    final stored = seconds > 0 ? findById(manga.id!) : null;
+    if (stored != null) readingDayRepository.keepSync(stored, seconds);
+  }
+
+  void deleteWithChildrenSync(int id) {
     onDeleted?.call(id);
-    if (!keepHistory) isar.historys.where().mangaIdEqualTo(id).deleteAllSync();
+    isar.historys.where().mangaIdEqualTo(id).deleteAllSync();
     isar.updates.where().mangaIdEqualTo(id).deleteAllSync();
     isar.tracks.where().mangaIdEqualToAnyItemType(id).deleteAllSync();
     final chapterIds = [
       for (final chapter in chapterRepository.getAllByMangaId(id)) chapter.id!,
     ];
-    if (!keepDownloads) isar.downloads.deleteAllSync(chapterIds);
+    isar.downloads.deleteAllSync(chapterIds);
     isar.chapters.deleteAllSync(chapterIds);
     isar.mangas.deleteSync(id);
     settingsRepository.forgetSync((s) => s.forgetTitle(id));
   }
-
-  Future<void> deleteLibrarySourceGroup(
-    List<Manga> mangaList, {
-    int? removeSourceId,
-    bool keepHistory = false,
-    bool keepDownloads = false,
-  }) => dbWriteQueue.run(() {
-    isar.writeTxnSync(() {
-      for (final manga in mangaList) {
-        deleteWithChildrenSync(
-          manga.id!,
-          keepHistory: keepHistory,
-          keepDownloads: keepDownloads,
-        );
-        changedPartRepository.recordRemoval(
-          ActionType.removeItem,
-          manga.id,
-          manga.clientId,
-        );
-      }
-      if (removeSourceId != null) {
-        isar.sources.deleteSync(removeSourceId);
-      }
-    });
-  });
 }
 
 final mangaRepository = MangaRepository();

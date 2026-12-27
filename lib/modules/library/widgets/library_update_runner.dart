@@ -126,6 +126,7 @@ Future<void> _update(
       actions: [ShioriToastAction(l10n.stop, notifier.stop)],
     );
     result = await notifier.runUpdate(
+      mayGoOn: () async => !await isOffline(),
       mangaList: mangaList,
       itemtype: itemtype,
       wholeLibrary: wholeLibrary,
@@ -149,7 +150,13 @@ Future<void> _update(
       .read(updateErrorsProvider.notifier)
       .merge(result.attempted, result.failures);
   final found = result.found;
-  if (result.stopped && found.isEmpty) return;
+  final cutOff = result.cutOffAt != null;
+  if (result.stopped && found.isEmpty) {
+    if (cutOff) {
+      botToast(l10n.no_internet, second: 5, tone: ShioriToastTone.warning);
+    }
+    return;
+  }
   final episodes = found[ItemType.anime];
   final chapters = [?found[ItemType.manga], ?found[ItemType.novel]];
   final shown = found.isEmpty || found.containsKey(itemType)
@@ -169,6 +176,7 @@ Future<void> _update(
         ),
       if (result.skipped > 0) l10n.library_update_skipped(result.skipped),
       if (failed > 0) l10n.update_failed_count(failed),
+      if (cutOff) l10n.no_internet,
     ].join('\n'),
     second: failed > 0 ? 10 : 5,
     actions: [

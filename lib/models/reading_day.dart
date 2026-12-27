@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/manga.dart';
 
@@ -77,6 +79,15 @@ class ReadingDay {
         episodes: (json['episodes'] as List?)?.cast<String>().toList() ?? [],
         updatedAt: json['updatedAt'],
       );
+
+  bool takeCounts(ReadingDay other) {
+    final before = (seconds, characters, words, episodes.length);
+    seconds = max(seconds, other.seconds);
+    characters = max(characters, other.characters);
+    words = max(words, other.words);
+    episodes = {...episodes, ...other.episodes}.toList();
+    return before != (seconds, characters, words, episodes.length);
+  }
 
   Map<String, dynamic> toJson() => {
     'clientId': clientId,

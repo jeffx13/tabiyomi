@@ -52,6 +52,7 @@ const _notIndexed = {
   'merge_manga_choose_primary_title',
   'merge_preview_title',
   'also_delete_downloads',
+  'also_delete_imported_files',
   'remove_entries_confirm',
   'remove_local_folder',
   'no_tracker_connected',

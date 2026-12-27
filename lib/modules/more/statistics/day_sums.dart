@@ -41,19 +41,20 @@ int daysInARow(Iterable<ReadingDay> rows, DateTime today) {
 }
 
 class TitleSum {
-  TitleSum(this.first);
+  TitleSum(this.last);
 
-  final ReadingDay first;
+  ReadingDay last;
   int seconds = 0, characters = 0, words = 0;
   final episodes = <String>{};
 
-  ItemType get itemType => first.itemType;
+  ItemType get itemType => last.itemType;
 }
 
 List<TitleSum> byTitle(Iterable<ReadingDay> rows) {
   final sums = <(ItemType, bool, String), TitleSum>{};
   for (final row in rows) {
     final sum = sums[(row.itemType, row.audio, row.name)] ??= TitleSum(row);
+    if (row.day > sum.last.day) sum.last = row;
     sum
       ..seconds += row.seconds
       ..characters += row.characters

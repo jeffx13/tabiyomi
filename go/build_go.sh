@@ -26,15 +26,15 @@ log_error() {
 
 check_prerequisites() {
     log_info "Checking prerequisites..."
-
+    
     if ! command -v go &> /dev/null; then
-        log_error "Go is not installed. Please install Go 1.22 or newer."
+        log_error "Go is not installed. Install the version go.mod names."
         exit 1
     fi
-
+    
     GO_VERSION=$(go version | grep -o 'go[0-9]\+\.[0-9]\+' | sed 's/go//')
     log_info "Detected Go version: $GO_VERSION"
-
+    
     if [ ! -f "go.mod" ]; then
         log_error "go.mod not found. Run this script from the 'go' directory of the Tabiyomi project."
         exit 1
@@ -45,10 +45,7 @@ check_prerequisites() {
 install_gomobile() {
     if ! command -v gomobile &> /dev/null; then
         log_info "Installing gomobile..."
-        local version
-        version=$(go list -m -f '{{.Version}}' golang.org/x/mobile)
-        go install "golang.org/x/mobile/cmd/gomobile@$version"
-        go install "golang.org/x/mobile/cmd/gobind@$version"
+        go install tool
 
         export PATH=$PATH:$(go env GOPATH)/bin
         # No gomobile init: it pulls gobind@latest, which may need a newer Go
@@ -64,27 +61,29 @@ build_linux() {
 
 build_macos() {
     log_info "Building for macOS..."
-
+    
     if [[ "$OSTYPE" != "darwin"* ]]; then
         log_warning "macOS build requested but you're not on macOS. Build might fail."
     fi
-
+    
     mkdir -p ../macos/Frameworks
+
+    export MACOSX_DEPLOYMENT_TARGET=12.0
 
     log_info "Building macOS ARM64..."
     CGO_ENABLED=1 GOARCH=arm64 go build -buildmode=c-shared -ldflags="-s -w" -trimpath -o libmtorrentserver_arm64.dylib ./binding/desktop
-
+    
     log_info "Building macOS AMD64..."
     CGO_ENABLED=1 GOARCH=amd64 go build -buildmode=c-shared -ldflags="-s -w" -trimpath -o libmtorrentserver_amd64.dylib ./binding/desktop
-
+    
     if command -v lipo &> /dev/null; then
         log_info "Creating universal binary..."
         lipo -create -output ../macos/Frameworks/libmtorrentserver.dylib libmtorrentserver_arm64.dylib libmtorrentserver_amd64.dylib
-
+        
         log_info "Cleaning up intermediate binaries..."
         rm -f libmtorrentserver_arm64.dylib libmtorrentserver_amd64.dylib
         rm -f libmtorrentserver_arm64.h libmtorrentserver_amd64.h
-
+        
         log_success "macOS build completed: ../macos/Frameworks/libmtorrentserver.dylib (universal)"
     else
         log_warning "lipo not available. Separate binaries are available."
@@ -93,13 +92,13 @@ build_macos() {
 
 build_windows() {
     log_info "Building for Windows..."
-
+    
     mkdir -p ../windows
-
+    
     export CGO_ENABLED=1
     export CC=gcc
     export GOARCH=amd64
-
+    
     if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "win32" ]]; then
         go build -buildmode=c-shared -ldflags="-s -w -extldflags=-static" -trimpath -o ../windows/libmtorrentserver.dll ./binding/desktop
     else
@@ -113,33 +112,34 @@ build_windows() {
             return 1
         fi
     fi
-
+    
     log_success "Windows build completed: ../windows/libmtorrentserver.dll"
 }
 
 build_android() {
     log_info "Building for Android..."
-
+    
     install_gomobile
-
+    
     if [ -z "$ANDROID_NDK_HOME" ] && [ -z "$ANDROID_NDK_ROOT" ]; then
         log_warning "ANDROID_NDK_HOME or ANDROID_NDK_ROOT not defined. Android build might fail."
         log_warning "Install Android Studio and NDK, then set the environment variable."
         log_warning "Example: export ANDROID_NDK_HOME=/path/to/android/sdk/ndk/25.2.9519653"
     fi
-
+    
     if ! javac -version &> /dev/null; then
         log_warning "javac (Java Development Kit) not working. Android build might fail."
         log_warning "Install Oracle JDK or OpenJDK and configure JAVA_HOME."
         log_warning "On macOS: brew install openjdk@11"
         log_warning "Then: export JAVA_HOME=\$(brew --prefix openjdk@11)"
     fi
-
+    
     log_info "Building Android AAR..."
-
+    
     mkdir -p ../android/app/libs
-
-    if ! gomobile bind -v -tags mobile -target=android/arm,android/arm64,android/amd64,android/386 -androidapi 21 -ldflags="-s -w -checklinkname=0" -trimpath -o ../android/app/libs/libmtorrentserver.aar ./binding/mobile; then
+    
+    # checklinkname=0 is for anet v0.0.5, max-page-size for 16 KB phones
+    if ! gomobile bind -v -tags mobile -target=android/arm,android/arm64,android/amd64,android/386 -androidapi 21 -ldflags="-s -w -checklinkname=0 -extldflags=-Wl,-z,max-page-size=16384" -trimpath -o ../android/app/libs/libmtorrentserver.aar ./binding/mobile; then
         log_error "Android build failed."
         log_error "Common error: 'invalid reference to net.zoneCache'"
         log_error ""
@@ -149,9 +149,7 @@ build_android() {
         log_error "   - Install Android NDK via SDK Manager"
         log_error "   - Set ANDROID_NDK_HOME"
         log_error ""
-        log_error "2. Update Go to latest version:"
-        log_error "   - current go version: $(go version)"
-        log_error "   - Recommended: Go 1.21 or newer"
+        log_error "2. Use the Go version go.mod names (this is $(go version))"
         log_error ""
         log_error "3. Known issue with github.com/wlynxg/anet:"
         log_error "   - This package uses internal Go APIs"
@@ -163,10 +161,10 @@ build_android() {
         log_error ""
         log_error "5. Alternative - Desktop build only:"
         log_error "   ./build_go.sh linux macos windows"
-
+        
         return 1
     fi
-
+    
     rm -f ../android/app/libs/libmtorrentserver-sources.jar
     log_success "Android build completed: ../android/app/libs/libmtorrentserver.aar"
 }
@@ -174,25 +172,25 @@ build_android() {
 
 build_ios() {
     log_info "Building for iOS..."
-
+    
     if [[ "$OSTYPE" != "darwin"* ]]; then
         log_error "iOS build is only possible on macOS."
         return 1
     fi
-
+    
     if ! command -v xcodebuild &> /dev/null; then
         log_error "Xcode is not installed."
         return 1
     fi
-
+    
     install_gomobile
-
+    
     log_info "Building iOS XCFramework..."
-
+    
     mkdir -p ../ios/Frameworks
-
+    
     gomobile bind -v -tags mobile -target=ios,iossimulator -ldflags="-s -w -checklinkname=0" -trimpath -o ../ios/Frameworks/Libmtorrentserver.xcframework ./binding/mobile
-
+    
     log_success "iOS build completed: ../ios/Frameworks/Libmtorrentserver.xcframework"
 }
 
@@ -242,13 +240,13 @@ done
 
 main() {
     log_info "Starting Go build for Tabiyomi"
-
+    
     check_prerequisites
-
+    
     if [ "$BUILD_ALL" = true ]; then
         TARGETS=("linux" "macos" "windows" "android" "ios")
     fi
-
+    
     if [ ${#TARGETS[@]} -eq 0 ]; then
         log_warning "No target specified. Building for current platform..."
         case "$OSTYPE" in
@@ -262,7 +260,7 @@ main() {
                 ;;
         esac
     fi
-
+    
     # Subshell with -e, because a plain if turns -e off
     local failed=0
     for target in "${TARGETS[@]}"; do

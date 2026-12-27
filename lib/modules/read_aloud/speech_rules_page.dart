@@ -174,13 +174,10 @@ class _RuleDialogState extends State<_RuleDialog> {
             decoration: InputDecoration(labelText: l10n.speech_rule_replace),
             onChanged: (_) => setState(() {}),
           ),
-          ListTileTheme.merge(
-            contentPadding: EdgeInsets.zero,
-            child: ShioriSwitchRow(
-              title: l10n.speech_rule_regex,
-              value: _regex,
-              onChanged: (v) => setState(() => _regex = v),
-            ),
+          ShioriSwitchRow(
+            title: l10n.speech_rule_regex,
+            value: _regex,
+            onChanged: (v) => setState(() => _regex = v),
           ),
           TextField(
             controller: _sample,

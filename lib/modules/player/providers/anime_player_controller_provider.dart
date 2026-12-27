@@ -92,11 +92,15 @@ class AnimeStreamController extends _$AnimeStreamController
     final (title: library, rows: _) = _library!;
     final ours = ChapterControllerMixin.neighboursIn(library, own);
     final there = Listing.of(getManga()), here = Listing.of(library);
-    Chapter? from(Chapter? chapter) => chapter == null
-        ? null
+    final downloadedOnly =
+        settingsRepository.current.downloadedOnlyMode ?? false;
+    Chapter? from(Chapter? chapter) => chapter == null || downloadedOnly
+        ? chapter
         : there.same(chapter, here).firstOrNull ?? chapter;
     final next = from(ours.next);
-    if (next != null && next.mangaId == library.id) unawaited(_askTheirs());
+    if (next != null && next.mangaId == library.id && !downloadedOnly) {
+      unawaited(_askTheirs());
+    }
     return (
       previous: from(ours.previous) ?? theirs.previous,
       next: next ?? theirs.next,

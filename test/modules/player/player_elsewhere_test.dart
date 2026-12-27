@@ -201,6 +201,13 @@ void main() {
         tester.state(find.byType(AnimeStreamPage)) as AnimeEpisodeMixin;
     expect(playing.streamController.getPrevEpisode().mangaId, copy);
     expect(playing.streamController.getNextEpisode().id, 4);
+
+    page.mpv.plays(const Duration(minutes: 1));
+    await page.away();
+    playing.playNextEpisode();
+    await page.until(() => playing.episode.id == 4);
+    expect(page.players, hasLength(3));
+    expect(playing.sourcePicks, same(SeriesPicks.ofSource(1)));
     await page.close();
   });
 }

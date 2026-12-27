@@ -16,6 +16,7 @@ import 'package:mangayomi/modules/migration/widgets/mass_migration_resolved_item
 import 'package:mangayomi/modules/migration/widgets/mass_migration_summary_phase.dart';
 import 'package:mangayomi/modules/migration/widgets/mass_migration_widgets.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/get_detail.dart';
 import 'package:mangayomi/services/keep_awake.dart';
@@ -27,12 +28,12 @@ enum _MassMigrationPhase { matching, review, applying, summary }
 
 class MassMigrationRunnerScreen extends ConsumerStatefulWidget {
   const MassMigrationRunnerScreen({
-    required this.sourceGroup,
+    required this.groups,
     required this.destinationSource,
     super.key,
   });
 
-  final MassMigrationSourceGroup sourceGroup;
+  final List<MassMigrationSourceGroup> groups;
   final Source destinationSource;
 
   @override
@@ -44,6 +45,8 @@ class _MassMigrationRunnerScreenState
     extends ConsumerState<MassMigrationRunnerScreen> {
   _MassMigrationPhase _phase = _MassMigrationPhase.matching;
   int _currentIndex = 0;
+
+  var _moving = const <MassMigrationResolvedItem>[];
   int _migratedCount = 0;
   int _skippedCount = 0;
   final List<({String name, String why})> _failedItems = [];
@@ -105,7 +108,7 @@ class _MassMigrationRunnerScreenState
       appBar: AppBar(title: Text(l10n.mass_migration_title)),
       body: switch (_phase) {
         _MassMigrationPhase.matching => MassMigrationMatchingPhase(
-          sourceGroup: widget.sourceGroup,
+          groups: widget.groups,
           destinationSource: widget.destinationSource,
           currentIndex: _currentIndex,
           resolvedItems: _resolvedItems,
@@ -113,14 +116,12 @@ class _MassMigrationRunnerScreenState
         _MassMigrationPhase.review => _buildReviewPhase(context),
         _MassMigrationPhase.applying => MassMigrationApplyingPhase(
           destinationSource: widget.destinationSource,
-          sourceGroup: widget.sourceGroup,
-          selectedItems: _resolvedItems
-              .where((item) => item.shouldMigrate)
-              .toList(),
+          groups: widget.groups,
+          selectedItems: _moving,
           currentIndex: _currentIndex,
         ),
         _MassMigrationPhase.summary => MassMigrationSummaryPhase(
-          sourceGroup: widget.sourceGroup,
+          groups: widget.groups,
           destinationSource: widget.destinationSource,
           resolvedItems: _resolvedItems,
           migratedCount: _migratedCount,
@@ -145,7 +146,7 @@ class _MassMigrationRunnerScreenState
         .where((item) => !item.hasMatch && item.errorMessage == null)
         .length;
     final selected = _resolvedItems.where((item) => item.shouldMigrate);
-    final losses = lossesInWords(l10n, widget.sourceGroup.itemType, (
+    final losses = lossesInWords(l10n, widget.groups.itemType, (
       marks: selected.map((item) => item.lost.marks).sum,
       read: selected.map((item) => item.lost.read).sum,
       place: false,
@@ -239,8 +240,9 @@ class _MassMigrationRunnerScreenState
                 ),
                 child: MassMigrationResolvedItemCard(
                   item: item,
-                  sourceGroup: widget.sourceGroup,
+                  sourceGroup: widget.groups.of(item.sourceItem),
                   destinationSource: widget.destinationSource,
+                  becomesOneWith: _becomesOneWith(index),
                   isLoadingCandidate: _loadingCandidateIndexes.contains(index),
                   onShouldMigrateChanged: (v) => _updateShouldMigrate(index, v),
                   onPickAnotherCandidate: () => _pickAnotherCandidate(index),
@@ -267,8 +269,53 @@ class _MassMigrationRunnerScreenState
     );
   }
 
+  Source _to(MassMigrationResolvedItem item) =>
+      item.destination ?? widget.destinationSource;
+
+  Manga? _becomesOneWith(int index) {
+    final item = _resolvedItems[index];
+    if (!item.shouldMigrate) return null;
+    final moving = _resolvedItems.where((other) => other.shouldMigrate);
+    for (final other in moving) {
+      if (other != item &&
+          _to(other).id == _to(item).id &&
+          other.links.any(item.links.contains)) {
+        return other.sourceItem;
+      }
+    }
+    final ids = {for (final other in moving) other.sourceItem.id};
+    return mangaRepository
+        .titlesAt(_to(item), item.links)
+        .firstWhereOrNull(
+          (title) => (title.favorite ?? false) && !ids.contains(title.id),
+        );
+  }
+
+  List<MassMigrationResolvedItem> _leavingFirst(
+    Iterable<MassMigrationResolvedItem> items,
+  ) {
+    bool isInTheWay(MassMigrationResolvedItem item, Manga there) =>
+        there.source == _to(item).name &&
+        there.lang == _to(item).lang &&
+        item.links.contains(there.link);
+    final left = [...items];
+    final ordered = <MassMigrationResolvedItem>[];
+    while (left.isNotEmpty) {
+      final next =
+          left.firstWhereOrNull(
+            (item) => !left.any(
+              (other) => other != item && isInTheWay(item, other.sourceItem),
+            ),
+          ) ??
+          left.first;
+      left.remove(next);
+      ordered.add(next);
+    }
+    return ordered;
+  }
+
   Future<void> _processAllItems() async {
-    final items = widget.sourceGroup.items;
+    final items = widget.groups.titles;
     final matched = List<MassMigrationResolvedItem?>.filled(items.length, null);
     await _match(items, (i, item) {
       matched[i] = item;
@@ -432,12 +479,12 @@ class _MassMigrationRunnerScreenState
   }
 
   Future<void> _startMigration() async {
-    final selectedItems = _resolvedItems
-        .where((item) => item.shouldMigrate)
-        .toList();
+    final selectedItems = _leavingFirst(
+      _resolvedItems.where((item) => item.shouldMigrate),
+    );
     if (selectedItems.isEmpty) {
       setState(() {
-        _skippedCount = widget.sourceGroup.items.length;
+        _skippedCount = widget.groups.titles.length;
         _phase = _MassMigrationPhase.summary;
       });
       return;
@@ -445,8 +492,9 @@ class _MassMigrationRunnerScreenState
 
     setState(() {
       _phase = _MassMigrationPhase.applying;
+      _moving = selectedItems;
       _migratedCount = 0;
-      _skippedCount = widget.sourceGroup.items.length - selectedItems.length;
+      _skippedCount = widget.groups.titles.length - selectedItems.length;
       _failedItems.clear();
       _currentIndex = 0;
     });

@@ -339,10 +339,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             Expanded(
               child: ListenableBuilder(
                 listenable: Listenable.merge([
-                  downloadWait,
-                  downloadsPaused,
-                  downloadHold,
-                  scheduledDownloads,
+                  downloadHeldChanges,
                   runningDownloads,
                   downloadLive,
                 ]),

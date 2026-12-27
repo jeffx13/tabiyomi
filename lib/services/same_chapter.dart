@@ -109,12 +109,17 @@ class Listing {
       : const [];
 }
 
-({Manga title, List<Chapter> rows})? librarysOwn(Chapter chapter) {
+({Manga title, List<Chapter> rows})? librarysOwn(
+  Chapter chapter, {
+  bool beside = false,
+}) {
   final own = chapter.manga.value;
   if (own == null) return null;
   // Read again, an open player's copy of the title is stale
   final opened = mangaRepository.findById(own.id!) ?? own;
-  final library = mangaRepository.stoodFor(opened);
+  final library = beside && opened.standsFor != null
+      ? mangaRepository.findById(opened.standsFor!)
+      : mangaRepository.stoodFor(opened);
   if (library == null) return null;
   final rows = Listing.of(library).same(chapter, Listing.of(opened));
   for (final row in rows) {

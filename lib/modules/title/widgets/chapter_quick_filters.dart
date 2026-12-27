@@ -2,13 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/main_view/widgets/mode_bars.dart';
 import 'package:mangayomi/modules/title/widgets/audio_rows.dart';
 import 'package:mangayomi/modules/title/widgets/read_action.dart';
+import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:shiori/shiori.dart';
 
 class ChapterQuickFilters extends ConsumerWidget {
@@ -27,12 +30,13 @@ class ChapterQuickFilters extends ConsumerWidget {
     final (groups, hidden) = ref.watch(
       scanlatorsFilterStateProvider(mangaId: manga.id!),
     );
-    final chapters = [
-      for (final c in manga.chapters)
-        if (!hidden.contains(c.scanlator)) c,
-    ];
     final downloadedIds =
         ref.watch(downloadedChapterIdsProvider).asData?.value ?? const <int>{};
+    final downloadedOnly = ref.watch(downloadedOnlyStateProvider);
+    final chapters = [
+      for (final c in manga.onDevice(manga.chapters))
+        if (!hidden.contains(c.scanlator)) c,
+    ];
     final chips = <(String, int, int, VoidCallback)>[
       (
         isAudioTitle(manga)
@@ -48,8 +52,10 @@ class ChapterQuickFilters extends ConsumerWidget {
         (
           l10n.downloaded,
           chapters.where((c) => downloadedIds.contains(c.id)).length,
-          ref.watch(downloaded),
-          () => ref.read(downloaded.notifier).update(),
+          downloadedOnly ? 1 : ref.watch(downloaded),
+          downloadedOnly
+              ? () => endDownloadedOnly(context)
+              : () => ref.read(downloaded.notifier).update(),
         ),
       (
         l10n.bookmarked,

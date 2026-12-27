@@ -67,51 +67,61 @@ const ChapterSchema = CollectionSchema(
       name: r'isTrailer',
       type: IsarType.bool,
     ),
-    r'lastPageRead': PropertySchema(
+    r'isUnlisted': PropertySchema(
       id: 14,
+      name: r'isUnlisted',
+      type: IsarType.bool,
+    ),
+    r'lastPageRead': PropertySchema(
+      id: 15,
       name: r'lastPageRead',
       type: IsarType.string,
     ),
-    r'mangaId': PropertySchema(id: 15, name: r'mangaId', type: IsarType.long),
-    r'name': PropertySchema(id: 16, name: r'name', type: IsarType.string),
-    r'number': PropertySchema(id: 17, name: r'number', type: IsarType.double),
+    r'mangaId': PropertySchema(id: 16, name: r'mangaId', type: IsarType.long),
+    r'name': PropertySchema(id: 17, name: r'name', type: IsarType.string),
+    r'number': PropertySchema(id: 18, name: r'number', type: IsarType.double),
     r'pageCount': PropertySchema(
-      id: 18,
+      id: 19,
       name: r'pageCount',
       type: IsarType.long,
     ),
     r'pageSpot': PropertySchema(
-      id: 19,
+      id: 20,
       name: r'pageSpot',
       type: IsarType.double,
     ),
     r'pageSpotAt': PropertySchema(
-      id: 20,
+      id: 21,
       name: r'pageSpotAt',
       type: IsarType.long,
     ),
-    r'place': PropertySchema(id: 21, name: r'place', type: IsarType.long),
+    r'place': PropertySchema(id: 22, name: r'place', type: IsarType.long),
     r'position': PropertySchema(
-      id: 22,
+      id: 23,
       name: r'position',
       type: IsarType.string,
     ),
     r'scanlator': PropertySchema(
-      id: 23,
+      id: 24,
       name: r'scanlator',
       type: IsarType.string,
     ),
     r'thumbnailUrl': PropertySchema(
-      id: 24,
+      id: 25,
       name: r'thumbnailUrl',
       type: IsarType.string,
     ),
+    r'unlistedSince': PropertySchema(
+      id: 26,
+      name: r'unlistedSince',
+      type: IsarType.long,
+    ),
     r'updatedAt': PropertySchema(
-      id: 25,
+      id: 27,
       name: r'updatedAt',
       type: IsarType.long,
     ),
-    r'url': PropertySchema(id: 26, name: r'url', type: IsarType.string),
+    r'url': PropertySchema(id: 28, name: r'url', type: IsarType.string),
   },
 
   estimateSize: _chapterEstimateSize,
@@ -314,19 +324,21 @@ void _chapterSerialize(
   writer.writeBool(offsets[11], object.isFiller);
   writer.writeBool(offsets[12], object.isRead);
   writer.writeBool(offsets[13], object.isTrailer);
-  writer.writeString(offsets[14], object.lastPageRead);
-  writer.writeLong(offsets[15], object.mangaId);
-  writer.writeString(offsets[16], object.name);
-  writer.writeDouble(offsets[17], object.number);
-  writer.writeLong(offsets[18], object.pageCount);
-  writer.writeDouble(offsets[19], object.pageSpot);
-  writer.writeLong(offsets[20], object.pageSpotAt);
-  writer.writeLong(offsets[21], object.place);
-  writer.writeString(offsets[22], object.position);
-  writer.writeString(offsets[23], object.scanlator);
-  writer.writeString(offsets[24], object.thumbnailUrl);
-  writer.writeLong(offsets[25], object.updatedAt);
-  writer.writeString(offsets[26], object.url);
+  writer.writeBool(offsets[14], object.isUnlisted);
+  writer.writeString(offsets[15], object.lastPageRead);
+  writer.writeLong(offsets[16], object.mangaId);
+  writer.writeString(offsets[17], object.name);
+  writer.writeDouble(offsets[18], object.number);
+  writer.writeLong(offsets[19], object.pageCount);
+  writer.writeDouble(offsets[20], object.pageSpot);
+  writer.writeLong(offsets[21], object.pageSpotAt);
+  writer.writeLong(offsets[22], object.place);
+  writer.writeString(offsets[23], object.position);
+  writer.writeString(offsets[24], object.scanlator);
+  writer.writeString(offsets[25], object.thumbnailUrl);
+  writer.writeLong(offsets[26], object.unlistedSince);
+  writer.writeLong(offsets[27], object.updatedAt);
+  writer.writeString(offsets[28], object.url);
 }
 
 Chapter _chapterDeserialize(
@@ -349,22 +361,24 @@ Chapter _chapterDeserialize(
     isFiller: reader.readBoolOrNull(offsets[11]),
     isRead: reader.readBoolOrNull(offsets[12]),
     isTrailer: reader.readBoolOrNull(offsets[13]),
-    lastPageRead: reader.readStringOrNull(offsets[14]),
-    mangaId: reader.readLongOrNull(offsets[15]),
-    name: reader.readStringOrNull(offsets[16]),
-    number: reader.readDoubleOrNull(offsets[17]),
-    pageCount: reader.readLongOrNull(offsets[18]),
-    scanlator: reader.readStringOrNull(offsets[23]),
-    thumbnailUrl: reader.readStringOrNull(offsets[24]),
-    updatedAt: reader.readLongOrNull(offsets[25]),
-    url: reader.readStringOrNull(offsets[26]),
+    lastPageRead: reader.readStringOrNull(offsets[15]),
+    mangaId: reader.readLongOrNull(offsets[16]),
+    name: reader.readStringOrNull(offsets[17]),
+    number: reader.readDoubleOrNull(offsets[18]),
+    pageCount: reader.readLongOrNull(offsets[19]),
+    scanlator: reader.readStringOrNull(offsets[24]),
+    thumbnailUrl: reader.readStringOrNull(offsets[25]),
+    updatedAt: reader.readLongOrNull(offsets[27]),
+    url: reader.readStringOrNull(offsets[28]),
   );
   object.annotations = reader.readStringOrNull(offsets[0]);
   object.depth = reader.readLongOrNull(offsets[4]);
-  object.pageSpot = reader.readDoubleOrNull(offsets[19]);
-  object.pageSpotAt = reader.readLongOrNull(offsets[20]);
-  object.place = reader.readLongOrNull(offsets[21]);
-  object.position = reader.readStringOrNull(offsets[22]);
+  object.isUnlisted = reader.readBoolOrNull(offsets[14]);
+  object.pageSpot = reader.readDoubleOrNull(offsets[20]);
+  object.pageSpotAt = reader.readLongOrNull(offsets[21]);
+  object.place = reader.readLongOrNull(offsets[22]);
+  object.position = reader.readStringOrNull(offsets[23]);
+  object.unlistedSince = reader.readLongOrNull(offsets[26]);
   return object;
 }
 
@@ -404,30 +418,34 @@ P _chapterDeserializeProp<P>(
     case 13:
       return (reader.readBoolOrNull(offset)) as P;
     case 14:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 15:
-      return (reader.readLongOrNull(offset)) as P;
-    case 16:
       return (reader.readStringOrNull(offset)) as P;
+    case 16:
+      return (reader.readLongOrNull(offset)) as P;
     case 17:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 18:
-      return (reader.readLongOrNull(offset)) as P;
-    case 19:
       return (reader.readDoubleOrNull(offset)) as P;
-    case 20:
+    case 19:
       return (reader.readLongOrNull(offset)) as P;
+    case 20:
+      return (reader.readDoubleOrNull(offset)) as P;
     case 21:
       return (reader.readLongOrNull(offset)) as P;
     case 22:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 23:
       return (reader.readStringOrNull(offset)) as P;
     case 24:
       return (reader.readStringOrNull(offset)) as P;
     case 25:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 26:
+      return (reader.readLongOrNull(offset)) as P;
+    case 27:
+      return (reader.readLongOrNull(offset)) as P;
+    case 28:
       return (reader.readStringOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -2679,6 +2697,32 @@ extension ChapterQueryFilter
     });
   }
 
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> isUnlistedIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'isUnlisted'),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> isUnlistedIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'isUnlisted'),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> isUnlistedEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'isUnlisted', value: value),
+      );
+    });
+  }
+
   QueryBuilder<Chapter, Chapter, QAfterFilterCondition> lastPageReadIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -3973,6 +4017,80 @@ extension ChapterQueryFilter
     });
   }
 
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> unlistedSinceIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'unlistedSince'),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition>
+  unlistedSinceIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'unlistedSince'),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> unlistedSinceEqualTo(
+    int? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'unlistedSince', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition>
+  unlistedSinceGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'unlistedSince',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> unlistedSinceLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'unlistedSince',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> unlistedSinceBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'unlistedSince',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
   QueryBuilder<Chapter, Chapter, QAfterFilterCondition> updatedAtIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -4400,6 +4518,18 @@ extension ChapterQuerySortBy on QueryBuilder<Chapter, Chapter, QSortBy> {
     });
   }
 
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> sortByIsUnlisted() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isUnlisted', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> sortByIsUnlistedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isUnlisted', Sort.desc);
+    });
+  }
+
   QueryBuilder<Chapter, Chapter, QAfterSortBy> sortByLastPageRead() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'lastPageRead', Sort.asc);
@@ -4529,6 +4659,18 @@ extension ChapterQuerySortBy on QueryBuilder<Chapter, Chapter, QSortBy> {
   QueryBuilder<Chapter, Chapter, QAfterSortBy> sortByThumbnailUrlDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'thumbnailUrl', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> sortByUnlistedSince() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'unlistedSince', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> sortByUnlistedSinceDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'unlistedSince', Sort.desc);
     });
   }
 
@@ -4739,6 +4881,18 @@ extension ChapterQuerySortThenBy
     });
   }
 
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> thenByIsUnlisted() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isUnlisted', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> thenByIsUnlistedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isUnlisted', Sort.desc);
+    });
+  }
+
   QueryBuilder<Chapter, Chapter, QAfterSortBy> thenByLastPageRead() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'lastPageRead', Sort.asc);
@@ -4871,6 +5025,18 @@ extension ChapterQuerySortThenBy
     });
   }
 
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> thenByUnlistedSince() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'unlistedSince', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QAfterSortBy> thenByUnlistedSinceDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'unlistedSince', Sort.desc);
+    });
+  }
+
   QueryBuilder<Chapter, Chapter, QAfterSortBy> thenByUpdatedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'updatedAt', Sort.asc);
@@ -4996,6 +5162,12 @@ extension ChapterQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Chapter, Chapter, QDistinct> distinctByIsUnlisted() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'isUnlisted');
+    });
+  }
+
   QueryBuilder<Chapter, Chapter, QDistinct> distinctByLastPageRead({
     bool caseSensitive = true,
   }) {
@@ -5069,6 +5241,12 @@ extension ChapterQueryWhereDistinct
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'thumbnailUrl', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<Chapter, Chapter, QDistinct> distinctByUnlistedSince() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'unlistedSince');
     });
   }
 
@@ -5179,6 +5357,12 @@ extension ChapterQueryProperty
     });
   }
 
+  QueryBuilder<Chapter, bool?, QQueryOperations> isUnlistedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'isUnlisted');
+    });
+  }
+
   QueryBuilder<Chapter, String?, QQueryOperations> lastPageReadProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'lastPageRead');
@@ -5242,6 +5426,12 @@ extension ChapterQueryProperty
   QueryBuilder<Chapter, String?, QQueryOperations> thumbnailUrlProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'thumbnailUrl');
+    });
+  }
+
+  QueryBuilder<Chapter, int?, QQueryOperations> unlistedSinceProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'unlistedSince');
     });
   }
 

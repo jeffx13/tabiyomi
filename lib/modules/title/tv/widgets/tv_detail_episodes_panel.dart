@@ -21,12 +21,14 @@ class TvDetailEpisodesPanel extends StatefulWidget {
     required this.loading,
     required this.onExitLeft,
     required this.onOpen,
+    this.underHeading,
     this.onClearFilters,
     this.nameOf,
     this.filler = const {},
   });
 
   final String heading;
+  final Widget? underHeading;
 
   final String title;
   final List<Chapter> episodes;
@@ -81,6 +83,7 @@ class _TvDetailEpisodesPanelState extends State<TvDetailEpisodesPanel> {
             ),
           ),
         ),
+        ?widget.underHeading,
         if (ranges.isNotEmpty)
           ChapterRangeChips(
             ranges: ranges,

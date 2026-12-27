@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/reading_day.dart';
@@ -28,7 +28,7 @@ class DaysTab extends StatefulWidget {
 }
 
 class _DaysTabState extends State<DaysTab> with AutomaticKeepAliveClientMixin {
-  late Stream<List<ReadingDay>> _days = readingDayRepository.watchAll();
+  late Stream<List<ReadingDay>> _days = readingDayRepository.watchDays();
   late final _words = vocabularyRepository.watchAll();
   var _stretch = Stretch.week;
 
@@ -48,7 +48,7 @@ class _DaysTabState extends State<DaysTab> with AutomaticKeepAliveClientMixin {
           return ErrorState(
             detail: days.error!,
             onRetry: () =>
-                setState(() => _days = readingDayRepository.watchAll()),
+                setState(() => _days = readingDayRepository.watchDays()),
           );
         }
         final rows = days.data;
@@ -344,26 +344,41 @@ class _DayBars extends StatelessWidget {
   }
 }
 
-class _TitleRow extends ConsumerWidget {
+class _TitleRow extends StatefulWidget {
   const _TitleRow(this.sum);
 
   final TitleSum sum;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final tokens = context.shiori;
-    final row = sum.first;
+  State<_TitleRow> createState() => _TitleRowState();
+}
+
+class _TitleRowState extends State<_TitleRow> {
+  Manga? _titleOf(ReadingDay row) {
     final link = row.link ?? '';
-    final manga = link.isEmpty
+    final there = link.isEmpty
         ? null
         : mangaRepository.findBySourceLinkAndItemType(
-                row.source,
-                row.lang,
-                link,
-                row.itemType,
-              ) ??
-              mangaRepository.findByLinkAndItemType(link, row.itemType);
+            row.source,
+            row.lang,
+            link,
+            row.itemType,
+          );
+    return there ?? mangaRepository.findByName(row.name, row.itemType);
+  }
+
+  Future<void> _open(Manga manga) async {
+    await context.push('/manga-reader/detail', extra: manga.id);
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final tokens = context.shiori;
+    final sum = widget.sum;
+    final row = sum.last;
+    final manga = _titleOf(row);
     final about = [
       row.audio ? l10n.audiobook : sum.itemType.localized(l10n),
       if (sum.characters > 0) l10n.stats_characters(sum.characters),
@@ -389,6 +404,7 @@ class _TitleRow extends ConsumerWidget {
         durationText(l10n, sum.seconds),
         style: tokens.text.row.copyWith(color: tokens.color.fg),
       ),
+      onTap: manga == null ? null : () => _open(manga),
     );
   }
 }

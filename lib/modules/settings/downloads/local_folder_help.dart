@@ -72,50 +72,26 @@ void showLocalFolderHelp(BuildContext context) {
     ],
   );
 
-  Widget buildSubFolder((String, dynamic) data, int level) {
-    if (data.$2 is List) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  List<Widget> rows((String, Object) item, int level) {
+    final (name, inside) = item;
+    return [
+      Row(
         children: [
-          Text.rich(
-            TextSpan(
-              children: [
-                for (int i = 1; i < level; i++)
-                  const WidgetSpan(child: SizedBox(width: ShioriSpace.s24)),
-                if (level > 0)
-                  WidgetSpan(
-                    child: Icon(
-                      Symbols.subdirectory_arrow_right_rounded,
-                      fill: 1,
-                    ),
-                  ),
-                WidgetSpan(child: Icon(Symbols.folder_rounded, fill: 1)),
-                const WidgetSpan(child: SizedBox(width: ShioriSpace.s4)),
-                TextSpan(text: data.$1),
-              ],
-            ),
-          ),
-          ...(data.$2 as List<(String, dynamic)>).map(
-            (e) => buildSubFolder(e, level + 1),
-          ),
-        ],
-      );
-    }
-    return Text.rich(
-      TextSpan(
-        children: [
-          for (int i = 1; i < level; i++)
-            const WidgetSpan(child: SizedBox(width: ShioriSpace.s24)),
-          if (level > 0)
-            WidgetSpan(
-              child: Icon(Symbols.subdirectory_arrow_right_rounded, fill: 1),
-            ),
-          WidgetSpan(child: Icon(data.$2 as IconData)),
-          const WidgetSpan(child: SizedBox(width: ShioriSpace.s4)),
-          TextSpan(text: data.$1),
+          if (level > 0) ...[
+            SizedBox(width: ShioriSpace.s24 * (level - 1)),
+            const Icon(Symbols.subdirectory_arrow_right_rounded, fill: 1),
+          ],
+          if (inside is IconData)
+            Icon(inside)
+          else
+            const Icon(Symbols.folder_rounded, fill: 1),
+          const SizedBox(width: ShioriSpace.s4),
+          Flexible(child: Text(name)),
         ],
       ),
-    );
+      if (inside is List<(String, Object)>)
+        for (final child in inside) ...rows(child, level + 1),
+    ];
   }
 
   showDialog(
@@ -123,11 +99,14 @@ void showLocalFolderHelp(BuildContext context) {
     builder: (context) => ShioriDialog(
       title: context.l10n.local_folder_structure,
       content: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: context.width(0.6),
-          maxHeight: context.height(0.6),
+        constraints: BoxConstraints(maxHeight: context.height(0.6)),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: rows(data, 0),
+          ),
         ),
-        child: SingleChildScrollView(child: buildSubFolder(data, 0)),
       ),
       actions: [
         ShioriButton.quiet(

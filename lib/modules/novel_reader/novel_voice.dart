@@ -55,8 +55,6 @@ class NovelVoice {
 
   int? _readingOnFrom;
 
-  late final bool _hasNext = _readerController.readNeighbours().next != null;
-
   bool get _readingHere => _spoken.id == _chapter.id;
 
   bool get _away => switch (WidgetsBinding.instance.lifecycleState) {
@@ -129,7 +127,6 @@ class NovelVoice {
     );
     if (!skipped && !_ref.read(ttsReadOnStateProvider)) return;
     if (_away || !_readingHere) return _readOnUnseen();
-    if (!_hasNext) return;
     _handingOff = true;
     _tts.readOnFrom = 0;
     if (!await _openNext()) {

@@ -42,7 +42,11 @@ Future<({List<Chapter> queued, List<Manga> unloaded})> queueNextDownloads(
       wanted.addAll(listed.where((c) => !unreadOnly || c.isRead != true));
       continue;
     }
-    var opening = openingChapterFor(manga, incognito: incognito);
+    var opening = openingChapterFor(
+      manga,
+      incognito: incognito,
+      toDownload: true,
+    );
     if (!manga
         .getFilteredChapters(toDownload: true)
         .any((c) => c.id == opening?.id)) {

@@ -9,6 +9,7 @@ import 'package:mangayomi/models/skip_times.dart';
 import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/player/utils/audio_track_label.dart';
 import 'package:mangayomi/modules/player/utils/server_choice.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/title_choices.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -145,6 +146,18 @@ class SeriesPicks extends ChangeNotifier {
   int? get elsewhere => _elsewhere;
   set elsewhere(int? v) {
     if (v != _elsewhere) _change(() => _elsewhere = v);
+  }
+
+  static Future<void> standIn(int title, int? home) async {
+    final before = await mangaRepository.setStandsFor(title, home);
+    for (final MapEntry(key: series, value: picks) in _bySeries.entries) {
+      final at = picks._elsewhere;
+      if (series == home) {
+        if (before.contains(at)) picks.elsewhere = title;
+      } else if (at == title) {
+        picks.elsewhere = null;
+      }
+    }
   }
 
   static int? homeOf(int? id) => id == null

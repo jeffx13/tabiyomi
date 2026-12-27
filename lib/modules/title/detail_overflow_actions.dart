@@ -15,6 +15,7 @@ import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart
 import 'package:mangayomi/modules/library/widgets/library_dialogs.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/share.dart';
@@ -52,6 +53,14 @@ enum DetailAction {
     deleteFiles => l10n.delete_file_everywhere,
   };
 }
+
+void changeSourceOf(BuildContext context, Manga manga) =>
+    manga.favorite ?? false
+    ? context.push('/migrate', extra: manga)
+    : context.push(
+        '/globalSearch',
+        extra: (withoutDub(manga.name ?? ''), manga.itemType),
+      );
 
 Future<void> openTitleWebsite(BuildContext context, Manga manga) async {
   final source = getSource(manga.lang!, manga.source!, manga.sourceId);

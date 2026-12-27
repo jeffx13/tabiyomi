@@ -23,7 +23,6 @@ import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
-import 'package:mangayomi/services/http/site_checks.dart';
 import 'package:mangayomi/services/source_failure.dart';
 part 'update_manga_detail_providers.g.dart';
 
@@ -36,9 +35,9 @@ Future<dynamic> updateMangaDetail(
 }) async {
   // Read before awaiting, the provider may be disposed by then
   final updateErrors = ref.read(updateErrorsProvider.notifier);
-  final container = ref.container;
+  Manga? manga;
   try {
-    final manga = mangaRepository.findById(mangaId!);
+    manga = mangaRepository.findById(mangaId!);
     if (manga == null) return;
 
     if ((manga.isLocalArchive ?? false) ||
@@ -115,14 +114,8 @@ Future<dynamic> updateMangaDetail(
     updateErrors.remove(mangaId);
   } catch (e, s) {
     if (!showToast) rethrow;
-    if (checkOf(e) case final check?) {
-      final again = updateMangaDetailProvider(mangaId: mangaId, isInit: isInit);
-      siteChecks.waitFor(check, () {
-        container
-          ..invalidate(again)
-          ..read(again.future).ignore();
-      }, who: mangaId);
-    } else {
+    if (manga != null) await updateErrors.note(manga, e);
+    if (checkOf(e) == null) {
       toastError(e, stack: s, source: 'updateMangaDetail');
     }
   }

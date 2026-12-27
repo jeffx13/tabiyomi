@@ -29,9 +29,12 @@ Chapter? resumeTargetFor(Manga manga, {required bool incognito}) {
   return last == null ? null : pickUpAfter(manga, last);
 }
 
-Chapter pickUpAfter(Manga manga, Chapter last) {
+Chapter pickUpAfter(Manga manga, Chapter last, {bool toDownload = false}) {
   if (!isFinished(manga.itemType, last)) return last;
-  final ordered = manga.getChapterListForReading(current: last);
+  final ordered = manga.getChapterListForReading(
+    current: last,
+    toDownload: toDownload,
+  );
   final i = ordered.indexWhere((c) => c.id == last.id);
   if (i < 0 || i + 1 >= ordered.length) return last;
   final next = ordered[i + 1];
@@ -41,21 +44,31 @@ Chapter pickUpAfter(Manga manga, Chapter last) {
       .firstWhere((c) => !(c.isRead ?? false), orElse: () => next);
 }
 
-final pickUpsProvider = Provider((ref) => PickUps());
+final pickUpsProvider = Provider((ref) {
+  final pickUps = PickUps();
+  final changes = downloadRepository.watchDownloadedChanges().listen(
+    (_) => pickUps.downloads++,
+  );
+  ref.onDispose(changes.cancel);
+  return pickUps;
+});
 
 class PickUps {
   final _kept = <int, (Object, Chapter)>{};
 
+  var downloads = 0;
+
   Chapter after(Manga manga, Chapter last) {
     if (!isFinished(manga.itemType, last)) return last;
     final settings = settingsRepository.current;
-    if (_hidesByMarks(settings, manga.id!)) return pickUpAfter(manga, last);
+    if (_byBookmarks(settings, manga)) return pickUpAfter(manga, last);
     final asOf = (
       last.id,
       chapterRepository.countedByMangaId(manga.id),
       chapterRepository.countReadByMangaId(manga.id),
       settings.updatedAt,
       _ownFilters(settings, manga.id!),
+      manga.goesByDownloads ? downloads : null,
     );
     if (_kept[manga.id] case (final known, final next) when known == asOf) {
       return chapterRepository.findByIdSync(next.id!) ?? next;
@@ -65,12 +78,9 @@ class PickUps {
     return next;
   }
 
-  static bool _hidesByMarks(Settings settings, int id) =>
+  static bool _byBookmarks(Settings settings, Manga manga) =>
       (settings.chapterFilterBookmarkedList ?? const []).any(
-        (e) => e.mangaId == id && e.type != 0,
-      ) ||
-      (settings.chapterFilterDownloadedList ?? const []).any(
-        (e) => e.mangaId == id && e.type != 0,
+        (e) => e.mangaId == manga.id && e.type != 0,
       );
 
   static String _ownFilters(Settings settings, int id) => [
@@ -82,11 +92,16 @@ class PickUps {
         ?.where((e) => e.mangaId == id)
         .firstOrNull
         ?.type,
-  ].join();
+    settings.chapterFilterDownloadedList
+        ?.where((e) => e.mangaId == id)
+        .firstOrNull
+        ?.type,
+  ].join(' ');
 }
 
 Chapter? firstUnreadChapterFor(Manga manga) {
-  final ordered = manga.getChapterListForReading();
+  var ordered = manga.getChapterListForReading();
+  if (ordered.isEmpty) ordered = withoutTrailers(manga.chaptersInOrder());
   if (ordered.isEmpty) return null;
   return ordered.firstWhere(
     (c) => !(c.isRead ?? false),
@@ -98,6 +113,7 @@ Chapter? openingChapterFor(
   Manga manga, {
   required bool incognito,
   bool unreadOnly = false,
+  bool toDownload = false,
 }) {
   final last = resumeChapterFor(manga, incognito: incognito);
   bool begun(Chapter c) =>
@@ -114,6 +130,7 @@ Chapter? openingChapterFor(
   final ordered = manga.getChapterListForReading(
     current: last,
     followSkipSettings: false,
+    toDownload: toDownload,
   );
   bool unread(Chapter c) => !(c.isRead ?? false);
   final after = last == null

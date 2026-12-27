@@ -93,11 +93,11 @@ void main() {
     );
   }
 
-  Chapter watched(String name) {
+  Chapter watched(String name, {bool inLibrary = false}) {
     final other = testManga(
       id: 2,
       itemType: ItemType.anime,
-      favorite: false,
+      favorite: inLibrary,
       source: 'Other',
     )..standsFor = 1;
     final chapter = Chapter(mangaId: 2, name: name)
@@ -123,6 +123,24 @@ void main() {
     await dbWriteQueue.run(() {});
     expect(own(), {'Episode 1': false, 'Episode 2': true});
     expect(_Told.progress, [(1, 2)]);
+  });
+
+  test('one in the library itself counts for both', () async {
+    await load();
+    db.writeTxnSync(
+      () => db.tracks.putSync(
+        Track(
+          mangaId: 2,
+          syncId: 2,
+          itemType: ItemType.anime,
+          status: TrackStatus.watching,
+        ),
+      ),
+    );
+    watched('Episode 2', inLibrary: true).updateTrackChapterRead(container);
+    await dbWriteQueue.run(() {});
+    expect(own(), {'Episode 1': false, 'Episode 2': true});
+    expect(_Told.progress, [(2, 2), (1, 2)]);
   });
 
   test(

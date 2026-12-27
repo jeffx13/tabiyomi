@@ -5,11 +5,14 @@ import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/migration/models/mass_migration_models.dart';
 import 'package:mangayomi/modules/migration/services/mass_migration_service.dart';
+import 'package:mangayomi/modules/more/statistics/statistics_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 
 import '../../support/test_db.dart';
@@ -119,6 +122,27 @@ void main() {
     );
     expect(moved.genre, ['Drama']);
     expect(moved.status, Status.ongoing);
+  });
+
+  testWidgets('the time spent stays where the new source has nothing of what '
+      'was watched', (tester) async {
+    final title = stored('Show', {'Episode 1': true});
+    final watched = chapterRepository.getAllByMangaId(title.id).single;
+    await tester.runAsync(
+      () => historyRepository.readNow(title, watched, seconds: 90),
+    );
+    await move(tester, title, lists(['Making of']));
+    expect(db.historys.countSync(), 0);
+    final seconds = await tester.runAsync(() async {
+      final before = await readingSeconds(ItemType.anime);
+      await historyRepository.readNow(
+        mangaRepository.getById(title.id!),
+        chapterRepository.getAllByMangaId(title.id).single,
+        seconds: 5,
+      );
+      return (before, await readingSeconds(ItemType.anime));
+    });
+    expect(seconds, (90, 95));
   });
 
   testWidgets("a variety show's issue is found by its date and part", (

@@ -60,6 +60,7 @@ void main() {
         (files: files, folders: folders, segments: segmentFolderPrefix(id));
     final found = findDownloadFiles([
       (
+        title: 1,
         folders: [
           p.join(directory.path, 'title'),
           p.join(directory.path, 'no'),
@@ -190,6 +191,7 @@ void main() {
       final file = await archive(chapters[0]);
       final removal = await DownloadRemoval.begin([chapters[0]]);
       isar.writeTxnSync(() {
+        isar.chapters.deleteSync(chapters[0].id!);
         isar.chapters.putSync(
           Chapter(id: 9, mangaId: 1, name: 'Chapter 1', scanlator: 'Other')
             ..manga.value = chapters[0].manga.value,

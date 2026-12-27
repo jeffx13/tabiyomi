@@ -6,10 +6,12 @@ import 'package:mangayomi/modules/more/data_and_storage/providers/sign_ins_chang
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:path/path.dart' as p;
+import 'package:mangayomi/utils/client_id.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 part 'pre_import_backup.g.dart';
 
 Future<String> createLibrarySafetyBackup() async {
+  await backfillMissingClientIds();
   final dir = await _snapshotDirectory();
   return writeMangayomiBackupZip(directory: dir.path, safetyCopy: true);
 }

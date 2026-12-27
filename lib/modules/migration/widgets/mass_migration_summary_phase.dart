@@ -7,7 +7,7 @@ import 'package:shiori/shiori.dart';
 class MassMigrationSummaryPhase extends StatelessWidget {
   const MassMigrationSummaryPhase({
     super.key,
-    required this.sourceGroup,
+    required this.groups,
     required this.destinationSource,
     required this.resolvedItems,
     required this.migratedCount,
@@ -16,7 +16,7 @@ class MassMigrationSummaryPhase extends StatelessWidget {
     required this.onExit,
   });
 
-  final MassMigrationSourceGroup sourceGroup;
+  final List<MassMigrationSourceGroup> groups;
   final Source destinationSource;
   final List<MassMigrationResolvedItem> resolvedItems;
   final int migratedCount;
@@ -27,8 +27,12 @@ class MassMigrationSummaryPhase extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final total = sourceGroup.items.length;
+    final total = groups.titles.length;
     final matchedCount = resolvedItems.where((item) => item.hasMatch).length;
+    final destinations = {
+      for (final item in resolvedItems)
+        if (item.shouldMigrate) (item.destination ?? destinationSource).name,
+    };
     final tone = failedItems.isEmpty
         ? context.shiori.color.completed
         : context.shiori.color.offline;
@@ -86,8 +90,12 @@ class MassMigrationSummaryPhase extends StatelessWidget {
                       const SizedBox(height: ShioriSpace.s12),
                       Text(
                         l10n.mass_migration_route_summary(
-                          sourceGroup.sourceName,
-                          destinationSource.name ?? '',
+                          groups.length == 1
+                              ? groups.single.nameIn(l10n)
+                              : l10n.n_sources(groups.length),
+                          destinations.isEmpty
+                              ? destinationSource.name ?? ''
+                              : destinations.nonNulls.join(', '),
                         ),
                         style: context.shiori.caption,
                       ),

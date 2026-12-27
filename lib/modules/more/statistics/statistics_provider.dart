@@ -1,9 +1,12 @@
+import 'dart:math';
+
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/providers/book_progress.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/repositories/reading_day_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'statistics_provider.g.dart';
 
@@ -91,5 +94,37 @@ Future<int> readingSeconds(ItemType itemType, {bool inLibrary = false}) async {
     itemType,
     inLibrary: inLibrary,
   );
-  return times.fold<int>(0, (sum, v) => sum + (v ?? 0));
+  final here = times.fold<int>(0, (sum, v) => sum + (v ?? 0));
+  return inLibrary ? here : here + _secondsKept(itemType);
+}
+
+int _secondsKept(ItemType itemType) {
+  final most = <(String?, String, String, int?), int>{};
+  for (final row in readingDayRepository.keptOf(itemType)) {
+    final link = row.link ?? '';
+    final title = (
+      row.source,
+      row.lang,
+      link,
+      link.isEmpty ? row.clientId : null,
+    );
+    most[title] = max(most[title] ?? 0, row.seconds);
+  }
+  var kept = 0;
+  for (final MapEntry(key: (source, lang, link, ownId), value: seconds)
+      in most.entries) {
+    final back = ownId != null
+        ? mangaRepository.getByClientId(ownId)
+        : mangaRepository.findBySourceLinkAndItemType(
+            source,
+            lang,
+            link,
+            itemType,
+          );
+    final own = back == null
+        ? null
+        : historyRepository.findFirstByMangaId(back.id);
+    kept += max(0, seconds - (own?.readingTimeSeconds ?? 0));
+  }
+  return kept;
 }

@@ -13,6 +13,7 @@ import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/tracker_ids.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
+import 'package:mangayomi/modules/more/statistics/statistics_provider.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/repositories/db.dart';
@@ -525,6 +526,28 @@ void main() {
     expect(await history(tablet), (1, 45));
   });
 
+  test('the time spent on a title deleted on one stays on both', () async {
+    final phone = await devices.add(settingsAt: 100);
+    phone.add('/a', at: 100, favorite: true, chapters: 1);
+    final tablet = await devices.add(settingsAt: 100);
+    isar = phone.db;
+    await historyRepository.readNow(
+      phone.title('/a'),
+      phone.db.chapters.where().findFirstSync()!,
+      seconds: 40,
+    );
+    await phone.sync();
+    await tablet.sync();
+    await phone.remove('/a');
+    await phone.sync();
+    await tablet.sync();
+    for (final each in [phone, tablet]) {
+      isar = each.db;
+      expect(each.library(), isEmpty);
+      expect(await readingSeconds(ItemType.manga), 40);
+    }
+  });
+
   test('days set by hand and ids on trackers go along', () async {
     final phone = await devices.add(settingsAt: 100);
     phone.add('/series', at: 100, favorite: true);
@@ -993,13 +1016,31 @@ void main() {
     await phone.sync();
     final tablet = await devices.add(settingsAt: 100);
     await tablet.sync();
+    final title = phone.db.mangas.getSync(other)!;
+    Future<void> read(int seconds) {
+      isar = tablet.db;
+      return readingDayRepository.add(title, seconds: seconds);
+    }
 
+    await read(30);
+    for (final each in [tablet, phone]) {
+      expect(await each.sync(), isTrue);
+    }
+
+    await read(15);
     isar = phone.db;
     await mergeTitles(kept, [other]);
     for (final each in [phone, tablet]) {
       expect(await each.sync(), isTrue);
       expect(each.library(), {'/a': 3});
       expect(each.db.chapters.countSync(), 6);
+    }
+    for (final each in [tablet, phone]) {
+      expect(await each.sync(), isTrue);
+    }
+    for (final each in [phone, tablet]) {
+      final day = each.db.readingDays.where().findAllSync().single;
+      expect((day.link, day.seconds, day.own), ('/a', 45, each == tablet));
     }
   });
 
@@ -1031,6 +1072,39 @@ void main() {
     await read(tablet, 45);
     for (final each in [tablet, phone, tablet]) {
       expect(await each.sync(), isTrue);
+    }
+    expect(days(phone), [(60, true), (75, false)]);
+    expect(days(tablet), [(60, false), (75, true)]);
+
+    phone.change(
+      '/series',
+      (m) => m
+        ..source = 'New'
+        ..link = '/new'
+        ..name = 'Its new name',
+      at: today,
+    );
+    isar = phone.db;
+    final moved = phone.db.mangas.where().findFirstSync()!;
+    phone.db.writeTxnSync(
+      () => readingDayRepository.followTitleSync((
+        name: title.name,
+        source: title.source,
+        lang: title.lang,
+        link: title.link,
+      ), moved),
+    );
+    for (final each in [phone, tablet, tablet, phone]) {
+      expect(await each.sync(), isTrue);
+    }
+    for (final each in [phone, tablet]) {
+      expect(
+        {
+          for (final d in each.db.readingDays.where().findAllSync())
+            (d.name, d.source, d.link),
+        },
+        {('Its new name', 'New', '/new')},
+      );
     }
     expect(days(phone), [(60, true), (75, false)]);
     expect(days(tablet), [(60, false), (75, true)]);

@@ -7,13 +7,16 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/modules/player/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/services/local_books/local_folder_edits.dart';
 import 'package:mangayomi/services/opened_videos.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 
 import '../support/test_db.dart';
+import '../support/test_paths.dart';
 
 void main() {
   late Isar database;
@@ -79,15 +82,40 @@ void main() {
     expect(videoSeriesName('Steins Gate 0.mkv'), 'Steins Gate 0');
   });
 
-  test('the subtitle files of the same name come along', () {
-    final folder = Directory.systemTemp.createTempSync('beside');
-    addTearDown(() => folder.deleteSync(recursive: true));
+  Future<Video> played(Chapter episode) async {
+    final kept = container.listen(
+      getVideoListProvider(episode: episode).future,
+      (_, _) {},
+    );
+    final (videos, local, _, _) = await kept.read();
+    expect(local, isTrue);
+    return videos.single;
+  }
+
+  test('a file plays where it lies, and the subtitle files of its name come '
+      'along', () async {
+    final folder = useTestFolders();
     for (final name in ['a.mkv', 'a.srt', 'a.en.ass', 'ab.srt', 'a.txt']) {
       File('${folder.path}/$name').createSync();
     }
-    expect(
-      [for (final t in subtitlesBeside('${folder.path}/a.mkv')) t.label],
-      ['a', 'en'],
+    final path = '${folder.path}/a.mkv';
+    final video = await played(
+      await keepOpenedVideos([(name: 'a.mkv', path: path, size: 7)]),
     );
+    expect(video.url, path);
+    expect([for (final track in video.subtitles!) track.label], ['a', 'en']);
   });
+
+  test(
+    'a film another Android app hands over plays from its address',
+    () async {
+      useTestFolders();
+      const path = 'content://media/external/video/media/36';
+      final video = await played(
+        await keepOpenedVideos([(name: 'film.mp4', path: path, size: 7)]),
+      );
+      expect(video.url, path);
+      expect(video.subtitles, isEmpty);
+    },
+  );
 }

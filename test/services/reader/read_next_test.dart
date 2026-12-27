@@ -126,40 +126,41 @@ void main() {
       ]);
     });
 
-    test(
-      'offline, a downloaded title comes before the one read last',
-      () async {
-        await db.writeTxn(
-          () => db.sources.put(
-            Source(name: 'Demo', lang: 'en', itemType: ItemType.manga)
-              ..isAdded = true,
-          ),
-        );
-        final after = await save(_title('finished'), read: 4);
-        await save(_title('on the source', lastRead: 9, local: false));
-        final downloaded = await save(_title('downloaded', local: false));
-        final chapters = downloaded.chapters.toList();
-        await db.writeTxn(() async {
-          for (final chapter in chapters) {
-            await db.downloads.put(
-              Download(
-                id: chapter.id,
-                succeeded: 1,
-                failed: 0,
-                total: 1,
-                isDownload: true,
-                isStartDownload: false,
-              ),
-            );
-          }
-        });
+    test('offline, a downloaded title comes before the one read last, and with '
+        'Downloaded only on it is all there is', () async {
+      await db.writeTxn(
+        () => db.sources.put(
+          Source(name: 'Demo', lang: 'en', itemType: ItemType.manga)
+            ..isAdded = true,
+        ),
+      );
+      final after = await save(_title('finished'), read: 4);
+      await save(_title('on the source', lastRead: 9, local: false));
+      final downloaded = await save(_title('downloaded', local: false));
+      final chapters = downloaded.chapters.toList();
+      await db.writeTxn(() async {
+        for (final chapter in chapters) {
+          await db.downloads.put(
+            Download(
+              id: chapter.id,
+              succeeded: 1,
+              failed: 0,
+              total: 1,
+              isDownload: true,
+              isStartDownload: false,
+            ),
+          );
+        }
+      });
 
-        expect(await offered(after, offline: true), [
-          'downloaded: Chapter 1, 4 left',
-          'on the source: Chapter 1, 4 left',
-        ]);
-        expect((await offered(after)).first, startsWith('on the source'));
-      },
-    );
+      expect(await offered(after, offline: true), [
+        'downloaded: Chapter 1, 4 left',
+        'on the source: Chapter 1, 4 left',
+      ]);
+      expect((await offered(after)).first, startsWith('on the source'));
+
+      await settingsRepository.update((s) => s.downloadedOnlyMode = true);
+      expect(await offered(after), ['downloaded: Chapter 1, 4 left']);
+    });
   });
 }

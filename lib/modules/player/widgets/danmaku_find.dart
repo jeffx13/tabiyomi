@@ -6,7 +6,7 @@ import 'package:intl/intl.dart' show NumberFormat;
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/modules/player/widgets/picture_panel.dart';
-import 'package:mangayomi/modules/widgets/error_state.dart';
+import 'package:mangayomi/modules/player/widgets/show_picker.dart';
 import 'package:mangayomi/modules/widgets/own_direction.dart';
 import 'package:mangayomi/providers/danmaku_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -192,39 +192,6 @@ class _DanmakuFindState extends ConsumerState<DanmakuFind> {
     );
   }
 
-  Widget _asked(DanmakuSearch search, {bool numbered = false}) {
-    final number = numbered ? search.episode : null;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        ShioriSpace.s16,
-        ShioriSpace.s4,
-        ShioriSpace.s16,
-        ShioriSpace.s8,
-      ),
-      child: Row(
-        spacing: ShioriSpace.s8,
-        children: [
-          Expanded(
-            child: ShioriSearchField(
-              controller: _name,
-              focusNode: _focus,
-              hint: context.l10n.search,
-              onSubmitted: _submit,
-            ),
-          ),
-          if (number != null && !search.film)
-            ShioriButton(
-              label: 'E$number',
-              variant: ShioriButtonVariant.secondary,
-              icon: Symbols.expand_more_rounded,
-              iconAtEnd: true,
-              onPressed: () => setState(() => _numbers = true),
-            ),
-        ],
-      ),
-    );
-  }
-
   Widget _sites(DanmakuSearch search) {
     final l10n = context.l10n;
     final own =
@@ -240,7 +207,20 @@ class _DanmakuFindState extends ConsumerState<DanmakuFind> {
           : l10n.danmaku_comments_count(commentCount(context, total)),
       onBack: widget.onBack,
       children: [
-        _asked(search, numbered: true),
+        SiteSearch(
+          name: _name,
+          focus: _focus,
+          onSearch: _submit,
+          beside: search.episode == null || search.film
+              ? null
+              : ShioriButton(
+                  label: 'E${search.episode}',
+                  variant: ShioriButtonVariant.secondary,
+                  icon: Symbols.expand_more_rounded,
+                  iconAtEnd: true,
+                  onPressed: () => setState(() => _numbers = true),
+                ),
+        ),
         if (own.isNotEmpty)
           _SiteRow(
             name: widget.episode.manga.value?.source ?? '',
@@ -305,11 +285,11 @@ class _DanmakuFindState extends ConsumerState<DanmakuFind> {
         return _SiteRow(
           name: name,
           said: switch (result!.show) {
-            final show? => l10n.danmaku_lacks_episode(show.title),
+            final show? => l10n.lacks_episode(show.title),
             null => l10n.danmaku_not_there,
           },
           muted: true,
-          action: button(l10n.danmaku_choose, open),
+          action: button(l10n.choose, open),
           onTap: open,
         );
       case DanmakuState.refused || DanmakuState.unreachable:
@@ -352,160 +332,67 @@ class _DanmakuFindState extends ConsumerState<DanmakuFind> {
     };
   }
 
-  Widget _listOf<T>(
-    String who,
-    AsyncValue<List<T>> list,
-    VoidCallback onRetry,
-    Widget Function(List<T> list) build,
-  ) => switch (list) {
-    AsyncData(value: final list) when list.isEmpty => ShioriEmptyState(
-      mood: ShioriMood.searching,
-      title: context.l10n.no_result,
-      compact: true,
-    ),
-    AsyncData(value: final list) => build(list),
-    AsyncError(:final error) => ErrorState(
-      who: who,
-      detail: '$error',
-      onRetry: onRetry,
-      compact: true,
-    ),
-    _ => const ShioriLoading(),
-  };
-
   Widget _showList(DanmakuSearch search, DanmakuSite site) {
-    final l10n = context.l10n;
-    final tokens = context.shiori;
     final result = _resultOf(site);
-    return PicturePanel(
-      title: site.label,
-      note: l10n.danmaku_choose_show,
+    return ShowPicker<DanmakuShow>(
+      site: site.label,
+      name: _name,
+      focus: _focus,
+      shows: _shows,
+      rowOf: (show) {
+        final chosen = show.id == _show?.id;
+        return _showRow(
+          show,
+          chosen: chosen,
+          onTap: chosen ? _toEpisodes : () => _list(show, picked: true),
+        );
+      },
+      onSearch: _submit,
+      onRetry: _findShows,
       onBack: _show == null ? _toSites : _toEpisodes,
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _asked(search),
-          Flexible(
-            child: _listOf<DanmakuShow>(
-              site.label,
-              _shows,
-              _findShows,
-              (shows) => ListView.builder(
-                shrinkWrap: true,
-                padding: EdgeInsets.zero,
-                itemCount: shows.length,
-                itemBuilder: (context, i) {
-                  final show = shows[i];
-                  final chosen = show.id == _show?.id;
-                  return _showRow(
-                    show,
-                    chosen: chosen,
-                    trailing: chosen
-                        ? Icon(
-                            Symbols.check_rounded,
-                            color: tokens.color.accentInk,
-                          )
-                        : Icon(
-                            Symbols.chevron_right_rounded,
-                            color: tokens.color.fgMuted,
-                          ),
-                    onTap: chosen
-                        ? _toEpisodes
-                        : () => _list(show, picked: true),
-                  );
-                },
-              ),
-            ),
-          ),
-          if (result != null && result.picked)
-            ShioriListRow(
-              leading: const Icon(Symbols.restart_alt_rounded),
-              title: l10n.danmaku_search_again,
-              onTap: () {
-                search.forget(site);
-                _toSites();
-              },
-            ),
-          const Divider(height: 1),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ShioriSpace.s16,
-              ShioriSpace.s12,
-              ShioriSpace.s16,
-              ShioriSpace.s12,
-            ),
-            child: Text(l10n.danmaku_choice_stays, style: tokens.caption),
-          ),
-        ],
-      ),
+      onSearchAgain: result == null || !result.picked
+          ? null
+          : () {
+              search.forget(site);
+              _toSites();
+            },
     );
   }
 
-  Widget _showRow(
+  ShowRow _showRow(
     DanmakuShow show, {
-    required Widget trailing,
     required VoidCallback onTap,
     bool chosen = false,
+    Widget? trailing,
   }) {
-    final tokens = context.shiori;
-    final about = show.kind.contains('·')
-        ? show.kind
-        : [
-            if (show.year != null) '${show.year}',
-            if (show.kind.isNotEmpty) show.kind,
-            if (show.episodeCount case final n? when n > 0)
-              context.l10n.n_episodes(n),
-          ].join(' · ');
-    return Semantics(
-      selected: chosen,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: ShioriSpace.s16,
-            vertical: ShioriSpace.s8,
-          ),
-          child: Row(
-            spacing: ShioriSpace.s12,
-            children: [
-              ShioriThumbnail(
-                height: tokens.scaled(56),
-                child: show.cover.isEmpty
-                    ? Icon(Symbols.movie_rounded, color: tokens.color.fgMuted)
-                    : Image(
-                        image: CustomExtendedNetworkImageProvider(show.cover),
-                        fit: BoxFit.cover,
-                        excludeFromSemantics: true,
-                        errorBuilder: (_, _, _) => Icon(
-                          Symbols.movie_rounded,
-                          color: tokens.color.fgMuted,
-                        ),
-                      ),
+    final none = Icon(
+      Symbols.movie_rounded,
+      color: context.shiori.color.fgMuted,
+    );
+    return ShowRow(
+      title: show.title,
+      about: show.kind.contains('·')
+          ? show.kind
+          : [
+              if (show.year != null) '${show.year}',
+              if (show.kind.isNotEmpty) show.kind,
+              if (show.episodeCount case final n? when n > 0)
+                context.l10n.n_episodes(n),
+            ].join(' · '),
+      cover: (height) => ShioriThumbnail(
+        height: height,
+        child: show.cover.isEmpty
+            ? none
+            : Image(
+                image: CustomExtendedNetworkImageProvider(show.cover),
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => none,
               ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 2,
-                  children: [
-                    Text(
-                      show.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: tokens.text.row.copyWith(
-                        color: tokens.color.fg,
-                        fontWeight: chosen ? FontWeight.w700 : null,
-                      ),
-                    ),
-                    if (about.isNotEmpty) Text(about, style: tokens.caption),
-                  ],
-                ),
-              ),
-              trailing,
-            ],
-          ),
-        ),
       ),
+      chosen: chosen,
+      trailing: trailing,
+      onTap: onTap,
     );
   }
 
@@ -523,7 +410,7 @@ class _DanmakuFindState extends ConsumerState<DanmakuFind> {
       if (taken == null && here && result?.state == DanmakuState.unsure)
         if (result!.doubt != DanmakuDoubt.length) _doubt(result),
       if (taken == null && here && result?.state == DanmakuState.notFound)
-        l10n.danmaku_lacks_episode(show.title),
+        l10n.lacks_episode(show.title),
       if (here &&
           (result?.state == DanmakuState.refused ||
               result?.state == DanmakuState.unreachable))
@@ -562,11 +449,11 @@ class _DanmakuFindState extends ConsumerState<DanmakuFind> {
             ),
           const Divider(height: 1),
           Expanded(
-            child: _listOf<DanmakuEpisode>(
-              show.site.label,
-              _episodes,
-              () => unawaited(_list(show, picked: _guess)),
-              (episodes) => _EpisodeRows(
+            child: SiteList(
+              site: show.site.label,
+              list: _episodes,
+              onRetry: () => unawaited(_list(show, picked: _guess)),
+              builder: (episodes) => _EpisodeRows(
                 key: ValueKey(show.id),
                 episodes: episodes,
                 show: show,

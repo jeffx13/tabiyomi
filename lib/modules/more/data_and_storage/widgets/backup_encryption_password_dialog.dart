@@ -71,9 +71,8 @@ class _BackupLockDialogState extends State<_BackupLockDialog> {
         children: [
           Text(l10n.backup_lock_info),
           if (widget.offerStored)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.backup_use_saved_password),
+            ShioriSwitchRow(
+              title: l10n.backup_use_saved_password,
               value: _stored,
               onChanged: (value) => setState(() => _stored = value),
             ),

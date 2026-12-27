@@ -5,6 +5,7 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/migration/models/mass_migration_models.dart';
 import 'package:mangayomi/modules/migration/widgets/mass_migration_widgets.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/local_books/local_titles.dart';
 import 'package:shiori/shiori.dart';
 
 class MassMigrationResolvedItemCard extends StatelessWidget {
@@ -17,6 +18,7 @@ class MassMigrationResolvedItemCard extends StatelessWidget {
     required this.onShouldMigrateChanged,
     required this.onPickAnotherCandidate,
     required this.onSearchByHand,
+    this.becomesOneWith,
   });
 
   final MassMigrationResolvedItem item;
@@ -26,6 +28,8 @@ class MassMigrationResolvedItemCard extends StatelessWidget {
   final ValueChanged<bool> onShouldMigrateChanged;
   final VoidCallback onPickAnotherCandidate;
   final VoidCallback onSearchByHand;
+
+  final Manga? becomesOneWith;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +79,7 @@ class MassMigrationResolvedItemCard extends StatelessWidget {
                     title:
                         item.sourceItem.name ??
                         l10n.mass_migration_unknown_title,
-                    sourceName: sourceGroup.sourceName,
+                    sourceName: sourceGroup.nameIn(l10n),
                   ),
                 ),
                 const SizedBox(width: ShioriSpace.s16),
@@ -138,6 +142,35 @@ class MassMigrationResolvedItemCard extends StatelessWidget {
                 ),
               ),
             ],
+            if (becomesOneWith case final other?) ...[
+              const SizedBox(height: ShioriSpace.s8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: ShioriSpace.s8,
+                children: [
+                  Icon(
+                    Symbols.merge_rounded,
+                    size: context.shiori.scaled(18),
+                    color: context.shiori.color.fgMuted,
+                  ),
+                  Expanded(
+                    child: Text(
+                      (kind == ItemType.anime
+                          ? l10n.mass_migration_becomes_one_episodes
+                          : l10n.mass_migration_becomes_one)(
+                        other.name ?? l10n.mass_migration_unknown_title,
+                        isOwnFiles(other.source)
+                            ? l10n.own_files
+                            : other.source ?? l10n.unknown,
+                      ),
+                      style: context.shiori.text.meta.copyWith(
+                        color: context.shiori.color.fg,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: ShioriSpace.s12),
             if (item.canMigrate)
               ShioriSegmentedControl<bool>(
@@ -171,7 +204,7 @@ class MassMigrationResolvedItemCard extends StatelessWidget {
             ),
             const SizedBox(height: ShioriSpace.s8),
             MassMigrationChapterSection(
-              title: sourceGroup.sourceName,
+              title: sourceGroup.nameIn(l10n),
               itemType: kind,
               chapters: sourceChapterNames,
             ),

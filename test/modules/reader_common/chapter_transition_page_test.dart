@@ -3,16 +3,23 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:isar_community/isar.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/download.dart';
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
 import 'package:mangayomi/modules/reader_common/widgets/chapter_transition_page.dart';
+import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 import '../../support/test_app.dart';
+import '../../support/test_db.dart';
+import '../../support/titles.dart';
 
 class _ByTitle extends ChapterNumberDisplay {
   @override
@@ -20,9 +27,14 @@ class _ByTitle extends ChapterNumberDisplay {
 }
 
 void main() {
+  late Isar db;
+
+  setUp(() async => db = await openTestDb());
+
   Future<AppLocalizations> pump(
     WidgetTester tester, {
     required String current,
+    Chapter? chapter,
     String? next,
     ReaderMode mode = ReaderMode.vertical,
     double textScale = 1,
@@ -31,7 +43,11 @@ void main() {
     useScreen(tester, size);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [chapterNumberDisplayProvider.overrideWith(_ByTitle.new)],
+        overrides: [
+          chapterNumberDisplayProvider.overrideWith(_ByTitle.new),
+          downloadedChapterIdsProvider.overrideWith((_) => Stream.value({})),
+          pendingDownloadsProvider.overrideWith((_) => Stream.value({})),
+        ],
         child: MaterialApp(
           theme: testTheme(brightness: Brightness.dark),
           localizationsDelegates: appLocalizationsDelegates,
@@ -43,10 +59,11 @@ void main() {
           ),
           home: Scaffold(
             body: ChapterTransitionPage(
-              currentChapter: Chapter(mangaId: 1, name: current),
+              currentChapter:
+                  chapter ?? Chapter(id: 1, mangaId: 1, name: current),
               nextChapter: next == null
                   ? null
-                  : Chapter(mangaId: 1, name: next),
+                  : Chapter(id: 2, mangaId: 1, name: next),
               mangaName: 'Frieren',
               readerMode: mode,
             ),
@@ -107,6 +124,84 @@ void main() {
   testWidgets('flags chapters missing between the two', (tester) async {
     final l10n = await pump(tester, current: 'Chapter 12', next: 'Chapter 15');
     expect(find.text(l10n.missing_chapters(2)), findsOneWidget);
+  });
+
+  testWidgets('says whether the next chapter is on the device', (tester) async {
+    Download record(int id, {required bool done}) => Download(
+      id: id,
+      succeeded: 0,
+      failed: 0,
+      total: 0,
+      isDownload: done,
+      isStartDownload: !done,
+    );
+    for (final (records, said) in [
+      (<Download>[], null),
+      ([record(1, done: true)], 'Not downloaded'),
+      ([record(2, done: false)], 'Downloading'),
+      ([record(1, done: true), record(2, done: true)], 'Downloaded'),
+    ]) {
+      db.writeTxnSync(() {
+        db.downloads
+          ..clearSync()
+          ..putAllSync(records);
+      });
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, current: 'Chapter 12', next: 'Chapter 13');
+      expect(
+        [
+          for (final words in ['Not downloaded', 'Downloading', 'Downloaded'])
+            if (find.textContaining(words).evaluate().isNotEmpty) words,
+        ],
+        [?said],
+      );
+    }
+  });
+
+  testWidgets('says that downloads were paused while it is up', (tester) async {
+    addTearDown(() => downloadsPaused.value = false);
+    db.writeTxnSync(
+      () => db.downloads.putSync(
+        Download(
+          id: 2,
+          succeeded: 0,
+          failed: 0,
+          total: 0,
+          isDownload: false,
+          isStartDownload: true,
+        ),
+      ),
+    );
+    await pump(tester, current: 'Chapter 12', next: 'Chapter 13');
+    expect(find.textContaining('Downloading'), findsOneWidget);
+    downloadsPaused.value = true;
+    await tester.pump();
+    expect(find.textContaining('Paused'), findsOneWidget);
+  });
+
+  testWidgets('where Downloaded only keeps the rest back, says so', (
+    tester,
+  ) async {
+    final manga = testManga(id: 1);
+    final chapters = [
+      for (final n in [1, 2]) Chapter(id: n, mangaId: 1, name: 'Chapter $n'),
+    ];
+    db.writeTxnSync(() {
+      db.settings.putSync(Settings()..downloadedOnlyMode = true);
+      db.mangas.putSync(manga);
+      for (final chapter in chapters) {
+        db.chapters.putSync(chapter..manga.value = manga);
+      }
+    });
+    for (final (last, title, why) in [
+      (chapters[0], 'No more downloaded chapters', 'Downloaded only is on'),
+      (chapters[1], 'No next chapter', 'You have finished reading'),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, current: '', chapter: last);
+      expect(find.text(title), findsOneWidget);
+      expect(find.text(why), findsOneWidget);
+    }
   });
 
   testWidgets('at the end of a series, leads back to it, also where the '

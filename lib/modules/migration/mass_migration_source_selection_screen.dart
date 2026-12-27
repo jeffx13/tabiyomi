@@ -15,7 +15,6 @@ class MassMigrationSourceSelectionScreen extends StatelessWidget {
   const MassMigrationSourceSelectionScreen({
     required this.itemType,
     this.prioritizedManga,
-    this.selectedMangas,
     super.key,
   });
 
@@ -23,15 +22,12 @@ class MassMigrationSourceSelectionScreen extends StatelessWidget {
 
   final Manga? prioritizedManga;
 
-  final List<Manga>? selectedMangas;
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final sourceGroups = buildMassMigrationSourceGroups(
       itemType: itemType,
       prioritizedManga: prioritizedManga,
-      selectedMangas: selectedMangas,
     );
 
     return Scaffold(
@@ -54,12 +50,12 @@ class MassMigrationSourceSelectionScreen extends StatelessWidget {
                   context,
                   createRoute(
                     name: massMigrationRoute,
-                    page: MassMigrationPreviewScreen(sourceGroup: sourceGroup),
+                    page: MassMigrationPreviewScreen(groups: [sourceGroup]),
                   ),
                 );
                 Widget row(VoidCallback? onTap) => ShioriSettingRow(
                   leading: MassMigrationSourceIcon(source: sourceGroup.source),
-                  title: sourceGroup.sourceName,
+                  title: sourceGroup.nameIn(l10n),
                   subtitle: [
                     if ((sourceGroup.lang ?? '').isNotEmpty)
                       languageName(context, sourceGroup.lang!),
