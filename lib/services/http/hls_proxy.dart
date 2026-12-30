@@ -10,12 +10,15 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/download_manager/video_choice.dart'
     show isHlsUrl;
 import 'package:mangayomi/services/download_manager/m3u8/m3u8_playlist.dart';
+import 'package:mangayomi/services/download_manager/video_download.dart'
+    show isWebPage;
 import 'package:mangayomi/services/http/hls_ads.dart';
 import 'package:mangayomi/services/http/hls_playlist.dart';
 import 'package:mangayomi/services/http/loopback_server.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/part_headers.dart';
 import 'package:mangayomi/services/http/response_url.dart';
+import 'package:mangayomi/services/http/stubborn_hosts.dart';
 import 'package:mangayomi/services/local_books/readable_file.dart';
 
 class HlsProxyService {
@@ -53,6 +56,62 @@ class HlsProxyService {
 
   final _looked = <String, ({DateTime at, Future<bool> ads})>{};
   final _withAds = <String>{};
+
+  final _through = <String>{};
+  final _kinds = <String, Future<({ContentType? file, String? refused})>>{};
+
+  bool goesThrough(String url) => _through.contains(Uri.tryParse(url)?.host);
+
+  Future<({String? way, String? refused})> wayTo(
+    String url,
+    Map<String, String> headers,
+  ) async {
+    final key = '$url\n$headers', address = Uri.parse(url);
+    try {
+      final kind = await (_kinds[key] ??= _kindOf(address, headers));
+      if (kind.refused == null) {
+        final way = await createUrl(url, headers, contentType: kind.file);
+        _through.add(address.host);
+        return (way: way, refused: null);
+      }
+      unawaited(_kinds.remove(key));
+      return (way: null, refused: kind.refused);
+    } catch (_) {
+      unawaited(_kinds.remove(key));
+      return (way: null, refused: null);
+    }
+  }
+
+  Future<({ContentType? file, String? refused})> _kindOf(
+    Uri url,
+    Map<String, String> headers,
+  ) async {
+    const patience = Duration(seconds: 8);
+    final request = http.Request('GET', url)
+      ..headers.addAll(partHeaders(headers, url, video: url))
+      ..headers[HttpHeaders.rangeHeader] = 'bytes=0-1023';
+    final response = await _upstream.send(request).timeout(patience);
+    final head = <int>[];
+    // Breaking out hangs up on servers that ignore the range
+    await for (final chunk in response.stream.timeout(patience)) {
+      head.addAll(chunk);
+      if (head.length >= 1024) break;
+    }
+    if (response.statusCode != 200 && response.statusCode != 206) {
+      return (file: null, refused: 'HTTP ${response.statusCode}');
+    }
+    if (utf8.decode(head, allowMalformed: true).contains('#EXTM3U')) {
+      return (file: null, refused: null);
+    }
+    if (isWebPage(head)) return (file: null, refused: 'HTML');
+    if (isEncrypted(head)) return (file: null, refused: 'encrypted');
+    return (
+      file: ContentType.parse(
+        response.headers[HttpHeaders.contentTypeHeader] ?? 'video/mp4',
+      ),
+      refused: null,
+    );
+  }
 
   bool looksForAds(String url) {
     if (!(settingsRepository.currentOrNull?.skipStreamAds ?? true)) {
@@ -213,7 +272,10 @@ class HlsProxyService {
     return (server, token);
   }
 
+  bool _stopped = false;
+
   Future<void> stop() async {
+    _stopped = true;
     _sessions.clear();
     final server = _server ?? await _startingServer;
     _server = null;
@@ -291,7 +353,12 @@ class HlsProxyService {
   }
 
   Future<HttpServer> _bindServer() async {
+    if (_stopped) throw const SocketException.closed();
     final server = await HttpServer.bind(_address, _port ?? 0);
+    if (_stopped) {
+      await server.close(force: true);
+      throw const SocketException.closed();
+    }
     _server = server;
     _port = server.port;
     unawaited(
@@ -394,7 +461,7 @@ class HlsProxyService {
         upstreamRequest.headers[HttpHeaders.rangeHeader] = range;
       }
 
-      final upstreamResponse = await _upstream.send(upstreamRequest);
+      final upstreamResponse = await sendInParts(_upstream, upstreamRequest);
       request.response.statusCode = upstreamResponse.statusCode;
       _copyHeaders(upstreamResponse.headers, request.response.headers);
 
@@ -431,10 +498,22 @@ class HlsProxyService {
         request.response.headers.contentType =
             session.contentType ??
             _contentTypeForPath(segments.length >= 2 ? segments[1] : '');
-        if (upstreamResponse.contentLength != null) {
-          request.response.contentLength = upstreamResponse.contentLength!;
+        var length = upstreamResponse.contentLength;
+        var body = upstreamResponse.stream as Stream<List<int>>;
+        if (segments.last ==
+                _fileNameFor(HlsProxyResourceType.transportStream) &&
+            (range == null || range == 'bytes=0-')) {
+          final int left;
+          (body, left) = await withoutPicture(body);
+          if (left > 0) {
+            length = length == null ? null : length - left;
+            request.response
+              ..statusCode = HttpStatus.ok
+              ..headers.removeAll(HttpHeaders.contentRangeHeader);
+          }
         }
-        await request.response.addStream(upstreamResponse.stream);
+        if (length != null) request.response.contentLength = length;
+        await request.response.addStream(body);
       }
       await request.response.close();
     } on FormatException {

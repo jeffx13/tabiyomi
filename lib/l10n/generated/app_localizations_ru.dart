@@ -378,31 +378,33 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count titles moved to $source',
-      one: '1 title moved to $source',
-      zero: 'No title was moved',
+      other: '$count тайтла перенесены в $source',
+      many: '$count тайтлов перенесены в $source',
+      few: '$count тайтла перенесены в $source',
+      one: '$count тайтл перенесён в $source',
+      zero: 'Ни один тайтл не перенесён',
     );
     return '$_temp0';
   }
 
   @override
   String titles_moved_of(Object count, Object total, String source) {
-    return '$count of $total titles moved to $source';
+    return 'Перенесено в $source: $count из $total';
   }
 
   @override
-  String get progress_came_along => 'Your progress came along.';
+  String get progress_came_along => 'Ваш прогресс сохранён.';
 
   @override
-  String get still_at_old_source => 'Still at their old source';
+  String get still_at_old_source => 'Остались в старом источнике';
 
   @override
   String no_match_at(String source) {
-    return 'No match at $source';
+    return 'Нет совпадений в $source';
   }
 
   @override
-  String get not_selected => 'Not selected';
+  String get not_selected => 'Не выбрано';
 
   @override
   String mass_migration_there_already(int count) {
@@ -1002,7 +1004,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get completed => 'Завершено';
 
   @override
-  String get series_ended => 'Series ended';
+  String get series_ended => 'Выход завершён';
 
   @override
   String get tracker_status_completed => 'Завершено';
@@ -2837,20 +2839,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get learning_tap_heard => 'Нажмите на реплику, которую слышите';
 
   @override
-  String get learning_tap_heard_info =>
-      'Видео идёт дальше. Субтитры сдвигаются так, чтобы эта реплика звучала сейчас.';
-
-  @override
-  String learning_later(String seconds) {
-    return 'Сейчас на $seconds с позже, чем в файле';
-  }
-
-  @override
-  String learning_earlier(String seconds) {
-    return 'Сейчас на $seconds с раньше, чем в файле';
-  }
-
-  @override
   String get learning_lines_so_far =>
       'Эти субтитры внутри видеофайла, поэтому реплики появляются по мере проигрывания';
 
@@ -2900,7 +2888,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get nothing_to_resume => 'Пока нечего продолжать';
 
   @override
-  String get nothing_new_to_download => 'Nothing new to download';
+  String get nothing_new_to_download => 'Нового для загрузки нет';
 
   @override
   String get you_have_finished_reading => 'Вы закончили чтение';
@@ -2967,7 +2955,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String tracker_is_at(String tracker, String number) {
-    return '$tracker is at $number';
+    return '$tracker: уже $number';
   }
 
   @override
@@ -4582,16 +4570,20 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       newSeries,
       locale: localeName,
-      other: '$newSeries new titles',
-      one: '1 new title',
+      other: '$newSeries нового тайтла',
+      many: '$newSeries новых тайтлов',
+      few: '$newSeries новых тайтла',
+      one: '$newSeries новый тайтл',
     );
     String _temp1 = intl.Intl.pluralLogic(
       newChapters,
       locale: localeName,
-      other: '$newChapters new chapters',
-      one: '1 new chapter',
+      other: '$newChapters новой главы',
+      many: '$newChapters новых глав',
+      few: '$newChapters новые главы',
+      one: '$newChapters новая глава',
     );
-    return 'Added $_temp0 and $_temp1.';
+    return 'Добавлено: $_temp0 и $_temp1.';
   }
 
   @override
@@ -4599,10 +4591,12 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count titles',
-      one: '1 title',
+      other: '$count тайтла',
+      many: '$count тайтлов',
+      few: '$count тайтла',
+      one: '$count тайтл',
     );
-    return 'Updated $_temp0.';
+    return 'Обновлено: $_temp0.';
   }
 
   @override
@@ -6165,7 +6159,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String no_tracker_for_kind(String kind) {
-    return 'No tracker for $kind connected';
+    return 'Не подключён трекер для «$kind»';
   }
 
   @override
@@ -6480,19 +6474,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get group_reading => 'Чтение';
 
   @override
-  String get group_turning => 'Turning and scrolling';
+  String get group_turning => 'Листание и прокрутка';
 
   @override
-  String get group_episode_end => 'At the end of an episode';
+  String get group_episode_end => 'В конце серии';
 
   @override
-  String get group_streams => 'Streaming';
+  String get group_streams => 'Стриминг';
 
   @override
-  String get group_leaving_app => 'When you leave the app';
+  String get group_leaving_app => 'При выходе из приложения';
 
   @override
-  String get group_files => 'Files';
+  String get group_files => 'Файлы';
 
   @override
   String get group_reading_watching => 'Чтение и просмотр';
@@ -7409,10 +7403,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get shelf_watchlist_movies => 'Фильмы к просмотру';
 
   @override
-  String get shelf_trending_series => 'Trending series';
+  String get shelf_trending_series => 'Сериалы в тренде';
 
   @override
-  String get shelf_popular_series => 'Popular series';
+  String get shelf_popular_series => 'Популярные сериалы';
 
   @override
   String get shelf_trending_movies => 'Фильмы в тренде';
@@ -7526,7 +7520,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bar_names => 'Подписи под кнопками';
 
   @override
-  String get bar_names_info => 'В читалках и плеере';
+  String get bar_names_info => 'В читалках и в плеере при вертикальном экране';
 
   @override
   String get bar_pages => 'Страницы';
@@ -10230,7 +10224,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String source_works_slowly(String name, Object seconds) {
-    return '$name works, but slowly ($seconds s)';
+    return '$name работает, но медленно ($seconds с)';
   }
 
   @override
@@ -10341,7 +10335,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get source_check_open_web => 'Открыть в веб-окне';
 
   @override
-  String get open_site => 'Open site';
+  String get open_site => 'Открыть сайт';
 
   @override
   String get source_check_hide => 'Скрыть источник';
@@ -10560,7 +10554,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get discover => 'Интересное';
 
   @override
-  String get my_lists => 'My lists';
+  String get my_lists => 'Мои списки';
 
   @override
   String get filter_languages => 'Фильтр языков';
@@ -10593,7 +10587,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String site_check_asked(String site) {
-    return '$site wants a check';
+    return '$site просит проверку';
   }
 
   @override
@@ -10861,6 +10855,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get subtitle_other_language => 'На другом языке';
+
+  @override
+  String get subtitle_other_episode => 'От другой серии или версии';
 
   @override
   String subtitle_loaded(String source) {
@@ -11385,7 +11382,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String search_name(String name) {
-    return 'Search $name';
+    return 'Искать в $name';
   }
 
   @override
@@ -11814,13 +11811,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get danmaku_find => 'Найти данмаку';
 
   @override
-  String get danmaku_none => 'No comments';
+  String get danmaku_none => 'Нет комментариев';
 
   @override
-  String get danmaku_all_settings => 'All danmaku settings';
+  String get danmaku_all_settings => 'Все настройки данмаку';
 
   @override
-  String get danmaku_flow => 'Amount and speed';
+  String get danmaku_flow => 'Количество и скорость';
 
   @override
   String get danmaku_other_sites => 'Другие сайты';

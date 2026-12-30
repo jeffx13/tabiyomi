@@ -78,6 +78,7 @@ void main() {
       'Frieren: … Season 2',
     );
     expect(await cut('关于我转生变成史莱姆这档事 第三季', width: 70), '关于我转生 … 这档事 第三季');
+    expect(await cut('葬送的芙莉莲 第二季', lines: 1, width: 90), '葬送的 … 第二季');
     expect(await cut('Heruntergeladenes', width: 70), 'Heruntergeladenes');
   });
 

@@ -4840,24 +4840,6 @@ abstract class AppLocalizations {
   /// **'Tap the line you hear'**
   String get learning_tap_heard;
 
-  /// No description provided for @learning_tap_heard_info.
-  ///
-  /// In en, this message translates to:
-  /// **'The video plays on. The subtitles are moved so that this line comes now.'**
-  String get learning_tap_heard_info;
-
-  /// No description provided for @learning_later.
-  ///
-  /// In en, this message translates to:
-  /// **'Now {seconds} s later than the file says'**
-  String learning_later(String seconds);
-
-  /// No description provided for @learning_earlier.
-  ///
-  /// In en, this message translates to:
-  /// **'Now {seconds} s earlier than the file says'**
-  String learning_earlier(String seconds);
-
   /// No description provided for @learning_lines_so_far.
   ///
   /// In en, this message translates to:
@@ -12023,7 +12005,7 @@ abstract class AppLocalizations {
   /// No description provided for @bar_names_info.
   ///
   /// In en, this message translates to:
-  /// **'In the readers and the player'**
+  /// **'In the readers, and in the player while upright'**
   String get bar_names_info;
 
   /// No description provided for @bar_pages.
@@ -16703,6 +16685,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In another language'**
   String get subtitle_other_language;
+
+  /// No description provided for @subtitle_other_episode.
+  ///
+  /// In en, this message translates to:
+  /// **'From another episode or cut'**
+  String get subtitle_other_episode;
 
   /// No description provided for @subtitle_loaded.
   ///

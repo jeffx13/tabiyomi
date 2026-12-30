@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/modules/player/widgets/mobile_player_controls_layout.dart';
 import 'package:mangayomi/modules/player/widgets/subtitle_view.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,7 +31,8 @@ class RaisedSubtitles extends ConsumerStatefulWidget {
 }
 
 class _RaisedSubtitlesState extends ConsumerState<RaisedSubtitles> {
-  double get _lift => MediaQuery.viewPaddingOf(context).bottom + 128;
+  double get _lift =>
+      MediaQuery.viewPaddingOf(context).bottom + playerBarRoom(context);
 
   List<StreamSubscription<int?>> _sizes = const [];
 

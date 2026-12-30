@@ -81,6 +81,7 @@ class ShioriActionBar extends StatelessWidget {
     super.key,
     required this.actions,
     this.names = true,
+    this.tight = false,
     this.onHold,
   });
 
@@ -88,9 +89,12 @@ class ShioriActionBar extends StatelessWidget {
 
   final bool names;
 
+  final bool tight;
+
   final VoidCallback? onHold;
 
   static const _target = 44.0;
+  static const _tightWidth = 46.0;
 
   static const _end = ShioriSpace.s8;
   static const _slot = 28.0;
@@ -136,7 +140,9 @@ class ShioriActionBar extends StatelessWidget {
         onSecondaryTap: onHold,
         child: SizedBox(
           height: height,
-          width: double.infinity,
+          width: tight
+              ? actions.length * _tightWidth + _end * 2
+              : double.infinity,
           child: actions.isEmpty
               ? null
               : LayoutBuilder(

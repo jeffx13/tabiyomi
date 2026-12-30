@@ -183,6 +183,9 @@ Future<void> _tap(WidgetTester tester, String text) async {
 void main() {
   late Directory directory;
 
+  final rounds = backupLockRounds;
+  setUpAll(() => backupLockRounds = 100);
+  tearDownAll(() => backupLockRounds = rounds);
   setUp(() async {
     directory = useTestFolders();
     await openTestDb();
@@ -197,6 +200,7 @@ void main() {
       );
 
   test('the key is stretched as PBKDF2-HMAC-SHA256 does', () {
+    expect(rounds, 600000);
     String hex(List<int> bytes) =>
         [for (final b in bytes) b.toRadixString(16).padLeft(2, '0')].join();
     expect(
@@ -280,6 +284,7 @@ void main() {
     await tester.pump();
     await _tap(tester, _l10n.unlock);
     await _see(tester, _l10n.incorrect_password_try_again);
+    await tester.pump(const Duration(seconds: 1));
     await tester.enterText(find.byType(TextField), 'hunter2');
     await tester.pump();
     await _tap(tester, _l10n.unlock);

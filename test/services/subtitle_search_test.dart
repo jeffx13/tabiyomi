@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -178,6 +179,112 @@ void main() {
     name: name,
     url: Uri.parse('https://files.example/$name'),
   );
+
+  group('the video has subtitles of its own', () {
+    List<SubtitleLine> talk(int seed, String text) {
+      final random = Random(seed);
+      var at = 5000;
+      return [
+        for (var i = 0; i < 120; i++)
+          () {
+            final start = at += 400 + random.nextInt(6000);
+            final end = at += 900 + random.nextInt(2500);
+            return (
+              start: Duration(milliseconds: start),
+              end: Duration(milliseconds: end),
+              text: text,
+              second: null,
+            );
+          }(),
+      ];
+    }
+
+    String entry(SubtitleLine line, int off) {
+      String t(Duration d) => '${d + Duration(milliseconds: off)}'
+          .padLeft(15, '0')
+          .substring(0, 12);
+      return '1\n${t(line.start)} --> ${t(line.end)}\n${line.text}\n';
+    }
+
+    String srt(List<SubtitleLine> lines, [int off = 0]) =>
+        [for (final line in lines) entry(line, off)].join('\n');
+
+    SubtitleSearch searchOf(Map<String, String> files) => SubtitleSearch(
+      episode: const EpisodeQuery(names: ['Show'], episode: 5, seriesId: 1),
+      languages: const ['en'],
+      sources: [
+        _Rows([
+          for (final name in files.keys)
+            SubtitleHit(
+              source: SubtitleSourceId.gestdown,
+              language: 'en',
+              name: name,
+              url: Uri.https('files.example', '/$name'),
+            ),
+        ]),
+      ],
+      net: ServiceNet(
+        client: MockClient(
+          (request) async =>
+              http.Response(files[request.url.pathSegments.last]!, 200),
+        ),
+      ),
+      cache: () async => cache,
+      options: const SubtitleOptions(),
+    )..ownLines = () async => talk(1, '私たちは行きます');
+
+    test('a file for another release gets their times', () async {
+      memory['1 subtitles'] = {'source': 'gestdown', 'season': 1};
+      final found = searchOf({
+        'Show 05.srt': srt(talk(1, 'We are going there'), 15400),
+      });
+      await found.search();
+      final file = (await found.take(found.hits.single))!;
+      final (first, own) = (file.lines.first, talk(1, '').first);
+      expect(
+        (first.start - own.start).inMilliseconds.abs(),
+        lessThanOrEqualTo(50),
+      );
+      expect(
+        parseSubtitleLines(File(file.path).readAsStringSync()).length,
+        120,
+      );
+      expect(found.hits.single.timed, isTrue);
+      expect(file.timedAnew, isTrue);
+      expect((await found.take(found.hits.single))!.timedAnew, isFalse);
+    });
+
+    test(
+      'a file of another episode is passed over, unless tapped again',
+      () async {
+        final found = searchOf({
+          'Show 05 wrong.srt': srt(talk(2, 'We are going there')),
+          'Show 05.srt': srt(talk(1, 'We are going there')),
+        });
+        await found.search();
+        final wrong = found.hits.firstWhere((h) => h.name.contains('wrong'));
+        expect((await found.take(wrong))!.hit.name, 'Show 05.srt');
+        expect(wrong.problem, SubtitleProblem.otherEpisode);
+        expect((await found.take(wrong))!.hit, wrong);
+      },
+    );
+
+    test(
+      'where none goes with them, the one tapped is taken as it is',
+      () async {
+        final found = searchOf({
+          'Show 05 a.srt': srt(talk(2, 'We are going there')),
+          'Show 05 b.srt': srt(talk(3, 'We are going there')),
+        });
+        await found.search();
+        final tapped = found.hits.last;
+        final file = (await found.take(tapped))!;
+        expect(file.hit, tapped);
+        expect(file.lines.first.start, isNot(talk(1, '').first.start));
+        expect(found.hits.map((h) => h.problem), [null, null]);
+      },
+    );
+  });
 
   test('a broken archive is passed over, and can be tapped again', () async {
     var down = true;

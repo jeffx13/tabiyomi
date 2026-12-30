@@ -74,6 +74,9 @@ class MobileControllerWidget extends ConsumerStatefulWidget {
   final ValueListenable<Object?>? failure;
 
   final bool cameBack;
+
+  final Widget? chapterMark;
+
   const MobileControllerWidget({
     super.key,
     required this.videoController,
@@ -98,6 +101,7 @@ class MobileControllerWidget extends ConsumerStatefulWidget {
     this.panel,
     this.failure,
     this.cameBack = false,
+    this.chapterMark,
   });
 
   @override
@@ -130,7 +134,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
 
   late final SlowBuffering _waiting;
   bool get buffering => _waiting.value;
-  final controlsHoverDuration = const Duration(seconds: 3);
+  final controlsHoverDuration = const Duration(seconds: 2);
 
   final List<StreamSubscription> subscriptions = [];
 
@@ -395,6 +399,38 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
     ShioriSpace.s8,
   );
 
+  Widget _oneLine() => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (widget.chapterMark case final mark?)
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 240),
+          child: mark,
+        ),
+      PlayerPanel(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          ShioriSpace.s16,
+          2,
+          ShioriSpace.s4,
+          2,
+        ),
+        child: LayoutBuilder(
+          builder: (context, box) => Row(
+            children: [
+              Expanded(child: _timeline(draggable: true)),
+              const SizedBox(width: ShioriSpace.s8),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: box.maxWidth / 2),
+                child: widget.bottomButtonBarWidget,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+
   Widget _overPicture(BuildContext context, {required bool compactPortrait}) =>
       Listener(
         onPointerDown: (_) => _restartHideTimer(),
@@ -427,15 +463,17 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                 maintainSize: true,
                 child: Padding(
                   padding: _panelMargin,
-                  child: PlayerPanel(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _timeline(draggable: true),
-                        widget.bottomButtonBarWidget,
-                      ],
-                    ),
-                  ),
+                  child: playerBarInOneLine(context)
+                      ? _oneLine()
+                      : PlayerPanel(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _timeline(draggable: true),
+                              widget.bottomButtonBarWidget,
+                            ],
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -517,7 +555,11 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                         levels: _levels,
                         locked: widget.isLocked,
                         scrimFade: _lockMotion.controls,
-                        scrimHeight: compactPortrait ? 200 : 140,
+                        scrimHeight: compactPortrait
+                            ? 200
+                            : playerBarInOneLine(context)
+                            ? 100
+                            : 140,
                         onTap: onTap,
                         onDoubleTap: _onDoubleTap,
                         onHold: (at) =>

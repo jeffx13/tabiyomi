@@ -78,6 +78,21 @@ void main() {
     return lines.update();
   }
 
+  test('a host that keeps its subtitle back holds nobody up', () async {
+    final host = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => host.close(force: true));
+    var asked = 0;
+    host.listen((_) => asked++);
+    final own = lines(_Mpv([]));
+    await follow(own, [
+      vid.Track(file: 'http://127.0.0.1:${host.port}/en.srt', label: 'English'),
+    ]);
+    final watch = Stopwatch()..start();
+    expect(await Future.wait([own.ownLines(), own.ownLines()]), [[], []]);
+    expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
+    expect(asked, 1);
+  });
+
   test('with everything off, mpv is left alone', () async {
     final mpv = _Mpv([track(1, 'eng'), track(2, 'chi')]);
     final own = lines(mpv);

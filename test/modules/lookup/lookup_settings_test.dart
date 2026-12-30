@@ -188,6 +188,13 @@ Future<void> _toEnd(WidgetTester tester) async {
     (w) => w is ListView && w.scrollDirection == Axis.vertical,
   );
   for (var i = 0; i < 12 && list.evaluate().isNotEmpty; i++) {
+    final inside = find.descendant(
+      of: list.last,
+      matching: find.byType(Scrollable),
+    );
+    if (tester.state<ScrollableState>(inside.first).position.extentAfter == 0) {
+      return;
+    }
     await tester.drag(list.last, const Offset(0, -400), warnIfMissed: false);
     await tester.pumpAndSettle();
   }

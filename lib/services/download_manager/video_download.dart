@@ -8,6 +8,7 @@ import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/services/download_manager/download_failure.dart';
 import 'package:mangayomi/services/download_manager/download_retry.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
+import 'package:mangayomi/services/http/stubborn_hosts.dart';
 import 'package:path/path.dart' as path;
 
 Future<void> downloadVideo(
@@ -40,9 +41,11 @@ Future<void> downloadVideo(
         request.headers[HttpHeaders.ifRangeHeader] = saved.validator;
       }
     }
-    StreamedResponse response = await client
-        .send(request)
-        .timeout(const Duration(seconds: 30));
+    // Without this a send after a Wi-Fi drop hangs forever
+    final response = await sendInParts(
+      client,
+      request,
+    ).timeout(const Duration(seconds: 30));
     // 206 counts too: some sources send `Range: bytes=0-` themselves
     if (response.statusCode < 200 || response.statusCode >= 300) {
       await response.stream.listen((_) {}).cancel();
@@ -136,6 +139,12 @@ Future<void> downloadVideo(
         'Nothing came for ${path.basename(pageUrl.fileName!)}',
       );
     }
+    if (received < total) {
+      throw DownloadPoolException(
+        'Only $received of $total bytes came for '
+        '${path.basename(pageUrl.fileName!)}',
+      );
+    }
     await part.rename(file.path);
     await _deleteQuietly(meta);
   }, 3);
@@ -148,15 +157,6 @@ bool isWebPage(List<int> bytes) {
     i++;
   }
   return i < bytes.length && bytes[i] == 0x3C;
-}
-
-({int start, int total})? parseContentRange(String? header) {
-  final match = RegExp(
-    r'^bytes\s+(\d+)-\d+/(\d+)$',
-    caseSensitive: false,
-  ).firstMatch(header?.trim() ?? '');
-  if (match == null) return null;
-  return (start: int.parse(match.group(1)!), total: int.parse(match.group(2)!));
 }
 
 typedef _PartMeta = ({int total, String validator});

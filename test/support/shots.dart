@@ -72,13 +72,19 @@ ThemeData _withChinese(ThemeData theme) {
   );
 }
 
-Future<void> saveShot(WidgetTester tester, Key key, String path) async {
+Future<void> saveShot(
+  WidgetTester tester,
+  Key key,
+  String path, {
+  void Function()? painted,
+}) async {
   debugDisableShadows = false;
   for (final view in tester.binding.renderViews) {
     view.reassemble();
   }
   await tester.pump();
   debugDisableShadows = true;
+  painted?.call();
   final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
   await tester.runAsync(() async {
     final image = await boundary.toImage(pixelRatio: 2);

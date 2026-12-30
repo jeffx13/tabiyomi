@@ -62,6 +62,16 @@ void main() {
     expect(await post('/resolve_cf', webviewServerHeaders), 400);
   });
 
+  test('told of a lost socket twice, it listens again once', () async {
+    final port = cfPort, headers = {...webviewServerHeaders};
+    final taken = webviewServerSocket!;
+    await taken.close(force: true);
+    await Future.wait([keepWebviewServer(), keepWebviewServer()]);
+    expect(cfPort, port);
+    expect(webviewServerHeaders, headers);
+    expect(await post('/resolve_cf', webviewServerHeaders), 400);
+  });
+
   test('a socket the system took is listened on again', () async {
     final port = cfPort;
     final taken = webviewServerSocket!;

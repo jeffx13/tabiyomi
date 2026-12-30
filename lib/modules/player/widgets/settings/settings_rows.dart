@@ -195,7 +195,88 @@ class SettingsSectionLabel extends StatelessWidget {
   }
 }
 
-class SettingsStepperRow extends StatefulWidget {
+class SettingsNumberField extends StatefulWidget {
+  const SettingsNumberField({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.focusNode,
+    this.suffix,
+    this.keyboardType,
+    this.style,
+    this.onTyped,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final FocusNode? focusNode;
+  final String? suffix;
+  final TextInputType? keyboardType;
+  final TextStyle? style;
+
+  /// Also save on focus loss: the iPhone number pad has no Return key
+  final ValueChanged<String>? onTyped;
+
+  @override
+  State<SettingsNumberField> createState() => _SettingsNumberFieldState();
+}
+
+class _SettingsNumberFieldState extends State<SettingsNumberField> {
+  String? _before;
+
+  void _onFocus(bool has) {
+    final text = widget.controller.text;
+    if (has) {
+      _before = text;
+    } else if (text != _before) {
+      widget.onTyped?.call(text);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.shiori;
+    final c = tokens.color;
+    return Semantics(
+      label: widget.label,
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: _onFocus,
+        child: TextField(
+          controller: widget.controller,
+          focusNode: widget.focusNode,
+          keyboardType: widget.keyboardType,
+          textAlign: TextAlign.center,
+          cursorHeight: 14,
+          style: (widget.style ?? tokens.text.meta).copyWith(
+            color: c.fg,
+            fontFeatures: const [FontFeature.tabularFigures()],
+            fontWeight: FontWeight.w600,
+          ),
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: ShioriSpace.s8,
+              horizontal: ShioriSpace.s4,
+            ),
+            filled: false,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            suffixText: widget.suffix,
+            suffixStyle: (widget.style ?? tokens.text.badge).copyWith(
+              color: c.fgMuted,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
+        ),
+      ),
+    );
+  }
+}
+
+class SettingsStepperRow extends StatelessWidget {
   const SettingsStepperRow({
     super.key,
     required this.label,
@@ -215,25 +296,7 @@ class SettingsStepperRow extends StatefulWidget {
   final TextInputType? keyboardType;
   final VoidCallback onDecrement;
   final VoidCallback onIncrement;
-
-  /// Also save on focus loss: the iPhone number pad has no Return key
   final ValueChanged<String>? onTyped;
-
-  @override
-  State<SettingsStepperRow> createState() => _SettingsStepperRowState();
-}
-
-class _SettingsStepperRowState extends State<SettingsStepperRow> {
-  String? _before;
-
-  void _onFocus(bool has) {
-    final text = widget.controller.text;
-    if (has) {
-      _before = text;
-    } else if (text != _before) {
-      widget.onTyped?.call(text);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -247,10 +310,7 @@ class _SettingsStepperRowState extends State<SettingsStepperRow> {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              widget.label,
-              style: tokens.text.row.copyWith(color: c.fg),
-            ),
+            child: Text(label, style: tokens.text.row.copyWith(color: c.fg)),
           ),
           Container(
             decoration: BoxDecoration(
@@ -263,52 +323,24 @@ class _SettingsStepperRowState extends State<SettingsStepperRow> {
               children: [
                 _StepperButton(
                   icon: Symbols.remove_rounded,
-                  label: '${context.l10n.decrease} ${widget.label}',
-                  onTap: widget.onDecrement,
+                  label: '${context.l10n.decrease} $label',
+                  onTap: onDecrement,
                 ),
                 SizedBox(
                   width: 78,
-                  child: Semantics(
-                    label: widget.label,
-                    child: Focus(
-                      canRequestFocus: false,
-                      skipTraversal: true,
-                      onFocusChange: _onFocus,
-                      child: TextField(
-                        controller: widget.controller,
-                        focusNode: widget.focusNode,
-                        keyboardType: widget.keyboardType,
-                        textAlign: TextAlign.center,
-                        cursorHeight: 14,
-                        style: tokens.text.meta.copyWith(
-                          color: c.fg,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                          fontWeight: FontWeight.w600,
-                        ),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: ShioriSpace.s8,
-                            horizontal: ShioriSpace.s4,
-                          ),
-                          filled: false,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          suffixText: widget.suffix,
-                          suffixStyle: tokens.text.badge.copyWith(
-                            color: c.fgMuted,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                      ),
-                    ),
+                  child: SettingsNumberField(
+                    label: label,
+                    controller: controller,
+                    focusNode: focusNode,
+                    suffix: suffix,
+                    keyboardType: keyboardType,
+                    onTyped: onTyped,
                   ),
                 ),
                 _StepperButton(
                   icon: Symbols.add_rounded,
-                  label: '${context.l10n.increase} ${widget.label}',
-                  onTap: widget.onIncrement,
+                  label: '${context.l10n.increase} $label',
+                  onTap: onIncrement,
                 ),
               ],
             ),

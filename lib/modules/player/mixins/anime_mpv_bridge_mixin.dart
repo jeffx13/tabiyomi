@@ -403,6 +403,11 @@ mp.register_script_message('call_button_${button.id}_long', button${button.id}lo
     seriesPicks.subDelayMs = delayMs == 0 ? null : delayMs;
   }
 
+  void resetSubtitleTiming() {
+    mpvSubDelayController.text = '0';
+    mpvSubSpeedController.text = '1.00';
+  }
+
   void onAudioDelayChanged() {
     final delayMs = int.tryParse(mpvAudioDelayController.text);
     if (delayMs == null) return;

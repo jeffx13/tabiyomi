@@ -32,7 +32,6 @@ import 'package:mangayomi/modules/player/widgets/sound_page.dart';
 import 'package:mangayomi/modules/player/widgets/player_panel.dart';
 import 'package:mangayomi/modules/player/widgets/player_shortcut_pills.dart';
 import 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
-import 'package:mangayomi/modules/player/widgets/subtitle_timing.dart';
 import 'package:mangayomi/modules/reader_common/widgets/btn_chapter_list_dialog.dart';
 import 'package:mangayomi/modules/widgets/bar_buttons_sheet.dart';
 import 'package:mangayomi/modules/widgets/over_bar.dart';
@@ -149,20 +148,6 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
       ),
     );
   }
-
-  @override
-  void openSubtitleTiming() => unawaited(
-    _overBar(
-      SubtitleTiming(
-        delay: mpvSubDelayController,
-        speed: mpvSubSpeedController,
-        secondMs: settingsLines.ownTiming ? seriesPicks.secondDelayMs : null,
-        onSecond: settingsLines.ownTiming
-            ? (ms) => seriesPicks.secondDelayMs = ms == 0 ? null : ms
-            : null,
-      ),
-    ),
-  );
 
   double get _speedShown {
     final set = settingsPlaybackSpeed.value;
@@ -653,15 +638,17 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   Widget mobileBottomButtonBar(BuildContext context) {
+    final oneLine = !_sound && playerBarInOneLine(context);
     final bar = _withActions(
       (_, actions) => ChosenActionBar(
         key: _barKey,
         bar: _bar,
         actions: actions,
         over: context,
+        tight: oneLine,
       ),
     );
-    if (_sound || usesCompactPortraitControls(context)) return bar;
+    if (_sound || oneLine || usesCompactPortraitControls(context)) return bar;
     return Row(
       children: [
         ConstrainedBox(

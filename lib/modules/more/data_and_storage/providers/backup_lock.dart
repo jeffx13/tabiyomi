@@ -1,11 +1,12 @@
 // AES zip's PBKDF2 is weak (1,000 SHA-1 rounds), so stretch the password
 import 'dart:convert';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 
-const _rounds = 600000;
+@visibleForTesting
+int backupLockRounds = 600000;
 
 /// Stops a crafted file name from hanging the device for hours
 const _mostRounds = 10000000;
@@ -20,7 +21,7 @@ BackupLock newBackupLock() {
   final random = Random.secure();
   return (
     salt: Uint8List.fromList(List.generate(16, (_) => random.nextInt(256))),
-    rounds: _rounds,
+    rounds: backupLockRounds,
   );
 }
 

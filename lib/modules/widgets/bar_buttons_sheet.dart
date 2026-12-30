@@ -29,6 +29,7 @@ class ChosenActionBar extends ConsumerWidget {
     required this.bar,
     required this.actions,
     this.over,
+    this.tight = false,
   });
 
   final BarOf bar;
@@ -37,10 +38,13 @@ class ChosenActionBar extends ConsumerWidget {
 
   final List<ShioriBarAction> actions;
 
+  final bool tight;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) => ShioriActionBar(
     actions: ref.watch(barButtonsProvider(bar)).shownOf(actions),
-    names: ref.watch(barNamesProvider),
+    names: !tight && ref.watch(barNamesProvider),
+    tight: tight,
     onHold: () => showBarButtonsSheet(over ?? context, bar, actions),
   );
 }

@@ -2655,19 +2655,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get learning_tap_heard => '들리는 대사를 누르세요';
 
   @override
-  String get learning_tap_heard_info => '영상은 계속 재생됩니다. 이 대사가 지금 나오도록 자막을 옮깁니다.';
-
-  @override
-  String learning_later(String seconds) {
-    return '파일 시간보다 $seconds초 늦게 표시 중';
-  }
-
-  @override
-  String learning_earlier(String seconds) {
-    return '파일 시간보다 $seconds초 빠르게 표시 중';
-  }
-
-  @override
   String get learning_lines_so_far => '이 자막은 영상 파일 안에 있어 재생되는 대로 목록에 추가됩니다';
 
   @override
@@ -6938,7 +6925,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get bar_names => '버튼 아래에 이름 표시';
 
   @override
-  String get bar_names_info => '리더와 플레이어에서';
+  String get bar_names_info => '리더에서, 그리고 세로 화면의 플레이어에서';
 
   @override
   String get bar_pages => '페이지';
@@ -9960,6 +9947,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get subtitle_other_language => '다른 언어입니다';
+
+  @override
+  String get subtitle_other_episode => '다른 회차이거나 다른 버전입니다';
 
   @override
   String subtitle_loaded(String source) {

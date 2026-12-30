@@ -19,7 +19,11 @@ class SubhdSource extends SubtitleSource {
   @override
   Duration get limit => const Duration(seconds: 14);
 
-  Future<List<SubtitleHit>> _search(String words, SubtitleAsk ask) async {
+  Future<List<SubtitleHit>> _search(
+    String words,
+    SubtitleAsk ask,
+    List<String>? names,
+  ) async {
     Future<List<SubtitleHit>> from(String host) async {
       final page = Uri(
         scheme: 'https',
@@ -29,7 +33,7 @@ class SubhdSource extends SubtitleSource {
       final text = await net.text(page, within: const Duration(seconds: 6));
       return [
         for (final row in html.parse(text).querySelectorAll('.view-text'))
-          ?_hit(row, page, ask),
+          ?_hit(row, page, ask, names),
       ];
     }
 
@@ -44,12 +48,18 @@ class SubhdSource extends SubtitleSource {
     }
   }
 
-  SubtitleHit? _hit(Element name, Uri page, SubtitleAsk ask) {
+  SubtitleHit? _hit(
+    Element name,
+    Uri page,
+    SubtitleAsk ask,
+    List<String>? names,
+  ) {
     final row = name.parent!;
     final link = name.querySelector('a')?.attributes['href'];
     final show = row.querySelector('a.align-middle')?.text.trim() ?? '';
     if (link == null) return null;
     final title = name.text.trim();
+    if (names != null && !_isShow(show, title, names)) return null;
     final season = seasonIn(show).$1 ?? 1;
     final (said, _) = numbersIn(title);
     final wanted = ask.episode.film ? null : ask.episode.season;
@@ -88,13 +98,25 @@ class SubhdSource extends SubtitleSource {
 
   static final _votes = RegExp(r'^\d*$');
 
+  static bool _isShow(String show, String title, List<String> names) {
+    final plain = seasonIn(show).$2;
+    final said = {
+      bareName(plain),
+      for (final word in plain.split(RegExp(r'[\s:：·/]+'))) bareName(word),
+    };
+    final wanted = [for (final name in names) bareName(seasonIn(name).$2)];
+    return wanted.any(said.contains) ||
+        namesShow(title, names.where((n) => !isChineseName(n)));
+  }
+
   @override
   Future<List<SubtitleHit>> find(SubtitleAsk ask) async {
     final q = ask.episode;
     final ids = await ask.ids;
     String two(int n) => '$n'.padLeft(2, '0');
     final latin = ids.names.where((n) => !isChineseName(n)).firstOrNull;
-    final (_, plain) = seasonIn(await ask.chinese ?? '');
+    final chinese = await ask.chinese;
+    final (_, plain) = seasonIn(chinese ?? '');
     final asked = {
       if (latin != null && !q.film && q.episode != null)
         '${seasonIn(latin).$2} S${two(q.season)}E${two(q.episode!)}',
@@ -104,7 +126,11 @@ class SubhdSource extends SubtitleSource {
     };
     final all = await Future.wait([
       for (final words in asked)
-        _search(words, ask).then<Object>((v) => v, onError: (Object e) => e),
+        _search(
+          words,
+          ask,
+          words == ids.imdb ? null : [...ids.names, ?chinese],
+        ).then<Object>((v) => v, onError: (Object e) => e),
     ]);
     final hits = all.whereType<List<SubtitleHit>>().expand((found) => found);
     final failed = all.where((found) => found is! List).firstOrNull;

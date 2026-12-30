@@ -100,6 +100,33 @@ void main() {
     );
   }
 
+  test('a title that only holds the name is another one', () async {
+    final net = ServiceNet(
+      client: MockClient(
+        (request) async => http.Response.bytes(
+          utf8.encode(
+            [
+              _row('own', '狂飙', 'The.Knockout.EP01', ['简体']),
+              _row('double', '狂飙 The Knockout', '第1集', ['简体']),
+              _row('other', '极速狂飙', '极速狂飙 Le.Mans.1971', ['简体']),
+              _row('film', 'F1：狂飙飞车', 'F1.The.Movie.2025', ['简体']),
+            ].join(),
+          ),
+          200,
+        ),
+      ),
+    );
+    final found = await SubhdSource(net).find(
+      SubtitleAsk(
+        episode: const EpisodeQuery(names: ['狂飙'], episode: 1),
+        languages: const ['zh-Hans'],
+        ids: () async => (imdb: null, names: ['狂飙'], trouble: null),
+        chinese: (_) async => '狂飙',
+      ),
+    );
+    expect(found.map((hit) => hit.url.path), ['/a/own', '/a/double']);
+  });
+
   test(
     'its rows are of the season, and the site has another address',
     () async {

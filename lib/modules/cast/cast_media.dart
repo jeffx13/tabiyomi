@@ -173,6 +173,7 @@ class CastServing {
     return !source.isLocal &&
         // Ads cut here must be cut on the TV too, or positions won't match
         !HlsProxyService.instance.foundAds(source.url) &&
+        !HlsProxyService.instance.goesThrough(source.url) &&
         source.headers.isEmpty &&
         uri != null &&
         (uri.isScheme('http') || uri.isScheme('https')) &&

@@ -245,6 +245,22 @@ Future<void> _tapWord(WidgetTester tester, Finder within, String word) async {
   await tester.tapAt(paragraph.localToGlobal(box.toRect().center));
 }
 
+class _Found extends Finder {
+  _Found(this.element);
+
+  final Element element;
+
+  @override
+  String get description => '$element';
+
+  @override
+  Iterable<Element> get allCandidates => [element];
+
+  @override
+  Iterable<Element> findInCandidates(Iterable<Element> candidates) =>
+      candidates;
+}
+
 void main() {
   useCards();
 
@@ -282,8 +298,12 @@ void main() {
     );
     await advance(tester);
     expect(find.byType(BookLookupCard), findsNWidgets(cases.length));
+    final frames = {
+      for (final s in cases)
+        s.name: _Found(tester.element(find.byKey(ValueKey(s.name)))),
+    };
     Finder inFrame(String name, Finder f) =>
-        find.descendant(of: find.byKey(ValueKey(name)), matching: f);
+        find.descendant(of: frames[name]!, matching: f);
     for (final s in cases) {
       switch (s.action) {
         case 'more':
@@ -526,12 +546,9 @@ void main() {
         ),
         findsOneWidget,
       );
-      Finder row(String name, String text) => inFrame(
-        name,
-        find.ancestor(
-          of: find.text(text),
-          matching: find.byWidgetPredicate((w) => w is PopupMenuItem),
-        ),
+      Finder row(String name, String text) => find.ancestor(
+        of: inFrame(name, find.text(text)),
+        matching: find.byWidgetPredicate((w) => w is PopupMenuItem),
       );
       Finder on(Finder row) => find.descendant(
         of: row,

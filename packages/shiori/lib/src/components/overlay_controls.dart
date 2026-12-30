@@ -129,6 +129,8 @@ class _ShioriOverlayPillState extends State<ShioriOverlayPill> {
   }
 }
 
+const _overBright = [Shadow(color: Colors.black54, blurRadius: 6)];
+
 class ShioriOverlayIconButton extends StatefulWidget {
   const ShioriOverlayIconButton({
     super.key,
@@ -202,7 +204,11 @@ class _ShioriOverlayIconButtonState extends State<ShioriOverlayIconButton> {
         ),
       ),
       child: IconTheme.merge(
-        data: IconThemeData(color: foreground, size: glyph),
+        data: IconThemeData(
+          color: foreground,
+          size: glyph,
+          shadows: widget.emphasized ? null : _overBright,
+        ),
         child: widget.icon,
       ),
     );

@@ -166,10 +166,22 @@ void main() {
     await page.settle();
     await tester.tap(find.text('First one.'));
     await page.settle();
-    expect(find.text('Now 1.4 s later than the file says'), findsOneWidget);
+    expect(find.text('+1.4'), findsOneWidget);
     await tester.tap(find.text('Undo'));
     await page.settle();
-    expect(find.textContaining('than the file says'), findsNothing);
+    expect(find.text('+1.4'), findsNothing);
+
+    await tester.tap(find.text('−1'));
+    await tester.tap(find.text('−0.1'));
+    await page.settle();
+    await tester.enterText(find.text('-1.1'), '0,3');
+    tester.binding.focusManager.primaryFocus?.unfocus();
+    await page.settle();
+    expect(find.text('+0.3'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back').last);
+    await page.settle();
+    expect(find.text('All lines'), findsOneWidget);
     await page.close();
   });
 

@@ -215,9 +215,8 @@ class TvDetailLeftInfo extends StatelessWidget {
                     TvDetailActionButton(
                       focusNode: actionFocus[1],
                       accent: accent,
-                      icon: favorite
-                          ? Symbols.favorite_rounded
-                          : Symbols.favorite_border_rounded,
+                      icon: Symbols.favorite_rounded,
+                      filled: favorite,
                       label: favorite
                           ? context.l10n.in_library
                           : context.l10n.add_to_library,
@@ -288,6 +287,7 @@ class TvDetailActionButton extends StatefulWidget {
     this.focusNode,
     this.autofocus = false,
     this.primary = false,
+    this.filled = false,
     this.onExitUp,
   });
 
@@ -298,6 +298,8 @@ class TvDetailActionButton extends StatefulWidget {
   final FocusNode? focusNode;
   final bool autofocus;
   final bool primary;
+
+  final bool filled;
   final VoidCallback? onExitUp;
 
   @override
@@ -353,6 +355,7 @@ class _TvDetailActionButtonState extends State<TvDetailActionButton> {
             children: [
               Icon(
                 widget.icon,
+                fill: widget.filled ? 1 : 0,
                 color: _focused ? ShioriColors.onFill(accent) : accent,
                 size: 22,
               ),

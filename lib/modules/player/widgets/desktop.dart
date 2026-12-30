@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:mangayomi/modules/player/widgets/raised_subtitles.dart';
 import 'package:mangayomi/utils/desktop_window.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/reader_common/key_bindings.dart';
@@ -59,6 +60,8 @@ class DesktopControllerWidget extends ConsumerStatefulWidget {
 
   final ValueListenable<bool>? held;
 
+  final ValueListenable<BoxFit> fit;
+
   final SoundPageBuilder? soundPage;
   const DesktopControllerWidget({
     super.key,
@@ -74,6 +77,7 @@ class DesktopControllerWidget extends ConsumerStatefulWidget {
     required this.skipIntroLength,
     required this.desktopFullScreenPlayer,
     required this.chapterMarks,
+    required this.fit,
     this.revealControls,
     required this.openEpisode,
     this.chapters,
@@ -308,17 +312,13 @@ class _DesktopControllerWidgetState
       child: Stack(
         children: [
           if (widget.soundPage == null)
-            Consumer(
-              builder: (context, ref, _) => ref.read(useLibassStateProvider)
-                  ? const SizedBox.shrink()
-                  : Positioned(
-                      child: CustomSubtitleView(
-                        controller: widget.videoController,
-                        configuration: SubtitleViewConfiguration(
-                          style: subtitleTextStyle(ref),
-                        ),
-                      ),
-                    ),
+            Positioned.fill(
+              child: RaisedSubtitles(
+                controller: widget.videoController,
+                raised: visible,
+                drawn: true,
+                fit: widget.fit,
+              ),
             ),
           Focus(
             autofocus: true,

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:mangayomi/modules/player/widgets/player_lock.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -11,6 +12,19 @@ bool usesCompactPortraitPlayerControls({
   required Orientation orientation,
   required double width,
 }) => orientation == Orientation.portrait && width < 600;
+
+bool playerBarInOneLine(BuildContext context) =>
+    !isDesktop &&
+    !isTv &&
+    MediaQuery.orientationOf(context) == Orientation.landscape;
+
+double playerBarRoom(BuildContext context) => isTv
+    ? MediaQuery.sizeOf(context).height * 0.05 + 128
+    : isDesktop
+    ? 102
+    : playerBarInOneLine(context)
+    ? 68
+    : 128;
 
 class MobilePlayerTopSafeArea extends StatelessWidget {
   const MobilePlayerTopSafeArea({
@@ -166,7 +180,8 @@ class MobilePlayerControlsOverlayLayout extends StatelessWidget {
         overPicture: compactPortrait,
         edges: mobilePlayerPadlockEdges(context),
         lowest: upright
-            ? MediaQuery.viewPaddingOf(context).bottom + PlayerOffers.room
+            ? MediaQuery.viewPaddingOf(context).bottom +
+                  PlayerOffers.roomOf(context)
             : null,
         pictureHeight: pictureHeight,
       ),
@@ -289,7 +304,7 @@ class _ControlsPlaces extends MultiChildLayoutDelegate {
       final foot = (height + pictureHeight) / 2;
       final free = height - lowest - ShioriSpace.s8 - lock.height;
       final aside = foot + ShioriSpace.s8;
-      final least = free + PlayerOffers.room - PlayerOffers._abovePanel;
+      final least = free + PlayerOffers._offers;
       positionChild(
         _Place.lock,
         foot > free && aside <= least
@@ -356,9 +371,10 @@ class PlayerOffers extends StatelessWidget {
   final Widget skip;
   final Widget? upNext;
 
-  static const double _abovePanel = 128;
+  static const double _offers = ShioriSpace.s48 + ShioriSpace.s32;
 
-  static const double room = _abovePanel + ShioriSpace.s48 + ShioriSpace.s32;
+  static double roomOf(BuildContext context) =>
+      playerBarRoom(context) + _offers;
 
   static Widget _whole(Widget offer) => FittedBox(
     fit: BoxFit.scaleDown,
@@ -376,7 +392,7 @@ class PlayerOffers extends StatelessWidget {
         ? mobilePlayerPadlockClearance(context)
         : null;
     final top = atTop ? insets.top + kToolbarHeight : null;
-    final bottom = atTop ? null : insets.bottom + _abovePanel;
+    final bottom = atTop ? null : insets.bottom + playerBarRoom(context);
     return Stack(
       children: [
         if (clearance != null)

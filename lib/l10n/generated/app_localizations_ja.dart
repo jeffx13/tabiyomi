@@ -2651,19 +2651,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get learning_tap_heard => '聞こえた行をタップ';
 
   @override
-  String get learning_tap_heard_info => '動画は再生されたままです。この行が今表示されるように字幕をずらします。';
-
-  @override
-  String learning_later(String seconds) {
-    return 'ファイルの時刻より $seconds 秒遅く表示中';
-  }
-
-  @override
-  String learning_earlier(String seconds) {
-    return 'ファイルの時刻より $seconds 秒早く表示中';
-  }
-
-  @override
   String get learning_lines_so_far => 'この字幕は動画ファイルの中にあるため、再生された行から順に表示されます';
 
   @override
@@ -6934,7 +6921,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get bar_names => 'ボタンの下に名前を表示';
 
   @override
-  String get bar_names_info => 'リーダーとプレーヤーで';
+  String get bar_names_info => 'リーダーと、縦向きのプレーヤーで';
 
   @override
   String get bar_pages => 'ページ';
@@ -9963,6 +9950,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get subtitle_other_language => '別の言語です';
+
+  @override
+  String get subtitle_other_episode => '別の話か別バージョンです';
 
   @override
   String subtitle_loaded(String source) {

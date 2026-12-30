@@ -106,15 +106,17 @@ mixin AnimeEpisodeMixin
     record.reached = _fromStart = false;
     var address = prefs.videoTrack!.id;
     openedThrough = null;
-    if (_looking = _mayHaveAds(address)) {
-      final proxy = HlsProxyService.instance;
-      if (await proxy.hasAds(address, prefs.headers)) {
-        address = openedThrough = await proxy.createUrl(
-          address,
-          prefs.headers ?? const {},
-        );
+    final proxy = HlsProxyService.instance;
+    final through = !isLocal && proxy.goesThrough(address);
+    if (_looking = through || _mayHaveAds(address)) {
+      final headers = prefs.headers ?? const <String, String>{};
+      if (through) {
+        openedThrough = (await proxy.wayTo(address, headers)).way;
+      } else if (await proxy.hasAds(address, headers)) {
+        openedThrough = await proxy.createUrl(address, headers);
       }
       if (!mounted || opening != _openings) return;
+      address = openedThrough ?? address;
       _looking = false;
     }
     resetAudioFallbackState(resetRequestedLanguage: true);

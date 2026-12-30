@@ -53,6 +53,7 @@ void main() {
   ) async {
     final host = await pump(tester);
     host.reportPlaybackFailure('loading failed');
+    await tester.pump();
     final failure = host.playbackFailure.value!;
     expect(failure.reason, 'loading failed (720p)');
     expect(failure.other, '1080p');
@@ -69,6 +70,7 @@ void main() {
     final host = await pump(tester);
     host.reportPlaybackError('a passing complaint');
     host.reportEarlyEnd('ended early');
+    await tester.pump();
     final failure = host.playbackFailure.value!;
     expect(failure.reason, 'ended early (720p)');
     expect(failure.other, '1080p');
@@ -89,6 +91,7 @@ void main() {
     );
     host.activeAudioTrack = AudioTrack.uri('http://x/0.aac', title: 'Japanese');
     host.reportPlaybackFailure('loading failed');
+    await tester.pump();
     host.playbackFailure.value!.retry();
     await tester.pump();
     expect(host.activeSubtitleTrack!.id, 'http://x/1.vtt');
@@ -137,9 +140,11 @@ void main() {
   testWidgets('a failed video offers one not tried yet', (tester) async {
     final host = await pump(tester);
     host.reportPlaybackFailure('loading failed');
+    await tester.pump();
     host.playbackFailure.value!.playOther!();
     expect(host.opened, ['1080-0']);
     host.reportPlaybackFailure('loading failed');
+    await tester.pump();
     expect(host.playbackFailure.value!.other, isNull, reason: 'both failed');
   });
 
@@ -167,6 +172,8 @@ void main() {
       host.seriesPicks.quality = 'Kwik 1080p Sub';
 
       host.reportPlaybackFailure('loading failed');
+
+      await tester.pump();
       host.playbackFailure.value!.playOther!();
 
       expect(host.opened.last, 'Vid 1080p Sub');
@@ -176,6 +183,34 @@ void main() {
       expect(host.seriesPicks.heldServer, isNull);
     },
   );
+
+  testWidgets('a stream only the app gets is played through it', (
+    tester,
+  ) async {
+    final host = await pump(tester);
+    host.way = (way: 'http://127.0.0.1/stream', refused: null);
+    host.reportPlaybackFailure('loading failed');
+    await tester.pump();
+    expect(host.playbackFailure.value, isNull);
+    expect(host.opened, ['720-0']);
+
+    host.openedThrough = 'http://127.0.0.1/stream';
+    host.reportPlaybackFailure('loading failed');
+    await tester.pump();
+    expect(host.playbackFailure.value!.reason, 'loading failed (720p)');
+    expect(host.opened, hasLength(1));
+  });
+
+  testWidgets('what the host said stands with the failure', (tester) async {
+    final host = await pump(tester);
+    host.way = (way: null, refused: 'HTTP 403');
+    host.reportPlaybackFailure('loading failed');
+    await tester.pump();
+    expect(
+      host.playbackFailure.value!.reason,
+      'loading failed (720p) · HTTP 403',
+    );
+  });
 
   testWidgets('a video that had played is loaded again once by itself', (
     tester,
@@ -229,6 +264,7 @@ void main() {
     expect(host.played, isTrue);
     host.player.state = const PlayerState();
     host.reportPlaybackFailure('loading failed');
+    await tester.pump();
     host.switchVideo(other);
     expect(host.played, isTrue);
   });
@@ -272,6 +308,14 @@ class _HostState extends ConsumerState<_Host>
     with AnimeTrackSelectionMixin<_Host>, AnimePlaybackFailureMixin<_Host> {
   final player = _Player();
   final opened = <String>[];
+  ({String? way, String? refused}) way = (way: null, refused: null);
+
+  @override
+  String? openedThrough;
+
+  @override
+  Future<({String? way, String? refused})> wayTo(VideoPrefs prefs) async => way;
+
   bool? played;
 
   @override

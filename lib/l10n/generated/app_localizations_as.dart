@@ -373,31 +373,31 @@ class AppLocalizationsAs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count titles moved to $source',
-      one: '1 title moved to $source',
-      zero: 'No title was moved',
+      other: '$countটা শিৰোনাম $sourceলৈ স্থানান্তৰ কৰা হ’ল',
+      one: '$countটা শিৰোনাম $sourceলৈ স্থানান্তৰ কৰা হ’ল',
+      zero: 'কোনো শিৰোনাম স্থানান্তৰ কৰা নহ’ল',
     );
     return '$_temp0';
   }
 
   @override
   String titles_moved_of(Object count, Object total, String source) {
-    return '$count of $total titles moved to $source';
+    return '$totalটাৰ $countটা শিৰোনাম $sourceলৈ স্থানান্তৰ কৰা হ’ল';
   }
 
   @override
-  String get progress_came_along => 'Your progress came along.';
+  String get progress_came_along => 'আপোনাৰ অগ্ৰগতি লগতে আহিল।';
 
   @override
-  String get still_at_old_source => 'Still at their old source';
+  String get still_at_old_source => 'এতিয়াও পুৰণি উৎসত';
 
   @override
   String no_match_at(String source) {
-    return 'No match at $source';
+    return '$sourceত মিলা নাই';
   }
 
   @override
-  String get not_selected => 'Not selected';
+  String get not_selected => 'বাছনি কৰা হোৱা নাই';
 
   @override
   String mass_migration_there_already(int count) {
@@ -976,7 +976,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get completed => 'সম্পূৰ্ণ';
 
   @override
-  String get series_ended => 'Series ended';
+  String get series_ended => 'ছিৰিজ সমাপ্ত';
 
   @override
   String get tracker_status_completed => 'সম্পূৰ্ণ';
@@ -2777,20 +2777,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get learning_tap_heard => 'আপুনি শুনা শাৰীটোত টিপক';
 
   @override
-  String get learning_tap_heard_info =>
-      'ভিডিঅ\' চলি থাকে। এই শাৰীটো এতিয়া ওলোৱাকৈ উপশিৰোনাম সলোৱা হয়।';
-
-  @override
-  String learning_later(String seconds) {
-    return 'এতিয়া ফাইলতকৈ $seconds ছেকেণ্ড পলমকৈ';
-  }
-
-  @override
-  String learning_earlier(String seconds) {
-    return 'এতিয়া ফাইলতকৈ $seconds ছেকেণ্ড আগতে';
-  }
-
-  @override
   String get learning_lines_so_far =>
       'এই উপশিৰোনাম ভিডিঅ\' ফাইলৰ ভিতৰত আছে, সেয়ে শাৰীবোৰ চলাৰ লগে লগে তালিকাত আহে';
 
@@ -2838,7 +2824,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get nothing_to_resume => 'পুনৰ আৰম্ভ কৰিবলৈ এতিয়াও একো নাই';
 
   @override
-  String get nothing_new_to_download => 'Nothing new to download';
+  String get nothing_new_to_download => 'ডাউনলোড কৰিবলৈ নতুন একো নাই';
 
   @override
   String get you_have_finished_reading => 'আপুনি পঢ়া শেষ কৰিলে';
@@ -2906,7 +2892,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String tracker_is_at(String tracker, String number) {
-    return '$tracker is at $number';
+    return '$tracker $numberত আছে';
   }
 
   @override
@@ -4489,16 +4475,16 @@ class AppLocalizationsAs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       newSeries,
       locale: localeName,
-      other: '$newSeries new titles',
-      one: '1 new title',
+      other: '$newSeriesটা নতুন শিৰোনাম',
+      one: '$newSeriesটা নতুন শিৰোনাম',
     );
     String _temp1 = intl.Intl.pluralLogic(
       newChapters,
       locale: localeName,
-      other: '$newChapters new chapters',
-      one: '1 new chapter',
+      other: '$newChaptersটা নতুন অধ্যায়',
+      one: '$newChaptersটা নতুন অধ্যায়',
     );
-    return 'Added $_temp0 and $_temp1.';
+    return '$_temp0 আৰু $_temp1 যোগ কৰা হ’ল।';
   }
 
   @override
@@ -4506,10 +4492,10 @@ class AppLocalizationsAs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count titles',
-      one: '1 title',
+      other: '$countটা শিৰোনাম',
+      one: '$countটা শিৰোনাম',
     );
-    return 'Updated $_temp0.';
+    return '$_temp0 আপডেট কৰা হ’ল।';
   }
 
   @override
@@ -6051,7 +6037,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String no_tracker_for_kind(String kind) {
-    return 'No tracker for $kind connected';
+    return '$kindৰ বাবে কোনো ট্ৰেকাৰ সংযুক্ত নাই';
   }
 
   @override
@@ -6363,19 +6349,19 @@ class AppLocalizationsAs extends AppLocalizations {
   String get group_reading => 'পঢ়া';
 
   @override
-  String get group_turning => 'Turning and scrolling';
+  String get group_turning => 'পৃষ্ঠা লুটিওৱা আৰু স্ক্ৰ’ল';
 
   @override
-  String get group_episode_end => 'At the end of an episode';
+  String get group_episode_end => 'খণ্ডৰ শেষত';
 
   @override
-  String get group_streams => 'Streaming';
+  String get group_streams => 'ষ্ট্ৰীমিং';
 
   @override
-  String get group_leaving_app => 'When you leave the app';
+  String get group_leaving_app => 'এপ এৰি গ’লে';
 
   @override
-  String get group_files => 'Files';
+  String get group_files => 'ফাইল';
 
   @override
   String get group_reading_watching => 'পঢ়া আৰু চোৱা';
@@ -7256,10 +7242,10 @@ class AppLocalizationsAs extends AppLocalizations {
   String get shelf_watchlist_movies => 'চাবলগীয়া চলচ্চিত্ৰ';
 
   @override
-  String get shelf_trending_series => 'Trending series';
+  String get shelf_trending_series => 'ট্ৰেণ্ডিং ছিৰিজ';
 
   @override
-  String get shelf_popular_series => 'Popular series';
+  String get shelf_popular_series => 'জনপ্ৰিয় ছিৰিজ';
 
   @override
   String get shelf_trending_movies => 'ট্ৰেণ্ডিং চলচ্চিত্ৰ';
@@ -7372,7 +7358,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get bar_names => 'বুটামৰ তলত নাম';
 
   @override
-  String get bar_names_info => 'ৰিডাৰ আৰু প্লেয়াৰত';
+  String get bar_names_info => 'ৰিডাৰত, আৰু থিয়কৈ ধৰিলে প্লেয়াৰত';
 
   @override
   String get bar_pages => 'পৃষ্ঠা';
@@ -9970,7 +9956,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String source_works_slowly(String name, Object seconds) {
-    return '$name works, but slowly ($seconds s)';
+    return '$nameএ কাম কৰে, কিন্তু লাহে লাহে ($seconds ছে.)';
   }
 
   @override
@@ -10079,7 +10065,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get source_check_open_web => 'ৱেব ভিউত খোলক';
 
   @override
-  String get open_site => 'Open site';
+  String get open_site => 'ছাইট খোলক';
 
   @override
   String get source_check_hide => 'উৎস লুকুৱাওক';
@@ -10272,7 +10258,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get discover => 'আৱিষ্কাৰ';
 
   @override
-  String get my_lists => 'My lists';
+  String get my_lists => 'মোৰ তালিকা';
 
   @override
   String get filter_languages => 'ভাষা ফিল্টাৰ কৰক';
@@ -10305,7 +10291,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String site_check_asked(String site) {
-    return '$site wants a check';
+    return '$siteএ পৰীক্ষা বিচাৰে';
   }
 
   @override
@@ -10566,6 +10552,9 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get subtitle_other_language => 'আন এটা ভাষাত';
+
+  @override
+  String get subtitle_other_episode => 'আন খণ্ড বা সংস্কৰণৰ';
 
   @override
   String subtitle_loaded(String source) {
@@ -11084,7 +11073,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String search_name(String name) {
-    return 'Search $name';
+    return '$nameত সন্ধান কৰক';
   }
 
   @override
@@ -11503,13 +11492,13 @@ class AppLocalizationsAs extends AppLocalizations {
   String get danmaku_find => 'ডানমাকু বিচাৰক';
 
   @override
-  String get danmaku_none => 'No comments';
+  String get danmaku_none => 'কোনো মন্তব্য নাই';
 
   @override
-  String get danmaku_all_settings => 'All danmaku settings';
+  String get danmaku_all_settings => 'ডানমাকুৰ সকলো ছেটিং';
 
   @override
-  String get danmaku_flow => 'Amount and speed';
+  String get danmaku_flow => 'পৰিমাণ আৰু গতি';
 
   @override
   String get danmaku_other_sites => 'অন্য ছাইট';

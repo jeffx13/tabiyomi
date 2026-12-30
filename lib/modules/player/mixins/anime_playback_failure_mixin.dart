@@ -14,6 +14,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/services/get_video_list.dart';
+import 'package:mangayomi/services/http/hls_proxy.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:media_kit/media_kit.dart';
 
@@ -63,6 +64,15 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
       return false;
     }
   }
+
+  String? get openedThrough;
+
+  @protected
+  Future<({String? way, String? refused})> wayTo(VideoPrefs prefs) =>
+      HlsProxyService.instance.wayTo(
+        prefs.videoTrack!.id,
+        prefs.headers ?? const {},
+      );
 
   final Set<String> _failedVideoUrls = {};
 
@@ -241,12 +251,28 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
     AppLogger.log('Playback failed: $reason', logLevel: LogLevel.error);
     _failedWhileWatched =
         trackPlayer.state.playing || trackPlayer.state.completed;
+    if (!_hasPlayed &&
+        !isLocalForTracks &&
+        !stallIsTorrent &&
+        openedThrough == null) {
+      _reloading = true;
+      unawaited(_goThrough(failed, reason));
+      return;
+    }
     if (_hasPlayed && _reloadedAt == null && !isLocalForTracks) {
       _reloading = true;
       unawaited(_reloadFailed(failed, reason));
       return;
     }
     _showFailure(failed, reason);
+  }
+
+  Future<void> _goThrough(VideoPrefs failed, String reason) async {
+    final (:way, :refused) = await wayTo(failed);
+    if (!mounted || !_reloading || selectedVideoPrefs.value != failed) return;
+    if (way != null) return _playInstead(failed, play: _failedWhileWatched);
+    _reloading = false;
+    _showFailure(failed, refused == null ? reason : '$reason · $refused');
   }
 
   Future<void> _reloadFailed(VideoPrefs failed, String reason) async {

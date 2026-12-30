@@ -208,6 +208,79 @@ void main() {
     );
   });
 
+  testWidgets('a second try that would lose something asks first', (
+    tester,
+  ) async {
+    useTestFolders();
+    useScreen(tester, const Size(800, 3000));
+    final late = title('Late');
+    db.writeTxnSync(() {
+      db.mangas.putSync(late);
+      for (final (i, name) in ['Chapter 1', 'Chapter 2'].indexed) {
+        db.chapters.putSync(
+          Chapter(mangaId: late.id, name: name, url: '/$i', isBookmarked: true)
+            ..manga.value = late,
+        );
+      }
+    });
+    String? source() => db.mangas.getSync(late.id!)!.source;
+    var answers = false;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          searchProvider.overrideWith(
+            (ref, args) async => answers
+                ? MPages(
+                    list: [MManga(name: args.query, link: '/${args.query}')],
+                    hasNextPage: false,
+                  )
+                : throw Exception('no answer'),
+          ),
+          getDetailProvider.overrideWith(
+            (ref, args) async => MManga(
+              chapters: [MChapter(name: 'Chapter 1', url: '/new')],
+            ),
+          ),
+        ],
+        child: testApp(
+          MassMigrationRunnerScreen(
+            groups: [
+              MassMigrationSourceGroup(
+                sourceName: 'Old',
+                itemType: ItemType.manga,
+                items: [late],
+              ),
+            ],
+            destinationSource: Source(id: 2, name: 'New', lang: 'en'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finish review'));
+    await tester.pumpAndSettle();
+
+    answers = true;
+    final said = find.textContaining('Bookmarks, highlights and notes');
+    Future<void> again() async {
+      await tester.tap(find.text('Retry'));
+      await pumpUntil(tester, () => said.evaluate().isNotEmpty, what: 'said');
+      await tester.pumpAndSettle();
+    }
+
+    await again();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(source(), 'Old');
+
+    await again();
+    await tester.tap(find.text('Change source'));
+    await pumpUntil(tester, () => source() == 'New', what: 'the move');
+    await handOverQueue(tester);
+  });
+
   testWidgets('only what stays ticked changes its source, and what fails is '
       'named', (tester) async {
     useTestFolders();

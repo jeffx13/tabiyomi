@@ -2627,19 +2627,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get learning_tap_heard => '点按你听到的那句';
 
   @override
-  String get learning_tap_heard_info => '视频继续播放。字幕会整体移动，使这一句在此刻出现。';
-
-  @override
-  String learning_later(String seconds) {
-    return '现在比文件中的时间晚 $seconds 秒';
-  }
-
-  @override
-  String learning_earlier(String seconds) {
-    return '现在比文件中的时间早 $seconds 秒';
-  }
-
-  @override
   String get learning_lines_so_far => '此字幕内嵌在视频文件中，台词会随播放逐句列出';
 
   @override
@@ -6866,7 +6853,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bar_names => '按钮下显示名称';
 
   @override
-  String get bar_names_info => '阅读器和播放器中';
+  String get bar_names_info => '阅读器中，以及竖屏时的播放器中';
 
   @override
   String get bar_pages => '页面';
@@ -9882,6 +9869,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get subtitle_other_language => '语言不符';
+
+  @override
+  String get subtitle_other_episode => '不是这一集或这个版本';
 
   @override
   String subtitle_loaded(String source) {

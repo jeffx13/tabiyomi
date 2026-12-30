@@ -28,6 +28,7 @@ import 'package:mangayomi/repositories/update_repository.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/services/listed_chapters.dart';
+import 'package:mangayomi/services/local_books/local_titles.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/services/same_chapter.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
@@ -263,6 +264,14 @@ List<String> lossesInWords(
   if (lost.marks > 0)
     l10n.migrate_loses_marks(countOfChapters(l10n, kind, lost.marks)),
 ];
+
+String becomesOneInWords(AppLocalizations l10n, ItemType kind, Manga other) =>
+    (kind == ItemType.anime
+    ? l10n.mass_migration_becomes_one_episodes
+    : l10n.mass_migration_becomes_one)(
+      other.name ?? l10n.mass_migration_unknown_title,
+      isOwnFiles(other.source) ? l10n.own_files : other.source ?? l10n.unknown,
+    );
 
 LeftBehind leftBehind(Manga manga, Source destinationSource, MManga preview) {
   bool marked(Chapter c) =>

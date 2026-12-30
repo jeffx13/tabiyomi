@@ -196,6 +196,7 @@ void main() {
 
   testWidgets('films and series stand under anime, for everyone, and a tap '
       'says what one is about', (tester) async {
+    db.writeTxnSync(() => db.trackerLibraryCaches.clearSync());
     final asked = <String>{};
     final client = MockClient((request) async {
       if (request.url.host != 'api.trakt.tv') {

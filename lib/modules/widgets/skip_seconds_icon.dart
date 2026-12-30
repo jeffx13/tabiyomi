@@ -40,6 +40,7 @@ class SkipSecondsIcon extends StatelessWidget {
               textScaler: TextScaler.noScaling,
               style: TextStyle(
                 color: theme.color,
+                shadows: theme.shadows,
                 fontSize: size * (seconds > 99 ? 6 : 7.5) / 24,
                 fontWeight: FontWeight.w700,
                 height: 1,

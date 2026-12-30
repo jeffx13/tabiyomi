@@ -144,6 +144,14 @@ class _HostState extends ConsumerState<_Host>
         AnimeStallMixin<_Host> {
   final player = _Player();
   final opened = <String>[];
+  ({String? way, String? refused}) way = (way: null, refused: null);
+
+  @override
+  String? openedThrough;
+
+  @override
+  Future<({String? way, String? refused})> wayTo(VideoPrefs prefs) async => way;
+
   bool expected = false;
   ({int peers, double done}) torrent = (peers: 3, done: 0.25);
 

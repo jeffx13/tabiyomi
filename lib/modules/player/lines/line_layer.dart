@@ -12,6 +12,7 @@ import 'package:mangayomi/modules/lookup/lookup_sources.dart';
 import 'package:mangayomi/modules/player/lines/player_lines.dart';
 import 'package:mangayomi/modules/player/lines/word_at.dart';
 import 'package:mangayomi/modules/player/utils/player_lock.dart';
+import 'package:mangayomi/modules/player/widgets/mobile_player_controls_layout.dart';
 import 'package:mangayomi/modules/player/widgets/subtitle_view.dart';
 import 'package:mangayomi/modules/reader_common/word_place.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -233,10 +234,9 @@ class _LineLayerState extends ConsumerState<LineLayer> {
                 final second = lines.second == null ? '' : at(1);
                 final lift =
                     widget.controlsShown.value &&
-                        !widget.panelOpen &&
-                        !isDesktop &&
-                        !isTv
-                    ? MediaQuery.viewPaddingOf(context).bottom + 128
+                        (!widget.panelOpen || isDesktop)
+                    ? MediaQuery.viewPaddingOf(context).bottom +
+                          playerBarRoom(context)
                     : 0.0;
                 final covers = hidden && !isTv;
                 return LayoutBuilder(

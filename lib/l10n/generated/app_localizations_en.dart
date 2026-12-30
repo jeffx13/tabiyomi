@@ -2789,20 +2789,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learning_tap_heard => 'Tap the line you hear';
 
   @override
-  String get learning_tap_heard_info =>
-      'The video plays on. The subtitles are moved so that this line comes now.';
-
-  @override
-  String learning_later(String seconds) {
-    return 'Now $seconds s later than the file says';
-  }
-
-  @override
-  String learning_earlier(String seconds) {
-    return 'Now $seconds s earlier than the file says';
-  }
-
-  @override
   String get learning_lines_so_far =>
       'This subtitle is inside the video file, so its lines are listed as they play';
 
@@ -7439,7 +7425,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bar_names => 'Names under the buttons';
 
   @override
-  String get bar_names_info => 'In the readers and the player';
+  String get bar_names_info =>
+      'In the readers, and in the player while upright';
 
   @override
   String get bar_pages => 'Pages';
@@ -10636,6 +10623,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subtitle_other_language => 'In another language';
+
+  @override
+  String get subtitle_other_episode => 'From another episode or cut';
 
   @override
   String subtitle_loaded(String source) {

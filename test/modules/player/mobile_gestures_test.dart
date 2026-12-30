@@ -15,6 +15,7 @@ import 'package:mangayomi/modules/player/widgets/stall_card.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/theme_provider.dart';
 import 'package:mangayomi/services/screen_brightness.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -199,7 +200,8 @@ void main() {
 
     fit.value = BoxFit.cover;
     await tester.pump();
-    expect(tester.getRect(lock).bottom, 800 - PlayerOffers.room - 8);
+    final room = PlayerOffers.roomOf(tester.element(lock));
+    expect(tester.getRect(lock).bottom, 800 - room - 8);
     await tester.tap(lock);
     await pass(tester, 500);
     expect(locked.value, isFalse);
@@ -240,6 +242,8 @@ void main() {
   testWidgets('subtitles rise only as far as the bar covers the picture', (
     tester,
   ) async {
+    debugPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugPlatformOverride = null);
     final mpv = _Mpv();
     await show(tester, screen: const Size(400, 800), mpv: mpv);
     expect(mpv.subPos, '100');
@@ -252,13 +256,13 @@ void main() {
         const Size(800, 400) * tester.view.devicePixelRatio;
     await tester.pump();
     await tester.pump();
-    expect(mpv.subPos, '66');
+    expect(mpv.subPos, '79');
 
     player.state = player.state.copyWith(width: 720, height: 720);
     _heights.add(720);
     await tester.pump();
     await tester.pump();
-    expect(mpv.subPos, '59');
+    expect(mpv.subPos, '67');
     await tester.pump(const Duration(seconds: 4));
   });
 

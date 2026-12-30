@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' show Client, Request;
 import 'package:mangayomi/services/download_manager/m3u8/m3u8_playlist.dart';
+import 'package:mangayomi/services/http/stubborn_hosts.dart';
 
 const _longestBreak = 60.0;
 
@@ -85,14 +86,8 @@ Future<List<int>?> hlsSegmentHead(Client client, Request request) async {
 }
 
 double? firstTimestamp(List<int> bytes) {
-  var start = -1;
-  for (var i = 0; i + 376 < bytes.length && i < 4096; i++) {
-    if (bytes[i] == 0x47 && bytes[i + 188] == 0x47 && bytes[i + 376] == 0x47) {
-      start = i;
-      break;
-    }
-  }
-  if (start < 0) return null;
+  final start = tsStart(bytes);
+  if (start == null) return null;
   double? sound;
   for (var at = start; at + 188 <= bytes.length; at += 188) {
     if (bytes[at] != 0x47 || bytes[at + 1] & 0x40 == 0) continue;

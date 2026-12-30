@@ -374,31 +374,31 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count titles moved to $source',
-      one: '1 title moved to $source',
-      zero: 'No title was moved',
+      other: '$count titres déplacés vers $source',
+      one: '$count titre déplacé vers $source',
+      zero: 'Aucun titre déplacé',
     );
     return '$_temp0';
   }
 
   @override
   String titles_moved_of(Object count, Object total, String source) {
-    return '$count of $total titles moved to $source';
+    return '$count titres sur $total déplacés vers $source';
   }
 
   @override
-  String get progress_came_along => 'Your progress came along.';
+  String get progress_came_along => 'Votre progression a suivi.';
 
   @override
-  String get still_at_old_source => 'Still at their old source';
+  String get still_at_old_source => 'Encore à leur ancienne source';
 
   @override
   String no_match_at(String source) {
-    return 'No match at $source';
+    return 'Aucune correspondance sur $source';
   }
 
   @override
-  String get not_selected => 'Not selected';
+  String get not_selected => 'Non sélectionné';
 
   @override
   String mass_migration_there_already(int count) {
@@ -985,7 +985,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get completed => 'Terminé';
 
   @override
-  String get series_ended => 'Series ended';
+  String get series_ended => 'Série terminée';
 
   @override
   String get tracker_status_completed => 'Terminé';
@@ -2819,20 +2819,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get learning_tap_heard => 'Touchez la ligne que vous entendez';
 
   @override
-  String get learning_tap_heard_info =>
-      'La vidéo continue. Les sous-titres sont décalés pour que cette ligne arrive maintenant.';
-
-  @override
-  String learning_later(String seconds) {
-    return 'Maintenant $seconds s plus tard que dans le fichier';
-  }
-
-  @override
-  String learning_earlier(String seconds) {
-    return 'Maintenant $seconds s plus tôt que dans le fichier';
-  }
-
-  @override
   String get learning_lines_so_far =>
       'Ce sous-titre est dans la vidéo, ses lignes s\'ajoutent donc au fil de la lecture';
 
@@ -2881,7 +2867,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get nothing_to_resume => 'Rien à reprendre pour l\'instant';
 
   @override
-  String get nothing_new_to_download => 'Nothing new to download';
+  String get nothing_new_to_download => 'Rien de nouveau à télécharger';
 
   @override
   String get you_have_finished_reading => 'Vous avez terminé la lecture';
@@ -2949,7 +2935,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String tracker_is_at(String tracker, String number) {
-    return '$tracker is at $number';
+    return '$tracker en est à $number';
   }
 
   @override
@@ -4584,16 +4570,16 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       newSeries,
       locale: localeName,
-      other: '$newSeries new titles',
-      one: '1 new title',
+      other: '$newSeries nouveaux titres',
+      one: '$newSeries nouveau titre',
     );
     String _temp1 = intl.Intl.pluralLogic(
       newChapters,
       locale: localeName,
-      other: '$newChapters new chapters',
-      one: '1 new chapter',
+      other: '$newChapters nouveaux chapitres',
+      one: '$newChapters nouveau chapitre',
     );
-    return 'Added $_temp0 and $_temp1.';
+    return 'Ajouts : $_temp0 et $_temp1.';
   }
 
   @override
@@ -4601,10 +4587,10 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count titles',
-      one: '1 title',
+      other: '$count titres mis à jour',
+      one: '$count titre mis à jour',
     );
-    return 'Updated $_temp0.';
+    return '$_temp0.';
   }
 
   @override
@@ -6181,7 +6167,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String no_tracker_for_kind(String kind) {
-    return 'No tracker for $kind connected';
+    return 'Aucun tracker connecté pour $kind';
   }
 
   @override
@@ -6495,19 +6481,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get group_reading => 'Lecture';
 
   @override
-  String get group_turning => 'Turning and scrolling';
+  String get group_turning => 'Tourner les pages et défiler';
 
   @override
-  String get group_episode_end => 'At the end of an episode';
+  String get group_episode_end => 'À la fin d’un épisode';
 
   @override
   String get group_streams => 'Streaming';
 
   @override
-  String get group_leaving_app => 'When you leave the app';
+  String get group_leaving_app => 'Quand vous quittez l’application';
 
   @override
-  String get group_files => 'Files';
+  String get group_files => 'Fichiers';
 
   @override
   String get group_reading_watching => 'Lecture et visionnage';
@@ -7399,10 +7385,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get shelf_watchlist_movies => 'Films à voir';
 
   @override
-  String get shelf_trending_series => 'Trending series';
+  String get shelf_trending_series => 'Séries tendance';
 
   @override
-  String get shelf_popular_series => 'Popular series';
+  String get shelf_popular_series => 'Séries populaires';
 
   @override
   String get shelf_trending_movies => 'Films tendance';
@@ -7516,7 +7502,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bar_names => 'Noms sous les boutons';
 
   @override
-  String get bar_names_info => 'Dans les lecteurs, y compris le lecteur vidéo';
+  String get bar_names_info =>
+      'Dans les lecteurs, et dans le lecteur vidéo à la verticale';
 
   @override
   String get bar_pages => 'Pages';
@@ -10138,7 +10125,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String source_works_slowly(String name, Object seconds) {
-    return '$name works, but slowly ($seconds s)';
+    return '$name fonctionne, mais lentement ($seconds s)';
   }
 
   @override
@@ -10249,7 +10236,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get source_check_open_web => 'Ouvrir dans la vue Web';
 
   @override
-  String get open_site => 'Open site';
+  String get open_site => 'Ouvrir le site';
 
   @override
   String get source_check_hide => 'Masquer la source';
@@ -10443,7 +10430,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get discover => 'Découvrir';
 
   @override
-  String get my_lists => 'My lists';
+  String get my_lists => 'Mes listes';
 
   @override
   String get filter_languages => 'Filtrer les langues';
@@ -10476,7 +10463,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String site_check_asked(String site) {
-    return '$site wants a check';
+    return '$site demande une vérification';
   }
 
   @override
@@ -10740,6 +10727,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get subtitle_other_language => 'Dans une autre langue';
+
+  @override
+  String get subtitle_other_episode => 'D’un autre épisode ou montage';
 
   @override
   String subtitle_loaded(String source) {
@@ -11266,7 +11256,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String search_name(String name) {
-    return 'Search $name';
+    return 'Chercher dans $name';
   }
 
   @override
@@ -11708,13 +11698,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get danmaku_find => 'Chercher des danmaku';
 
   @override
-  String get danmaku_none => 'No comments';
+  String get danmaku_none => 'Aucun commentaire';
 
   @override
-  String get danmaku_all_settings => 'All danmaku settings';
+  String get danmaku_all_settings => 'Tous les paramètres du danmaku';
 
   @override
-  String get danmaku_flow => 'Amount and speed';
+  String get danmaku_flow => 'Quantité et vitesse';
 
   @override
   String get danmaku_other_sites => 'Autres sites';

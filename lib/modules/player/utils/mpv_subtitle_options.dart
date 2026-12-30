@@ -14,6 +14,8 @@ const _mpvDefaultSubtitleStyle = {
   "sub-color": "#FFFFFFFF",
   "sub-border-color": "#FF000000",
   "sub-back-color": "#00000000",
+  "sub-border-style": "outline-and-shadow",
+  "sub-shadow-offset": "0",
   "sub-ass-override": "yes",
   "sub-ass-justify": "no",
 };
@@ -22,6 +24,7 @@ Map<String, String> mpvSubtitleStyle(PlayerSubtitleSettings settings) {
   if (!(settings.overrideAssSubtitles ?? false)) {
     return _mpvDefaultSubtitleStyle;
   }
+  final boxed = (settings.backgroundColorA ?? 0) > 0;
   return {
     "sub-font-size": "${settings.fontSize ?? 45}",
     "sub-bold": (settings.useBold ?? true) ? "yes" : "no",
@@ -44,6 +47,9 @@ Map<String, String> mpvSubtitleStyle(PlayerSubtitleSettings settings) {
       settings.backgroundColorG ?? 0,
       settings.backgroundColorB ?? 0,
     ),
+    // iOS's mpv 0.36 ignores this and only uses the color
+    "sub-border-style": boxed ? "background-box" : "outline-and-shadow",
+    "sub-shadow-offset": boxed ? "4" : "0",
     "sub-ass-override": "force",
     "sub-ass-justify": "yes",
   };
@@ -54,7 +60,6 @@ Map<String, String> mpvInitialSubtitleOptions(
 ) => {
   ...mpvSubtitleStyle(settings),
   "sub-border-size": "3",
-  "sub-shadow-offset": "0",
   "sub-pos": "100",
   "sub-scale": "1.0",
 };

@@ -71,7 +71,12 @@ Future<void> _bindCfAgain(HttpServer ended) async {
   if (identical(_cfServer, ended)) await _bindCf();
 }
 
-Future<void> _bindCf() async {
+Future<void>? _bindingCf;
+
+Future<void> _bindCf() =>
+    _bindingCf ??= _bindCfOnce().whenComplete(() => _bindingCf = null);
+
+Future<void> _bindCfOnce() async {
   try {
     _cfServer = await HttpServer.bind(InternetAddress.loopbackIPv4, cfPort);
     _serveWebviews(_cfServer!);

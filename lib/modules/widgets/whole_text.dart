@@ -124,7 +124,7 @@ class WholeText extends StatelessWidget {
     int lines,
   ) {
     final cuts = [for (final m in _between.allMatches(text)) m.end];
-    final ends = [
+    var ends = [
       for (final at in cuts)
         if (text
                 .substring(at)
@@ -134,6 +134,10 @@ class WholeText extends StatelessWidget {
           (at, end),
     ];
     if (ends.isEmpty) return text;
+    if (lines == 1) {
+      final short = ends.where((end) => fits('${end.$2}${end.$2}', 1)).toList();
+      if (short.isNotEmpty) ends = short;
+    }
     String? joined(Iterable<int> starts, String end) => starts
         .map((at) => '${text.substring(0, at).trimRight()}\u00a0… $end')
         .where((name) => fits(name, lines))

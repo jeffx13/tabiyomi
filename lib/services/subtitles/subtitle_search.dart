@@ -18,6 +18,7 @@ import 'package:mangayomi/services/subtitles/opensubtitles_source.dart';
 import 'package:mangayomi/services/subtitles/picked_title.dart';
 import 'package:mangayomi/services/subtitles/subdl_source.dart';
 import 'package:mangayomi/services/subtitles/subhd_source.dart';
+import 'package:mangayomi/services/subtitles/subtitle_fit.dart';
 import 'package:mangayomi/services/subtitles/subtitle_keys.dart';
 import 'package:mangayomi/services/subtitles/subtitle_lines.dart';
 import 'package:mangayomi/services/subtitles/subtitle_names.dart';
@@ -50,6 +51,8 @@ typedef SubtitleFile = ({
   String title,
   SubtitleHit hit,
   List<SubtitleLine> lines,
+
+  bool timedAnew,
 });
 
 const _fewestLines = 12;
@@ -100,6 +103,8 @@ class SubtitleSearch extends ChangeNotifier {
   final Future<Directory> Function() _cache;
   final RarReader? _rar;
   final Future<String> Function(SubtitleSourceId) _keyOf;
+
+  Future<List<SubtitleLine>> Function()? ownLines;
 
   Future<Uri?> Function(SubtitleHit hit)? openPage;
 
@@ -393,8 +398,8 @@ class SubtitleSearch extends ChangeNotifier {
       usable = files.length > 1;
       final file = _ofEpisode(files, hit.language);
       if (file == null) return _spoiled(hit, SubtitleProblem.broken);
-      final text = decodeText(file.bytes);
-      final lines = parseSubtitleLines(text);
+      var text = decodeText(file.bytes);
+      var lines = parseSubtitleLines(text);
       if (lines.isEmpty) return _spoiled(hit, SubtitleProblem.broken);
       if (lines.length < _fewestLines) {
         return _spoiled(hit, SubtitleProblem.fragment);
@@ -417,6 +422,20 @@ class SubtitleSearch extends ChangeNotifier {
           return _spoiled(hit, SubtitleProblem.otherLanguage);
         }
       }
+      final own = await _ownLines();
+      hit.timed = false;
+      if (canFit(own) && canFit(lines)) {
+        final fit = await fitSubtitleApart(lines, own);
+        if (fit == null) {
+          hit.problem = SubtitleProblem.otherEpisode;
+        } else {
+          hit.timed = true;
+          if (!fit.inTime) {
+            text = retimed(text, fit.call);
+            lines = parseSubtitleLines(text);
+          }
+        }
+      }
       final format = RegExp(
         r'\.(ass|ssa|vtt)$',
         caseSensitive: false,
@@ -437,10 +456,20 @@ class SubtitleSearch extends ChangeNotifier {
         title: '${hit.source.label} · ${hit.name}',
         hit: hit,
         lines: lines,
+        timedAnew: false,
       );
     } finally {
       if (!usable) await (await keptOf(hit))?.delete();
       _changed();
+    }
+  }
+
+  Future<List<SubtitleLine>> _ownLines() async {
+    try {
+      return await ownLines?.call() ?? const [];
+    } catch (e) {
+      AppLogger.log('[subtitles] the video\'s own: $e');
+      return const [];
     }
   }
 
@@ -485,15 +514,20 @@ class SubtitleSearch extends ChangeNotifier {
       hit,
       ...hits.where((h) => h != hit && h.language == language && !h.onPage),
     ];
+    final insisted = hit.problem == SubtitleProblem.otherEpisode;
     final due = others.where((h) => h == hit || h.problem == null);
+    final elsewhere = <SubtitleFile>[];
     for (final next in due.take(4)) {
       next.problem = null;
       try {
         final file = await fetch(next);
         if (file == null && next.onPage && next.problem == null) return null;
         if (file == null) continue;
-        await remember(next, second: second);
-        return file;
+        if (next.problem == SubtitleProblem.otherEpisode && !insisted) {
+          elsewhere.add(file);
+          continue;
+        }
+        return await _taking(file, second: second);
       } catch (e) {
         final failure = ServiceFailure.of(e);
         AppLogger.log('[subtitles] ${next.source.label}: $failure');
@@ -502,7 +536,30 @@ class SubtitleSearch extends ChangeNotifier {
         _changed();
       }
     }
-    return null;
+    if (elsewhere.isEmpty) return null;
+    for (final file in elsewhere) {
+      file.hit.problem = null;
+    }
+    _changed();
+    return _taking(elsewhere.first, second: second);
+  }
+
+  Future<SubtitleFile> _taking(
+    SubtitleFile file, {
+    required bool second,
+  }) async {
+    final before = second ? _memory['second'] as Map? : _memory;
+    final timedAnew =
+        file.hit.timed && before?['source'] != null && before?['timed'] != true;
+    await remember(file.hit, second: second);
+    return (
+      path: file.path,
+      language: file.language,
+      title: file.title,
+      hit: file.hit,
+      lines: file.lines,
+      timedAnew: timedAnew,
+    );
   }
 
   Future<void> remember(SubtitleHit hit, {bool second = false}) async {
@@ -511,6 +568,7 @@ class SubtitleSearch extends ChangeNotifier {
       'source': hit.source.name,
       'language': hit.language,
       'pattern': originPattern(hit.name),
+      if (hit.timed) 'timed': true,
     };
     final by = switch ((episode.episode, playing.episode)) {
       (final int there, final int here) => there - here,
@@ -519,6 +577,7 @@ class SubtitleSearch extends ChangeNotifier {
     _keep({
       ..._memory
         ..remove(second ? '' : 'missed')
+        ..remove(second ? '' : 'timed')
         ..remove('asked'),
       'season': playing.season,
       if (by != null && (by != 0 || episode.season != playing.season))

@@ -15,6 +15,8 @@ void main() {
     'sub-color': '#FFFFFFFF',
     'sub-border-color': '#FF000000',
     'sub-back-color': '#00000000',
+    'sub-border-style': 'outline-and-shadow',
+    'sub-shadow-offset': '0',
     'sub-ass-override': 'yes',
     'sub-ass-justify': 'no',
   };
@@ -44,6 +46,15 @@ void main() {
     expect(style['sub-font-size'], '80');
     expect(style['sub-ass-override'], 'force');
     expect(style['sub-ass-justify'], 'yes');
+  });
+
+  test('a background is a box, which mpv draws only when told to', () {
+    final style = mpvSubtitleStyle(
+      PlayerSubtitleSettings(overrideAssSubtitles: true, backgroundColorA: 180),
+    );
+
+    expect(style['sub-back-color'], '#B4000000');
+    expect(style['sub-border-style'], 'background-box');
   });
 
   test('both states set the same options, so neither outlives the other', () {

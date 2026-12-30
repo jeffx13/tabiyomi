@@ -5,6 +5,7 @@ import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/player/utils/audio_track_label.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/services/episode_query.dart';
+import 'package:mangayomi/services/subtitles/subtitle_lines.dart';
 import 'package:mangayomi/services/subtitles/subtitle_options.dart';
 import 'package:mangayomi/services/subtitles/subtitle_search.dart';
 import 'package:mangayomi/utils/log/logger.dart';
@@ -44,7 +45,9 @@ Future<void> followSubtitle({
   searchOf,
   required bool Function() current,
   required Future<void> Function(SubtitleTrack track, SubtitleFile file) add,
-  required Future<void> Function(SubtitleTrack track) addSecond,
+  required Future<void> Function(SubtitleTrack track, {bool timedAnew})
+  addSecond,
+  Future<List<SubtitleLine>> Function()? ownLines,
 }) async {
   if (picks.searched('subtitles') == null) return;
   if (!SubtitleOptions.read().byItself) return;
@@ -69,7 +72,7 @@ Future<void> followSubtitle({
     if (!first && !second) return;
     final query = await episodeQueryOf(episode);
     if (!current()) return;
-    search = searchOf(query, length: length);
+    search = searchOf(query, length: length)..ownLines = ownLines;
     for (final second in [if (first) false, if (second) true]) {
       final file = await search.auto(second: second);
       if (!current()) return;
@@ -82,7 +85,9 @@ Future<void> followSubtitle({
         title: file.title,
         language: file.language,
       );
-      await (second ? addSecond(track) : add(track, file));
+      await (second
+          ? addSecond(track, timedAnew: file.timedAnew)
+          : add(track, file));
     }
   } catch (e) {
     AppLogger.log('[subtitles] by itself: $e');

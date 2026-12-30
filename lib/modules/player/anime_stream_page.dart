@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
+import 'package:mangayomi/modules/player/widgets/raised_subtitles.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/modules/reader_common/other_places.dart';
 import 'package:mangayomi/modules/reader_common/widgets/other_place_offer.dart';
@@ -220,8 +221,10 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         searchOf: ref.read(subtitleSearchProvider),
         current: () => mounted && turn == _searches,
         addSecond: lines.addSecond,
+        ownLines: lines.ownLines,
         add: (track, file) async {
           lines.files[file.path] = file.lines;
+          if (file.timedAnew) resetSubtitleTiming();
           await addSubtitleTrack(track);
           if (!mounted) return;
           if (cast.active) unawaited(cast.reloadTracks());
@@ -509,7 +512,21 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       return PlayerWaiting(onBack: goBackToDetail);
     }
     if (isTv && ref.read(tvPlayerStyleProvider)) {
-      return _tvSettingsOpen ? const SizedBox.shrink() : tvControls();
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          ValueListenableBuilder(
+            valueListenable: controlsShown,
+            builder: (context, shown, _) => RaisedSubtitles(
+              controller: videoController,
+              raised: shown && !_tvSettingsOpen,
+              drawn: !soundOnly,
+              fit: fit,
+            ),
+          ),
+          if (!_tvSettingsOpen) tvControls(),
+        ],
+      );
     }
     if (isDesktop || isTv) {
       return DesktopControllerWidget(
@@ -535,6 +552,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
         skipIntroLength: () => seriesPicks.introLength ?? skipIntroLength,
         desktopFullScreenPlayer: widget.desktopFullScreenPlayer,
         chapterMarks: chapterMarks,
+        fit: fit,
         revealControls: revealControls,
         skipRanges: skipRanges,
         scrubPreview: scrubPreview,
@@ -550,6 +568,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       topButtonBarWidget: topButtonBar(context),
       videoStatekey: videoKey,
       bottomButtonBarWidget: mobileBottomButtonBar(context),
+      chapterMark: chapterMarkWidget(),
       streamController: streamController,
       revealControls: revealControls,
       chapterMarks: chapterMarks,
@@ -708,7 +727,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
           bottom: soundOnly && !isTv
               ? null
               : MediaQuery.viewPaddingOf(context).bottom +
-                    PlayerOffers.room -
+                    PlayerOffers.roomOf(context) -
                     ShioriSpace.s48,
           child: StreamBuilder(
             stream: player.stream.position,

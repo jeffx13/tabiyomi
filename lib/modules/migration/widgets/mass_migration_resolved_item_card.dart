@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/modules/migration/services/mass_migration_service.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/migration/models/mass_migration_models.dart';
 import 'package:mangayomi/modules/migration/widgets/mass_migration_widgets.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/services/local_books/local_titles.dart';
 import 'package:shiori/shiori.dart';
 
 class MassMigrationResolvedItemCard extends StatelessWidget {
@@ -155,14 +155,7 @@ class MassMigrationResolvedItemCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      (kind == ItemType.anime
-                          ? l10n.mass_migration_becomes_one_episodes
-                          : l10n.mass_migration_becomes_one)(
-                        other.name ?? l10n.mass_migration_unknown_title,
-                        isOwnFiles(other.source)
-                            ? l10n.own_files
-                            : other.source ?? l10n.unknown,
-                      ),
+                      becomesOneInWords(l10n, kind, other),
                       style: context.shiori.text.meta.copyWith(
                         color: context.shiori.color.fg,
                       ),

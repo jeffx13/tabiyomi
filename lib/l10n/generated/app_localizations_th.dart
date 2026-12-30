@@ -369,31 +369,31 @@ class AppLocalizationsTh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count titles moved to $source',
-      one: '1 title moved to $source',
-      zero: 'No title was moved',
+      other: 'ย้าย $count เรื่องไปที่ $source แล้ว',
+      one: 'ย้าย 1 เรื่องไปที่ $source แล้ว',
+      zero: 'ไม่มีเรื่องใดถูกย้าย',
     );
     return '$_temp0';
   }
 
   @override
   String titles_moved_of(Object count, Object total, String source) {
-    return '$count of $total titles moved to $source';
+    return 'ย้าย $count จาก $total เรื่องไปที่ $source แล้ว';
   }
 
   @override
-  String get progress_came_along => 'Your progress came along.';
+  String get progress_came_along => 'ความคืบหน้าของคุณตามมาด้วย';
 
   @override
-  String get still_at_old_source => 'Still at their old source';
+  String get still_at_old_source => 'ยังอยู่ที่แหล่งเดิม';
 
   @override
   String no_match_at(String source) {
-    return 'No match at $source';
+    return 'ไม่มีรายการที่ตรงกันใน $source';
   }
 
   @override
-  String get not_selected => 'Not selected';
+  String get not_selected => 'ไม่ได้เลือก';
 
   @override
   String mass_migration_there_already(int count) {
@@ -971,7 +971,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get completed => 'จบแล้ว';
 
   @override
-  String get series_ended => 'Series ended';
+  String get series_ended => 'เรื่องที่จบแล้ว';
 
   @override
   String get tracker_status_completed => 'จบแล้ว';
@@ -2764,20 +2764,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get learning_tap_heard => 'แตะบรรทัดที่คุณได้ยิน';
 
   @override
-  String get learning_tap_heard_info =>
-      'วิดีโอเล่นต่อไป คำบรรยายจะเลื่อนให้บรรทัดนี้ขึ้นตอนนี้';
-
-  @override
-  String learning_later(String seconds) {
-    return 'ตอนนี้ช้ากว่าในไฟล์ $seconds วิ';
-  }
-
-  @override
-  String learning_earlier(String seconds) {
-    return 'ตอนนี้เร็วกว่าในไฟล์ $seconds วิ';
-  }
-
-  @override
   String get learning_lines_so_far =>
       'คำบรรยายนี้อยู่ในไฟล์วิดีโอ บรรทัดจึงแสดงเมื่อเล่นถึง';
 
@@ -2825,7 +2811,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get nothing_to_resume => 'ยังไม่มีอะไรให้ทำต่อ';
 
   @override
-  String get nothing_new_to_download => 'Nothing new to download';
+  String get nothing_new_to_download => 'ไม่มีอะไรใหม่ให้ดาวน์โหลด';
 
   @override
   String get you_have_finished_reading => 'คุณอ่านจบแล้ว';
@@ -2893,7 +2879,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String tracker_is_at(String tracker, String number) {
-    return '$tracker is at $number';
+    return '$tracker อยู่ที่ $number';
   }
 
   @override
@@ -4469,16 +4455,16 @@ class AppLocalizationsTh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       newSeries,
       locale: localeName,
-      other: '$newSeries new titles',
-      one: '1 new title',
+      other: '$newSeries เรื่องใหม่',
+      one: '1 เรื่องใหม่',
     );
     String _temp1 = intl.Intl.pluralLogic(
       newChapters,
       locale: localeName,
-      other: '$newChapters new chapters',
-      one: '1 new chapter',
+      other: '$newChapters ตอนใหม่',
+      one: '1 ตอนใหม่',
     );
-    return 'Added $_temp0 and $_temp1.';
+    return 'เพิ่ม $_temp0 และ $_temp1 แล้ว';
   }
 
   @override
@@ -4486,10 +4472,10 @@ class AppLocalizationsTh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count titles',
-      one: '1 title',
+      other: '$count เรื่อง',
+      one: '1 เรื่อง',
     );
-    return 'Updated $_temp0.';
+    return 'อัปเดต $_temp0 แล้ว';
   }
 
   @override
@@ -6009,7 +5995,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String no_tracker_for_kind(String kind) {
-    return 'No tracker for $kind connected';
+    return 'ไม่มีตัวติดตามสำหรับ$kindที่เชื่อมต่อ';
   }
 
   @override
@@ -6321,19 +6307,19 @@ class AppLocalizationsTh extends AppLocalizations {
   String get group_reading => 'การอ่าน';
 
   @override
-  String get group_turning => 'Turning and scrolling';
+  String get group_turning => 'การพลิกหน้าและการเลื่อน';
 
   @override
-  String get group_episode_end => 'At the end of an episode';
+  String get group_episode_end => 'เมื่อจบตอน';
 
   @override
-  String get group_streams => 'Streaming';
+  String get group_streams => 'สตรีมมิง';
 
   @override
-  String get group_leaving_app => 'When you leave the app';
+  String get group_leaving_app => 'เมื่อคุณออกจากแอป';
 
   @override
-  String get group_files => 'Files';
+  String get group_files => 'ไฟล์';
 
   @override
   String get group_reading_watching => 'การอ่านและการดู';
@@ -7204,10 +7190,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get shelf_watchlist_movies => 'ภาพยนตร์ที่จะดู';
 
   @override
-  String get shelf_trending_series => 'Trending series';
+  String get shelf_trending_series => 'ซีรีส์มาแรง';
 
   @override
-  String get shelf_popular_series => 'Popular series';
+  String get shelf_popular_series => 'ซีรีส์ยอดนิยม';
 
   @override
   String get shelf_trending_movies => 'ภาพยนตร์มาแรง';
@@ -7319,7 +7305,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get bar_names => 'ชื่อใต้ปุ่ม';
 
   @override
-  String get bar_names_info => 'ในหน้าอ่านและตัวเล่น';
+  String get bar_names_info => 'ในหน้าอ่าน และในตัวเล่นเมื่อถือแนวตั้ง';
 
   @override
   String get bar_pages => 'หน้า';
@@ -9889,7 +9875,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String source_works_slowly(String name, Object seconds) {
-    return '$name works, but slowly ($seconds s)';
+    return '$name ใช้งานได้ แต่ช้า ($seconds วิ)';
   }
 
   @override
@@ -9995,7 +9981,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get source_check_open_web => 'เปิดในเว็บวิว';
 
   @override
-  String get open_site => 'Open site';
+  String get open_site => 'เปิดเว็บไซต์';
 
   @override
   String get source_check_hide => 'ซ่อนแหล่งที่มา';
@@ -10175,7 +10161,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get discover => 'สำรวจ';
 
   @override
-  String get my_lists => 'My lists';
+  String get my_lists => 'รายการของฉัน';
 
   @override
   String get filter_languages => 'กรองภาษา';
@@ -10208,7 +10194,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String site_check_asked(String site) {
-    return '$site wants a check';
+    return '$site ขอให้ตรวจสอบ';
   }
 
   @override
@@ -10466,6 +10452,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get subtitle_other_language => 'เป็นภาษาอื่น';
+
+  @override
+  String get subtitle_other_episode => 'มาจากตอนหรือฉบับอื่น';
 
   @override
   String subtitle_loaded(String source) {
@@ -10983,7 +10972,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String search_name(String name) {
-    return 'Search $name';
+    return 'ค้นหาใน $name';
   }
 
   @override
@@ -11403,13 +11392,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get danmaku_find => 'ค้นหาดันมาคุ';
 
   @override
-  String get danmaku_none => 'No comments';
+  String get danmaku_none => 'ไม่มีความคิดเห็น';
 
   @override
-  String get danmaku_all_settings => 'All danmaku settings';
+  String get danmaku_all_settings => 'การตั้งค่าดันมาคุทั้งหมด';
 
   @override
-  String get danmaku_flow => 'Amount and speed';
+  String get danmaku_flow => 'จำนวนและความเร็ว';
 
   @override
   String get danmaku_other_sites => 'เว็บไซต์อื่น';

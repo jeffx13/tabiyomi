@@ -32,6 +32,7 @@ import 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
 import 'package:mangayomi/modules/player/widgets/skip_amount_setting.dart';
 import 'package:mangayomi/modules/player/widgets/skip_section_widget.dart';
 import 'package:mangayomi/modules/player/widgets/subtitle_section_widget.dart';
+import 'package:mangayomi/modules/player/widgets/subtitle_timing.dart';
 import 'package:mangayomi/modules/player/widgets/unified_settings_sheet.dart';
 import 'package:mangayomi/modules/player/widgets/video_filters_section.dart';
 import 'package:mangayomi/modules/reader_common/key_bindings.dart';
@@ -66,7 +67,6 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
 
   void openSpeed();
   void openSleep();
-  void openSubtitleTiming();
   PlayerLines get settingsLines;
   bool get hasBookChapters;
   void openBookChapters();
@@ -567,7 +567,11 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
           context.l10n.learning,
           Symbols.school_rounded,
           () => openPicturePanel(
-            LearningPanel(lines: settingsLines, delay: mpvSubDelayController),
+            LearningPanel(
+              lines: settingsLines,
+              delay: mpvSubDelayController,
+              timing: _subtitleTiming,
+            ),
           ),
           featured: false,
         ),
@@ -704,6 +708,17 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
       value: value == null ? null : (context, show) => show(value),
     );
   }
+
+  Widget _subtitleTiming([VoidCallback? onBack]) => SubtitleTiming(
+    lines: settingsLines,
+    delay: mpvSubDelayController,
+    speed: mpvSubSpeedController,
+    secondMs: settingsLines.ownTiming ? seriesPicks.secondDelayMs : null,
+    onSecond: settingsLines.ownTiming
+        ? (ms) => seriesPicks.secondDelayMs = ms == 0 ? null : ms
+        : null,
+    onBack: onBack,
+  );
 
   void _openDanmakuPanel() => openPicturePanel(
     DanmakuPanel(picks: seriesPicks, episode: settingsEpisode),
@@ -859,7 +874,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
       onAddSubtitleTrack: addSubtitleTrack,
       onTiming: () {
         Navigator.pop(context);
-        openSubtitleTiming();
+        openPicturePanel(_subtitleTiming());
       },
       onSearch: () {
         Navigator.pop(context);
@@ -886,7 +901,8 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
       player: trackPlayer,
       lines: settingsLines,
       second: second,
-      onFirst: (track) async {
+      onFirst: (track, {timedAnew = false}) async {
+        if (timedAnew) resetSubtitleTiming();
         await (track.id == 'no'
             ? pickSubtitleTrack(track)
             : addSubtitleTrack(track));

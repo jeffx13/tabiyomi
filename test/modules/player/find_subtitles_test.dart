@@ -99,7 +99,7 @@ void main() {
               isLocal: false,
               player: player,
               lines: lines,
-              onFirst: (_) async {},
+              onFirst: (_, {timedAnew = false}) async {},
             ),
           ),
         ),

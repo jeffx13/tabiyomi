@@ -376,31 +376,31 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count titles moved to $source',
-      one: '1 title moved to $source',
-      zero: 'No title was moved',
+      other: 'نُقل $count عنوان إلى $source',
+      one: 'نُقل عنوان واحد إلى $source',
+      zero: 'لم يُنقل أي عنوان',
     );
     return '$_temp0';
   }
 
   @override
   String titles_moved_of(Object count, Object total, String source) {
-    return '$count of $total titles moved to $source';
+    return 'نُقل $count من $total عنوان إلى $source';
   }
 
   @override
-  String get progress_came_along => 'Your progress came along.';
+  String get progress_came_along => 'انتقل تقدمك معها.';
 
   @override
-  String get still_at_old_source => 'Still at their old source';
+  String get still_at_old_source => 'ما زالت في مصدرها القديم';
 
   @override
   String no_match_at(String source) {
-    return 'No match at $source';
+    return 'لا يوجد تطابق في $source';
   }
 
   @override
-  String get not_selected => 'Not selected';
+  String get not_selected => 'غير محدد';
 
   @override
   String mass_migration_there_already(int count) {
@@ -998,7 +998,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get completed => 'مكتمل';
 
   @override
-  String get series_ended => 'Series ended';
+  String get series_ended => 'انتهت السلسلة';
 
   @override
   String get tracker_status_completed => 'مكتمل';
@@ -2830,20 +2830,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get learning_tap_heard => 'المس السطر الذي تسمعه';
 
   @override
-  String get learning_tap_heard_info =>
-      'يستمر الفيديو. تُزاح الترجمة ليظهر هذا السطر الآن.';
-
-  @override
-  String learning_later(String seconds) {
-    return 'الآن متأخرة $seconds ث عما في الملف';
-  }
-
-  @override
-  String learning_earlier(String seconds) {
-    return 'الآن متقدمة $seconds ث عما في الملف';
-  }
-
-  @override
   String get learning_lines_so_far =>
       'هذه الترجمة داخل ملف الفيديو، لذا تُدرج أسطرها أثناء تشغيلها';
 
@@ -2889,7 +2875,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nothing_to_resume => 'لا يوجد ما يُستأنف بعد';
 
   @override
-  String get nothing_new_to_download => 'Nothing new to download';
+  String get nothing_new_to_download => 'لا جديد لتنزيله';
 
   @override
   String get you_have_finished_reading => 'لقد انتهيت من القراءة';
@@ -2957,7 +2943,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String tracker_is_at(String tracker, String number) {
-    return '$tracker is at $number';
+    return '$tracker عند $number';
   }
 
   @override
@@ -4610,16 +4596,16 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       newSeries,
       locale: localeName,
-      other: '$newSeries new titles',
-      one: '1 new title',
+      other: '$newSeries عنوان جديد',
+      one: 'عنوان جديد واحد',
     );
     String _temp1 = intl.Intl.pluralLogic(
       newChapters,
       locale: localeName,
-      other: '$newChapters new chapters',
-      one: '1 new chapter',
+      other: '$newChapters فصل جديد',
+      one: 'فصل جديد واحد',
     );
-    return 'Added $_temp0 and $_temp1.';
+    return 'أُضيف $_temp0 و$_temp1.';
   }
 
   @override
@@ -4627,10 +4613,10 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count titles',
-      one: '1 title',
+      other: '$count عنوان',
+      one: 'عنوان واحد',
     );
-    return 'Updated $_temp0.';
+    return 'تم تحديث $_temp0.';
   }
 
   @override
@@ -6207,7 +6193,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String no_tracker_for_kind(String kind) {
-    return 'No tracker for $kind connected';
+    return 'لا يوجد متتبع متصل لـ $kind';
   }
 
   @override
@@ -6519,19 +6505,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get group_reading => 'القراءة';
 
   @override
-  String get group_turning => 'Turning and scrolling';
+  String get group_turning => 'تقليب الصفحات والتمرير';
 
   @override
-  String get group_episode_end => 'At the end of an episode';
+  String get group_episode_end => 'في نهاية الحلقة';
 
   @override
-  String get group_streams => 'Streaming';
+  String get group_streams => 'البث';
 
   @override
-  String get group_leaving_app => 'When you leave the app';
+  String get group_leaving_app => 'عند مغادرة التطبيق';
 
   @override
-  String get group_files => 'Files';
+  String get group_files => 'الملفات';
 
   @override
   String get group_reading_watching => 'القراءة والمشاهدة';
@@ -7436,10 +7422,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get shelf_watchlist_movies => 'أفلام للمشاهدة';
 
   @override
-  String get shelf_trending_series => 'Trending series';
+  String get shelf_trending_series => 'المسلسلات الرائجة';
 
   @override
-  String get shelf_popular_series => 'Popular series';
+  String get shelf_popular_series => 'المسلسلات الشائعة';
 
   @override
   String get shelf_trending_movies => 'الأفلام الرائجة';
@@ -7552,7 +7538,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bar_names => 'الأسماء تحت الأزرار';
 
   @override
-  String get bar_names_info => 'في شاشات القراءة والمشغّل';
+  String get bar_names_info => 'في شاشات القراءة، وفي المشغّل عند الوضع الرأسي';
 
   @override
   String get bar_pages => 'الصفحات';
@@ -10312,7 +10298,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String source_works_slowly(String name, Object seconds) {
-    return '$name works, but slowly ($seconds s)';
+    return '$name يعمل، لكن ببطء ($seconds ث)';
   }
 
   @override
@@ -10422,7 +10408,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get source_check_open_web => 'فتح في عرض الويب';
 
   @override
-  String get open_site => 'Open site';
+  String get open_site => 'فتح الموقع';
 
   @override
   String get source_check_hide => 'إخفاء المصدر';
@@ -10657,7 +10643,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get discover => 'استكشاف';
 
   @override
-  String get my_lists => 'My lists';
+  String get my_lists => 'قوائمي';
 
   @override
   String get filter_languages => 'تصفية اللغات';
@@ -10690,7 +10676,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String site_check_asked(String site) {
-    return '$site wants a check';
+    return '$site يطلب تحققًا';
   }
 
   @override
@@ -10955,6 +10941,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get subtitle_other_language => 'بلغة أخرى';
+
+  @override
+  String get subtitle_other_episode => 'من حلقة أو نسخة أخرى';
 
   @override
   String subtitle_loaded(String source) {
@@ -11477,7 +11466,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String search_name(String name) {
-    return 'Search $name';
+    return 'البحث في $name';
   }
 
   @override
@@ -11910,13 +11899,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get danmaku_find => 'البحث عن دانماكو';
 
   @override
-  String get danmaku_none => 'No comments';
+  String get danmaku_none => 'لا تعليقات';
 
   @override
-  String get danmaku_all_settings => 'All danmaku settings';
+  String get danmaku_all_settings => 'كل إعدادات الدانماكو';
 
   @override
-  String get danmaku_flow => 'Amount and speed';
+  String get danmaku_flow => 'الكمية والسرعة';
 
   @override
   String get danmaku_other_sites => 'مواقع أخرى';

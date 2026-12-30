@@ -13,6 +13,7 @@ import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/ts_info.dart';
 import 'package:mangayomi/services/download_manager/video_download.dart'
     show isWebPage;
+import 'package:mangayomi/services/http/stubborn_hosts.dart';
 import 'package:path/path.dart' as path;
 
 class M3u8DownloadParams {
@@ -134,9 +135,13 @@ Future<void> _downloadSegment(
           await partial.writeAsBytes(decrypted);
         }
         final head = await partial
-            .openRead(0, 64)
+            .openRead(0, 64 * 1024)
             .expand((chunk) => chunk)
             .toList();
+        if (videoStart(head) case final start when start > 0) {
+          final bytes = await partial.readAsBytes();
+          await partial.writeAsBytes(Uint8List.sublistView(bytes, start));
+        }
         if (isWebPage(head)) {
           throw DownloadPoolException(
             'A web page came instead of segment ${ts.name}',

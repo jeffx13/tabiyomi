@@ -186,15 +186,36 @@ class _MassMigrationRunnerScreenState
   }
 
   Future<void> _matchAndMove(int index) async {
+    final before = _resolvedItems[index];
     setState(() => _loadingCandidateIndexes.add(index));
     await _match([
-      _resolvedItems[index].sourceItem,
+      before.sourceItem,
     ], (_, item) => _resolvedItems[index] = item);
     if (!mounted) return;
     setState(() => _loadingCandidateIndexes.remove(index));
-    if (_resolvedItems[index].shouldMigrate) {
-      await _move([_resolvedItems[index]]);
+    final item = _resolvedItems[index];
+    if (!item.shouldMigrate) return;
+    final l10n = context.l10n;
+    final other = _becomesOneWith(index);
+    final warnings = [
+      if (_withDownloads.contains(item.sourceItem.id))
+        l10n.migrate_deletes_downloads(1),
+      ..._lossesOf([item]),
+      if (other != null) becomesOneInWords(l10n, widget.groups.itemType, other),
+    ];
+    if (warnings.isNotEmpty) {
+      final go = await showShioriConfirm(
+        context,
+        title: item.sourceItem.name ?? l10n.mass_migration_unknown_title,
+        message: warnings.join('\n\n'),
+        confirmLabel: l10n.migrate,
+        cancelLabel: l10n.cancel,
+        destructive: true,
+      );
+      if (!mounted) return;
+      if (!go) return setState(() => _resolvedItems[index] = before);
     }
+    await _move([item]);
   }
 
   List<String> _lossesOf(Iterable<MassMigrationResolvedItem> items) =>

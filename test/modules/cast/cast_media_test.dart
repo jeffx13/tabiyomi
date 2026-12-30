@@ -161,6 +161,20 @@ void main() {
     },
   );
 
+  test('a proxy ended while it looks for its socket stays ended', () async {
+    final proxy = HlsProxyService.at(InternetAddress.loopbackIPv4);
+    final url = Uri.parse(
+      await proxy.createTextUrl('a.txt', ContentType.text, () async => 'here'),
+    );
+    final asked = expectLater(
+      proxy.createTextUrl('b.txt', ContentType.text, () async => 'there'),
+      throwsA(isA<SocketException>()),
+    );
+    await proxy.stop();
+    await asked;
+    await expectLater(client.get(url), throwsA(isA<http.ClientException>()));
+  });
+
   test('a proxy that was cut off listens again where it did', () async {
     final proxy = HlsProxyService.at(InternetAddress.loopbackIPv4);
     final url = Uri.parse(

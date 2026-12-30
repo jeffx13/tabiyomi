@@ -357,9 +357,10 @@ class PlayerLines extends ChangeNotifier {
     await update();
   }
 
-  Future<void> addSecond(SubtitleTrack track) async {
+  Future<void> addSecond(SubtitleTrack track, {bool timedAnew = false}) async {
     final episode = _episode;
     _pickedId = null;
+    if (timedAnew) picks.secondDelayMs = null;
     picks.second = TrackPick.subtitle(track);
     if (episode != null) {
       try {
@@ -413,16 +414,7 @@ class PlayerLines extends ChangeNotifier {
     var all = files[file];
     if (all == null && first.external && file != null) {
       try {
-        all = files[file] = parseSubtitleLines(
-          decodeText(
-            await fetchSubtitle(
-              file,
-              MClient.httpClient(settings: MClient.downloadSettings),
-              video: _video?.url ?? '',
-              headers: _video?.headers,
-            ),
-          ),
-        );
+        all = await _linesIn(file);
       } catch (error, stack) {
         recordError(error, stack: stack, source: 'subtitle lines');
       }
@@ -434,6 +426,47 @@ class PlayerLines extends ChangeNotifier {
       found: LinesFound.soFar,
       lines: [...?_heard[id]?.values]
         ..sort((a, b) => a.start.compareTo(b.start)),
+    );
+  }
+
+  Future<List<SubtitleLine>> _linesIn(String file) async =>
+      files[file] ??= parseSubtitleLines(
+        decodeText(
+          await fetchSubtitle(
+            file,
+            MClient.httpClient(settings: MClient.downloadSettings),
+            video: _video?.url ?? '',
+            headers: _video?.headers,
+          ),
+        ),
+      );
+
+  static final _signs = RegExp(
+    r'(?<![a-z])(signs?|songs?|forced)(?![a-z])',
+    caseSensitive: false,
+  );
+
+  (String?, Future<List<SubtitleLine>>)? _own;
+
+  Future<List<SubtitleLine>> ownLines() {
+    final video = _video?.url;
+    if (_own?.$1 != video) _own = null;
+    final (_, lines) = _own ??= (video, _readOwnLines());
+    return lines.timeout(const Duration(seconds: 6), onTimeout: () => const []);
+  }
+
+  Future<List<SubtitleLine>> _readOwnLines() async {
+    final told = await Future.wait([
+      for (final track
+          in _sources
+              .where((t) => t.file?.isNotEmpty ?? false)
+              .where((t) => !_signs.hasMatch(t.label ?? ''))
+              .take(2))
+        _linesIn(track.file!).catchError((_) => const <SubtitleLine>[]),
+    ]);
+    return told.fold<List<SubtitleLine>>(
+      const [],
+      (most, lines) => lines.length > most.length ? lines : most,
     );
   }
 

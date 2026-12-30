@@ -33,6 +33,8 @@ class SubtitleHit {
   double score = 0;
   bool saysEpisode = false, sameRelease = false, lengthFits = false;
 
+  bool timed = false;
+
   SubtitleProblem? problem;
 
   String get format =>
@@ -43,7 +45,7 @@ class SubtitleHit {
       '';
 }
 
-enum SubtitleProblem { broken, fragment, otherLanguage }
+enum SubtitleProblem { broken, fragment, otherLanguage, otherEpisode }
 
 enum SubtitleSourceId {
   openSubtitles('OpenSubtitles'),

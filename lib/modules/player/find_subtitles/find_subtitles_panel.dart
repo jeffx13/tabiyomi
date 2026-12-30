@@ -53,7 +53,7 @@ class FindSubtitlesPanel extends ConsumerStatefulWidget {
   final Player player;
   final PlayerLines lines;
 
-  final Future<void> Function(SubtitleTrack track) onFirst;
+  final Future<void> Function(SubtitleTrack track, {bool timedAnew}) onFirst;
 
   final bool second;
 
@@ -127,7 +127,9 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
       imdb: imdb,
       options: _options,
     )..addListener(_redraw);
-    search.openPage = _openPage;
+    search
+      ..openPage = _openPage
+      ..ownLines = widget.lines.ownLines;
     setState(() {
       _search = search;
       _page = _Page.files;
@@ -289,7 +291,9 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
       title: file.title,
       language: file.language,
     );
-    await (line == 2 ? lines.addSecond(track) : onFirst(track));
+    await (line == 2
+        ? lines.addSecond(track, timedAnew: file.timedAnew)
+        : onFirst(track, timedAnew: file.timedAnew));
   }
 
   Future<void> _download(SubtitleHit hit) async {
@@ -833,7 +837,7 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
     final l10n = context.l10n;
     final tokens = context.shiori;
     final first = _onFirst(hit), second = _onSecond(hit);
-    final fits = hit.sameRelease || hit.lengthFits;
+    final fits = hit.timed || hit.sameRelease || hit.lengthFits;
     final length = hit.lengthMs;
     final about = [
       if (fits) l10n.subtitle_fits,
@@ -849,6 +853,7 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
       SubtitleProblem.broken => l10n.subtitle_broken,
       SubtitleProblem.fragment => l10n.subtitle_fragment,
       SubtitleProblem.otherLanguage => l10n.subtitle_other_language,
+      SubtitleProblem.otherEpisode => l10n.subtitle_other_episode,
       null => null,
     };
     Widget line(int n, bool on) => IconButton(
