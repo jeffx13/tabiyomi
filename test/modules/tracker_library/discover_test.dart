@@ -43,6 +43,7 @@ void main() {
       var requests = 0;
       var down = false;
       final client = MockClient((request) async {
+        if (request.url.host == 'api.trakt.tv') return http.Response('[]', 200);
         requests++;
         if (down) return http.Response('', 500);
         if (request.body.contains('Media(id:')) {
@@ -192,6 +193,66 @@ void main() {
     },
     timeout: const Timeout(Duration(minutes: 1)),
   );
+
+  testWidgets('films and series stand under anime, for everyone, and a tap '
+      'says what one is about', (tester) async {
+    final asked = <String>{};
+    final client = MockClient((request) async {
+      if (request.url.host != 'api.trakt.tv') {
+        return http.Response('{"data":{"Page":{"media":[]}}}', 200);
+      }
+      expect(request.headers['Authorization'], isNull);
+      asked.add(request.url.path);
+      final film = request.url.path.startsWith('/movies');
+      final title = {
+        'title': film ? 'Long Voyage' : 'Night Desk',
+        'year': 2026,
+        'ids': {'trakt': 7, 'slug': 'x'},
+        'overview': 'What it is about.',
+        'rating': 8.1,
+        'genres': ['science-fiction'],
+      };
+      return http.Response(
+        jsonEncode([
+          if (request.url.path.endsWith('trending'))
+            {'watchers': 3, film ? 'movie' : 'show': title}
+          else
+            title,
+        ]),
+        200,
+      );
+    });
+    useScreen(tester, const Size(400, 2600));
+    Future<void> settle() async {
+      await pumpFrames(tester, 30);
+      await handOverQueue(tester);
+    }
+
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: testApp(
+            const Material(child: DiscoverView(itemType: ItemType.anime)),
+          ),
+        ),
+      );
+      await settle();
+      expect(asked, {
+        '/shows/trending',
+        '/shows/popular',
+        '/movies/trending',
+        '/movies/popular',
+      });
+      expect(find.text('Night Desk'), findsNWidgets(2));
+      await tester.tap(find.text('Long Voyage').first);
+      await settle();
+      expect(find.text('2026 \u00b7 \u2605 8.1'), findsOneWidget);
+      expect(find.text('Science fiction'), findsOneWidget);
+      expect(find.text('What it is about.'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await settle();
+    }, () => client);
+  });
 
   testWidgets('a site that fails says so once, and one tap asks for all its '
       'shelves', (tester) async {

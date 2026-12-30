@@ -205,27 +205,33 @@ void main() {
     });
   });
 
-  testWidgets('ShioriProgressToast follows what runs, and stops it', (
+  testWidgets('ShioriStandingToast follows what runs, and stops it', (
     tester,
   ) async {
     var stopped = false;
     Future<void> at(int done) => tester.pumpWidget(
       pageHost(
         Align(
-          child: ShioriProgressToast(
-            title: 'Updating the library',
-            message: '$done of 230',
-            value: done / 230,
-            stop: ShioriToastAction('Stop', () => stopped = true),
+          child: ShioriStandingToast(
+            lines: [
+              ShioriToastLine(
+                icon: Symbols.sync_rounded,
+                title: 'Updating the library',
+                detail: '$done of 230',
+                runs: true,
+                value: done / 230,
+                action: ShioriToastAction('Stop', () => stopped = true),
+              ),
+            ],
           ),
         ),
       ),
     );
     await at(12);
-    final card = tester.getSize(find.byType(ShioriProgressToast));
+    final card = tester.getSize(find.byType(ShioriStandingToast));
     await at(230);
     expect(find.text('230 of 230'), findsOneWidget);
-    expect(tester.getSize(find.byType(ShioriProgressToast)), card);
+    expect(tester.getSize(find.byType(ShioriStandingToast)), card);
     await tester.tap(find.text('Stop'));
     expect(stopped, isTrue);
   });

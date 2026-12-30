@@ -48,161 +48,176 @@ class _Shown extends InheritedWidget {
   bool updateShouldNotify(_Shown oldWidget) => oldWidget.much != much;
 }
 
-class ShioriProgressToast extends StatelessWidget {
-  const ShioriProgressToast({
-    super.key,
+@immutable
+class ShioriToastLine {
+  const ShioriToastLine({
+    required this.icon,
+    this.tone,
     required this.title,
-    required this.message,
-    required this.value,
-    required this.stop,
+    this.detail,
+    this.runs = false,
+    this.value,
+    required this.action,
+    this.onClose,
+    this.closeLabel,
   });
 
+  final IconData icon;
+
+  final ShioriToastTone? tone;
   final String title;
-  final String message;
+  final String? detail;
 
+  final bool runs;
   final double? value;
-  final ShioriToastAction stop;
+  final ShioriToastAction action;
 
-  static const _inset = ShioriSpace.s24;
+  final VoidCallback? onClose;
+  final String? closeLabel;
+}
+
+class ShioriStandingToast extends StatelessWidget {
+  const ShioriStandingToast({super.key, required this.lines});
+
+  final List<ShioriToastLine> lines;
+
+  static const _inset = ShioriSpace.s16 + ShioriSpace.s4;
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.shiori;
-    final c = tokens.color;
+    final c = context.shiori.color;
     return _Surface(
-      child: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: _inset,
-              end: ShioriSpace.s12,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: ShioriSpace.s8,
+      child: AnimatedSize(
+        duration: ShioriMotion.of(context, ShioriMotion.standard),
+        curve: ShioriMotion.standardCurve,
+        alignment: Alignment.topCenter,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, line) in lines.indexed)
+              Stack(
+                children: [
+                  if (line.onClose case final close?)
+                    Dismissible(
+                      key: ValueKey(line.title),
+                      onDismissed: (_) => close(),
+                      child: _Line(line),
+                    )
+                  else
+                    _Line(line),
+                  if (line.runs || i < lines.length - 1)
+                    PositionedDirectional(
+                      start: _inset,
+                      end: _inset,
+                      bottom: i < lines.length - 1 ? 0 : 2,
+                      child: line.runs
+                          ? ShioriProgressBar(value: line.value, height: 2)
+                          : Divider(height: 1, thickness: 1, color: c.ink3),
                     ),
-                    child: Wrap(
-                      spacing: ShioriSpace.s8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          title,
-                          style: tokens.text.row.copyWith(color: c.fg),
-                        ),
-                        Text(
-                          message,
-                          style: tokens.text.meta.copyWith(
-                            color: c.fg,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                _ToastButton(stop),
-              ],
-            ),
-          ),
-          PositionedDirectional(
-            start: _inset,
-            end: _inset,
-            bottom: 2,
-            child: ShioriProgressBar(value: value, height: 2),
-          ),
-        ],
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class ShioriAskToast extends StatelessWidget {
-  const ShioriAskToast({
-    super.key,
-    required this.icon,
-    required this.title,
-    this.message,
-    required this.action,
-    required this.onClose,
-    required this.closeLabel,
-  });
+class _Line extends StatelessWidget {
+  const _Line(this.line);
 
-  final IconData icon;
-  final String title;
-  final String? message;
-  final ShioriToastAction action;
-  final VoidCallback onClose;
-  final String closeLabel;
+  final ShioriToastLine line;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.shiori;
     final c = tokens.color;
     final words = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       spacing: ShioriSpace.s12,
       children: [
-        Icon(icon, size: tokens.scaled(20), color: c.fg),
+        Icon(
+          line.icon,
+          size: tokens.scaled(20),
+          color: line.tone == null ? c.fg : _look(context, line.tone!).$2,
+        ),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+          child: Wrap(
+            spacing: ShioriSpace.s8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(title, style: tokens.text.row.copyWith(color: c.fg)),
-              if (message case final message?)
-                Text(message, style: tokens.text.meta.copyWith(color: c.fg)),
+              Text(line.title, style: tokens.text.row.copyWith(color: c.fg)),
+              if (line.detail case final detail?)
+                Text(
+                  detail,
+                  style: tokens.text.meta.copyWith(
+                    color: c.fg,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
             ],
           ),
         ),
       ],
     );
     final buttons = [
-      _ToastButton(action),
-      IconButton(
-        icon: Icon(
-          Symbols.close_rounded,
-          size: tokens.scaled(20),
-          color: c.fgMuted,
-          semanticLabel: closeLabel,
+      _ToastButton(line.action),
+      if (line.onClose case final close?)
+        IconButton(
+          icon: Icon(
+            Symbols.close_rounded,
+            size: tokens.scaled(20),
+            color: c.fgMuted,
+            semanticLabel: line.closeLabel,
+          ),
+          onPressed: close,
         ),
-        onPressed: onClose,
-      ),
     ];
     return Semantics(
-      liveRegion: true,
+      liveRegion: !line.runs,
       container: true,
       explicitChildNodes: true,
-      child: _Surface(
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            ShioriSpace.s16,
-            ShioriSpace.s12,
-            ShioriSpace.s8,
-            ShioriSpace.s12,
-          ),
-          child: MediaQuery.textScalerOf(context).scale(1) > 1.3
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    words,
-                    Row(mainAxisSize: MainAxisSize.min, children: buttons),
-                  ],
-                )
-              : Row(
-                  spacing: ShioriSpace.s8,
-                  children: [
-                    Expanded(child: words),
-                    ...buttons,
-                  ],
-                ),
+      child: Padding(
+        padding: EdgeInsetsDirectional.fromSTEB(
+          ShioriStandingToast._inset,
+          ShioriSpace.s4,
+          line.onClose == null ? ShioriSpace.s16 : ShioriSpace.s4,
+          ShioriSpace.s4,
         ),
+        child: MediaQuery.textScalerOf(context).scale(1) > 1.3
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: ShioriSpace.s8),
+                    child: words,
+                  ),
+                  Row(mainAxisSize: MainAxisSize.min, children: buttons),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: words),
+                  const SizedBox(width: ShioriSpace.s8),
+                  ...buttons,
+                ],
+              ),
       ),
     );
   }
+}
+
+(IconData, Color) _look(BuildContext context, ShioriToastTone tone) {
+  final c = context.shiori.color;
+  return switch (tone) {
+    ShioriToastTone.info => (Symbols.info_rounded, c.accentInk),
+    ShioriToastTone.success => (
+      Symbols.check_circle_rounded,
+      c.completed.foreground,
+    ),
+    ShioriToastTone.warning => (Symbols.warning_rounded, c.offline.foreground),
+    ShioriToastTone.error => (Symbols.error_rounded, c.error.foreground),
+  };
 }
 
 class _Surface extends StatelessWidget {
@@ -275,18 +290,7 @@ class ShioriToastCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.shiori;
     final c = tokens.color;
-    final (IconData icon, Color tint) = switch (tone) {
-      ShioriToastTone.info => (Symbols.info_rounded, c.accentInk),
-      ShioriToastTone.success => (
-        Symbols.check_circle_rounded,
-        c.completed.foreground,
-      ),
-      ShioriToastTone.warning => (
-        Symbols.warning_rounded,
-        c.offline.foreground,
-      ),
-      ShioriToastTone.error => (Symbols.error_rounded, c.error.foreground),
-    };
+    final (icon, tint) = _look(context, tone);
 
     final body = tokens.text.row.copyWith(color: c.fg, height: 1.35);
     final buttons = Wrap(

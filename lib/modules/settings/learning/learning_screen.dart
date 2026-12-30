@@ -24,108 +24,97 @@ class LearningScreen extends ConsumerWidget {
     final options = ref.watch(learningProvider);
     final set = ref.read(learningProvider.notifier).set;
     final deviceReads = ref.watch(deviceReadsPicturesProvider).value ?? false;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.learning)),
-      body: ListView(
-        padding: pageInsets(context),
-        children: [
-          ShioriSettingsGroup(
-            title: l10n.learning_videos,
-            children: const [VideoLearningRows()],
-          ),
-          ShioriSettingsGroup(
-            title: l10n.manga,
-            children: [
-              ShioriSwitchRow(
-                title: l10n.learning_hold_bubble,
-                subtitle: deviceReads
-                    ? l10n.learning_hold_bubble_info
-                    : l10n.learning_hold_bubble_google,
-                value: options.holdBubble,
-                onChanged: (on) => set((o) => o.holdBubble = on),
-              ),
-              if (deviceReads)
-                ShioriValueRow<PictureReader>(
-                  title: l10n.learning_picture_reader,
-                  description: l10n.learning_picture_reader_info,
-                  value: ref.watch(pictureReaderProvider),
-                  options: [
-                    ShioriChoice(
-                      PictureReader.device,
-                      l10n.learning_this_device(deviceWord(context)),
-                    ),
-                    const ShioriChoice(PictureReader.google, 'Google Lens'),
-                  ],
-                  onChanged: (reader) => set((o) => o.pictureReader = reader),
-                ),
-            ],
-          ),
-          ShioriSettingsGroup(
-            title: l10n.learning_books,
-            children: [
-              ShioriValueRow<int>(
-                title: l10n.learning_hard_words,
-                description: l10n.learning_hard_words_info,
-                value: options.hardWords,
+    return ListView(
+      padding: pageInsets(context),
+      children: [
+        ShioriSettingsGroup(
+          title: l10n.learning_videos,
+          children: const [VideoLearningRows()],
+        ),
+        ShioriSettingsGroup(
+          title: l10n.manga,
+          children: [
+            ShioriSwitchRow(
+              title: l10n.learning_hold_bubble,
+              subtitle: deviceReads
+                  ? l10n.learning_hold_bubble_info
+                  : l10n.learning_hold_bubble_google,
+              value: options.holdBubble,
+              onChanged: (on) => set((o) => o.holdBubble = on),
+            ),
+            if (deviceReads)
+              ShioriValueRow<PictureReader>(
+                title: l10n.learning_picture_reader,
+                description: l10n.learning_picture_reader_info,
+                value: ref.watch(pictureReaderProvider),
                 options: [
-                  for (final level in hardWordLevels)
-                    ShioriChoice(
-                      level,
-                      level == 0
-                          ? l10n.off
-                          : l10n.learning_hard_words_beyond(level),
-                    ),
+                  ShioriChoice(
+                    PictureReader.device,
+                    l10n.learning_this_device(deviceWord(context)),
+                  ),
+                  const ShioriChoice(PictureReader.google, 'Google Lens'),
                 ],
-                onChanged: (level) => set((o) => o.hardWords = level),
+                onChanged: (reader) => set((o) => o.pictureReader = reader),
               ),
-              ShioriSwitchRow(
-                title: l10n.learning_story,
-                subtitle: l10n.learning_story_info,
-                value: options.askStory,
-                onChanged: (on) => set((o) => o.askStory = on),
-              ),
-              if (options.askStory) const AskRow(inSheet: false),
-            ],
-          ),
-          ShioriSettingsGroup(
-            title: l10n.learning_words,
-            children: [
-              ShioriSettingRow(
-                title: l10n.book_dictionaries,
-                arrow: true,
-                onTap: () => openDictionaries(context),
-              ),
-              ShioriSettingRow(
-                title: l10n.book_lookup,
-                arrow: true,
-                onTap: () => _open(
-                  context,
-                  (l) => l.book_lookup,
-                  const LookupSettings(),
-                ),
-              ),
-              ShioriSettingRow(
-                title: l10n.anki_settings,
-                value: isIOS || isDesktop
-                    ? ref.watch(
-                            bookReaderOptionsProvider.select(
-                              (o) => o.ankiButton,
-                            ),
-                          )
-                          ? l10n.on
-                          : l10n.off
-                    : null,
-                arrow: true,
-                onTap: () => _open(
-                  context,
-                  (l) => l.anki_settings,
-                  const AnkiSettings(),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+          ],
+        ),
+        ShioriSettingsGroup(
+          title: l10n.learning_books,
+          children: [
+            ShioriValueRow<int>(
+              title: l10n.learning_hard_words,
+              description: l10n.learning_hard_words_info,
+              value: options.hardWords,
+              options: [
+                for (final level in hardWordLevels)
+                  ShioriChoice(
+                    level,
+                    level == 0
+                        ? l10n.off
+                        : l10n.learning_hard_words_beyond(level),
+                  ),
+              ],
+              onChanged: (level) => set((o) => o.hardWords = level),
+            ),
+            ShioriSwitchRow(
+              title: l10n.learning_story,
+              subtitle: l10n.learning_story_info,
+              value: options.askStory,
+              onChanged: (on) => set((o) => o.askStory = on),
+            ),
+            if (options.askStory) const AskRow(inSheet: false),
+          ],
+        ),
+        ShioriSettingsGroup(
+          title: l10n.learning_words,
+          children: [
+            ShioriSettingRow(
+              title: l10n.book_dictionaries,
+              arrow: true,
+              onTap: () => openDictionaries(context),
+            ),
+            ShioriSettingRow(
+              title: l10n.book_lookup,
+              arrow: true,
+              onTap: () =>
+                  _open(context, (l) => l.book_lookup, const LookupSettings()),
+            ),
+            ShioriSettingRow(
+              title: l10n.anki_settings,
+              value: isIOS || isDesktop
+                  ? ref.watch(
+                          bookReaderOptionsProvider.select((o) => o.ankiButton),
+                        )
+                        ? l10n.on
+                        : l10n.off
+                  : null,
+              arrow: true,
+              onTap: () =>
+                  _open(context, (l) => l.anki_settings, const AnkiSettings()),
+            ),
+          ],
+        ),
+      ],
     );
   }
 

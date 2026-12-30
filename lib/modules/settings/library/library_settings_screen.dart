@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/more/categories/widgets/default_category_row.dart';
+import 'package:mangayomi/modules/more/data_and_storage/widgets/source_management_tiles.dart';
 import 'package:mangayomi/providers/category_providers.dart';
 import 'package:mangayomi/providers/date_format_state_provider.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
@@ -40,47 +41,46 @@ class LibrarySettingsScreen extends ConsumerWidget {
       for (final type in visibleItemTypes(ref.watch(hideItemsStateProvider)))
         if (!animeOnly || type == ItemType.anime) type,
     ];
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.library)),
-      body: ListView(
-        padding: pageInsets(context),
-        children: [
-          ShioriSettingsGroup(
-            title: l10n.updates,
-            children: [
-              ShioriValueRow<int>(
-                autofocus: isTv,
-                title: l10n.auto_library_update,
-                value: autoUpdateInterval,
-                description: l10n.auto_library_update_when,
-                options: [
-                  for (final hours in libraryUpdateIntervals)
-                    ShioriChoice(
-                      hours,
-                      _autoLibraryUpdateLabel(context, hours),
-                    ),
-                ],
-                onChanged: (v) => ref
-                    .read(autoLibraryUpdateIntervalStateProvider.notifier)
-                    .set(v),
-              ),
-              ShioriSwitchRow(
-                title: l10n.auto_library_update_wifi_only,
-                subtitle: l10n.auto_library_update_wifi_only_subtitle,
-                value: autoUpdateWifiOnly,
-                onChanged: (v) => ref
-                    .read(autoLibraryUpdateWifiOnlyStateProvider.notifier)
-                    .set(v),
-              ),
-              _UpdateRestrictionsRow(),
-              if (NewChapterNotifications.isSupported)
-                _NewChaptersRow(value: notify),
-            ],
-          ),
-          _CategorySettings(types),
-          ChapterOrderSettings(types),
-        ],
-      ),
+    return ListView(
+      padding: pageInsets(context),
+      children: [
+        ShioriSettingsGroup(
+          title: l10n.updates,
+          children: [
+            ShioriValueRow<int>(
+              autofocus: isTv,
+              title: l10n.auto_library_update,
+              value: autoUpdateInterval,
+              description: l10n.auto_library_update_when,
+              options: [
+                for (final hours in libraryUpdateIntervals)
+                  ShioriChoice(hours, _autoLibraryUpdateLabel(context, hours)),
+              ],
+              onChanged: (v) => ref
+                  .read(autoLibraryUpdateIntervalStateProvider.notifier)
+                  .set(v),
+            ),
+            ShioriSwitchRow(
+              title: l10n.auto_library_update_wifi_only,
+              subtitle: l10n.auto_library_update_wifi_only_subtitle,
+              value: autoUpdateWifiOnly,
+              onChanged: (v) => ref
+                  .read(autoLibraryUpdateWifiOnlyStateProvider.notifier)
+                  .set(v),
+            ),
+            _UpdateRestrictionsRow(),
+            if (NewChapterNotifications.isSupported)
+              _NewChaptersRow(value: notify),
+          ],
+        ),
+        _CategorySettings(types),
+        ChapterOrderSettings(types),
+        const _ChapterSwipes(),
+        ShioriSettingsGroup(
+          title: l10n.group_library_maintenance,
+          children: const [SourcelessTitlesTile(), MergeDuplicateMangaTile()],
+        ),
+      ],
     );
   }
 }
@@ -279,6 +279,44 @@ class _UpdateRestrictionsRow extends ConsumerWidget {
             .read(libraryUpdateSkipNotStartedStateProvider.notifier)
             .set(picked.contains(_UpdateRestriction.notStarted));
       },
+    );
+  }
+}
+
+class _ChapterSwipes extends ConsumerWidget {
+  const _ChapterSwipes();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final choices = [
+      for (final action in ChapterSwipeAction.values)
+        ShioriChoice(action, switch (action) {
+          ChapterSwipeAction.toggleBookmark =>
+            l10n.chapter_swipe_toggle_bookmark,
+          ChapterSwipeAction.toggleRead => l10n.chapter_swipe_toggle_read,
+          ChapterSwipeAction.download => l10n.chapter_swipe_download,
+          ChapterSwipeAction.disabled => l10n.off,
+        }),
+    ];
+    return ShioriSettingsGroup(
+      title: l10n.chapter_swipe_actions,
+      children: [
+        ShioriValueRow<ChapterSwipeAction>(
+          title: l10n.chapter_swipe_start,
+          value: ref.watch(chapterSwipeStartActionStateProvider),
+          options: choices,
+          onChanged: (v) =>
+              ref.read(chapterSwipeStartActionStateProvider.notifier).set(v),
+        ),
+        ShioriValueRow<ChapterSwipeAction>(
+          title: l10n.chapter_swipe_end,
+          value: ref.watch(chapterSwipeEndActionStateProvider),
+          options: choices,
+          onChanged: (v) =>
+              ref.read(chapterSwipeEndActionStateProvider.notifier).set(v),
+        ),
+      ],
     );
   }
 }

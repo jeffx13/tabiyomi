@@ -12,6 +12,7 @@ class DetailHeaderAction extends StatelessWidget {
     required this.onPressed,
     this.onLongPress,
     this.active = false,
+    this.marks = const [],
     this.figure,
   });
 
@@ -22,7 +23,10 @@ class DetailHeaderAction extends StatelessWidget {
   final VoidCallback? onLongPress;
   final bool active;
 
+  final List<Widget> marks;
   final String? figure;
+
+  static const iconSize = 22.0;
 
   @override
   Widget build(BuildContext context) {
@@ -52,19 +56,28 @@ class DetailHeaderAction extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: ShioriSpace.s4,
             children: [
-              if (figure case final figure?)
+              if (marks.isNotEmpty || figure != null)
                 SizedBox(
-                  height: tokens.scaled(22),
+                  height: tokens.scaled(iconSize),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      figure,
-                      textScaler: TextScaler.noScaling,
-                      style: tokens.text.row.copyWith(
-                        color: color,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+                    child: Row(
+                      spacing: ShioriSpace.s4,
+                      children: [
+                        ...marks,
+                        if (figure case final figure?)
+                          Text(
+                            figure,
+                            textScaler: TextScaler.noScaling,
+                            style: tokens.text.row.copyWith(
+                              color: color,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 )
@@ -72,7 +85,7 @@ class DetailHeaderAction extends StatelessWidget {
                 Icon(
                   icon,
                   fill: active ? 1 : 0,
-                  size: tokens.scaled(22),
+                  size: tokens.scaled(iconSize),
                   color: color,
                 ),
               MediaQuery.withClampedTextScaling(

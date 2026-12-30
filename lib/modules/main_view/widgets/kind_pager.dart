@@ -179,7 +179,7 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
       ?_next(-1, kind: false),
       ?_next(1, kind: true),
       ?_next(-1, kind: true),
-      if (tabs.length <= 3)
+      if (tabs.length <= 4)
         for (final tab in tabs) (kind: _here.kind, tab: tab),
     };
   }

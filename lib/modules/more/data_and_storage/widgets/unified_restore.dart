@@ -1,5 +1,6 @@
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/repositories/restore_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,8 +46,7 @@ Future<bool> restoreBackupFile(
     var backupType = BackupType.unknown;
     try {
       backupType = peekBackupType(path);
-    } on ArchiveException {
-    }
+    } on ArchiveException catch (_) {}
     switch (backupType) {
       case BackupType.mangayomi:
         return await _restoreMangayomi(context, ref, path);
@@ -203,11 +203,7 @@ Future<bool> _restore(
         : preview == null || !holdsLibrary
         ? l10n.backup_restored
         : keepExisting || emptyLibrary
-        ? l10n.import_result_message(
-            preview.newSeriesCount,
-            preview.updatedSeriesCount,
-            preview.newChapterCount,
-          )
+        ? _added(l10n, preview)
         : kinds != null
         ? l10n.replace_result_message_kinds(
             kindsChoice(kinds),
@@ -293,4 +289,14 @@ Future<bool> _restore(
     }
     return false;
   }
+}
+
+String _added(AppLocalizations l10n, TachiBkImportPreview preview) {
+  final said = [
+    if (preview.newSeriesCount > 0 || preview.newChapterCount > 0)
+      l10n.import_added(preview.newSeriesCount, preview.newChapterCount),
+    if (preview.updatedSeriesCount > 0)
+      l10n.import_updated(preview.updatedSeriesCount),
+  ];
+  return said.isEmpty ? l10n.backup_restored : said.join(' ');
 }

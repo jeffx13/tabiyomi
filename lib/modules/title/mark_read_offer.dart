@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/utils/toast.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/modules/title/chapter_bulk_actions.dart';
@@ -11,13 +11,34 @@ import 'package:mangayomi/services/trackers/seasons.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:shiori/shiori.dart';
 
-ShioriToastAction? markReadOffer(
-  ProviderContainer container,
-  Manga manga,
-  Track link,
-) {
+class CatchUp {
+  const CatchUp._(this.listed, this._range, this._chapters);
+
+  final double listed;
+
+  String get at => _numberText(listed);
+  final String _range;
+  final List<int> _chapters;
+
+  String label(AppLocalizations l10n, ItemType itemType) =>
+      itemType == ItemType.anime
+      ? l10n.mark_range_as_watched(_range)
+      : l10n.mark_range_as_read(_range);
+
+  void mark(ProviderContainer container, Manga manga) => markWithUndo(
+    container,
+    chapterRepository.getAllByIds(_chapters).nonNulls,
+    read: true,
+    said: (l10n) => manga.itemType.markedAs(l10n, read: true),
+  );
+}
+
+String _numberText(double n) => n == n.truncate() ? '${n.truncate()}' : '$n';
+
+CatchUp? catchUpWith(Manga manga, Track link) {
   final seasons = TitleSeasons.of(manga);
   final whole = seasons.listedFor(link) != null;
   final links = whole
@@ -43,22 +64,22 @@ ShioriToastAction? markReadOffer(
   }
   if (listed <= read || behind.isEmpty) return null;
   numbers.sort();
-  String text(double n) => n == n.truncate() ? '${n.truncate()}' : '$n';
-  final from = text(numbers.first), to = text(numbers.last);
-  final range = from == to ? to : '$from–$to';
-  return ShioriToastAction(
-    localizedMessage(
-      (l10n) => manga.itemType == ItemType.anime
-          ? l10n.mark_range_as_watched(range)
-          : l10n.mark_range_as_read(range),
-    ),
-    () => markWithUndo(
-      container,
-      chapterRepository.getAllByIds(behind).nonNulls,
-      read: true,
-      said: (l10n) => manga.itemType.markedAs(l10n, read: true),
-    ),
-  );
+  final from = _numberText(numbers.first), to = _numberText(numbers.last);
+  return CatchUp._(listed, from == to ? to : '$from–$to', behind);
+}
+
+ShioriToastAction? markReadOffer(
+  ProviderContainer container,
+  Manga manga,
+  Track link,
+) {
+  final ahead = catchUpWith(manga, link);
+  return ahead == null
+      ? null
+      : ShioriToastAction(
+          localizedMessage((l10n) => ahead.label(l10n, manga.itemType)),
+          () => ahead.mark(container, manga),
+        );
 }
 
 void offerMarkingRead(ProviderContainer container, Manga manga, Track link) {

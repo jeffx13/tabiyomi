@@ -22,12 +22,14 @@ import 'package:mangayomi/modules/title/widgets/tracking_menu.dart';
 import 'package:mangayomi/modules/title/widgets/words_beside_cover.dart';
 import 'package:mangayomi/modules/widgets/bottom_select_bar.dart';
 import 'package:mangayomi/modules/widgets/cover_hero.dart';
+import 'package:mangayomi/modules/widgets/tracker_logo.dart';
 import 'package:mangayomi/modules/widgets/whole_text.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/services/cover_picture.dart';
 import 'package:mangayomi/utils/cached_network.dart';
+import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/toast.dart';
@@ -355,17 +357,24 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
         final l10n = context.l10n;
         final tracks = snapshot.data ?? const <Track>[];
         final tracked = tracks.isNotEmpty;
-        final trackers = {for (final track in tracks) track.syncId}.length;
+        final trackers = {for (final track in tracks) ?track.syncId};
         final counted = countedEntries(widget.manga, tracks);
         return DetailHeaderAction(
-          icon: tracked ? Symbols.done_rounded : Symbols.sync_rounded,
+          icon: Symbols.sync_rounded,
+          marks: [
+            for (final syncId in trackers.take(3))
+              TrackerLogo.round(
+                syncId: syncId,
+                size: DetailHeaderAction.iconSize,
+              ),
+          ],
           figure: countedFigure(counted),
           active: tracked,
           label: !tracked
               ? l10n.tracking
-              : trackers == 1
-              ? l10n.one_tracker
-              : l10n.n_tracker(trackers),
+              : trackers.length == 1
+              ? trackerName(l10n, trackers.single)
+              : l10n.n_tracker(trackers.length),
           onPressed: _openTracking,
           onLongPress: counted.isEmpty
               ? null

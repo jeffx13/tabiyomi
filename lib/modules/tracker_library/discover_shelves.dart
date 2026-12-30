@@ -9,6 +9,7 @@ import 'package:mangayomi/modules/tracker_library/tracker_shelf.dart';
 import 'package:mangayomi/services/discovery/anilist_discovery.dart';
 import 'package:mangayomi/services/discovery/discovery_media.dart';
 import 'package:mangayomi/services/discovery/mangaupdates_discovery.dart';
+import 'package:mangayomi/services/discovery/trakt_discovery.dart';
 import 'package:mangayomi/services/trackers/anilist_values.dart';
 
 List<TrackerShelf> discoverShelves(
@@ -72,6 +73,22 @@ List<TrackerShelf> discoverShelves(
           list.name,
           mangaUpdatesSyncId,
           () => fetchNovelShelf(list, adult: adult),
+        ),
+    if (anime)
+      for (final (list, films, title) in [
+        ('trending', false, l10n.shelf_trending_series),
+        ('popular', false, l10n.shelf_popular_series),
+        ('trending', true, l10n.shelf_trending_movies),
+        ('popular', true, l10n.shelf_popular_movies),
+      ])
+        TrackerShelf(
+          key: 'discover-${films ? 'film' : 'series'}-$list',
+          title: title,
+          syncId: TrackerProviders.trakt.syncId,
+          itemType: itemType,
+          maxAge: publicShelfAge,
+          onTap: onTap,
+          load: () => TraktDiscovery().shelf(list, films: films),
         ),
   ];
 }

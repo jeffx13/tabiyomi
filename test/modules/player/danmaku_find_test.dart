@@ -4,11 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/danmaku.dart';
+import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/modules/player/widgets/danmaku_find.dart';
+import 'package:mangayomi/modules/player/widgets/danmaku_layer.dart';
 import 'package:mangayomi/providers/danmaku_provider.dart';
 import 'package:mangayomi/services/danmaku/danmaku_platform.dart';
 import 'package:mangayomi/services/danmaku/danmaku_search.dart';
 import 'package:mangayomi/services/episode_query.dart';
+import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/services/http/service_net.dart';
 import 'package:mangayomi/services/show_issue.dart';
 import 'package:material_ui/material_ui.dart';
@@ -128,5 +131,47 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await settle(tester);
     expect(find.text('凡人修仙传 重制版 · E105 · 21:40'), findsOneWidget);
+  });
+
+  testWidgets('the panel says how many comments there are and from where', (
+    tester,
+  ) async {
+    useScreen(tester, const Size(393, 852));
+    final chapter = Chapter(mangaId: 1, name: '第105集')
+      ..manga.value = testManga(id: 1, name: '凡人修仙传', source: 'Hanime');
+    late final DanmakuSearch search;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          getDanmakuProvider(episode: chapter).overrideWith(
+            (_) async => const [Danmaku(1, 'own'), Danmaku(2, 'own too')],
+          ),
+          danmakuSearchFactoryProvider.overrideWithValue(
+            (_) => search = DanmakuSearch(
+              query: () async =>
+                  const EpisodeQuery(names: ['凡人修仙传'], episode: 105),
+              platforms: [_Site()],
+            ),
+          ),
+        ],
+        child: shotApp(
+          Material(
+            child: DanmakuPanel(picks: SeriesPicks(), episode: chapter),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    expect(find.text('2 comments'), findsOneWidget);
+    expect(find.text('Hanime'), findsOneWidget);
+
+    unawaited(search.start());
+    await settle(tester);
+    expect(find.text('3 comments'), findsOneWidget);
+    expect(find.text('Hanime 2 · Tencent Video 1'), findsOneWidget);
+
+    await tester.tap(find.text('Change'));
+    await settle(tester);
+    expect(find.byType(DanmakuFind), findsOneWidget);
   });
 }

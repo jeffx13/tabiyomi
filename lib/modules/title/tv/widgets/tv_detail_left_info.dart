@@ -32,7 +32,7 @@ class TvDetailLeftInfo extends StatelessWidget {
     required this.onBrowser,
     required this.onRelated,
     required this.onMigrate,
-    required this.onMassMigrate,
+    required this.onMarkAll,
     required this.onExitUp,
   });
 
@@ -54,7 +54,8 @@ class TvDetailLeftInfo extends StatelessWidget {
   final VoidCallback onBrowser;
   final VoidCallback onRelated;
   final VoidCallback onMigrate;
-  final VoidCallback onMassMigrate;
+
+  final VoidCallback? onMarkAll;
   final VoidCallback onExitUp;
 
   @override
@@ -258,13 +259,14 @@ class TvDetailLeftInfo extends StatelessWidget {
                       label: context.l10n.migrate,
                       onPressed: onMigrate,
                     ),
-                    TvDetailActionButton(
-                      focusNode: actionFocus[7],
-                      accent: accent,
-                      icon: Symbols.dynamic_feed_rounded,
-                      label: context.l10n.mass_migration_title,
-                      onPressed: onMassMigrate,
-                    ),
+                    if (onMarkAll case final markAll?)
+                      TvDetailActionButton(
+                        focusNode: actionFocus[7],
+                        accent: accent,
+                        icon: Symbols.done_all_rounded,
+                        label: context.l10n.mark_all_as_seen,
+                        onPressed: markAll,
+                      ),
                   ],
                 ),
               ),

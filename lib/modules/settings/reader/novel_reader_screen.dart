@@ -8,6 +8,7 @@ import 'package:mangayomi/modules/read_aloud/voice_picker.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/modules/read_aloud/tts_settings_tab.dart';
 import 'package:mangayomi/modules/read_aloud/voices.dart';
+import 'package:mangayomi/modules/novel_reader/widgets/novel_general_settings_tab.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_reader_settings_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
@@ -20,6 +21,15 @@ class NovelPageSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       hasWebView ? const BookOptions() : const ReaderSettingsTab();
+}
+
+class NovelControlSettings extends StatelessWidget {
+  const NovelControlSettings({super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [if (hasWebView) const BookTapsRow(), const GeneralSettingsTab()],
+  );
 }
 
 class NovelReadAloudSettings extends ConsumerWidget {

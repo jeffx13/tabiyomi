@@ -65,7 +65,6 @@ class _SourcelessTitlesTileState extends State<SourcelessTitlesTile> {
         return ShioriSettingChanges(
           onChanged: (_) {},
           child: ShioriSettingRow(
-            icon: Symbols.extension_off_rounded,
             title: l10n.sourceless_title,
             value: count == 0
                 ? l10n.sourceless_none
@@ -88,7 +87,6 @@ class MergeDuplicateMangaTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     return ShioriSettingRow(
-      icon: Symbols.join_full_rounded,
       title: l10n.merge_manga_title,
       subtitle: l10n.merge_manga_subtitle,
       onTap: () => _mergeDuplicateManga(context, ref),

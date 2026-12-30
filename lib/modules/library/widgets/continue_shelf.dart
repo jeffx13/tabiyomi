@@ -70,7 +70,7 @@ List<ContinueEntry> continueEntries(
   List<History> history, {
   required List<Chapter?> Function(List<int> ids) chaptersByIds,
   required List<Manga?> Function(List<int> ids) mangaByIds,
-  Chapter Function(Manga manga, Chapter last)? pickUp,
+  Chapter Function(Manga manga, History last, Chapter chapter)? pickUp,
   double Function(Manga manga)? progressOf,
   bool Function(Manga manga, Chapter chapter)? opens,
   Set<String> removedFolders = const {},
@@ -102,8 +102,9 @@ List<ContinueEntry> continueEntries(
           inRemovedFolder(manga.link, removedFolders)) {
         continue;
       }
-      final chapter = pickUp?.call(manga, last) ?? last;
-      if (isFinished(manga.itemType, chapter)) continue;
+      final chapter = pickUp?.call(manga, h, last) ?? last;
+      final again = (h.again ?? false) && chapter.id != last.id;
+      if (isFinished(manga.itemType, chapter) && !again) continue;
       if (!(opens?.call(manga, chapter) ?? true)) continue;
       out.add(
         ContinueEntry(
@@ -154,8 +155,10 @@ final _continueEntriesProvider = Provider.autoDispose
         historyRepository.newestByItemType(itemType),
         chaptersByIds: chapterRepository.getAllByIds,
         mangaByIds: mangaRepository.getAllByIds,
-        pickUp: (manga, last) =>
-            manga.unreadChaptersCount(settingsRepository.current) == 0 ||
+        pickUp: (manga, history, last) =>
+            !(history.again ?? false) &&
+                    manga.unreadChaptersCount(settingsRepository.current) ==
+                        0 ||
                 !(manga.isLocalArchive ?? false) &&
                     !(titlesOnDevice?.contains(manga.id) ?? true)
             ? last
@@ -168,6 +171,28 @@ final _continueEntriesProvider = Provider.autoDispose
         removedFolders: removed,
       );
     });
+
+final repeatedTitlesProvider = Provider.autoDispose<Set<int>>((ref) {
+  final changes = [
+    historyRepository.watchRepeated().listen((_) => ref.invalidateSelf()),
+    chapterRepository.watchReadChanges().listen((_) => ref.invalidateSelf()),
+  ];
+  ref.onDispose(() {
+    for (final change in changes) {
+      change.cancel();
+    }
+  });
+  final pickUps = ref.watch(pickUpsProvider);
+  return {
+    for (final manga in mangaRepository.getAllByIds(
+      historyRepository.repeatedIds(),
+    ))
+      if (manga != null &&
+          repeatTargetFor(manga, incognito: false, after: pickUps.after) !=
+              null)
+        manga.id!,
+  };
+});
 
 double _progress(Manga manga) {
   if (isBookTitle(manga)) return (bookPercentRead(manga.chapters) ?? 0) / 100;

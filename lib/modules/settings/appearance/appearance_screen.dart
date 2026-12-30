@@ -48,198 +48,181 @@ class AppearanceScreen extends ConsumerWidget {
       dateFormat: format,
       ref: ref,
     );
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.appearance)),
-      body: ListView(
-        padding: pageInsets(context),
-        children: [
-          ShioriSettingsGroup(
-            title: l10n.theme,
-            children: [
-              ShioriSwitchRow(
-                title: l10n.follow_system_theme,
-                value: followSystemTheme,
-                onChanged: (v) =>
-                    ref.read(followSystemThemeStateProvider.notifier).set(v),
-              ),
-              if (!followSystemTheme)
-                ShioriSwitchRow(
-                  title: l10n.dark_mode,
-                  value: ref.watch(themeModeStateProvider),
-                  onChanged: (dark) {
-                    final mode = ref.read(themeModeStateProvider.notifier);
-                    dark ? mode.setDarkTheme() : mode.setLightTheme();
-                  },
-                ),
-              const ThemeSelector(),
-              if (isDarkTheme)
-                ShioriSwitchRow(
-                  title: l10n.pure_black_dark_mode,
-                  value: pureBlackDarkMode,
-                  onChanged: (v) =>
-                      ref.read(pureBlackDarkModeStateProvider.notifier).set(v),
-                ),
-              ShioriSwitchRow(
-                title: l10n.tint_surfaces_with_palette,
-                subtitle: l10n.tint_surfaces_with_palette_subtitle,
-                value: tintSurfaces,
-                onChanged: (v) =>
-                    ref.read(tintSurfacesStateProvider.notifier).set(v),
-              ),
-              if (tintSurfaces && (!pureBlackDarkMode || !isDarkTheme))
-                ShioriSliderRow(
-                  title: l10n.color_blend_level,
-                  value: ref.watch(blendLevelStateProvider),
-                  min: 0,
-                  max: 40,
-                  divisions: 40,
-                  onChanged: (v) => ref
-                      .read(blendLevelStateProvider.notifier)
-                      .setBlendLevel(v),
-                  onChangeEnd: (v) => ref
-                      .read(blendLevelStateProvider.notifier)
-                      .setBlendLevel(v, end: true),
-                ),
-              ShioriSwitchRow(
-                title: l10n.accent_from_covers,
-                subtitle: l10n.accent_from_covers_subtitle,
-                value: ref.watch(accentFromCoversStateProvider),
-                onChanged: (v) =>
-                    ref.read(accentFromCoversStateProvider.notifier).set(v),
-              ),
-            ],
-          ),
-          if (isMobile && !isTv)
-            ShioriSettingsGroup(
-              title: l10n.app_icon,
-              children: const [AppIconPicker()],
+    return ListView(
+      padding: pageInsets(context),
+      children: [
+        ShioriSettingsGroup(
+          title: l10n.theme,
+          children: [
+            ShioriSwitchRow(
+              title: l10n.follow_system_theme,
+              value: followSystemTheme,
+              onChanged: (v) =>
+                  ref.read(followSystemThemeStateProvider.notifier).set(v),
             ),
-          ShioriSettingsGroup(
-            title: l10n.group_interface,
-            children: [
-              ShioriValueRow<Locale>(
-                icon: Symbols.translate_rounded,
-                title: l10n.app_language,
-                searchHint: l10n.search,
-                noMatchesLabel: l10n.no_result,
-                value: locale,
-                options: [
-                  for (final locale in AppLocalizations.supportedLocales)
-                    ShioriChoice(
-                      locale,
-                      languageName(context, locale.toLanguageTag()),
-                    ),
-                ],
-                onChanged: (v) =>
-                    ref.read(l10nLocaleStateProvider.notifier).setLocale(v),
+            if (!followSystemTheme)
+              ShioriSwitchRow(
+                title: l10n.dark_mode,
+                value: ref.watch(themeModeStateProvider),
+                onChanged: (dark) {
+                  final mode = ref.read(themeModeStateProvider.notifier);
+                  dark ? mode.setDarkTheme() : mode.setLightTheme();
+                },
               ),
+            const ThemeSelector(),
+            if (isDarkTheme)
+              ShioriSwitchRow(
+                title: l10n.pure_black_dark_mode,
+                value: pureBlackDarkMode,
+                onChanged: (v) =>
+                    ref.read(pureBlackDarkModeStateProvider.notifier).set(v),
+              ),
+            ShioriSwitchRow(
+              title: l10n.tint_surfaces_with_palette,
+              subtitle: l10n.tint_surfaces_with_palette_subtitle,
+              value: tintSurfaces,
+              onChanged: (v) =>
+                  ref.read(tintSurfacesStateProvider.notifier).set(v),
+            ),
+            if (tintSurfaces && (!pureBlackDarkMode || !isDarkTheme))
               ShioriSliderRow(
-                icon: Symbols.aspect_ratio_rounded,
-                title: l10n.app_ui_scale,
-                subtitle: l10n.app_ui_scale_subtitle,
-                value: scale.toDouble(),
-                min: 0.85,
-                max: 1.25,
-                divisions: 8,
-                valueLabel: (v) => '${(v * 100).round()}%',
-                defaultValue: 1,
-                onReset: () => ref
-                    .read(appUiScaleStateProvider.notifier)
-                    .set(1, end: true),
-                resetTooltip: l10n.reset,
+                title: l10n.color_blend_level,
+                value: ref.watch(blendLevelStateProvider),
+                min: 0,
+                max: 40,
+                divisions: 40,
                 onChanged: (v) =>
-                    ref.read(appUiScaleStateProvider.notifier).set(v),
+                    ref.read(blendLevelStateProvider.notifier).setBlendLevel(v),
                 onChangeEnd: (v) => ref
-                    .read(appUiScaleStateProvider.notifier)
-                    .set(v, end: true),
+                    .read(blendLevelStateProvider.notifier)
+                    .setBlendLevel(v, end: true),
               ),
-              ShioriSettingRow(
-                icon: Symbols.font_download_rounded,
-                title: l10n.font,
-                value: rawFontFamily ?? l10n.default0,
-                onTap: () => _pickFont(context, ref, rawFontFamily),
-              ),
-            ],
-          ),
+            ShioriSwitchRow(
+              title: l10n.accent_from_covers,
+              subtitle: l10n.accent_from_covers_subtitle,
+              value: ref.watch(accentFromCoversStateProvider),
+              onChanged: (v) =>
+                  ref.read(accentFromCoversStateProvider.notifier).set(v),
+            ),
+          ],
+        ),
+        if (isMobile && !isTv)
           ShioriSettingsGroup(
-            title: l10n.group_navigation,
-            children: [
-              if (!isTv) const _TabBarRow(),
-              ShioriSwitchRow(
-                icon: Symbols.title_rounded,
-                title: l10n.bar_names,
-                subtitle: l10n.bar_names_info,
-                value: ref.watch(barNamesProvider),
-                onChanged: (v) => ref.read(barNamesProvider.notifier).set(v),
-              ),
-              ShioriSwitchRow(
-                icon: Symbols.new_releases_rounded,
-                title: l10n.show_updates_badge,
-                subtitle: l10n.show_updates_badge_description,
-                value: ref.watch(showUpdatesBadgeStateProvider),
-                onChanged: (v) =>
-                    ref.read(showUpdatesBadgeStateProvider.notifier).set(v),
-              ),
-              ShioriSettingRow(
-                icon: Symbols.reorder_rounded,
-                title: l10n.reorder_navigation,
-                subtitle: l10n.reorder_navigation_description,
-                arrow: true,
-                onTap: () => context.push("/customNavigationSettings"),
-              ),
-              ShioriSwitchRow(
-                icon: Symbols.touch_app_rounded,
-                title: l10n.show_nav_double_tap_tooltip,
-                subtitle: l10n.show_nav_double_tap_tooltip_subtitle,
-                value: ref.watch(showNavDoubleTapTooltipStateProvider),
-                onChanged: (v) => ref
-                    .read(showNavDoubleTapTooltipStateProvider.notifier)
-                    .set(v),
-              ),
-              if (isTv)
-                ShioriSwitchRow(
-                  icon: Symbols.grid_view_rounded,
-                  title: l10n.tv_home_beta,
-                  subtitle: l10n.tv_home_beta_subtitle,
-                  value: ref.watch(tvHomeStyleProvider),
-                  onChanged: (v) =>
-                      ref.read(tvHomeStyleProvider.notifier).set(v),
-                ),
-            ],
+            title: l10n.app_icon,
+            children: const [AppIconPicker()],
           ),
-          ShioriSettingsGroup(
-            title: l10n.timestamp,
-            children: [
-              ShioriValueRow<int>(
-                title: l10n.relative_timestamp,
-                value: relativeTimestamps,
-                options: [
-                  for (final (i, name) in relativeTimestampsList(
-                    context,
-                  ).indexed)
-                    ShioriChoice(i, name),
-                ],
-                onChanged: (v) =>
-                    ref.read(relativeTimesTampsStateProvider.notifier).set(v),
+        ShioriSettingsGroup(
+          title: l10n.group_interface,
+          children: [
+            ShioriValueRow<Locale>(
+              title: l10n.app_language,
+              searchHint: l10n.search,
+              noMatchesLabel: l10n.no_result,
+              value: locale,
+              options: [
+                for (final locale in AppLocalizations.supportedLocales)
+                  ShioriChoice(
+                    locale,
+                    languageName(context, locale.toLanguageTag()),
+                  ),
+              ],
+              onChanged: (v) =>
+                  ref.read(l10nLocaleStateProvider.notifier).setLocale(v),
+            ),
+            ShioriSliderRow(
+              title: l10n.app_ui_scale,
+              subtitle: l10n.app_ui_scale_subtitle,
+              value: scale.toDouble(),
+              min: 0.85,
+              max: 1.25,
+              divisions: 8,
+              valueLabel: (v) => '${(v * 100).round()}%',
+              defaultValue: 1,
+              onReset: () =>
+                  ref.read(appUiScaleStateProvider.notifier).set(1, end: true),
+              resetTooltip: l10n.reset,
+              onChanged: (v) =>
+                  ref.read(appUiScaleStateProvider.notifier).set(v),
+              onChangeEnd: (v) =>
+                  ref.read(appUiScaleStateProvider.notifier).set(v, end: true),
+            ),
+            ShioriSettingRow(
+              title: l10n.font,
+              value: rawFontFamily ?? l10n.default0,
+              onTap: () => _pickFont(context, ref, rawFontFamily),
+            ),
+          ],
+        ),
+        ShioriSettingsGroup(
+          title: l10n.group_navigation,
+          children: [
+            ShioriSettingRow(
+              title: l10n.reorder_navigation,
+              subtitle: l10n.reorder_navigation_description,
+              arrow: true,
+              onTap: () => context.push("/customNavigationSettings"),
+            ),
+            if (!isTv) const _TabBarRow(),
+            ShioriSwitchRow(
+              title: l10n.bar_names,
+              subtitle: l10n.bar_names_info,
+              value: ref.watch(barNamesProvider),
+              onChanged: (v) => ref.read(barNamesProvider.notifier).set(v),
+            ),
+            ShioriSwitchRow(
+              title: l10n.show_updates_badge,
+              subtitle: l10n.show_updates_badge_description,
+              value: ref.watch(showUpdatesBadgeStateProvider),
+              onChanged: (v) =>
+                  ref.read(showUpdatesBadgeStateProvider.notifier).set(v),
+            ),
+            ShioriSwitchRow(
+              title: l10n.show_nav_double_tap_tooltip,
+              subtitle: l10n.show_nav_double_tap_tooltip_subtitle,
+              value: ref.watch(showNavDoubleTapTooltipStateProvider),
+              onChanged: (v) => ref
+                  .read(showNavDoubleTapTooltipStateProvider.notifier)
+                  .set(v),
+            ),
+            if (isTv)
+              ShioriSwitchRow(
+                title: l10n.tv_home_beta,
+                subtitle: l10n.tv_home_beta_subtitle,
+                value: ref.watch(tvHomeStyleProvider),
+                onChanged: (v) => ref.read(tvHomeStyleProvider.notifier).set(v),
               ),
-              ShioriValueRow<String>(
-                title: l10n.date_format,
-                value: dateFormatState,
-                options: [
-                  for (final format in dateFormatsList)
-                    ShioriChoice(
-                      format,
-                      format == defaultDateFormat ? l10n.default0 : format,
-                      subtitle: sampleDate(format),
-                    ),
-                ],
-                onChanged: (v) =>
-                    ref.read(dateFormatStateProvider.notifier).set(v),
-              ),
-            ],
-          ),
-        ],
-      ),
+          ],
+        ),
+        ShioriSettingsGroup(
+          title: l10n.timestamp,
+          children: [
+            ShioriValueRow<int>(
+              title: l10n.relative_timestamp,
+              value: relativeTimestamps,
+              options: [
+                for (final (i, name) in relativeTimestampsList(context).indexed)
+                  ShioriChoice(i, name),
+              ],
+              onChanged: (v) =>
+                  ref.read(relativeTimesTampsStateProvider.notifier).set(v),
+            ),
+            ShioriValueRow<String>(
+              title: l10n.date_format,
+              value: dateFormatState,
+              options: [
+                for (final format in dateFormatsList)
+                  ShioriChoice(
+                    format,
+                    format == defaultDateFormat ? l10n.default0 : format,
+                    subtitle: sampleDate(format),
+                  ),
+              ],
+              onChanged: (v) =>
+                  ref.read(dateFormatStateProvider.notifier).set(v),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -286,7 +269,6 @@ class _TabBarRow extends ConsumerWidget {
     final railed =
         choice == null && sizeWantsNavRail(MediaQuery.sizeOf(context));
     return ShioriValueRow<TabBarStyle>(
-      icon: Symbols.call_to_action_rounded,
       title: l10n.tab_bar,
       value: railed ? TabBarStyle.plain : ref.watch(tabBarStyleProvider),
       options: [

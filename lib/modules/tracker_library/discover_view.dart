@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_search.dart';
-import 'package:mangayomi/modules/main_view/current_kind.dart';
 import 'package:mangayomi/modules/tracker_library/discover_shelves.dart';
+import 'package:mangayomi/modules/tracker_library/kind_page.dart';
 import 'package:mangayomi/modules/tracker_library/tracker_shelves.dart';
 import 'package:mangayomi/modules/widgets/about_title_sheet.dart';
 import 'package:mangayomi/modules/widgets/refresh_action.dart';
@@ -15,60 +16,26 @@ import 'package:mangayomi/services/discovery/mangaupdates_discovery.dart';
 import 'package:mangayomi/services/discovery/recommendation.dart';
 import 'package:mangayomi/services/discovery/search_target.dart';
 import 'package:mangayomi/services/title_score.dart';
-import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shiori/shiori.dart';
 
-class DiscoverScreen extends ConsumerStatefulWidget {
+class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});
 
   @override
-  ConsumerState<DiscoverScreen> createState() => _DiscoverScreenState();
+  State<DiscoverScreen> createState() => _DiscoverScreenState();
 }
 
-class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
+class _DiscoverScreenState extends State<DiscoverScreen> {
   final _shelves = GlobalKey<TrackerShelvesState>();
 
   @override
-  Widget build(BuildContext context) {
-    final kinds = ref.watch(visibleKindsProvider);
-    final kind = ref.watch(currentKindProvider);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(context.l10n.discover),
-        actions: [
-          RefreshAction(
-            onRefresh: () async => _shelves.currentState?.refresh(),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (kinds.length > 1)
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: ShioriSpace.s16,
-                vertical: ShioriSpace.s4,
-              ),
-              child: ShioriSegmentedControl<ItemType>(
-                segments: [
-                  for (final kind in kinds)
-                    ShioriSegment(
-                      value: kind,
-                      label: kind.localized(context.l10n),
-                    ),
-                ],
-                selected: kind,
-                onSelected: ref.read(currentKindProvider.notifier).set,
-              ),
-            ),
-          Expanded(
-            child: DiscoverView(itemType: kind, shelves: _shelves),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => KindPage(
+    title: context.l10n.discover,
+    actions: [
+      RefreshAction(onRefresh: () async => _shelves.currentState?.refresh()),
+    ],
+    builder: (kind) => DiscoverView(itemType: kind, shelves: _shelves),
+  );
 }
 
 class DiscoverView extends ConsumerWidget {
@@ -97,12 +64,14 @@ class DiscoverView extends ConsumerWidget {
       title: entry.title ?? '',
       cover: entry.coverUrl,
       facts: (
-        year: null,
+        year: int.tryParse(entry.startDate ?? ''),
         rating: score <= 0 ? null : starScore(score),
-        genres: const [],
-        description: null,
+        genres: entry.genres ?? const [],
+        description: entry.summary,
       ),
-      more: () => _factsOf(entry.mediaId),
+      more: entry.syncId == TrackerProviders.anilist.syncId
+          ? () => _factsOf(entry.mediaId)
+          : null,
     );
     if (search && context.mounted) {
       await context.push('/findTracked', extra: (entry, itemType));

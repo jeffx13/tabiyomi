@@ -29,6 +29,19 @@ Chapter? resumeTargetFor(Manga manga, {required bool incognito}) {
   return last == null ? null : pickUpAfter(manga, last);
 }
 
+Chapter? repeatTargetFor(
+  Manga manga, {
+  required bool incognito,
+  Chapter Function(Manga manga, Chapter last) after = pickUpAfter,
+}) {
+  final last = resumeChapterFor(manga, incognito: incognito);
+  if (last == null) return null;
+  final history = historyRepository.findListed(manga.id!)!;
+  if (!(history.again ?? false) || (history.offContinue ?? false)) return null;
+  final next = after(manga, last);
+  return next.id == last.id && isFinished(manga.itemType, last) ? null : next;
+}
+
 Chapter pickUpAfter(Manga manga, Chapter last, {bool toDownload = false}) {
   if (!isFinished(manga.itemType, last)) return last;
   final ordered = manga.getChapterListForReading(

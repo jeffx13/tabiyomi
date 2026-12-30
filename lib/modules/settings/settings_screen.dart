@@ -3,8 +3,6 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/modules/widgets/desktop_keys.dart';
-import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
-import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/settings/changed_lately.dart';
 import 'package:mangayomi/modules/settings/settings_pages.dart';
 import 'package:mangayomi/modules/settings/settings_search.dart';
@@ -33,33 +31,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final animeOnly = ref.watch(animeOnlyTvModeProvider);
-    final hidden = ref.watch(hideItemsStateProvider);
-    final groups = [
-      (l10n.group_app, [SettingsPage.appearance, SettingsPage.library]),
-      (
-        l10n.group_reading_watching,
-        [
-          if (!animeOnly && !hidden.contains('/MangaLibrary'))
-            SettingsPage.mangaReader,
-          if (!animeOnly && !hidden.contains('/NovelLibrary'))
-            SettingsPage.novelReader,
-          if (!hidden.contains('/AnimeLibrary')) SettingsPage.player,
-          SettingsPage.learning,
-          if (isDesktop) SettingsPage.keyboard,
-        ],
-      ),
-      (
-        l10n.group_files_sources,
-        [
-          SettingsPage.downloads,
-          SettingsPage.backup,
-          SettingsPage.sources,
-          SettingsPage.tracking,
-        ],
-      ),
-      (l10n.other, [if (!isLinux) SettingsPage.security, SettingsPage.about]),
-    ];
+    final groups = settingsGroups(ref, l10n);
     final listed = {for (final (_, pages) in groups) ...pages};
     final changed = [
       for (final entry in changedEntries(ref.watch(changedSettingsProvider)))

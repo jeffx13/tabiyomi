@@ -54,6 +54,8 @@ class Track {
   @enumerated
   List<TrackField>? changedByHand;
 
+  int? declinedAt;
+
   int? season;
 
   @ignore
@@ -106,6 +108,7 @@ class Track {
     unlisted = json['unlisted'];
     season = json['season'];
     pendingSync = json['pendingSync'];
+    declinedAt = json['declinedAt'];
     changedByHand = [
       for (final field in json['changedByHand'] as List? ?? const [])
         TrackField.values[field],
@@ -118,6 +121,7 @@ class Track {
   Map<String, dynamic> toJsonHere() => {
     ...toJson(),
     'pendingSync': pendingSync,
+    'declinedAt': declinedAt,
     'changedByHand': [
       for (final field in changedByHand ?? const []) field.index,
     ],

@@ -19,6 +19,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/headers.dart';
+import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/share.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:share_plus/share_plus.dart';
@@ -29,7 +30,7 @@ enum DetailAction {
   setCategories(Symbols.label_rounded),
   share(Symbols.share_rounded),
   migrate(Symbols.swap_horiz_rounded),
-  massMigration(Symbols.move_up_rounded),
+  markAllRead(Symbols.done_all_rounded),
   extensionSettings(Symbols.extension_rounded),
   exportMetadata(Symbols.ios_share_rounded),
   markFinished(Symbols.task_alt_rounded),
@@ -40,12 +41,15 @@ enum DetailAction {
   const DetailAction(this.icon);
   final IconData icon;
 
-  String label(AppLocalizations l10n) => switch (this) {
+  String label(AppLocalizations l10n, ItemType itemType) => switch (this) {
     refresh => l10n.refresh,
     setCategories => l10n.set_categories,
     share => l10n.share,
     migrate => l10n.migrate,
-    massMigration => l10n.mass_migration_title,
+    markAllRead =>
+      itemType == ItemType.anime
+          ? l10n.mark_all_as_seen
+          : l10n.mark_all_as_read,
     extensionSettings => l10n.extension_settings,
     exportMetadata => l10n.export_metadata,
     markFinished => l10n.book_mark_finished,
@@ -130,7 +134,7 @@ Future<void> handleDetailOverflowAction({
       );
       break;
     case DetailAction.migrate:
-      unawaited(context.push("/migrate", extra: manga));
+      changeSourceOf(context, manga);
       break;
     case DetailAction.extensionSettings:
       final source = installedSource();
@@ -171,8 +175,8 @@ Future<void> handleDetailOverflowAction({
             read ? l10n.book_marked_finished : l10n.book_marked_not_finished,
       );
       break;
-    case DetailAction.massMigration:
-      unawaited(context.push("/massMigration", extra: (manga.itemType, manga)));
+    case DetailAction.markAllRead:
+      markAllRead(context, manga);
       break;
     case DetailAction.deleteFiles:
       if (!await confirmDeleteLocalFiles(context, manga)) return;
@@ -206,3 +210,13 @@ Future<void> handleDetailOverflowAction({
       break;
   }
 }
+
+bool hasUnread(Manga manga) =>
+    manga.chapters.any((chapter) => !(chapter.isRead ?? false));
+
+void markAllRead(BuildContext context, Manga manga) => markWithUndo(
+  ProviderScope.containerOf(context, listen: false),
+  manga.chapters.where((chapter) => !(chapter.isRead ?? false)),
+  read: true,
+  said: (l10n) => manga.itemType.markedAs(l10n, read: true),
+);

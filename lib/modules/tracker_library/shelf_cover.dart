@@ -112,16 +112,13 @@ class ShelfCover extends ConsumerWidget {
           top: ShioriSpace.s4,
           left: ShioriSpace.s4,
           right: ShioriSpace.s4,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: ShioriSpace.s4,
+            runSpacing: ShioriSpace.s4,
             children: [
-              if (inLibrary && public)
-                const Flexible(child: InLibraryBadge())
-              else if (inLibrary)
-                EntryBadgeChip(
-                  label: context.l10n.in_library,
-                  icon: Symbols.book_2_rounded,
-                )
+              if (inLibrary)
+                const InLibraryBadge()
               else
                 const SizedBox.shrink(),
               if (fresh > 0)

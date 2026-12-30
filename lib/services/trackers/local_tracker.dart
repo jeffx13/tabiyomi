@@ -59,9 +59,6 @@ class LocalTracker extends BaseTracker {
   }
 
   @override
-  Future<List<TrackSearch>> ranked(String by, bool isManga) async => const [];
-
-  @override
   Future<List<TrackSearch>> listed(TrackStatus status, bool isManga) async => [
     for (final track in _held())
       if (track.status == status) localTrackSearch(track, _cover(track)),

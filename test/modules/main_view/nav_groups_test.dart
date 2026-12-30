@@ -45,10 +45,7 @@ void main() {
     });
 
     test('destinations outside any group are untouched', () {
-      expect(groupDestinations(['/trackerLibrary', '/browse']), [
-        '/trackerLibrary',
-        '/browse',
-      ]);
+      expect(groupDestinations(['/browse', '/more']), ['/browse', '/more']);
     });
   });
 

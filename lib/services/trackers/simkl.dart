@@ -104,30 +104,6 @@ class Simkl extends BaseTracker {
   }
 
   @override
-  Future<List<TrackSearch>> ranked(String by, bool isManga) async {
-    final type = simklMediaType(isManga);
-    final List? found;
-    if (by == simklTrending) {
-      final url = Uri.https(
-        'data.simkl.in',
-        '/discover/trending/$type/week_100.json',
-      );
-      final response = await http.get(await _signed(url), headers: await _agent());
-      ensureTrackerAnswered('Simkl', response);
-      found = jsonDecode(utf8.decode(response.bodyBytes)) as List?;
-    } else {
-      final result = await _makeGetRequest(
-        Uri.parse('$_baseApiUrl/$type/$by'),
-        await _getAccessToken(),
-      );
-      found = jsonDecode(result.body) as List?;
-    }
-    return [
-      for (final node in found ?? const []) _entry(node as Map, film: isManga),
-    ];
-  }
-
-  @override
   Future<List<TrackSearch>> listed(TrackStatus status, bool isManga) async {
     final type = simklMediaType(isManga);
     final result = await _makeGetRequest(

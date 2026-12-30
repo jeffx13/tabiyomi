@@ -673,14 +673,17 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const DanmakuSettingsSection(),
-          DanmakuElsewhereRow(
-            episode: settingsEpisode,
-            onTap: () {
-              Navigator.pop(context);
-              openDanmakuSearch();
-            },
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
+            child: DanmakuSourceCard(
+              episode: settingsEpisode,
+              onTap: () {
+                Navigator.pop(context);
+                openDanmakuSearch();
+              },
+            ),
           ),
+          const DanmakuSettingsSection(),
         ],
       ),
     );

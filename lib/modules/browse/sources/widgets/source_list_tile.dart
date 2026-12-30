@@ -200,9 +200,11 @@ class SourceIcon extends StatelessWidget {
   const SourceIcon({
     super.key,
     required this.iconUrl,
-    this.size = 37,
+    this.size = side,
     this.fallback = Symbols.extension_rounded,
   });
+
+  static const side = 37.0;
 
   final String? iconUrl;
 

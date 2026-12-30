@@ -123,6 +123,28 @@ class _TtsSettingsTabState extends ConsumerState<TtsSettingsTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (!widget.inReader && !_loaded) const ShioriSkeletonRow(),
+          if (!widget.inReader && _loaded)
+            ShioriValueRow<String>(
+              icon: Symbols.language_rounded,
+              title: context.l10n.tts_language,
+              searchHint: context.l10n.search,
+              noMatchesLabel: context.l10n.no_result,
+              value: language ?? systemDefault,
+              options: [
+                ShioriChoice(systemDefault, context.l10n.tts_default),
+                for (final lang in _languages)
+                  ShioriChoice(
+                    lang.toString(),
+                    '${languageLabel('$lang')} ($lang)',
+                  ),
+              ],
+              onChanged: (value) {
+                ref
+                    .read(ttsLanguageStateProvider.notifier)
+                    .set(value == systemDefault ? null : value);
+              },
+            ),
           ShioriSliderRow(
             icon: Symbols.speed_rounded,
             title: context.l10n.tts_speed,
@@ -169,31 +191,6 @@ class _TtsSettingsTabState extends ConsumerState<TtsSettingsTab> {
             value: ref.watch(ttsReadOnStateProvider),
             onChanged: (v) => ref.read(ttsReadOnStateProvider.notifier).set(v),
           ),
-          if (widget.inReader)
-            const SizedBox.shrink()
-          else if (_loaded)
-            ShioriValueRow<String>(
-              icon: Symbols.language_rounded,
-              title: context.l10n.tts_language,
-              searchHint: context.l10n.search,
-              noMatchesLabel: context.l10n.no_result,
-              value: language ?? systemDefault,
-              options: [
-                ShioriChoice(systemDefault, context.l10n.tts_default),
-                for (final lang in _languages)
-                  ShioriChoice(
-                    lang.toString(),
-                    '${languageLabel('$lang')} ($lang)',
-                  ),
-              ],
-              onChanged: (value) {
-                ref
-                    .read(ttsLanguageStateProvider.notifier)
-                    .set(value == systemDefault ? null : value);
-              },
-            )
-          else
-            const ShioriSkeletonRow(),
         ],
       ),
     );

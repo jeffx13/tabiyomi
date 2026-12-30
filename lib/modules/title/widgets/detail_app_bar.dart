@@ -62,10 +62,11 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
       if (isBookTitle(manga))
         isBookFinished(manga.chapters)
             ? DetailAction.markNotFinished
-            : DetailAction.markFinished,
+            : DetailAction.markFinished
+      else if (hasUnread(manga))
+        DetailAction.markAllRead,
       null,
       DetailAction.migrate,
-      DetailAction.massMigration,
       null,
       if (!isLocalArchive) DetailAction.extensionSettings,
       DetailAction.exportMetadata,
@@ -125,7 +126,8 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
                     context,
                     title: manga.name ?? '',
                     options: [
-                      for (final e in entries) TvMenuOption(e.label(l10n)),
+                      for (final e in entries)
+                        TvMenuOption(e.label(l10n, itemType)),
                     ],
                   );
                   if (picked != null) {
@@ -144,7 +146,7 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
                   null
                 else
                   ShioriMenuItem(
-                    label: a.label(l10n),
+                    label: a.label(l10n, itemType),
                     icon: a.icon,
                     onSelected: () => onOverflowAction(a),
                   ),

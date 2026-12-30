@@ -176,9 +176,13 @@ class HistoryRepository {
               mangaId: manga.id,
               itemType: manga.itemType,
               chapterId: chapter.id,
-              date: '$now',
+              date: null,
               readingTimeSeconds: readingDayRepository.secondsKept(manga),
             );
+        if (history.date == null || history.chapterId != chapter.id) {
+          // Read the stored row, the reader's copy may already be read
+          history.again = isar.chapters.getSync(chapter.id!)?.isRead ?? false;
+        }
         history
           ..chapterId = chapter.id
           ..chapter.value = chapter
@@ -201,6 +205,14 @@ class HistoryRepository {
       history..readingTimeSeconds = (history.readingTimeSeconds ?? 0) + seconds,
     );
   });
+
+  QueryBuilder<History, History, QAfterFilterCondition> _repeated() =>
+      isar.historys.filter().againEqualTo(true).not().offContinueEqualTo(true);
+
+  List<int> repeatedIds() =>
+      _repeated().mangaIdProperty().findAllSync().nonNulls.toSet().toList();
+
+  Stream<void> watchRepeated() => dbWriteQueue.heard(_repeated().watchLazy());
 
   Future<void> setOffContinue(int mangaId, bool off) => writeTransaction(() {
     final now = DateTime.now().millisecondsSinceEpoch;

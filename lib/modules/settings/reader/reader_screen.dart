@@ -15,52 +15,33 @@ class MangaDisplaySettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final background = ref.watch(backgroundColorStateProvider);
     return Column(
       children: [
         ShioriSettingsGroup(
+          title: l10n.reading_mode,
+          children: const [DefaultReadingModeRows()],
+        ),
+        ShioriSettingsGroup(
+          title: l10n.group_screen,
           children: [
-            const DefaultReadingModeRows(),
-            ShioriValueRow<ScaleType>(
-              title: l10n.scale_type,
-              value: ref.watch(scaleTypeStateProvider),
-              options: [
-                for (final (i, name) in getScaleTypeNames(context).indexed)
-                  ShioriChoice(ScaleType.values[i], name),
-              ],
-              onChanged: (v) =>
-                  ref.read(scaleTypeStateProvider.notifier).set(v),
-            ),
+            const ReaderSwitchRow(ReaderSwitch.fullScreen),
+            const ReaderOrientationRow(),
+            const ReaderSwitchRow(ReaderSwitch.keepScreenOn),
+            const ReaderScreenBrightnessRow(),
+            const ReaderSwitchRow(ReaderSwitch.showPageNumber),
             ShioriValueRow<BackgroundColor>(
               title: l10n.background_color,
-              value: ref.watch(backgroundColorStateProvider),
+              value: background,
               options: [
                 for (final color in BackgroundColor.values)
                   ShioriChoice(color, getBackgroundColorName(color, context)),
               ],
-              description:
-                  ref.watch(backgroundColorStateProvider) ==
-                      BackgroundColor.automatic
+              description: background == BackgroundColor.automatic
                   ? l10n.background_from_page_hint
                   : null,
               onChanged: (v) =>
                   ref.read(backgroundColorStateProvider.notifier).set(v),
-            ),
-            const ReaderSwitchRow(ReaderSwitch.fullScreen),
-            const ReaderOrientationRow(),
-            const ReaderScreenBrightnessRow(),
-            const ReaderSwitchRow(ReaderSwitch.showPageNumber),
-            const ReaderSwitchRow(ReaderSwitch.keepScreenOn),
-            const ReaderSwitchRow(ReaderSwitch.animatePageTransitions),
-            const DoubleTapRow(),
-            ShioriValueRow<int>(
-              title: l10n.double_tap_animation_speed,
-              value: ref.watch(doubleTapAnimationSpeedStateProvider),
-              options: numberedChoices([
-                for (var i = 0; i < 3; i++) getAnimationSpeedName(i, context),
-              ]),
-              onChanged: (v) => ref
-                  .read(doubleTapAnimationSpeedStateProvider.notifier)
-                  .set(v),
             ),
           ],
         ),
@@ -81,9 +62,18 @@ class MangaPagesSettings extends ConsumerWidget {
       children: [
         ShioriSettingsGroup(
           children: [
+            ShioriValueRow<ScaleType>(
+              title: l10n.scale_type,
+              value: ref.watch(scaleTypeStateProvider),
+              options: [
+                for (final (i, name) in getScaleTypeNames(context).indexed)
+                  ShioriChoice(ScaleType.values[i], name),
+              ],
+              onChanged: (v) =>
+                  ref.read(scaleTypeStateProvider.notifier).set(v),
+            ),
             const ReaderSwitchRow(ReaderSwitch.cropBorders),
             const SharpenPagesRow(),
-            const ReaderSwitchRow(ReaderSwitch.navigateToPan),
             ShioriSliderRow(
               title: l10n.page_preload_amount,
               saveOnEnd: true,
@@ -112,17 +102,8 @@ class MangaPagesSettings extends ConsumerWidget {
   }
 }
 
-class MangaControlsSettings extends StatelessWidget {
+class MangaControlsSettings extends ConsumerWidget {
   const MangaControlsSettings({super.key});
-
-  @override
-  Widget build(BuildContext context) => const ShioriSettingsGroup(
-    children: [ReaderSwitchRow(ReaderSwitch.usePageTapZones), TapZoneRows()],
-  );
-}
-
-class MangaChapterSettings extends ConsumerWidget {
-  const MangaChapterSettings({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -130,38 +111,50 @@ class MangaChapterSettings extends ConsumerWidget {
     return Column(
       children: [
         ShioriSettingsGroup(
-          title: l10n.group_reading,
-          children: const [
-            ReaderSwitchRow(ReaderSwitch.skipReadChapters),
-            ReaderSwitchRow(ReaderSwitch.skipFilteredChapters),
-            ReaderSwitchRow(ReaderSwitch.skipDuplicateChapters),
-            ReaderSwitchRow(ReaderSwitch.markDuplicateChaptersRead),
-            ReaderSwitchRow(ReaderSwitch.warnMissingChapters),
+          title: l10n.book_taps,
+          children: [
+            const ReaderSwitchRow(ReaderSwitch.usePageTapZones),
+            const TapZoneRows(),
+            const DoubleTapRow(),
+            ShioriValueRow<int>(
+              title: l10n.double_tap_animation_speed,
+              value: ref.watch(doubleTapAnimationSpeedStateProvider),
+              options: numberedChoices([
+                for (var i = 0; i < 3; i++) getAnimationSpeedName(i, context),
+              ]),
+              onChanged: (v) => ref
+                  .read(doubleTapAnimationSpeedStateProvider.notifier)
+                  .set(v),
+            ),
           ],
         ),
         ShioriSettingsGroup(
-          title: l10n.chapter_swipe_actions,
-          children: [
-            ShioriValueRow<ChapterSwipeAction>(
-              title: l10n.chapter_swipe_start,
-              value: ref.watch(chapterSwipeStartActionStateProvider),
-              options: _chapterSwipeChoices(context),
-              onChanged: (v) => ref
-                  .read(chapterSwipeStartActionStateProvider.notifier)
-                  .set(v),
-            ),
-            ShioriValueRow<ChapterSwipeAction>(
-              title: l10n.chapter_swipe_end,
-              value: ref.watch(chapterSwipeEndActionStateProvider),
-              options: _chapterSwipeChoices(context),
-              onChanged: (v) =>
-                  ref.read(chapterSwipeEndActionStateProvider.notifier).set(v),
-            ),
+          title: l10n.group_turning,
+          children: const [
+            ReaderSwitchRow(ReaderSwitch.animatePageTransitions),
+            ReaderSwitchRow(ReaderSwitch.navigateToPan),
+            VolumeKeyRows(),
+            HideControlsRow(),
           ],
         ),
       ],
     );
   }
+}
+
+class MangaChapterSettings extends StatelessWidget {
+  const MangaChapterSettings({super.key});
+
+  @override
+  Widget build(BuildContext context) => const ShioriSettingsGroup(
+    children: [
+      ReaderSwitchRow(ReaderSwitch.skipReadChapters),
+      ReaderSwitchRow(ReaderSwitch.skipFilteredChapters),
+      ReaderSwitchRow(ReaderSwitch.skipDuplicateChapters),
+      ReaderSwitchRow(ReaderSwitch.markDuplicateChaptersRead),
+      ReaderSwitchRow(ReaderSwitch.warnMissingChapters),
+    ],
+  );
 }
 
 String getReaderModeName(ReaderMode readerMode, BuildContext context) {
@@ -256,24 +249,4 @@ List<String> getScaleTypeNames(BuildContext context) {
     context.l10n.scale_type_fit_width,
     context.l10n.scale_type_fit_height,
   ];
-}
-
-List<ShioriChoice<ChapterSwipeAction>> _chapterSwipeChoices(
-  BuildContext context,
-) => [
-  for (final action in ChapterSwipeAction.values)
-    ShioriChoice(action, _chapterSwipeActionName(action, context)),
-];
-
-String _chapterSwipeActionName(
-  ChapterSwipeAction action,
-  BuildContext context,
-) {
-  return switch (action) {
-    ChapterSwipeAction.toggleBookmark =>
-      context.l10n.chapter_swipe_toggle_bookmark,
-    ChapterSwipeAction.toggleRead => context.l10n.chapter_swipe_toggle_read,
-    ChapterSwipeAction.download => context.l10n.chapter_swipe_download,
-    ChapterSwipeAction.disabled => context.l10n.off,
-  };
 }

@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/history/history_entry.dart';
+import 'package:mangayomi/services/reader/chapter_progress.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/haptics.dart';
 import 'package:flutter/services.dart';
@@ -274,8 +275,12 @@ class ChapterListTileWidget extends ConsumerWidget {
                         ),
                       ],
                       if (!isTv &&
-                          sourceExist &&
-                          !(manga.isLocalArchive ?? false)) ...[
+                          !(manga.isLocalArchive ?? false) &&
+                          showsDownload(
+                            ref,
+                            chapter,
+                            canFetch: sourceExist,
+                          )) ...[
                         const SizedBox(width: ShioriSpace.s8),
                         IgnorePointer(
                           ignoring: isLongPressed,
@@ -462,7 +467,7 @@ class ChapterListTileWidget extends ConsumerWidget {
       ],
       progress:
           audio == null &&
-              !chapter.isRead! &&
+              !isFinished(manga.itemType, chapter) &&
               progress.isNotEmpty &&
               progress != "1" &&
               !(manga.itemType == ItemType.novel && novelPercent == 0)

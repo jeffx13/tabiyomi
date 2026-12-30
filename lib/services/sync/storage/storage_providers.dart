@@ -35,7 +35,7 @@ final syncStorageStoreProvider =
         store: IsarSyncStore(db) as SyncStore,
         clear: () => db.writeTxn(() => db.hostRows.clear()),
       );
-    });
+    }, retry: _once);
 
 WebDavStorage webDavStorage(WebDavSignIn signIn) => WebDavStorage(
   address: WebDavStorage.parseAddress(signIn.address)!,
@@ -59,6 +59,15 @@ final googleClientProvider = Provider<GoogleClient?>(
   (ref) => GoogleClient.of(isIos: isIOS),
 );
 
+Future<T> readKept<T>(Ref ref, FutureProvider<T> provider) async {
+  try {
+    return await ref.read(provider.future);
+  } catch (_) {
+    if (ref.mounted) ref.invalidate(provider);
+    rethrow;
+  }
+}
+
 /// Kept alive so digest auth reuses the server's challenge
 final syncStorageProvider = FutureProvider<SyncStorage>((ref) async {
   ref.keepAlive();
@@ -75,21 +84,23 @@ final syncStorageProvider = FutureProvider<SyncStorage>((ref) async {
   final signIn = await WebDavSignIn.load();
   if (signIn == null) throw const StorageRefused(StorageProblem.signIn);
   return webDavStorage(signIn);
-});
+}, retry: _once);
 
 final syncStorageDeviceProvider = FutureProvider<({String id, String name})>((
   ref,
 ) async {
   ref.keepAlive();
   return (id: await storageDeviceId(), name: await thisDeviceName());
-});
+}, retry: _once);
+
+Duration? _once(int attempts, Object error) => null;
 
 final storageNamesProvider = FutureProvider.autoDispose<List<String>>((
   ref,
 ) async {
   ref.watch(synchingProvider(syncId: 1).select((p) => p.lastSync));
-  final store = await ref.watch(syncStorageStoreProvider.future);
-  final device = await ref.watch(syncStorageDeviceProvider.future);
+  final store = await readKept(ref, syncStorageStoreProvider);
+  final device = await readKept(ref, syncStorageDeviceProvider);
   return {device.name, ...StorageSync.namesIn(store.store)}.toList();
 });
 
@@ -115,9 +126,9 @@ String storageProblemText(AppLocalizations l10n, String problem) =>
     };
 
 Future<StorageSync> openStorageSync(Ref ref) async {
-  final storage = await ref.read(syncStorageProvider.future);
-  final device = await ref.read(syncStorageDeviceProvider.future);
-  final store = await ref.read(syncStorageStoreProvider.future);
+  final storage = await readKept(ref, syncStorageProvider);
+  final device = await readKept(ref, syncStorageDeviceProvider);
+  final store = await readKept(ref, syncStorageStoreProvider);
   return StorageSync(
     storage: storage,
     store: store.store,

@@ -36,7 +36,7 @@ class SiteChecks {
 
   final _turnedDown = <String>{};
 
-  final _told = ValueNotifier<({String site, int titles})?>(null);
+  ValueNotifier<ShioriToastLine>? _line;
   VoidCallback? _close;
   Timer? _soon;
 
@@ -135,6 +135,7 @@ class SiteChecks {
     _soon = null;
     _close?.call();
     _close = null;
+    _line = null;
   }
 
   void _tell() {
@@ -148,29 +149,26 @@ class SiteChecks {
     if (next == null) return _hide();
     _soon?.cancel();
     _soon = null;
-    _told.value = (site: next.key, titles: next.value.titles);
-    _close ??= standingCard(
-      (_) => ValueListenableBuilder(
-        valueListenable: _told,
-        builder: (_, told, _) {
-          final (:site, :titles) = told!;
-          return ShioriAskToast(
-            icon: Symbols.shield_person_rounded,
-            title: localizedMessage((l10n) => l10n.site_check_title(site)),
-            message: titles == 0
-                ? null
-                : localizedMessage((l10n) => l10n.site_check_waiting(titles)),
-            action: ShioriToastAction(
-              localizedMessage((l10n) => l10n.open),
-              () => unawaited(open(_checks[site]!.url)),
-              semanticLabel: localizedMessage((l10n) => l10n.site_check_open),
-            ),
-            closeLabel: localizedMessage((l10n) => l10n.dismiss),
-            onClose: () => _turnDown(site),
-          );
-        },
+    final MapEntry(key: site, value: check) = next;
+    final line = ShioriToastLine(
+      icon: Symbols.shield_person_rounded,
+      title: localizedMessage((l10n) => l10n.site_check_asked(site)),
+      detail: check.titles == 0
+          ? null
+          : localizedMessage((l10n) => l10n.site_check_waiting(check.titles)),
+      action: ShioriToastAction(
+        localizedMessage((l10n) => l10n.open),
+        () => unawaited(open(check.url)),
+        semanticLabel: localizedMessage((l10n) => l10n.site_check_open),
       ),
+      onClose: () => _turnDown(site),
+      closeLabel: localizedMessage((l10n) => l10n.dismiss),
     );
+    if (_line case final shown?) {
+      shown.value = line;
+    } else {
+      _close = standingLine(_line = ValueNotifier(line));
+    }
   }
 
   @visibleForTesting

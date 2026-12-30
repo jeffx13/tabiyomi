@@ -16,7 +16,7 @@ import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 
 const _url = 'https://www.iyf.tv/api?page=1';
-final _asks = find.text("iyf.tv wants to know you're human");
+final _asks = find.text('iyf.tv wants a check');
 
 void main() {
   setUpAll(openTestDb);
@@ -84,7 +84,7 @@ void main() {
       siteChecks.waitFor(_url, () => again.add(id), who: id);
     }
     await settle(tester);
-    expect(find.text('2 titles wait for it'), findsOneWidget);
+    expect(find.text('2 titles wait'), findsOneWidget);
 
     botToast('Removed from library', second: 3);
     await settle(tester);
@@ -156,7 +156,7 @@ void main() {
     );
     siteChecks.met(_url);
     await settle(tester);
-    expect(_asks, findsOneWidget);
+    expect(find.text("iyf.tv wants to know you're human"), findsOneWidget);
     expect(find.text('Open'), findsNothing);
     expect(find.text('Web view'), findsNothing);
 
@@ -222,7 +222,7 @@ void main() {
     siteChecks.pass('https://www.iyf.tv/');
     expect(again, ['iyf.tv', 'api.iyf.tv']);
     await settle(tester);
-    expect(find.text("other.tv wants to know you're human"), findsOneWidget);
+    expect(find.text("other.tv wants a check"), findsOneWidget);
     await finish(tester);
   }, variant: onIPhone);
 

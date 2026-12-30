@@ -287,7 +287,7 @@ class _GeneralTab extends ConsumerWidget {
           ),
           ShioriSettingsGroup(
             title: l10n.settings_tab_controls,
-            children: const [TapZoneRows()],
+            children: const [TapZoneRows(), VolumeKeyRows(), HideControlsRow()],
           ),
           const FlashGroup(),
         ],

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:mangayomi/modules/title/detail_overflow_actions.dart';
+import 'package:mangayomi/modules/title/widgets/catch_up_line.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_list_head.dart';
 import 'package:mangayomi/modules/title/add_to_library.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
@@ -262,12 +264,10 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
                               onBrowser: _openInBrowser,
                               onRelated: () =>
                                   context.push('/related', extra: manga.id),
-                              onMigrate: () =>
-                                  context.push('/migrate', extra: manga),
-                              onMassMigrate: () => context.push(
-                                '/massMigration',
-                                extra: (manga.itemType, manga),
-                              ),
+                              onMigrate: () => changeSourceOf(context, manga),
+                              onMarkAll: hasUnread(manga)
+                                  ? () => markAllRead(context, manga)
+                                  : null,
                               onExitUp: () =>
                                   (trouble == null
                                           ? _topBarFocus
@@ -280,7 +280,13 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
                               heading: length,
                               underHeading: missing
                                   ? null
-                                  : UnlistedChaptersLine(manga: manga),
+                                  : Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        UnlistedChaptersLine(manga: manga),
+                                        CatchUpLine(manga: manga),
+                                      ],
+                                    ),
                               title: manga.name ?? '',
                               episodes: episodes,
                               ascending: ref

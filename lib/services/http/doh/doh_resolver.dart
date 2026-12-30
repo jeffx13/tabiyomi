@@ -127,7 +127,8 @@ class DoHResolver {
       return ips;
     }
     final ips = await systemLookup(host);
-    _cache[key] = _CacheEntry(ips, _missTtl);
+    // Don't cache an empty result, the network may be right back
+    if (ips.isNotEmpty) _cache[key] = _CacheEntry(ips, _missTtl);
     return ips;
   }
 

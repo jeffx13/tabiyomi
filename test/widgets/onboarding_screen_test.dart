@@ -615,7 +615,7 @@ class _StubHideItems extends HideItemsState {
   static List<String>? lastSet;
 
   @override
-  List<String> build() => const ['/trackerLibrary'];
+  List<String> build() => const [];
 
   @override
   void set(List<String> values) {

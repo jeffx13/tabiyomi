@@ -240,6 +240,7 @@ const _fields = <String, List<_Field>>{
     _Field('readingTimeSeconds', _Kind.integer, nullable: false),
     _Field('offContinue', _Kind.boolean),
     _Field('offHistory', _Kind.boolean),
+    _Field('again', _Kind.boolean),
     _readOn,
     _updatedAt,
   ],

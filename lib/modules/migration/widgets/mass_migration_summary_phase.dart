@@ -1,223 +1,153 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/modules/migration/models/mass_migration_models.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
+
+typedef LeftTitle = ({
+  String name,
+  String why,
+  String? actionLabel,
+  VoidCallback? onAction,
+  bool busy,
+});
 
 class MassMigrationSummaryPhase extends StatelessWidget {
   const MassMigrationSummaryPhase({
     super.key,
-    required this.groups,
-    required this.destinationSource,
-    required this.resolvedItems,
-    required this.migratedCount,
-    required this.skippedCount,
-    required this.failedItems,
+    required this.moved,
+    required this.total,
+    required this.to,
+    required this.lost,
+    required this.left,
     required this.onExit,
   });
 
-  final List<MassMigrationSourceGroup> groups;
-  final Source destinationSource;
-  final List<MassMigrationResolvedItem> resolvedItems;
-  final int migratedCount;
-  final int skippedCount;
-  final List<({String name, String why})> failedItems;
+  final int moved;
+  final int total;
+
+  final String to;
+
+  final List<String> lost;
+  final List<LeftTitle> left;
   final VoidCallback onExit;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final total = groups.titles.length;
-    final matchedCount = resolvedItems.where((item) => item.hasMatch).length;
-    final destinations = {
-      for (final item in resolvedItems)
-        if (item.shouldMigrate) (item.destination ?? destinationSource).name,
-    };
-    final tone = failedItems.isEmpty
-        ? context.shiori.color.completed
-        : context.shiori.color.offline;
-    final successTone = tone.foreground;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s24),
+            itemCount: left.length + 1,
+            itemBuilder: (context, i) => i == 0
+                ? _head(context)
+                : _LeftRow(key: ValueKey(i), title: left[i - 1]),
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(ShioriSpace.s16),
+            child: ShioriButton(
+              expand: true,
+              onPressed: onExit,
+              label: context.l10n.mass_migration_exit,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
-    return Container(
-      decoration: BoxDecoration(color: context.shiori.color.ink0),
-      child: ListView(
-        padding: const EdgeInsets.all(ShioriSpace.s16),
+  Widget _head(BuildContext context) {
+    final l10n = context.l10n;
+    final tokens = context.shiori;
+    final c = tokens.color;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
+      child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.all(ShioriSpace.s24),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(ShioriShape.card),
-              color: context.shiori.color.ink1,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: tone.background,
-                    borderRadius: BorderRadius.circular(ShioriShape.card),
-                  ),
-                  child: Icon(
-                    failedItems.isEmpty
-                        ? Symbols.task_alt_rounded
-                        : Symbols.done_all_rounded,
-                    color: successTone,
-                    size: 30,
-                  ),
-                ),
-                const SizedBox(width: ShioriSpace.s16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.mass_migration_complete,
-                        style: context.shiori.text.seriesTitle.copyWith(
-                          color: context.shiori.color.fg,
-                        ),
-                      ),
-                      const SizedBox(height: ShioriSpace.s8),
-                      Text(
-                        failedItems.isEmpty
-                            ? l10n.mass_migration_complete_success_message
-                            : l10n.mass_migration_complete_partial_message,
-                        style: context.shiori.text.body.copyWith(
-                          color: context.shiori.color.fg,
-                        ),
-                      ),
-                      const SizedBox(height: ShioriSpace.s12),
-                      Text(
-                        l10n.mass_migration_route_summary(
-                          groups.length == 1
-                              ? groups.single.nameIn(l10n)
-                              : l10n.n_sources(groups.length),
-                          destinations.isEmpty
-                              ? destinationSource.name ?? ''
-                              : destinations.nonNulls.join(', '),
-                        ),
-                        style: context.shiori.caption,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          Icon(
+            moved > 0 ? Symbols.check_circle_rounded : Symbols.info_rounded,
+            size: tokens.scaled(48),
+            color: moved > 0 ? c.completed.foreground : c.fgMuted,
           ),
           const SizedBox(height: ShioriSpace.s16),
-          Wrap(
-            spacing: ShioriSpace.s12,
-            runSpacing: ShioriSpace.s12,
-            children: [
-              SummaryStatCard(
-                label: l10n.mass_migration_processed,
-                value: '$total',
-              ),
-              SummaryStatCard(
-                label: l10n.mass_migration_matched,
-                value: '$matchedCount',
-              ),
-              SummaryStatCard(
-                label: l10n.mass_migration_migrated,
-                value: '$migratedCount',
-              ),
-              SummaryStatCard(
-                label: l10n.mass_migration_skipped,
-                value: '$skippedCount',
-              ),
-              SummaryStatCard(
-                label: l10n.mass_migration_failed,
-                value: '${failedItems.length}',
-              ),
-            ],
+          Semantics(
+            header: true,
+            child: Text(
+              moved == 0 || moved == total
+                  ? l10n.titles_moved(moved, to)
+                  : l10n.titles_moved_of(moved, total, to),
+              textAlign: TextAlign.center,
+              style: tokens.text.section.copyWith(color: c.fg),
+            ),
           ),
-          if (failedItems.isNotEmpty) ...[
-            const SizedBox(height: ShioriSpace.s24),
-            Container(
-              padding: const EdgeInsets.all(ShioriSpace.s16),
-              decoration: BoxDecoration(
-                color: context.shiori.color.ink1,
-                borderRadius: BorderRadius.circular(ShioriShape.card),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.mass_migration_failed_items,
-                    style: context.shiori.text.section.copyWith(
-                      color: context.shiori.color.fg,
-                    ),
-                  ),
-                  const SizedBox(height: ShioriSpace.s12),
-                  for (final (:name, :why) in failedItems)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: ShioriSpace.s8),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Symbols.error_outline_rounded,
-                            fill: 1,
-                            size: 18,
-                            color: context.shiori.color.offline.foreground,
-                          ),
-                          const SizedBox(width: ShioriSpace.s8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(name),
-                                Text(why, style: context.shiori.caption),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
+          if (moved > 0) ...[
+            const SizedBox(height: ShioriSpace.s8),
+            Text(
+              lost.isEmpty ? l10n.progress_came_along : lost.join('\n'),
+              textAlign: TextAlign.center,
+              style: tokens.text.body.copyWith(color: c.fgMuted),
             ),
           ],
-          const SizedBox(height: ShioriSpace.s24),
-          ShioriButton(
-            onPressed: onExit,
-            icon: Symbols.exit_to_app_rounded,
-            label: l10n.mass_migration_exit,
-          ),
+          if (left.isNotEmpty)
+            ShioriSectionHeader(
+              overline: true,
+              title: l10n.still_at_old_source,
+              padding: const EdgeInsets.only(
+                top: ShioriSpace.s32,
+                bottom: ShioriSpace.s8,
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-class SummaryStatCard extends StatelessWidget {
-  const SummaryStatCard({super.key, required this.label, required this.value});
+class _LeftRow extends StatelessWidget {
+  const _LeftRow({super.key, required this.title});
 
-  final String label;
-  final String value;
+  final LeftTitle title;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.shiori;
-    return Container(
-      width: 156,
-      padding: const EdgeInsets.all(ShioriSpace.s16),
-      decoration: BoxDecoration(
-        color: tokens.color.ink1,
-        borderRadius: BorderRadius.circular(ShioriShape.card),
+    final (:name, :why, :actionLabel, :onAction, :busy) = title;
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: ShioriSpace.s16,
+        vertical: ShioriSpace.s8,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: ShioriSpace.s4,
+      child: Row(
+        spacing: ShioriSpace.s16,
         children: [
-          Text(
-            value,
-            style: tokens.text.seriesTitle.copyWith(
-              color: tokens.color.fg,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          Icon(
+            Symbols.error_outline_rounded,
+            size: tokens.scaled(20),
+            color: tokens.color.fgMuted,
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: tokens.text.row),
+                Text(why, style: tokens.caption),
+              ],
             ),
           ),
-          Text(label, style: tokens.caption),
+          if (busy)
+            SizedBox.square(
+              dimension: tokens.scaled(18),
+              child: const CircularProgressIndicator(strokeWidth: 2),
+            )
+          else if (actionLabel != null)
+            ShioriButton(
+              variant: ShioriButtonVariant.secondary,
+              dense: true,
+              label: actionLabel,
+              onPressed: onAction,
+            ),
         ],
       ),
     );

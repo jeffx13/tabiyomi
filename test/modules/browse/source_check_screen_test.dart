@@ -68,21 +68,35 @@ void main() {
     double at(String text) => tester.getTopLeft(find.text(text)).dy;
     expect(at('Many'), lessThan(at('Few')));
     expect(find.text('English · Manga · 2 titles'), findsOneWidget);
-    expect(find.text('The site refused the request (403)'), findsOneWidget);
+    expect(find.textContaining('The site refused the request'), findsOneWidget);
     expect(find.text('Works'), findsNothing);
 
     await tester.tap(find.text('1 source works'));
     await tester.pump();
     expect(find.text('0.8 s'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Hide source').first);
+    expect(find.text('Change source'), findsOneWidget);
+    expect(find.text('Check again'), findsOneWidget);
+    Future<void> menu(String action) async {
+      await tester.tap(find.byTooltip('More').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(action).last);
+      await tester.pumpAndSettle();
+    }
+
+    await menu('Details');
+    expect(find.text('HTTP 403'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    await menu('Hide source');
     await pumpUntil(tester, () => find.text('Many').evaluate().isEmpty);
     final undo = find.text('Undo').hitTestable();
     await pumpUntil(tester, () => undo.evaluate().isNotEmpty);
     await tester.tap(undo);
     await pumpUntil(tester, () => find.text('Many').evaluate().isNotEmpty);
 
-    await tester.tap(find.byTooltip('Check again').last);
+    await menu('Check again');
     await pumpUntil(
       tester,
       () => find.text('1 source needs attention').evaluate().isNotEmpty,

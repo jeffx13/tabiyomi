@@ -13,6 +13,7 @@ import 'package:mangayomi/modules/main_view/current_kind.dart';
 import 'package:mangayomi/modules/main_view/widgets/kind_pager.dart';
 import 'package:mangayomi/modules/main_view/widgets/kind_titles.dart';
 import 'package:mangayomi/modules/tracker_library/discover_view.dart';
+import 'package:mangayomi/modules/tracker_library/my_lists_view.dart';
 import 'package:mangayomi/modules/tracker_library/tracker_shelves.dart';
 import 'package:mangayomi/modules/widgets/desktop_keys.dart';
 import 'package:mangayomi/modules/widgets/refresh_action.dart';
@@ -20,9 +21,10 @@ import 'package:mangayomi/providers/installed_sources_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/services/fetch_item_sources.dart';
+import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
-enum BrowseTabKind { sources, extensions, discover }
+enum BrowseTabKind { sources, extensions, discover, lists }
 
 class BrowseTab {
   final ItemType type;
@@ -60,7 +62,9 @@ class _BrowseState extends ConsumerState<_Browse> {
   final _query = TextEditingController();
   bool _searching = false;
 
-  final _discover = <ItemType, GlobalKey<TrackerShelvesState>>{};
+  var _asked = '';
+
+  final _shelves = <KindTab, GlobalKey<TrackerShelvesState>>{};
 
   ItemType? _opening;
 
@@ -113,6 +117,7 @@ class _BrowseState extends ConsumerState<_Browse> {
 
   void _stopSearching() {
     _query.clear();
+    _asked = '';
     _searching = false;
   }
 
@@ -121,6 +126,18 @@ class _BrowseState extends ConsumerState<_Browse> {
     setState(_stopSearching);
     return true;
   }
+
+  void _ask(String words) => setState(() => _asked = words.trim());
+
+  String? _searchTracker(ItemType kind) {
+    final tracker = shownTracker(ref, kind);
+    if (tracker == null) return null;
+    final l10n = context.l10n;
+    return l10n.search_name(trackerName(l10n, tracker.syncId));
+  }
+
+  GlobalKey<TrackerShelvesState> _shelvesOf(KindTab page) =>
+      _shelves.putIfAbsent(page, GlobalKey.new);
 
   void _searchAll(ItemType type) =>
       context.push('/globalSearch', extra: (null, type));
@@ -165,7 +182,12 @@ class _BrowseState extends ConsumerState<_Browse> {
 
   Widget _page(ItemType kind, List<ItemType> kinds) {
     final l10n = context.l10n;
-    final words = _searching ? _query.text : '';
+    final onLists = _part == BrowseTabKind.lists;
+    final words = !_searching
+        ? ''
+        : onLists
+        ? _asked
+        : _query.text;
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -190,9 +212,11 @@ class _BrowseState extends ConsumerState<_Browse> {
                 SearchInBar(
                   alone: true,
                   controller: _query,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: onLists ? null : (_) => setState(() {}),
+                  onSubmitted: onLists ? _ask : null,
+                  onCleared: onLists ? () => _ask('') : null,
                   onBack: _closeSearch,
-                  hint: l10n.search_extensions,
+                  hint: onLists ? _searchTracker(kind) : l10n.search_extensions,
                 ),
               ]
             : _actions(kind, l10n),
@@ -226,6 +250,7 @@ class _BrowseState extends ConsumerState<_Browse> {
                 Tab(text: l10n.sources),
                 Tab(child: _ExtensionsWord(kind)),
                 Tab(text: l10n.discover),
+                Tab(text: l10n.my_lists),
               ],
               ahead: (page) => page.tab == BrowseTabKind.sources,
               given: (page) => page.kind == kind ? words : '',
@@ -240,8 +265,13 @@ class _BrowseState extends ConsumerState<_Browse> {
                   query: page.kind == kind ? words : '',
                 ),
                 BrowseTabKind.discover => DiscoverView(
-                  shelves: _discover.putIfAbsent(page.kind, GlobalKey.new),
+                  shelves: _shelvesOf(page),
                   itemType: page.kind,
+                ),
+                BrowseTabKind.lists => MyListsView(
+                  shelves: _shelvesOf(page),
+                  itemType: page.kind,
+                  query: page.kind == kind ? words : '',
                 ),
               },
             ),
@@ -272,11 +302,20 @@ class _BrowseState extends ConsumerState<_Browse> {
           ),
         ),
       ],
-      if (_part == BrowseTabKind.discover && kind != ItemType.novel)
+      if (_part == BrowseTabKind.discover ||
+          _part == BrowseTabKind.lists && _searchTracker(kind) != null)
         RefreshAction(
           key: ValueKey((kind, _part)),
-          onRefresh: () async => _discover[kind]?.currentState?.refresh(),
+          onRefresh: () async =>
+              _shelvesOf((kind: kind, tab: _part)).currentState?.refresh(),
         ),
+      if (_part == BrowseTabKind.lists)
+        if (_searchTracker(kind) case final search?)
+          IconButton(
+            tooltip: search,
+            onPressed: () => setState(() => _searching = true),
+            icon: Icon(Symbols.manage_search_rounded, color: muted),
+          ),
       ShioriMenuButton(
         tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
         items: [

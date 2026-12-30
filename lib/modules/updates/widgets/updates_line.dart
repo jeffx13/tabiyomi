@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/updates/update_errors_screen.dart';
-import 'package:mangayomi/modules/updates/widgets/notice_line.dart';
+import 'package:mangayomi/modules/widgets/notice_line.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/today_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';

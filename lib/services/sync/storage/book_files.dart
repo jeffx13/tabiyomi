@@ -85,7 +85,7 @@ class BookFiles extends Notifier<BookFilesState> {
 
   Future<void> _load() async {
     try {
-      final kept = await ref.read(syncStorageStoreProvider.future);
+      final kept = await readKept(ref, syncStorageStoreProvider);
       if (ref.mounted) _show(kept.store);
     } catch (error) {
       AppLogger.log('book files: $error', logLevel: LogLevel.warning);
@@ -100,8 +100,8 @@ class BookFiles extends Notifier<BookFilesState> {
       );
 
   Future<BookShelf> _shelf() async => BookShelf(
-    await ref.read(syncStorageProvider.future),
-    (await ref.read(syncStorageStoreProvider.future)).store,
+    await readKept(ref, syncStorageProvider),
+    (await readKept(ref, syncStorageStoreProvider)).store,
   );
 
   Future<void> outdate() async => (await _shelf()).outdate();
@@ -111,7 +111,7 @@ class BookFiles extends Notifier<BookFilesState> {
     final prefs = ref.read(synchingProvider(syncId: 1));
     final putting = prefs.booksToo == true;
     if (books.isEmpty && !putting) return;
-    final kept = await ref.read(syncStorageStoreProvider.future);
+    final kept = await readKept(ref, syncStorageStoreProvider);
     final shelf = BookShelf(sync.storage, kept.store);
     try {
       if (!shelf.looked) await shelf.look();
@@ -177,7 +177,7 @@ class BookFiles extends Notifier<BookFilesState> {
     if (isOutsideFolders(stored)) return null;
     final path = relativeKey(stored);
     if (!BookShelf.isInside(path) || await _isHere(stored)) return null;
-    final kept = await ref.read(syncStorageStoreProvider.future);
+    final kept = await readKept(ref, syncStorageStoreProvider);
     final size = BookShelf.lyingIn(kept.store)[path];
     if (size == null) return null;
     return StoredBook(

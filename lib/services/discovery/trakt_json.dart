@@ -29,7 +29,7 @@ TraktRootMedia? traktMediaOf(Map<String, dynamic>? json, TraktMediaType type) {
     overview: traktString(json['overview']),
     rating: traktDouble(json['rating']),
     posterUrl: _firstImage(json['images'], 'poster'),
-    genres: (json['genres'] as List?)?.whereType<String>().toList() ?? const [],
+    genres: traktGenres(json),
   );
 }
 
@@ -123,6 +123,12 @@ Map<String, dynamic>? traktObject(Object? value) {
   if (value is Map) return value.cast<String, dynamic>();
   return null;
 }
+
+List<String> traktGenres(Map json) => [
+  for (final genre in json['genres'] as List? ?? const [])
+    if (genre case final String slug when slug.isNotEmpty)
+      '${slug[0].toUpperCase()}${slug.substring(1).replaceAll('-', ' ')}',
+];
 
 String? traktString(Object? value) {
   final string = value?.toString().trim();

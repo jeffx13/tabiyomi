@@ -12,6 +12,15 @@ import 'package:mangayomi/utils/tv_keys.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
+ShioriToastLine _updating(int done, {VoidCallback? onStop}) => ShioriToastLine(
+  icon: Symbols.sync_rounded,
+  title: 'Updating the library',
+  detail: '$done of 3',
+  runs: true,
+  value: done / 3,
+  action: ShioriToastAction('Stop', onStop ?? () {}),
+);
+
 void main() {
   Future<void> tabsStayFree(WidgetTester tester, Size phone) async {
     tester.view.devicePixelRatio = 1;
@@ -217,13 +226,8 @@ void main() {
     }
 
     var stopped = 0;
-    final progress = ValueNotifier<(String, double?)>(('1 of 3', 1 / 3));
-    botToast(
-      'Updating the library',
-      progress: progress,
-      second: 100,
-      actions: [ShioriToastAction('Stop', () => stopped++)],
-    );
+    final progress = ValueNotifier(_updating(1, onStop: () => stopped++));
+    final done = standingLine(progress);
     await settle();
     botToast('Removed from library', second: 100);
     await settle();
@@ -234,10 +238,10 @@ void main() {
 
     expect(
       tester.getRect(find.byType(ShioriToastCard)).bottom,
-      lessThan(tester.getRect(find.byType(ShioriProgressToast)).top),
+      lessThan(tester.getRect(find.byType(ShioriStandingToast)).top),
     );
 
-    progress.value = ('2 of 3', 2 / 3);
+    progress.value = _updating(2, onStop: () => stopped++);
     await tester.pump();
     expect(find.text('2 of 3'), findsOneWidget);
 
@@ -246,6 +250,8 @@ void main() {
     await tester.tap(find.text('Stop'));
     await settle();
     expect(stopped, 1);
+    done();
+    await settle();
     expect(find.text('2 of 3'), findsNothing);
   });
 
@@ -263,13 +269,9 @@ void main() {
       }
     }
 
-    final end = botToast(
-      'Updating the library',
-      progress: ValueNotifier(('1 of 3', 1 / 3)),
-      actions: [ShioriToastAction('Stop', () {})],
-    );
+    final end = standingLine(ValueNotifier(_updating(1)));
     await settle();
-    final line = tester.getRect(find.byType(ShioriProgressToast));
+    final line = tester.getRect(find.byType(ShioriStandingToast));
 
     botToast('Removed from library', second: 3);
     await settle();
@@ -280,56 +282,74 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await settle();
     expect(find.text('Removed from library'), findsNothing);
-    expect(tester.getRect(find.byType(ShioriProgressToast)), line);
+    expect(tester.getRect(find.byType(ShioriStandingToast)), line);
     end();
     await settle();
   });
 
-  testWidgets('one that stays outlasts the others, until it is swiped away', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        builder: MessageHost.over,
-        home: Scaffold(body: SizedBox.expand()),
-      ),
-    );
-    Future<void> settle() async {
-      for (var i = 0; i < 8; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
+  testWidgets(
+    'what stands shares one bar and outlasts the others, until it is swiped '
+    'away',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          builder: MessageHost.over,
+          home: Scaffold(body: SizedBox.expand()),
+        ),
+      );
+      Future<void> settle() async {
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
       }
-    }
 
-    botToast(
-      '3 downloaded, 2 failed',
-      stays: true,
-      actions: [ShioriToastAction('Retry', () {})],
-    );
-    await settle();
-    final place = tester.getRect(find.byType(ShioriToastCard)).bottom;
-    botToast('Added to the library', second: 3);
-    await settle();
-    expect(find.text('3 downloaded, 2 failed'), findsNothing);
-    await tester.pump(const Duration(seconds: 3));
-    await settle();
-    expect(find.text('3 downloaded, 2 failed'), findsOneWidget);
+      late final void Function() close;
+      close = standingLine(
+        ValueNotifier(
+          ShioriToastLine(
+            icon: Symbols.error_rounded,
+            title: '3 downloaded, 2 failed',
+            action: ShioriToastAction('Retry', () {}),
+            onClose: () => close(),
+            closeLabel: 'Dismiss',
+          ),
+        ),
+      );
+      final done = standingLine(ValueNotifier(_updating(1)));
+      await settle();
+      final bar = tester.getRect(find.byType(ShioriStandingToast));
+      expect(
+        tester.getRect(find.text('Updating the library')).bottom,
+        lessThan(tester.getRect(find.text('3 downloaded, 2 failed')).top),
+      );
+      done();
+      await settle();
+      final place = tester.getRect(find.byType(ShioriStandingToast)).bottom;
+      expect(place, closeTo(bar.bottom, 1));
+      botToast('Added to the library', second: 3);
+      await settle();
+      expect(find.text('3 downloaded, 2 failed'), findsNothing);
+      await tester.pump(const Duration(seconds: 3));
+      await settle();
+      expect(find.text('3 downloaded, 2 failed'), findsOneWidget);
 
-    await tester.fling(
-      find.text('3 downloaded, 2 failed'),
-      const Offset(300, 0),
-      1000,
-    );
-    await settle();
-    expect(find.text('3 downloaded, 2 failed'), findsNothing);
-    final end = botToast('Added to the library', second: 100);
-    await settle();
-    expect(
-      tester.getRect(find.byType(ShioriToastCard)).bottom,
-      closeTo(place, 1),
-    );
-    end();
-    await settle();
-  });
+      await tester.fling(
+        find.text('3 downloaded, 2 failed'),
+        const Offset(300, 0),
+        1000,
+      );
+      await settle();
+      expect(find.text('3 downloaded, 2 failed'), findsNothing);
+      final end = botToast('Added to the library', second: 100);
+      await settle();
+      expect(
+        tester.getRect(find.byType(ShioriToastCard)).bottom,
+        closeTo(place, 1),
+      );
+      end();
+      await settle();
+    },
+  );
 
   testWidgets('over a page of the web a message is solid where the system '
       "can't blur the page", (tester) async {
@@ -385,19 +405,26 @@ void main() {
       }
     }
 
-    void Function() begin() => botToast(
-      'Updating the library',
-      progress: ValueNotifier(('1 of 3', 1 / 3)),
-      second: 100,
-      actions: [
-        ShioriToastAction('Stop', () => botToast('Stopped', second: 100)),
-      ],
-    );
+    void Function() begin() {
+      late final void Function() close;
+      return close = standingLine(
+        ValueNotifier(
+          _updating(
+            1,
+            onStop: () {
+              close();
+              botToast('Stopped', second: 100);
+            },
+          ),
+        ),
+      );
+    }
+
     double foot(Type card) => tester.getRect(find.byType(card)).bottom;
 
     final end = begin();
     await settle();
-    final place = foot(ShioriProgressToast);
+    final place = foot(ShioriStandingToast);
     end();
     final told = botToast('12 new chapters', second: 100);
     await settle();

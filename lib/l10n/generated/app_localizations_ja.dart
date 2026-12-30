@@ -362,20 +362,34 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get mass_migration_complete => 'ソースを変更しました';
-
-  @override
-  String get mass_migration_complete_success_message =>
-      '選択した作品はすべて新しいソースになりました。';
-
-  @override
-  String get mass_migration_complete_partial_message =>
-      '完了しましたが、確認が必要な作品があります。';
-
-  @override
-  String mass_migration_route_summary(Object source, Object destination) {
-    return '$source → $destination';
+  String titles_moved(num count, String source) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count作品を$sourceに移しました',
+      zero: '移した作品はありません',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String titles_moved_of(Object count, Object total, String source) {
+    return '$total作品中$count作品を$sourceに移しました';
+  }
+
+  @override
+  String get progress_came_along => '進み具合も引き継がれました。';
+
+  @override
+  String get still_at_old_source => '元のソースのまま';
+
+  @override
+  String no_match_at(String source) {
+    return '$sourceに一致する作品がありません';
+  }
+
+  @override
+  String get not_selected => '未選択';
 
   @override
   String mass_migration_there_already(int count) {
@@ -391,24 +405,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String mass_migration_becomes_one_episodes(String title, String source) {
     return '$sourceの『$title』と1つの作品になります。どちらで見た分も残ります。';
   }
-
-  @override
-  String get mass_migration_processed => '処理済み';
-
-  @override
-  String get mass_migration_matched => '一致';
-
-  @override
-  String get mass_migration_migrated => '変更済み';
-
-  @override
-  String get mass_migration_skipped => 'スキップ';
-
-  @override
-  String get mass_migration_failed => '失敗';
-
-  @override
-  String get mass_migration_failed_items => '失敗した作品';
 
   @override
   String get mass_migration_exit => '完了';
@@ -925,6 +921,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get completed => '完結';
 
   @override
+  String get series_ended => '作品が完結';
+
+  @override
   String get tracker_status_completed => '完了';
 
   @override
@@ -1342,9 +1341,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get add_tracker => 'トラッキングを追加';
-
-  @override
-  String get one_tracker => 'トラッカー1件';
 
   @override
   String n_tracker(Object n) {
@@ -2111,17 +2107,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get update_category => 'このカテゴリを更新';
 
   @override
-  String library_update_progress(Object cur, num failed, Object max) {
-    String _temp0 = intl.Intl.pluralLogic(
-      failed,
-      locale: localeName,
-      other: ' · 失敗 $failed 件',
-      zero: '',
-    );
-    return '$cur / $max$_temp0';
-  }
-
-  @override
   String get library_update_running => 'ライブラリは更新中です';
 
   @override
@@ -2723,6 +2708,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get nothing_to_resume => '再開できるものはまだありません';
 
   @override
+  String get nothing_new_to_download => '新しくダウンロードするものはありません';
+
+  @override
   String get you_have_finished_reading => '読了しました';
 
   @override
@@ -2782,6 +2770,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String tracker_linked(String tracker) {
     return '$tracker に紐付けました';
+  }
+
+  @override
+  String tracker_is_at(String tracker, String number) {
+    return '$trackerは$numberまで';
   }
 
   @override
@@ -4287,6 +4280,16 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String import_added(num newSeries, num newChapters) {
+    return '$newSeries作品と$newChaptersチャプターを追加しました。';
+  }
+
+  @override
+  String import_updated(num count) {
+    return '$count作品を更新しました。';
+  }
+
+  @override
   String restore_preview_kinds(Object manga, Object anime, num novels) {
     return 'このバックアップにはマンガ $manga 件、アニメ $anime 件、小説 $novels 件があります。';
   }
@@ -4299,15 +4302,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String restore_preview_local_folders(num count, Object folders) {
     return 'ローカルの本 $count 冊。このデバイスで未設定のフォルダ: $folders。';
-  }
-
-  @override
-  String import_result_message(
-    num newSeries,
-    num updatedSeries,
-    num newChapters,
-  ) {
-    return '$newSeries作品と$newChaptersチャプターを追加し、$updatedSeries作品を更新しました。';
   }
 
   @override
@@ -4339,11 +4333,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get roll_back_last_change => '前回の変更をロールバック';
-
-  @override
-  String roll_back_last_change_subtitle(Object date, Object description) {
-    return '$dateに保存 — $description';
-  }
 
   @override
   String roll_back_available_count(Object count) {
@@ -5657,6 +5646,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get no_tracker_connected => '接続されたトラッカーはありません';
 
   @override
+  String no_tracker_for_kind(String kind) {
+    return '$kindに対応するトラッカーが未接続です';
+  }
+
+  @override
   String get no_tracker_connected_message =>
       'AniList、MyAnimeList、Kitsuのリストをここで確認できます。';
 
@@ -5959,6 +5953,21 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get group_reading => '読書';
+
+  @override
+  String get group_turning => 'ページ送りとスクロール';
+
+  @override
+  String get group_episode_end => 'エピソードの終わり';
+
+  @override
+  String get group_streams => 'ストリーミング';
+
+  @override
+  String get group_leaving_app => 'アプリを離れるとき';
+
+  @override
+  String get group_files => 'ファイル';
 
   @override
   String get group_reading_watching => '読書と視聴';
@@ -6808,37 +6817,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shelf_search_results => '検索結果';
 
   @override
-  String get shelf_airing => '放送中';
-
-  @override
   String get shelf_trending => '注目';
 
   @override
   String get shelf_upcoming => 'リリース予定';
 
   @override
-  String get shelf_all_time => '歴代トップ';
+  String get shelf_watchlist_movies => '視聴予定の映画';
 
   @override
-  String get shelf_watchlist_movies => '視聴予定の映画';
+  String get shelf_trending_series => '注目のシリーズ';
+
+  @override
+  String get shelf_popular_series => '人気のシリーズ';
 
   @override
   String get shelf_trending_movies => '注目の映画';
 
   @override
   String get shelf_popular_movies => '人気の映画';
-
-  @override
-  String get shelf_top_movies => '歴代トップの映画';
-
-  @override
-  String get shelf_top_manga => 'トップのマンガ';
-
-  @override
-  String get shelf_top_manhwa => 'トップの韓国マンガ';
-
-  @override
-  String get shelf_top_manhua => 'トップの中国マンガ';
 
   @override
   String get shelf_best_rated => '高評価';
@@ -8694,9 +8691,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get skip_intro_length => 'スキップの長さ';
 
   @override
-  String get danmaku_delay => '弾幕のずれ';
-
-  @override
   String get danmaku_delay_hint => '弾幕が早すぎるときは +、遅すぎるときは - に。この作品だけに保存されます。';
 
   @override
@@ -9392,8 +9386,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get source_check_works => '正常';
 
   @override
-  String source_check_slow(int seconds) {
-    return '使えますが遅いです（$seconds 秒）';
+  String source_works_slowly(String name, Object seconds) {
+    return '$name は使えますが、遅いです（$seconds秒）';
   }
 
   @override
@@ -9494,6 +9488,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get source_check_open_web => 'WebView で開く';
+
+  @override
+  String get open_site => 'サイトを開く';
 
   @override
   String get source_check_hide => 'ソースを非表示';
@@ -9682,6 +9679,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get discover => '見つける';
 
   @override
+  String get my_lists => 'マイリスト';
+
+  @override
   String get filter_languages => '言語で絞り込む';
 
   @override
@@ -9707,6 +9707,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String site_check_title(String site) {
     return '$site が人間かどうかを確認しています';
+  }
+
+  @override
+  String site_check_asked(String site) {
+    return '$site の確認が必要です';
   }
 
   @override
@@ -10463,6 +10468,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get search_extensions => '拡張機能を検索';
 
   @override
+  String search_name(String name) {
+    return '$nameを検索';
+  }
+
+  @override
   String get reset_filters => 'フィルターをリセット';
 
   @override
@@ -10847,6 +10857,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get danmaku_find => '弾幕を探す';
+
+  @override
+  String get danmaku_none => 'コメントなし';
+
+  @override
+  String get danmaku_all_settings => '弾幕の設定をすべて表示';
+
+  @override
+  String get danmaku_flow => '量と速さ';
 
   @override
   String get danmaku_other_sites => '他のサイト';

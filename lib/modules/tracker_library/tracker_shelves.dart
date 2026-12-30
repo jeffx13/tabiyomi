@@ -15,8 +15,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 class TrackerShelves extends ConsumerStatefulWidget {
-  const TrackerShelves({super.key, required this.shelves, this.renew});
+  const TrackerShelves({
+    super.key,
+    this.head,
+    required this.shelves,
+    this.renew,
+  });
 
+  final Widget? head;
   final List<TrackerShelf> shelves;
 
   final Future<void> Function()? renew;
@@ -106,20 +112,32 @@ class TrackerShelvesState extends ConsumerState<TrackerShelves> {
       }
     });
     final shelves = widget.shelves;
+    final head = widget.head;
     if (shelves.every((shelf) => _contents[shelf.key]?.isEmpty ?? false)) {
-      return ShioriEmptyState(
-        mood: ShioriMood.asleep,
-        title: context.l10n.tracker_lists_empty,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ?head,
+          Expanded(
+            child: ShioriEmptyState(
+              mood: ShioriMood.asleep,
+              title: context.l10n.tracker_lists_empty,
+            ),
+          ),
+        ],
       );
     }
+    final before = head == null ? 0 : 1;
     return RefreshIndicator(
       onRefresh: refresh,
       child: LayoutBuilder(
         builder: (context, box) => ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: pageBottomInsets(context),
-          itemCount: shelves.length,
-          itemBuilder: (context, index) {
+          itemCount: before + shelves.length,
+          itemBuilder: (context, at) {
+            if (at < before) return head;
+            final index = at - before;
             final contents = _contentsOf(shelves[index]);
             return _Row(
               contents: contents,

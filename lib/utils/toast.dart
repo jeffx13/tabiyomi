@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:go_router/go_router.dart';
+import 'package:collection/collection.dart';
 import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/services/after_undo.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
@@ -41,7 +42,7 @@ class _MessageHostState extends State<MessageHost> {
 
   @override
   void dispose() {
-    if (--MessageHost._hosts == 0) _standing.value = const {};
+    MessageHost._hosts--;
     super.dispose();
   }
 
@@ -51,7 +52,10 @@ class _MessageHostState extends State<MessageHost> {
 
 final tabBarFoot = ValueNotifier<double?>(null);
 
-final _standing = ValueNotifier<Map<Object, double>>(const {});
+final _lines = ValueNotifier<List<ValueListenable<ShioriToastLine>>>(const []);
+
+final _standing = ValueNotifier(0.0);
+void Function()? _closeBar;
 
 final _small = ValueNotifier<Map<Object, ({double height, bool lowest})>>(
   const {},
@@ -216,26 +220,8 @@ void Function() botToast(
   String? detailsLabel,
   ShioriToastTone? tone,
   List<ShioriToastAction> actions = const [],
-  ValueListenable<(String, double?)>? progress,
-  bool stays = false,
 }) {
   if (MessageHost._hosts == 0) return () {};
-  if (progress != null) {
-    return standingCard(
-      (close) => ValueListenableBuilder(
-        valueListenable: progress,
-        builder: (_, at, _) => ShioriProgressToast(
-          title: title,
-          message: at.$1,
-          value: at.$2,
-          stop: ShioriToastAction(actions.single.label, () {
-            close();
-            actions.single.onPressed();
-          }),
-        ),
-      ),
-    );
-  }
   final spoken = WidgetsBinding
       .instance
       .platformDispatcher
@@ -267,12 +253,6 @@ void Function() botToast(
             ShioriToastAction(localizedMessage((l10n) => l10n.close), cancel),
         ],
       );
-  if (stays) {
-    return standingCard(
-      (close) => card(close, closes: spoken || isTv),
-      swipes: true,
-    );
-  }
   final kept = (actions.isNotEmpty || onDetails != null) && spoken;
   if (kept) keptMessages.value++;
   return _show(
@@ -288,32 +268,81 @@ void Function() botToast(
   );
 }
 
-void Function() standingCard(
-  Widget Function(void Function() close) card, {
-  bool swipes = false,
-}) {
+void Function() standingLine(ValueListenable<ShioriToastLine> line) {
   if (MessageHost._hosts == 0) return () {};
-  final who = Object();
-  void leave() => _standing.value = {..._standing.value}..remove(who);
-  late final void Function() close;
+  _lines.value = [..._lines.value, line];
+  _closeBar ??= _showBar();
+  return () {
+    if (!_lines.value.contains(line)) return;
+    _lines.value = [
+      for (final other in _lines.value)
+        if (other != line) other,
+    ];
+    if (_lines.value.isNotEmpty) return;
+    _standing.value = 0;
+    _closeBar?.call();
+    _closeBar = null;
+  };
+}
+
+void Function() _showBar() {
   final dismiss = _show(
-    dismissDirections: swipes ? _swipes : const [DismissDirection.none],
-    onClose: swipes ? () => scheduleMicrotask(leave) : null,
-    card: (_) => Measured(
-      onSize: (size) {
-        final told = _standing.value[who];
-        if (told == null || told == size.height) return;
-        _standing.value = {..._standing.value, who: size.height};
-      },
-      child: _MakesWay(child: _OffReading(child: card(() => close()))),
-    ),
+    dismissDirections: const [DismissDirection.none],
+    isBar: true,
+    card: (_) => const _StandingBar(),
   );
   BotToast.cacheCancelFunc[BotToast.notificationKey]?.remove(dismiss);
-  _standing.value = {..._standing.value, who: 0};
-  return close = () {
-    leave();
-    dismiss();
-  };
+  return dismiss;
+}
+
+class _StandingBar extends StatefulWidget {
+  const _StandingBar();
+
+  @override
+  State<_StandingBar> createState() => _StandingBarState();
+}
+
+class _StandingBarState extends State<_StandingBar> {
+  Widget _shown = const SizedBox();
+
+  @override
+  void dispose() {
+    final gone = _lines.value;
+    if (gone.isNotEmpty) {
+      _closeBar = null;
+      scheduleMicrotask(() {
+        _standing.value = 0;
+        _lines.value = [
+          for (final line in _lines.value)
+            if (!gone.contains(line)) line,
+        ];
+      });
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Measured(
+    onSize: (size) {
+      if (_lines.value.isNotEmpty) _standing.value = size.height;
+    },
+    child: _MakesWay(
+      child: _OffReading(
+        child: ValueListenableBuilder(
+          valueListenable: _lines,
+          builder: (_, lines, _) => lines.isEmpty
+              ? _shown
+              : _shown = ListenableBuilder(
+                  listenable: Listenable.merge(lines),
+                  builder: (_, _) => ShioriStandingToast(
+                    lines: [for (final line in lines) line.value]
+                        .sortedBy<num>((line) => line.runs ? 0 : 1),
+                  ),
+                ),
+        ),
+      ),
+    ),
+  );
 }
 
 const _swipes = [DismissDirection.horizontal, DismissDirection.down];
@@ -327,14 +356,12 @@ void Function() _show({
   double alignY = 0.99,
   bool onlyOne = true,
   bool passes = false,
+  bool isBar = false,
   Duration? duration,
   VoidCallback? onClose,
   Duration animation = const Duration(milliseconds: 200),
 }) {
   final atFoot = alignY > 0;
-  final under = atFoot && !passes
-      ? [..._standing.value.keys]
-      : const <Object>[];
   return BotToast.showCustomNotification(
     onlyOne: onlyOne,
     dismissDirections: dismissDirections,
@@ -385,11 +412,9 @@ void Function() _show({
           padding: !atFoot
               ? EdgeInsets.only(top: off(media.padding.top))
               : EdgeInsets.only(
-                  bottom: [
-                    for (final who in under)
-                      if (standing[who] case final height? when height > 0)
-                        height + ShioriSpace.s8,
-                  ].fold(clear, (sum, height) => sum + height),
+                  bottom: isBar || passes || standing == 0
+                      ? clear
+                      : clear + standing + ShioriSpace.s8,
                 ),
           child: _Legible(child: child),
         );

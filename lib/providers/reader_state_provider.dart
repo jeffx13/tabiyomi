@@ -249,7 +249,6 @@ class NavigationOrderState extends _$NavigationOrderState {
     '/history',
     '/browse',
     '/more',
-    '/trackerLibrary',
   ];
 
   @override
@@ -260,12 +259,10 @@ class NavigationOrderState extends _$NavigationOrderState {
     );
   }
 
-  List<String> _checkMissingItems(List<String> navigationOrder) {
-    navigationOrder.addAll(
-      items.where((e) => !navigationOrder.contains(e)).toList(),
-    );
-    return navigationOrder;
-  }
+  List<String> _checkMissingItems(List<String> navigationOrder) => [
+    ...navigationOrder.where(items.contains),
+    ...items.where((item) => !navigationOrder.contains(item)),
+  ];
 
   void set(List<String> values) {
     state = values;
@@ -278,7 +275,7 @@ class HideItemsState extends _$HideItemsState {
   @override
   List<String> build() {
     ref.watch(settingsRowProvider);
-    return settingsRepository.current.hideItems ?? ['/trackerLibrary'];
+    return settingsRepository.current.hideItems ?? const [];
   }
 
   void set(List<String> values) {

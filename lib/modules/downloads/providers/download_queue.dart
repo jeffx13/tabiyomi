@@ -26,8 +26,7 @@ import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:shiori/shiori.dart'
-    show ShioriToastAction, ShioriToastTone, showShioriConfirm;
+import 'package:shiori/shiori.dart';
 part 'download_queue.g.dart';
 
 Future<DownloadWait?> connectionWait(bool onlyOnWifi) async {
@@ -165,18 +164,26 @@ void _tellFailedDownloads(
     _failedCard?.close();
     _failedCard = (
       ids: ids,
-      close: botToast(
-        localizedMessage(
-          (l10n) => l10n.downloads_done_and_failed(done, ids.length),
+      close: standingLine(
+        ValueNotifier(
+          ShioriToastLine(
+            icon: Symbols.error_rounded,
+            tone: ShioriToastTone.error,
+            title: localizedMessage(
+              (l10n) => l10n.downloads_done_and_failed(done, ids.length),
+            ),
+            action: ShioriToastAction(
+              localizedMessage((l10n) => l10n.retry),
+              () {
+                _failedCard?.close();
+                BackgroundWork.startedByPerson(BackgroundWorkKind.download);
+                retryFailedDownloads(container, ids);
+              },
+            ),
+            onClose: () => _failedCard?.close(),
+            closeLabel: localizedMessage((l10n) => l10n.dismiss),
+          ),
         ),
-        stays: true,
-        tone: ShioriToastTone.error,
-        actions: [
-          ShioriToastAction(localizedMessage((l10n) => l10n.retry), () {
-            BackgroundWork.startedByPerson(BackgroundWorkKind.download);
-            retryFailedDownloads(container, ids);
-          }),
-        ],
       ),
     );
   }

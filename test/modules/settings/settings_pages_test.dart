@@ -4,7 +4,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:collection/collection.dart';
+import 'package:go_router/go_router.dart';
+
+import 'dart:async';
+
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/generated/app_localizations_en.dart';
+import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -101,6 +108,7 @@ void main() {
         child: shotApp(
           Consumer(
             builder: (context, ref, _) {
+              rows.clear();
               for (final entry in settingsEntries()) {
                 final unmet = entry.needs
                     .where((n) => !n.met(ref, context))
@@ -163,31 +171,62 @@ void main() {
     return wanted;
   }
 
+  String? outOfOrder(WidgetTester tester, SettingsPage page, SettingsTab? tab) {
+    final places = <String, List<double>>{};
+    for (final element in find.bySubtype<StatelessWidget>().evaluate()) {
+      final title = switch (element.widget) {
+        ShioriGroupLabel(:final title) => title,
+        Text(:final data?) => data,
+        _ => null,
+      };
+      if (title == null) continue;
+      final box = element.renderObject! as RenderBox;
+      (places[title] ??= []).add(box.localToGlobal(Offset.zero).dy);
+    }
+    var last = 0.0;
+    for (final entry in rows.keys) {
+      if (entry.page != page || entry.tab != tab) continue;
+      if (entry.route != null || entry.whole || entry.opener != null) continue;
+      if (rows[entry] != null) continue;
+      final title = entry.title(en);
+      final next = places[title]?.where((y) => y >= last).minOrNull;
+      if (next == null) return title;
+      last = next;
+    }
+    return null;
+  }
+
   for (final platform in [TargetPlatform.iOS, TargetPlatform.windows]) {
     for (final page in SettingsPage.values) {
       if (page == SettingsPage.keyboard) continue;
-      testWidgets('$platform: ${page.name} has the rows search names', (
-        tester,
-      ) async {
-        debugPlatformOverride = platform;
-        for (final tab in page.tabs.isEmpty ? [null] : page.tabs) {
-          await open(
-            tester,
-            SettingsPageView(
-              page,
-              key: ValueKey(tab),
-              target: SettingsTarget(tab: tab),
-            ),
-            shows: () => missing(tester, page, tab).isEmpty,
-          );
-          final wanted = missing(tester, page, tab);
-          expect(wanted, isEmpty, reason: '${tab?.name}');
-          expect(tester.takeException(), isNull);
-          await tester.pumpWidget(const SizedBox());
-          rows.clear();
-        }
-        await close(tester);
-      });
+      testWidgets(
+        '$platform: ${page.name} has the rows search names, in order',
+        (tester) async {
+          debugPlatformOverride = platform;
+          for (final tab in page.tabs.isEmpty ? [null] : page.tabs) {
+            await open(
+              tester,
+              SettingsPageView(
+                page,
+                key: ValueKey(tab),
+                target: SettingsTarget(tab: tab),
+              ),
+              shows: () => missing(tester, page, tab).isEmpty,
+            );
+            final wanted = missing(tester, page, tab);
+            expect(wanted, isEmpty, reason: '${tab?.name}');
+            expect(
+              outOfOrder(tester, page, tab),
+              isNull,
+              reason: '${tab?.name}',
+            );
+            expect(tester.takeException(), isNull);
+            await tester.pumpWidget(const SizedBox());
+            rows.clear();
+          }
+          await close(tester);
+        },
+      );
     }
   }
 
@@ -223,6 +262,67 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       rows.clear();
     }
+    await close(tester);
+  });
+
+  testWidgets('a page lists its rows for the search, and goes to the one '
+      'tapped', (tester) async {
+    debugPlatformOverride = TargetPlatform.iOS;
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const Text('the list')),
+        for (final page in [SettingsPage.player, SettingsPage.library])
+          GoRoute(
+            path: page.route,
+            builder: (context, state) => SettingsPageView(
+              page,
+              key: state.pageKey,
+              target: state.extra as SettingsTarget?,
+            ),
+          ),
+      ],
+    );
+    addTearDown(router.dispose);
+    useScreen(tester, const Size(393, 852));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp.router(
+          theme: testTheme(),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      ),
+    );
+    unawaited(router.push(SettingsPage.player.route));
+    await tester.pumpAndSettle();
+    Future<void> look(String text) async {
+      await tester.tap(find.byTooltip(en.search_settings));
+      await tester.pumpAndSettle();
+      if (text.isNotEmpty) await tester.enterText(find.byType(TextField), text);
+      await tester.pumpAndSettle();
+    }
+
+    await look('');
+    expect(find.text(en.default_playback_speed_length), findsOneWidget);
+    expect(find.text(en.auto_library_update), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await look('stream info');
+    await tester.tap(find.text(en.stream_stats));
+    await tester.pumpAndSettle();
+    expect(find.text(en.stream_stats), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('the list'), findsOneWidget);
+
+    unawaited(router.push(SettingsPage.player.route));
+    await tester.pumpAndSettle();
+    await look('automatic library');
+    await tester.tap(find.text(en.auto_library_update));
+    await tester.pumpAndSettle();
+    expect(find.text(en.edit_categories), findsOneWidget);
     await close(tester);
   });
 

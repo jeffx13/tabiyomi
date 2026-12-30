@@ -266,7 +266,7 @@ void main() {
     await tester.tap(find.text('Change the source of 2 titles'));
     await pumpUntil(
       tester,
-      () => find.text('Sources changed').evaluate().isNotEmpty,
+      () => find.text('1 of 3 titles moved to New').evaluate().isNotEmpty,
       what: 'the summary',
     );
 
@@ -280,8 +280,18 @@ void main() {
           .url,
       '/old',
     );
-    expect(find.text('Failed titles'), findsOneWidget);
+    expect(find.text('Not selected'), findsOneWidget);
     expect(find.text('Vanishes'), findsOneWidget);
+
+    db.writeTxnSync(() => db.mangas.putSync(titles[2]));
+    await tester.tap(find.text('Retry'));
+    await pumpUntil(
+      tester,
+      () => find.text('2 of 3 titles moved to New').evaluate().isNotEmpty,
+      what: 'the one tried again',
+    );
+    expect(stored(2).source, 'New');
+    expect(find.text('Vanishes'), findsNothing);
     await handOverQueue(tester);
   });
 
@@ -377,7 +387,7 @@ void main() {
     await tester.tap(find.text('Change the source of 3 titles'));
     await pumpUntil(
       tester,
-      () => find.text('Sources changed').evaluate().isNotEmpty,
+      () => find.textContaining('moved to New').evaluate().isNotEmpty,
       what: 'the summary',
     );
     final now = db.mangas
@@ -397,7 +407,6 @@ void main() {
           .map((c) => c.isRead),
       [true, true],
     );
-    expect(find.text('2 sources → New'), findsOneWidget);
     await handOverQueue(tester);
   });
 
@@ -486,10 +495,10 @@ void main() {
     await tester.tap(find.text('Change the source of 3 titles'));
     await pumpUntil(
       tester,
-      () => find.text('Sources changed').evaluate().isNotEmpty,
+      () => find.textContaining('moved to').evaluate().isNotEmpty,
       what: 'the summary',
     );
-    expect(find.text('Failed titles'), findsNothing);
+    expect(find.text('Retry'), findsNothing);
     expect(
       {
         for (final t in db.mangas.getAllSync([

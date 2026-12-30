@@ -34,153 +34,147 @@ class AboutScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final checkForUpdates = ref.watch(checkForAppUpdatesProvider);
     final enableLogs = ref.watch(logsStateProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.about)),
-      body: ref
-          .watch(getPackageInfoProvider)
-          .when(
-            data: (data) => ListView(
-              padding: pageInsets(context),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: ShioriSpace.s32,
-                  ),
-                  child: Column(
-                    spacing: ShioriSpace.s8,
-                    children: [
-                      Image.asset(
-                        appMarkAsset,
-                        color: context.shiori.color.fg,
-                        fit: BoxFit.cover,
-                        height: 88,
-                      ),
-                      Text(
-                        '${l10n.version} ${appVersion(data)}',
-                        style: context.shiori.caption,
-                      ),
-                    ],
-                  ),
-                ),
-                ShioriSettingsGroup(
-                  title: l10n.updates,
+    return ref
+        .watch(getPackageInfoProvider)
+        .when(
+          data: (data) => ListView(
+            padding: pageInsets(context),
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s32),
+                child: Column(
+                  spacing: ShioriSpace.s8,
                   children: [
-                    ShioriSwitchRow(
-                      autofocus: isTv,
-                      icon: Symbols.update_rounded,
-                      title: l10n.check_for_app_updates,
-                      value: checkForUpdates,
-                      onChanged: (v) =>
-                          ref.read(checkForAppUpdatesProvider.notifier).set(v),
+                    Image.asset(
+                      appMarkAsset,
+                      color: context.shiori.color.fg,
+                      fit: BoxFit.cover,
+                      height: 88,
                     ),
-                    ShioriSettingRow(
-                      icon: Symbols.system_update_rounded,
-                      title: l10n.check_for_update,
-                      onTap: () => _checkNow(context),
+                    Text(
+                      '${l10n.version} ${appVersion(data)}',
+                      style: context.shiori.caption,
                     ),
-                    ShioriSettingRow(
-                      icon: Symbols.new_releases_rounded,
-                      title: l10n.release_notes,
-                      onTap: () => _launchInBrowser(
-                        context,
-                        Uri.parse(
-                          'https://github.com/$appRepository/releases/tag/v${appVersion(data)}',
+                  ],
+                ),
+              ),
+              ShioriSettingsGroup(
+                title: l10n.updates,
+                children: [
+                  ShioriSwitchRow(
+                    autofocus: isTv,
+                    icon: Symbols.update_rounded,
+                    title: l10n.check_for_app_updates,
+                    value: checkForUpdates,
+                    onChanged: (v) =>
+                        ref.read(checkForAppUpdatesProvider.notifier).set(v),
+                  ),
+                  ShioriSettingRow(
+                    icon: Symbols.system_update_rounded,
+                    title: l10n.check_for_update,
+                    onTap: () => _checkNow(context),
+                  ),
+                  ShioriSettingRow(
+                    icon: Symbols.new_releases_rounded,
+                    title: l10n.release_notes,
+                    onTap: () => _launchInBrowser(
+                      context,
+                      Uri.parse(
+                        'https://github.com/$appRepository/releases/tag/v${appVersion(data)}',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              ShioriSettingsGroup(
+                title: l10n.group_diagnostics,
+                children: [
+                  ShioriSettingRow(
+                    icon: Symbols.bug_report_rounded,
+                    title: l10n.error_reports,
+                    subtitle: l10n.error_reports_subtitle,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: ShioriSpace.s8,
+                      children: [
+                        ValueListenableBuilder<int>(
+                          valueListenable: CrashReports.count,
+                          builder: (_, count, _) => ShioriBadge(count),
                         ),
-                      ),
+                        const ShioriRowArrow(),
+                      ],
                     ),
-                  ],
-                ),
-                ShioriSettingsGroup(
-                  title: l10n.group_diagnostics,
-                  children: [
-                    ShioriSettingRow(
-                      icon: Symbols.bug_report_rounded,
-                      title: l10n.error_reports,
-                      subtitle: l10n.error_reports_subtitle,
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: ShioriSpace.s8,
-                        children: [
-                          ValueListenableBuilder<int>(
-                            valueListenable: CrashReports.count,
-                            builder: (_, count, _) => ShioriBadge(count),
-                          ),
-                          const ShioriRowArrow(),
-                        ],
-                      ),
-                      onTap: () => context.push('/errorReports'),
+                    onTap: () => context.push('/errorReports'),
+                  ),
+                  ShioriSwitchRow(
+                    icon: Symbols.article_rounded,
+                    title: l10n.logs_on,
+                    value: enableLogs,
+                    onChanged: (value) async {
+                      await ref.read(logsStateProvider.notifier).set(value);
+                      if (value) {
+                        await AppLogger.init(
+                          StorageProvider().getDefaultDirectory,
+                        );
+                      } else {
+                        await AppLogger.dispose();
+                      }
+                    },
+                  ),
+                  ShioriSettingRow(
+                    icon: Symbols.share_rounded,
+                    title: l10n.share_app_logs,
+                    onTap: () => _shareLogs(context),
+                  ),
+                ],
+              ),
+              ShioriSettingsGroup(
+                children: [
+                  ShioriSettingRow(
+                    icon: Symbols.gavel_rounded,
+                    title: l10n.open_source_licenses,
+                    subtitle: l10n.open_source_licenses_subtitle,
+                    arrow: true,
+                    onTap: () => context.push('/openSourceLicenses'),
+                  ),
+                  ShioriSettingRow(
+                    leading: const ImageIcon(AssetImage('assets/github.png')),
+                    title: 'GitHub',
+                    arrow: true,
+                    onTap: () => _launchInBrowser(
+                      context,
+                      Uri.parse('https://github.com/$appRepository'),
                     ),
-                    ShioriSwitchRow(
-                      icon: Symbols.article_rounded,
-                      title: l10n.logs_on,
-                      value: enableLogs,
-                      onChanged: (value) async {
-                        await ref.read(logsStateProvider.notifier).set(value);
-                        if (value) {
-                          await AppLogger.init(
-                            StorageProvider().getDefaultDirectory,
-                          );
-                        } else {
-                          await AppLogger.dispose();
-                        }
-                      },
-                    ),
-                    ShioriSettingRow(
-                      icon: Symbols.share_rounded,
-                      title: l10n.share_app_logs,
-                      onTap: () => _shareLogs(context),
-                    ),
-                  ],
-                ),
-                ShioriSettingsGroup(
-                  children: [
-                    ShioriSettingRow(
-                      icon: Symbols.gavel_rounded,
-                      title: l10n.open_source_licenses,
-                      subtitle: l10n.open_source_licenses_subtitle,
-                      arrow: true,
-                      onTap: () => context.push('/openSourceLicenses'),
-                    ),
-                    ShioriSettingRow(
-                      leading: const ImageIcon(AssetImage('assets/github.png')),
-                      title: 'GitHub',
-                      arrow: true,
-                      onTap: () => _launchInBrowser(
-                        context,
-                        Uri.parse('https://github.com/$appRepository'),
-                      ),
-                    ),
-                  ],
-                ),
-                ShioriSettingsGroup(
-                  title: l10n.advanced,
-                  children: [
-                    ShioriSwitchRow(
-                      icon: Symbols.memory_rounded,
-                      title: l10n.memory_overlay,
-                      subtitle: l10n.memory_overlay_subtitle,
-                      value: ref.watch(memoryOverlayVisibleProvider),
-                      onChanged: (v) => ref
-                          .read(memoryOverlayVisibleProvider.notifier)
-                          .set(v),
-                    ),
-                    ShioriSettingRow(
-                      icon: Symbols.waving_hand_rounded,
-                      title: l10n.onboarding_replay,
-                      subtitle: l10n.onboarding_replay_subtitle,
-                      onTap: () => ref
-                          .read(onboardingCompletedStateProvider.notifier)
-                          .showAgain(),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: ShioriSpace.s24),
-              ],
-            ),
-            error: (error, stackTrace) => ErrorState(detail: error),
-            loading: () => const ShioriLoading(),
+                  ),
+                ],
+              ),
+              ShioriSettingsGroup(
+                title: l10n.advanced,
+                children: [
+                  ShioriSwitchRow(
+                    icon: Symbols.memory_rounded,
+                    title: l10n.memory_overlay,
+                    subtitle: l10n.memory_overlay_subtitle,
+                    value: ref.watch(memoryOverlayVisibleProvider),
+                    onChanged: (v) =>
+                        ref.read(memoryOverlayVisibleProvider.notifier).set(v),
+                  ),
+                  ShioriSettingRow(
+                    icon: Symbols.waving_hand_rounded,
+                    title: l10n.onboarding_replay,
+                    subtitle: l10n.onboarding_replay_subtitle,
+                    onTap: () => ref
+                        .read(onboardingCompletedStateProvider.notifier)
+                        .showAgain(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: ShioriSpace.s24),
+            ],
           ),
-    );
+          error: (error, stackTrace) => ErrorState(detail: error),
+          loading: () => const ShioriLoading(),
+        );
   }
 
   Future<void> _checkNow(BuildContext context) async {

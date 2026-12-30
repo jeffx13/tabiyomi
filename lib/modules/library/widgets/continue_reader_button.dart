@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/library/widgets/continue_shelf.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -31,7 +32,11 @@ class ContinueReaderButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(isLongPressedStateProvider) || unread == 0) {
+    if (ref.watch(isLongPressedStateProvider) ||
+        unread == 0 &&
+            !ref.watch(
+              repeatedTitlesProvider.select((ids) => ids.contains(entry.id)),
+            )) {
       return const SizedBox.shrink();
     }
     // Look up on tap, a watch per cell slows scrolling

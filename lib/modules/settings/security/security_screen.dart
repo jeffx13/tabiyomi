@@ -65,96 +65,91 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
   Widget build(BuildContext context) {
     final appLockEnabled = ref.watch(appLockEnabledStateProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.security)),
-      body: ListView(
-        padding: pageInsets(context),
-        children: [
-          ShioriSettingsGroup(
-            footer: l10n.app_lock_description,
-            children: [
-              ShioriSwitchRow(
-                autofocus: isTv,
-                icon: Symbols.lock_rounded,
-                title: l10n.app_lock,
-                subtitle: _canCheckBiometrics
-                    ? l10n.require_biometric_or_device_credential
-                    : l10n.biometric_or_device_credential_not_available,
-                value: appLockEnabled,
-                onChanged: _canCheckBiometrics || appLockEnabled
-                    ? (value) async {
-                        if (_canCheckBiometrics && !await _authenticate()) {
-                          return;
-                        }
-                        ref
-                            .read(appLockEnabledStateProvider.notifier)
-                            .set(value);
-                        if (!value) {
-                          ref.read(appUnlockedStateProvider.notifier).unlock();
-                        }
+    return ListView(
+      padding: pageInsets(context),
+      children: [
+        ShioriSettingsGroup(
+          footer: l10n.app_lock_description,
+          children: [
+            ShioriSwitchRow(
+              autofocus: isTv,
+              icon: Symbols.lock_rounded,
+              title: l10n.app_lock,
+              subtitle: _canCheckBiometrics
+                  ? l10n.require_biometric_or_device_credential
+                  : l10n.biometric_or_device_credential_not_available,
+              value: appLockEnabled,
+              onChanged: _canCheckBiometrics || appLockEnabled
+                  ? (value) async {
+                      if (_canCheckBiometrics && !await _authenticate()) {
+                        return;
                       }
-                    : null,
+                      ref.read(appLockEnabledStateProvider.notifier).set(value);
+                      if (!value) {
+                        ref.read(appUnlockedStateProvider.notifier).unlock();
+                      }
+                    }
+                  : null,
+            ),
+            if (appLockEnabled)
+              ShioriValueRow<int>(
+                icon: Symbols.timer_rounded,
+                title: l10n.app_lock_delay,
+                value: ref.watch(appLockDelayStateProvider),
+                options: [
+                  for (final minutes in appLockDelays)
+                    ShioriChoice(minutes, switch (minutes) {
+                      0 => l10n.app_lock_delay_immediately,
+                      appLockOnLaunchOnly => l10n.app_lock_delay_launch_only,
+                      _ => l10n.app_lock_delay_minutes(minutes),
+                    }),
+                ],
+                onChanged: (value) async {
+                  if (!await _authenticate()) return;
+                  ref.read(appLockDelayStateProvider.notifier).set(value);
+                },
               ),
-              if (appLockEnabled)
-                ShioriValueRow<int>(
-                  icon: Symbols.timer_rounded,
-                  title: l10n.app_lock_delay,
-                  value: ref.watch(appLockDelayStateProvider),
-                  options: [
-                    for (final minutes in appLockDelays)
-                      ShioriChoice(minutes, switch (minutes) {
-                        0 => l10n.app_lock_delay_immediately,
-                        appLockOnLaunchOnly => l10n.app_lock_delay_launch_only,
-                        _ => l10n.app_lock_delay_minutes(minutes),
-                      }),
-                  ],
-                  onChanged: (value) async {
-                    if (!await _authenticate()) return;
-                    ref.read(appLockDelayStateProvider.notifier).set(value);
-                  },
-                ),
+          ],
+        ),
+        if (isMobile)
+          ShioriSettingsGroup(
+            children: [
+              ShioriValueRow<SecureScreenMode>(
+                icon: Symbols.screenshot_frame_rounded,
+                title: l10n.secure_screen,
+                description: isAndroid
+                    ? l10n.secure_screen_subtitle_android
+                    : l10n.secure_screen_subtitle,
+                value: ref.watch(secureScreenStateProvider),
+                options: [
+                  ShioriChoice(
+                    SecureScreenMode.never,
+                    l10n.secure_screen_never,
+                  ),
+                  ShioriChoice(
+                    SecureScreenMode.incognito,
+                    l10n.secure_screen_incognito,
+                  ),
+                  ShioriChoice(
+                    SecureScreenMode.always,
+                    l10n.secure_screen_always,
+                  ),
+                ],
+                onChanged: (value) =>
+                    ref.read(secureScreenStateProvider.notifier).set(value),
+              ),
+              ShioriSwitchRow(
+                icon: Symbols.notifications_off_rounded,
+                title: l10n.hide_notification_content,
+                subtitle: l10n.hide_notification_content_subtitle,
+                value: ref.watch(hideNotificationContentStateProvider),
+                onChanged: (v) => ref
+                    .read(hideNotificationContentStateProvider.notifier)
+                    .set(v),
+              ),
             ],
           ),
-          if (isMobile)
-            ShioriSettingsGroup(
-              children: [
-                ShioriValueRow<SecureScreenMode>(
-                  icon: Symbols.screenshot_frame_rounded,
-                  title: l10n.secure_screen,
-                  description: isAndroid
-                      ? l10n.secure_screen_subtitle_android
-                      : l10n.secure_screen_subtitle,
-                  value: ref.watch(secureScreenStateProvider),
-                  options: [
-                    ShioriChoice(
-                      SecureScreenMode.never,
-                      l10n.secure_screen_never,
-                    ),
-                    ShioriChoice(
-                      SecureScreenMode.incognito,
-                      l10n.secure_screen_incognito,
-                    ),
-                    ShioriChoice(
-                      SecureScreenMode.always,
-                      l10n.secure_screen_always,
-                    ),
-                  ],
-                  onChanged: (value) =>
-                      ref.read(secureScreenStateProvider.notifier).set(value),
-                ),
-                ShioriSwitchRow(
-                  icon: Symbols.notifications_off_rounded,
-                  title: l10n.hide_notification_content,
-                  subtitle: l10n.hide_notification_content_subtitle,
-                  value: ref.watch(hideNotificationContentStateProvider),
-                  onChanged: (v) => ref
-                      .read(hideNotificationContentStateProvider.notifier)
-                      .set(v),
-                ),
-              ],
-            ),
-        ],
-      ),
+      ],
     );
   }
 }

@@ -181,7 +181,7 @@ void main() {
     );
     expect((added as TrackerHttpException).isRefusal, isTrue);
     expect(
-      '${await failure(() => kitsu.ranked('x', true))}',
+      '${await failure(() => kitsu.search('x', true))}',
       'Kitsu: Down (HTTP 503)',
     );
   });

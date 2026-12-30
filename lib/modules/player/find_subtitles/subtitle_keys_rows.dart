@@ -23,7 +23,9 @@ String _holds(AppLocalizations l10n, SubtitleSourceId source) =>
     };
 
 class SubtitleSearchRows extends StatefulWidget {
-  const SubtitleSearchRows({super.key});
+  const SubtitleSearchRows({super.key, this.between});
+
+  final Widget? between;
 
   @override
   State<SubtitleSearchRows> createState() => _SubtitleSearchRowsState();
@@ -80,6 +82,7 @@ class _SubtitleSearchRowsState extends State<SubtitleSearchRows> {
             ),
           ],
         ),
+        ?widget.between,
         ShioriSettingsGroup(
           title: l10n.subtitle_keys,
           footer: l10n.subtitle_sources_without_key(

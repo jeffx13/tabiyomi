@@ -40,6 +40,7 @@ final _models =
         {
           'pendingSync': 'still to be sent by this device',
           'changedByHand': 'goes with pendingSync',
+          'declinedAt': 'what this device was told not to mark',
         },
       ),
       (TrackPreferenceSchema, (j) => TrackPreference.fromJson(j).toJson(), {}),

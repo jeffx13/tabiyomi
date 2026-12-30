@@ -28,119 +28,112 @@ class SourcesSettingsScreen extends ConsumerWidget {
     final developerMode = ref.watch(developerModeStateProvider);
     final animeOnly = ref.watch(animeOnlyTvModeProvider);
     final l10n = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.sources)),
-      body: ListView(
-        padding: pageInsets(context),
-        children: [
-          if (isTv)
-            ShioriSettingsGroup(
-              children: [
-                ShioriSwitchRow(
-                  autofocus: true,
-                  title: l10n.anime_only_beta,
-                  subtitle: l10n.anime_only_beta_subtitle,
-                  value: animeOnly,
-                  onChanged: (v) =>
-                      ref.read(animeOnlyTvModeProvider.notifier).set(v),
-                ),
-              ],
+    return ListView(
+      padding: pageInsets(context),
+      children: [
+        if (isTv)
+          ShioriSettingsGroup(
+            children: [
+              ShioriSwitchRow(
+                autofocus: true,
+                title: l10n.anime_only_beta,
+                subtitle: l10n.anime_only_beta_subtitle,
+                value: animeOnly,
+                onChanged: (v) =>
+                    ref.read(animeOnlyTvModeProvider.notifier).set(v),
+              ),
+            ],
+          ),
+        ShioriSettingsGroup(
+          title: l10n.extensions,
+          children: [
+            const ExtensionServerWarningBanner(),
+            if (!isAndroid && mihonRuntimeAvailable)
+              ShioriSettingRow(
+                title: l10n.extension_server,
+                subtitle: l10n.extension_server_subtitle,
+                arrow: true,
+                onTap: () => context.push('/extensionServer'),
+              ),
+            ShioriSettingRow(
+              title: l10n.manage_repositories,
+              subtitle: l10n.repositories_note,
+              arrow: true,
+              onTap: () => context.push('/SourceRepositories'),
             ),
-          ShioriSettingsGroup(
-            title: l10n.extensions,
-            children: [
-              const ExtensionServerWarningBanner(),
-              if (!isAndroid && mihonRuntimeAvailable)
-                ShioriSettingRow(
-                  title: l10n.extension_server,
-                  subtitle: l10n.extension_server_subtitle,
-                  arrow: true,
-                  onTap: () => context.push('/extensionServer'),
-                ),
-              ShioriSettingRow(
-                title: l10n.manage_repositories,
-                subtitle: l10n.repositories_note,
-                arrow: true,
-                onTap: () => context.push('/SourceRepositories'),
-              ),
-              ShioriSettingRow(
-                title: l10n.source_check_title,
-                subtitle: l10n.source_check_subtitle,
-                arrow: true,
-                onTap: () => context.push('/sourceCheck'),
-              ),
+            ShioriSettingRow(
+              title: l10n.source_check_title,
+              subtitle: l10n.source_check_subtitle,
+              arrow: true,
+              onTap: () => context.push('/sourceCheck'),
+            ),
+            ShioriSwitchRow(
+              title: l10n.check_for_extension_updates,
+              subtitle: l10n.check_for_extension_updates_subtitle,
+              value: checkForExtensionUpdates,
+              onChanged: (v) => ref
+                  .read(checkForExtensionsUpdateStateProvider.notifier)
+                  .set(v),
+            ),
+            if (checkForExtensionUpdates)
               ShioriSwitchRow(
-                title: l10n.check_for_extension_updates,
-                subtitle: l10n.check_for_extension_updates_subtitle,
-                value: checkForExtensionUpdates,
-                onChanged: (v) => ref
-                    .read(checkForExtensionsUpdateStateProvider.notifier)
-                    .set(v),
-              ),
-              if (checkForExtensionUpdates)
-                ShioriSwitchRow(
-                  title: l10n.auto_extensions_updates,
-                  value: autoUpdateExtensions,
-                  onChanged: (v) => ref
-                      .read(autoUpdateExtensionsStateProvider.notifier)
-                      .set(v),
-                ),
-              ShioriSwitchRow(
-                title: l10n.developer_mode,
-                subtitle: l10n.developer_mode_subtitle,
-                value: developerMode,
+                title: l10n.auto_extensions_updates,
+                value: autoUpdateExtensions,
                 onChanged: (v) =>
-                    ref.read(developerModeStateProvider.notifier).set(v),
+                    ref.read(autoUpdateExtensionsStateProvider.notifier).set(v),
               ),
-            ],
-          ),
-          ShioriSettingsGroup(
-            title: l10n.global_search,
-            children: [
-              ShioriSwitchRow(
-                title: l10n.only_include_pinned_sources,
-                value: onlyIncludePinnedSource,
-                onChanged: (v) => ref
-                    .read(onlyIncludePinnedSourceStateProvider.notifier)
-                    .set(v),
-              ),
-            ],
-          ),
-          ShioriSettingsGroup(
-            title: l10n.nsfw_sources,
-            footer: l10n.nsfw_sources_info,
-            children: [
-              ShioriSwitchRow(
-                title: l10n.nsfw_sources_show,
-                value: showNSFW,
-                onChanged: (v) =>
-                    ref.read(showNSFWStateProvider.notifier).set(v),
-              ),
-            ],
-          ),
-          ShioriSettingsGroup(
-            title: l10n.group_library_maintenance,
-            children: const [
-              SourcelessTitlesTile(),
-              MergeDuplicateMangaTile(),
-              DeleteSourceTile(),
-            ],
-          ),
-          const NetworkSettings(),
-          ShioriSettingsGroup(
-            title: l10n.group_cleanup,
-            children: [
-              ShioriSettingRow(
-                icon: Symbols.delete_sweep_rounded,
-                title: l10n.clear_all_sources,
-                subtitle: l10n.clear_all_sources_msg,
-                destructive: true,
-                onTap: () => _clearAllSources(context),
-              ),
-            ],
-          ),
-        ],
-      ),
+          ],
+        ),
+        ShioriSettingsGroup(
+          title: l10n.global_search,
+          children: [
+            ShioriSwitchRow(
+              title: l10n.only_include_pinned_sources,
+              value: onlyIncludePinnedSource,
+              onChanged: (v) => ref
+                  .read(onlyIncludePinnedSourceStateProvider.notifier)
+                  .set(v),
+            ),
+          ],
+        ),
+        ShioriSettingsGroup(
+          title: l10n.nsfw_sources,
+          footer: l10n.nsfw_sources_info,
+          children: [
+            ShioriSwitchRow(
+              title: l10n.nsfw_sources_show,
+              value: showNSFW,
+              onChanged: (v) => ref.read(showNSFWStateProvider.notifier).set(v),
+            ),
+          ],
+        ),
+        const NetworkSettings(),
+        ShioriSettingsGroup(
+          title: l10n.advanced,
+          children: [
+            ShioriSwitchRow(
+              title: l10n.developer_mode,
+              subtitle: l10n.developer_mode_subtitle,
+              value: developerMode,
+              onChanged: (v) =>
+                  ref.read(developerModeStateProvider.notifier).set(v),
+            ),
+          ],
+        ),
+        ShioriSettingsGroup(
+          title: l10n.group_cleanup,
+          children: [
+            const DeleteSourceTile(),
+            ShioriSettingRow(
+              icon: Symbols.delete_sweep_rounded,
+              title: l10n.clear_all_sources,
+              subtitle: l10n.clear_all_sources_msg,
+              destructive: true,
+              onTap: () => _clearAllSources(context),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

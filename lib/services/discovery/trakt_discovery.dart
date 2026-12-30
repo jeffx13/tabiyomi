@@ -2,15 +2,44 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:mangayomi/models/track.dart';
+import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/services/discovery/trakt_json.dart';
 import 'package:mangayomi/services/discovery/trakt_list_ranking.dart';
 import 'package:mangayomi/services/discovery/trakt_models.dart';
+import 'package:mangayomi/services/trackers/tracker_cover.dart';
 import 'package:mangayomi/utils/constant.dart';
 
 const String _traktBaseUrl = 'https://api.trakt.tv';
 const String traktClientId =
     '5520c7e24da0d8d73ec80315b61b9849483583b013cb7f296c6db723eb9886a1';
+
+/// 0 while airing, or the aired count marks it completed for good
+int traktLength(Map show) =>
+    const ['ended', 'canceled'].contains(show['status'])
+    ? show['aired_episodes'] as int? ?? 0
+    : 0;
+
+TrackSearch traktEntry(Map node, {required bool film}) {
+  final length = film ? 1 : traktLength(node);
+  return TrackSearch(
+    mediaId: node['ids']?['trakt'],
+    syncId: TrackerProviders.trakt.syncId,
+    title: node['title'] ?? '',
+    summary: node['overview'] ?? '',
+    totalChapter: length,
+    aired: length > 0 ? null : node['aired_episodes'],
+    coverUrl: traktCoverUrl(node),
+    score: (node['rating'] as num?)?.toDouble(),
+    startDate: '${node['year'] ?? ''}',
+    genres: traktGenres(node),
+    publishingType: film ? 'movie' : 'show',
+    publishingStatus: node['status'],
+    trackingUrl:
+        'https://trakt.tv/${film ? 'movies' : 'shows'}/${node['ids']?['slug']}',
+  );
+}
 
 typedef TraktHttpGet = Future<http.Response> Function(
   Uri uri, {
@@ -51,6 +80,17 @@ class TraktDiscovery {
     'trakt-api-version': '2',
     'User-Agent': metadataApiUserAgent,
   };
+
+  Future<List<TrackSearch>> shelf(String by, {required bool films}) async {
+    final kind = films ? 'movie' : 'show';
+    final rows = await _getList('/${kind}s/$by', {
+      'extended': 'full,images',
+      'limit': '50',
+    });
+    return [
+      for (final row in rows) traktEntry(row[kind] as Map? ?? row, film: films),
+    ];
+  }
 
   Future<TraktRootMedia?> resolveByTmdbId({
     required int tmdbId,

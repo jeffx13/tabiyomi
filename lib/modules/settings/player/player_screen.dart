@@ -57,6 +57,64 @@ class _PlayerPlaybackSettingsState
                   ref.read(defaultPlayBackSpeedStateProvider.notifier).set(v),
             ),
             const SkipAmountSetting(),
+            ShioriSwitchRow(
+              title: l10n.scrub_pictures,
+              subtitle: l10n.scrub_pictures_info,
+              value: ref.watch(scrubPicturesStateProvider),
+              onChanged: (v) =>
+                  ref.read(scrubPicturesStateProvider.notifier).set(v),
+            ),
+          ],
+        ),
+        ShioriSettingsGroup(
+          title: l10n.group_episode_end,
+          children: [
+            ShioriValueRow<int>(
+              title: l10n.markEpisodeAsSeenSetting,
+              value: ref.watch(markEpisodeAsSeenTypeStateProvider),
+              options: _choices([70, 75, 80, 85, 90, 95, 100], (v) => '$v%'),
+              onChanged: (v) =>
+                  ref.read(markEpisodeAsSeenTypeStateProvider.notifier).set(v),
+            ),
+            ShioriSwitchRow(
+              title: l10n.autoplay_next,
+              value: ref.watch(autoPlayNextEpisodeProvider),
+              onChanged: (v) =>
+                  ref.read(autoPlayNextEpisodeProvider.notifier).set(v),
+            ),
+            ShioriSwitchRow(
+              title: l10n.autoplay_next_file,
+              subtitle: l10n.autoplay_next_file_info,
+              value: ref.watch(autoPlayNextFileProvider),
+              onChanged: (v) =>
+                  ref.read(autoPlayNextFileProvider.notifier).set(v),
+            ),
+          ],
+        ),
+        ShioriSettingsGroup(
+          title: l10n.openings_endings,
+          children: [
+            ShioriSwitchRow(
+              title: l10n.enable_auto_skip,
+              subtitle: l10n.enable_auto_skip_info,
+              value: ref.watch(enableAutoSkipStateProvider),
+              onChanged: (v) =>
+                  ref.read(enableAutoSkipStateProvider.notifier).set(v),
+            ),
+            ShioriSwitchRow(
+              title: l10n.aniskip,
+              subtitle: l10n.aniskip_about,
+              value: ref.watch(enableAniSkipStateProvider),
+              onChanged: (v) =>
+                  ref.read(enableAniSkipStateProvider.notifier).set(v),
+            ),
+            ShioriValueRow<int>(
+              title: l10n.aniskip_button_timeout,
+              value: ref.watch(aniSkipTimeoutLengthStateProvider),
+              options: _choices([5, 6, 7, 8, 9, 10], l10n.seconds_short),
+              onChanged: (v) =>
+                  ref.read(aniSkipTimeoutLengthStateProvider.notifier).set(v),
+            ),
             ShioriSettingRow(
               title: l10n.skip_button_jumps,
               value: clockTime(Duration(seconds: defaultSkipIntroLength)),
@@ -83,40 +141,11 @@ class _PlayerPlaybackSettingsState
                     .set(length);
               },
             ),
-            ShioriValueRow<int>(
-              title: l10n.markEpisodeAsSeenSetting,
-              value: ref.watch(markEpisodeAsSeenTypeStateProvider),
-              options: _choices([70, 75, 80, 85, 90, 95, 100], (v) => '$v%'),
-              onChanged: (v) =>
-                  ref.read(markEpisodeAsSeenTypeStateProvider.notifier).set(v),
-            ),
-            ShioriSwitchRow(
-              title: l10n.autoplay_next,
-              value: ref.watch(autoPlayNextEpisodeProvider),
-              onChanged: (v) =>
-                  ref.read(autoPlayNextEpisodeProvider.notifier).set(v),
-            ),
-            ShioriSwitchRow(
-              title: l10n.autoplay_next_file,
-              subtitle: l10n.autoplay_next_file_info,
-              value: ref.watch(autoPlayNextFileProvider),
-              onChanged: (v) =>
-                  ref.read(autoPlayNextFileProvider.notifier).set(v),
-            ),
-            ShioriSwitchRow(
-              title: l10n.scrub_pictures,
-              subtitle: l10n.scrub_pictures_info,
-              value: ref.watch(scrubPicturesStateProvider),
-              onChanged: (v) =>
-                  ref.read(scrubPicturesStateProvider.notifier).set(v),
-            ),
-            ShioriSwitchRow(
-              title: l10n.skip_stream_ads,
-              subtitle: l10n.skip_stream_ads_info,
-              value: ref.watch(skipStreamAdsStateProvider),
-              onChanged: (v) =>
-                  ref.read(skipStreamAdsStateProvider.notifier).set(v),
-            ),
+          ],
+        ),
+        ShioriSettingsGroup(
+          title: l10n.group_streams,
+          children: [
             ShioriSwitchRow(
               title: l10n.auto_server,
               subtitle: l10n.auto_server_info,
@@ -136,31 +165,12 @@ class _PlayerPlaybackSettingsState
                 onChanged: (v) =>
                     ref.read(mobileDataHeightStateProvider.notifier).set(v),
               ),
-          ],
-        ),
-        ShioriSettingsGroup(
-          title: l10n.openings_endings,
-          children: [
             ShioriSwitchRow(
-              title: l10n.enable_auto_skip,
-              subtitle: l10n.enable_auto_skip_info,
-              value: ref.watch(enableAutoSkipStateProvider),
+              title: l10n.skip_stream_ads,
+              subtitle: l10n.skip_stream_ads_info,
+              value: ref.watch(skipStreamAdsStateProvider),
               onChanged: (v) =>
-                  ref.read(enableAutoSkipStateProvider.notifier).set(v),
-            ),
-            ShioriSwitchRow(
-              title: l10n.aniskip,
-              subtitle: l10n.aniskip_about,
-              value: ref.watch(enableAniSkipStateProvider),
-              onChanged: (v) =>
-                  ref.read(enableAniSkipStateProvider.notifier).set(v),
-            ),
-            ShioriValueRow<int>(
-              title: l10n.aniskip_button_timeout,
-              value: ref.watch(aniSkipTimeoutLengthStateProvider),
-              options: _choices([5, 6, 7, 8, 9, 10], l10n.seconds_short),
-              onChanged: (v) =>
-                  ref.read(aniSkipTimeoutLengthStateProvider.notifier).set(v),
+                  ref.read(skipStreamAdsStateProvider.notifier).set(v),
             ),
           ],
         ),
@@ -219,24 +229,25 @@ class PlayerSubtitleSettingsTab extends ConsumerWidget {
               onChanged: (v) =>
                   ref.read(subtitlesOnByDefaultStateProvider.notifier).set(v),
             ),
-            ShioriSwitchRow(
-              title: l10n.use_libass,
-              subtitle: l10n.use_libass_info,
-              value: useLibass,
-              onChanged: (v) =>
-                  ref.read(useLibassStateProvider.notifier).set(v),
-            ),
           ],
         ),
-        const SubtitleSearchRows(),
-        ShioriSettingsGroup(
-          title: l10n.subtitle_appearance,
-          children: [
-            AppearanceSectionWidget(
-              useLibass: useLibass,
-              hasSubtitleTrack: true,
-            ),
-          ],
+        SubtitleSearchRows(
+          between: ShioriSettingsGroup(
+            title: l10n.subtitle_appearance,
+            children: [
+              ShioriSwitchRow(
+                title: l10n.use_libass,
+                subtitle: l10n.use_libass_info,
+                value: useLibass,
+                onChanged: (v) =>
+                    ref.read(useLibassStateProvider.notifier).set(v),
+              ),
+              AppearanceSectionWidget(
+                useLibass: useLibass,
+                hasSubtitleTrack: true,
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -250,55 +261,59 @@ class PlayerScreenSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final iPad = isIOS && MediaQuery.sizeOf(context).shortestSide >= 600;
-    return ShioriSettingsGroup(
+    return Column(
       children: [
-        ShioriSwitchRow(
-          title: l10n.full_screen_player,
-          subtitle: isLinuxWayland
-              ? l10n.fullscreen_wayland_info
-              : isDesktop || isTv || iPad
-              ? null
-              : l10n.full_screen_player_phone,
-          value: ref.watch(fullScreenPlayerStateProvider),
-          onChanged: (v) =>
-              ref.read(fullScreenPlayerStateProvider.notifier).set(v),
+        ShioriSettingsGroup(
+          children: [
+            ShioriSwitchRow(
+              title: l10n.full_screen_player,
+              subtitle: isLinuxWayland
+                  ? l10n.fullscreen_wayland_info
+                  : isDesktop || isTv || iPad
+                  ? null
+                  : l10n.full_screen_player_phone,
+              value: ref.watch(fullScreenPlayerStateProvider),
+              onChanged: (v) =>
+                  ref.read(fullScreenPlayerStateProvider.notifier).set(v),
+            ),
+            if (!isDesktop && !isTv)
+              ShioriSwitchRow(
+                title: l10n.forceLandscapeMode,
+                value: ref.watch(forceLandscapePlayerStateProvider),
+                onChanged: (v) =>
+                    ref.read(forceLandscapePlayerStateProvider.notifier).set(v),
+              ),
+            if (!isDesktop && !isTv)
+              ShioriSwitchRow(
+                title: l10n.remember_player_brightness,
+                value: ref.watch(rememberPlayerBrightnessStateProvider),
+                onChanged: (v) => ref
+                    .read(rememberPlayerBrightnessStateProvider.notifier)
+                    .set(v),
+              ),
+          ],
         ),
-        if (!isDesktop && !isTv)
-          ShioriSwitchRow(
-            title: l10n.forceLandscapeMode,
-            value: ref.watch(forceLandscapePlayerStateProvider),
-            onChanged: (v) =>
-                ref.read(forceLandscapePlayerStateProvider.notifier).set(v),
+        if (isMobile && !isTv)
+          ShioriSettingsGroup(
+            title: l10n.group_leaving_app,
+            children: [
+              ShioriSwitchRow(
+                title: l10n.pip_on_leave,
+                subtitle: l10n.pip_on_leave_info,
+                value: ref.watch(pipOnLeaveStateProvider),
+                onChanged: (v) =>
+                    ref.read(pipOnLeaveStateProvider.notifier).set(v),
+              ),
+              ShioriSwitchRow(
+                title: l10n.keep_audio_in_background,
+                subtitle: l10n.keep_audio_in_background_info,
+                value: ref.watch(keepAudioInBackgroundStateProvider),
+                onChanged: (v) => ref
+                    .read(keepAudioInBackgroundStateProvider.notifier)
+                    .set(v),
+              ),
+            ],
           ),
-        ShioriSwitchRow(
-          title: l10n.remember_player_volume,
-          subtitle: l10n.remember_player_volume_subtitle,
-          value: ref.watch(rememberPlayerVolumeStateProvider),
-          onChanged: (v) =>
-              ref.read(rememberPlayerVolumeStateProvider.notifier).set(v),
-        ),
-        if (!isDesktop && !isTv)
-          ShioriSwitchRow(
-            title: l10n.remember_player_brightness,
-            value: ref.watch(rememberPlayerBrightnessStateProvider),
-            onChanged: (v) =>
-                ref.read(rememberPlayerBrightnessStateProvider.notifier).set(v),
-          ),
-        if (isMobile && !isTv) ...[
-          ShioriSwitchRow(
-            title: l10n.pip_on_leave,
-            subtitle: l10n.pip_on_leave_info,
-            value: ref.watch(pipOnLeaveStateProvider),
-            onChanged: (v) => ref.read(pipOnLeaveStateProvider.notifier).set(v),
-          ),
-          ShioriSwitchRow(
-            title: l10n.keep_audio_in_background,
-            subtitle: l10n.keep_audio_in_background_info,
-            value: ref.watch(keepAudioInBackgroundStateProvider),
-            onChanged: (v) =>
-                ref.read(keepAudioInBackgroundStateProvider.notifier).set(v),
-          ),
-        ],
       ],
     );
   }

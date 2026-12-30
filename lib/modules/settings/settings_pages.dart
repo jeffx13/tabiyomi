@@ -19,10 +19,10 @@ import 'package:mangayomi/modules/settings/reader/novel_reader_screen.dart';
 import 'package:mangayomi/modules/settings/reader/reader_screen.dart';
 import 'package:mangayomi/modules/settings/security/security_screen.dart';
 import 'package:mangayomi/modules/settings/settings_highlight.dart';
+import 'package:mangayomi/modules/settings/settings_search.dart';
 import 'package:mangayomi/modules/settings/sync/sync.dart';
 import 'package:mangayomi/modules/settings/track/track.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
-import 'package:mangayomi/modules/novel_reader/widgets/novel_general_settings_tab.dart';
 import 'package:mangayomi/modules/widgets/whole_text.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -77,7 +77,7 @@ enum SettingsTab {
     controls => const MangaControlsSettings(),
     chapters => const MangaChapterSettings(),
     bookPage => const NovelPageSettings(),
-    bookControls => const GeneralSettingsTab(),
+    bookControls => const NovelControlSettings(),
     readAloud => const NovelReadAloudSettings(),
     lookUp => const NovelLookUpSettings(),
     playback => const PlayerPlaybackSettings(),
@@ -180,6 +180,8 @@ enum SettingsPage {
     _ => const [],
   };
 
+  bool get framed => this == keyboard;
+
   Widget get screen => switch (this) {
     appearance => const AppearanceScreen(),
     library => const LibrarySettingsScreen(),
@@ -211,11 +213,19 @@ class SettingsPageView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final tabs = page.tabs;
+    Widget highlighted(Widget child) =>
+        SettingsHighlight(row: target?.row, group: target?.group, child: child);
     if (tabs.isEmpty) {
-      return SettingsHighlight(
-        row: target?.row,
-        group: target?.group,
-        child: NoteSettingChanges(route: page.route, child: page.screen),
+      final screen = highlighted(
+        NoteSettingChanges(route: page.route, child: page.screen),
+      );
+      if (page.framed) return screen;
+      return Scaffold(
+        appBar: AppBar(
+          title: WholeText(page.title(l10n)),
+          actions: [SettingsSearchButton(page)],
+        ),
+        body: screen,
       );
     }
     final opened = target?.tab == null ? 0 : tabs.indexOf(target!.tab!);
@@ -229,14 +239,13 @@ class SettingsPageView extends StatelessWidget {
           child: Scaffold(
             appBar: AppBar(
               title: WholeText(page.title(l10n)),
+              actions: [SettingsSearchButton(page)],
               bottom: ShioriTabBar(
                 tabs: [for (final tab in tabs) Tab(text: tab.title(l10n))],
               ),
             ),
-            body: SettingsHighlight(
-              row: target?.row,
-              group: target?.group,
-              child: TabBarView(
+            body: highlighted(
+              TabBarView(
                 children: [
                   for (final tab in tabs)
                     if (tab.scrolls)

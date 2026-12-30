@@ -632,9 +632,7 @@ class TrackerSync extends _$TrackerSync {
         if (trackRepository.findPreferenceBySyncId(row.syncId) != null) row,
     ];
     for (final MapEntry(key: (_, itemType), value: rows)
-        in waiting
-            .groupListsBy((row) => (row.syncId, row.itemType))
-            .entries) {
+        in waiting.groupListsBy((row) => (row.syncId, row.itemType)).entries) {
       await _sendAll(rows, itemType);
     }
   }

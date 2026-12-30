@@ -394,25 +394,6 @@ class BangumiTracker extends BaseTracker {
   }
 
   @override
-  Future<List<TrackSearch>> ranked(String by, bool isManga) async {
-    final response = await _call(
-      'GET',
-      '/v0/subjects',
-      query: {
-        'type': '${isManga ? bangumiBook : bangumiAnime}',
-        if (isManga) 'cat': itemType == ItemType.novel ? '1002' : '1001',
-        'sort': 'rank',
-        'limit': '50',
-      },
-    );
-    return [
-      for (final subject
-          in (_answer(response) as Map)['data'] as List? ?? const [])
-        _entry(subject as Map, itemType ?? ItemType.anime),
-    ];
-  }
-
-  @override
   Future<List<TrackSearch>> listed(TrackStatus status, bool isManga) async {
     final entries = <TrackSearch>[];
     for (final type in isManga ? [bangumiBook] : [bangumiAnime, bangumiLive]) {

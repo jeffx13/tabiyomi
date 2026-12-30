@@ -16,6 +16,7 @@ import 'package:mangayomi/modules/player/widgets/picture_panel.dart';
 import 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
 import 'package:mangayomi/modules/settings/setting_segments.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/danmaku/danmaku_search.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:shiori/shiori.dart';
@@ -419,15 +420,7 @@ class DanmakuSettingsSection extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          rows.shown,
-          rows.outline,
-          rows.opacity,
-          rows.size,
-          rows.speed,
-          rows.area,
-          ...rows.rest,
-        ],
+        children: [rows.shown, ...rows.all],
       ),
     );
   }
@@ -444,7 +437,7 @@ class DanmakuPanel extends ConsumerStatefulWidget {
 }
 
 class _DanmakuPanelState extends ConsumerState<DanmakuPanel> {
-  bool _more = false;
+  bool _all = false;
   bool _find = false;
 
   @override
@@ -459,9 +452,9 @@ class _DanmakuPanelState extends ConsumerState<DanmakuPanel> {
     final rows = _DanmakuRows(context, ref);
     final o = rows.o;
     return PicturePanel(
-      title: _more ? l10n.more : l10n.danmaku,
-      onBack: _more ? () => setState(() => _more = false) : null,
-      trailing: _more
+      title: _all ? l10n.danmaku_all_settings : l10n.danmaku,
+      onBack: _all ? () => setState(() => _all = false) : null,
+      trailing: _all
           ? null
           : Semantics(
               label: l10n.show_danmaku,
@@ -470,9 +463,21 @@ class _DanmakuPanelState extends ConsumerState<DanmakuPanel> {
                 onChanged: (v) => rows.set((o) => o.enabled = v),
               ),
             ),
-      children: _more
-          ? rows.rest
+      children: _all
+          ? rows.all
           : [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  ShioriSpace.s16,
+                  ShioriSpace.s4,
+                  ShioriSpace.s16,
+                  ShioriSpace.s8,
+                ),
+                child: DanmakuSourceCard(
+                  episode: widget.episode,
+                  onTap: () => setState(() => _find = true),
+                ),
+              ),
               rows.opacity,
               rows.size,
               rows.speed,
@@ -498,22 +503,18 @@ class _DanmakuPanelState extends ConsumerState<DanmakuPanel> {
                   onSelected: (v) => rows.set((o) => o.outline = v),
                 ),
               ),
-              DanmakuElsewhereRow(
-                episode: widget.episode,
-                onTap: () => setState(() => _find = true),
-              ),
               ShioriSettingRow(
-                title: l10n.more,
+                title: l10n.danmaku_all_settings,
                 arrow: true,
-                onTap: () => setState(() => _more = true),
+                onTap: () => setState(() => _all = true),
               ),
             ],
     );
   }
 }
 
-class DanmakuElsewhereRow extends ConsumerWidget {
-  const DanmakuElsewhereRow({
+class DanmakuSourceCard extends ConsumerWidget {
+  const DanmakuSourceCard({
     super.key,
     required this.episode,
     required this.onTap,
@@ -524,15 +525,96 @@ class DanmakuElsewhereRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final search = ref.watch(danmakuSearchProvider(episode));
+    final comments = ref.watch(episodeDanmakuProvider(episode));
+    return ListenableBuilder(
+      listenable: search,
+      builder: (context, _) => _card(context, search, comments),
+    );
+  }
+
+  Widget _card(
+    BuildContext context,
+    DanmakuSearch search,
+    AsyncValue<List<Danmaku>> comments,
+  ) {
     final l10n = context.l10n;
-    final count = ref.watch(danmakuElsewhereProvider(episode));
-    return ShioriSettingRow(
-      title: l10n.danmaku_other_sites,
-      subtitle: count == 0
-          ? null
-          : l10n.danmaku_comments_count(commentCount(context, count)),
-      arrow: true,
-      onTap: onTap,
+    final tokens = context.shiori;
+    final c = tokens.color;
+    final shown = comments.value ?? const <Danmaku>[];
+    final own = shown.where((comment) => !comment.elsewhere).length;
+    final sites = [
+      for (final result in search.results)
+        if (result.on && result.count > 0) (result.site.label, result.count),
+    ]..sort((a, b) => b.$2.compareTo(a.$2));
+    final from = [
+      if (own > 0) (episode.manga.value?.source ?? '', own),
+      ...sites,
+      if (sites.isEmpty && shown.length > own)
+        (l10n.danmaku_other_sites, shown.length - own),
+    ];
+    final searching = search.searching || comments.isLoading;
+    final said = [
+      for (final (site, count) in from)
+        from.length == 1 ? site : '$site ${commentCount(context, count)}',
+      if (searching) l10n.danmaku_searching,
+    ].join(' · ');
+    return Semantics(
+      button: true,
+      child: Material(
+        color: c.ink2,
+        borderRadius: BorderRadius.circular(ShioriShape.card),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              ShioriSpace.s12,
+              ShioriSpace.s8,
+              ShioriSpace.s8,
+              ShioriSpace.s8,
+            ),
+            child: Row(
+              spacing: ShioriSpace.s8,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        shown.isEmpty
+                            ? l10n.danmaku_none
+                            : l10n.danmaku_comments_count(
+                                commentCount(context, shown.length),
+                              ),
+                        style: tokens.text.row.copyWith(
+                          color: c.fg,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (said.isNotEmpty)
+                        Text(
+                          said,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: tokens.caption,
+                        ),
+                    ],
+                  ),
+                ),
+                Text(
+                  shown.isEmpty && !searching ? l10n.search : l10n.change,
+                  style: tokens.text.meta.copyWith(
+                    color: c.fg,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Icon(Symbols.chevron_right_rounded, color: c.fgMuted),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -633,7 +715,7 @@ class _DanmakuRows {
     message: l10n.danmaku_delay_hint,
     child: ShioriSliderRow(
       inline: true,
-      title: l10n.danmaku_delay,
+      title: l10n.subtitle_delay,
       value: (picks.commentDelaySecs * 2).roundToDouble(),
       min: -120,
       max: 120,
@@ -654,24 +736,21 @@ class _DanmakuRows {
     onSelected: (v) => set((o) => apply(o, v)),
   );
 
-  List<Widget> get rest => [
-    _slider(
-      l10n.danmaku_density,
-      o.maxOnScreen == 0 ? 210 : o.maxOnScreen,
-      10,
-      210,
-      10,
-      (o, v) => o.maxOnScreen = v > 200 ? 0 : v,
-      (v) => v > 200 ? l10n.danmaku_no_limit : '$v',
-    ),
-    _slider(
-      l10n.danmaku_hide_spam,
-      o.minWeight,
-      0,
-      11,
-      1,
-      (o, v) => o.minWeight = v,
-    ),
+  Widget get density => _slider(
+    l10n.danmaku_density,
+    o.maxOnScreen == 0 ? 210 : o.maxOnScreen,
+    10,
+    210,
+    10,
+    (o, v) => o.maxOnScreen = v > 200 ? 0 : v,
+    (v) => v > 200 ? l10n.danmaku_no_limit : '$v',
+  );
+
+  List<Widget> get all => [
+    SettingsSectionLabel(l10n.appearance),
+    opacity,
+    size,
+    outline,
     ShioriSwitchRow(
       title: l10n.bold,
       value: o.bold,
@@ -681,6 +760,18 @@ class _DanmakuRows {
       title: l10n.danmaku_white,
       value: o.blockColour,
       onChanged: (v) => set((o) => o.blockColour = v),
+    ),
+    SettingsSectionLabel(l10n.danmaku_flow),
+    density,
+    area,
+    speed,
+    _slider(
+      l10n.danmaku_hide_spam,
+      o.minWeight,
+      0,
+      11,
+      1,
+      (o, v) => o.minWeight = v,
     ),
     SettingsSectionLabel(l10n.danmaku_hide_types),
     Padding(

@@ -17,37 +17,38 @@ const HistorySchema = CollectionSchema(
   name: r'History',
   id: 1676981785059398080,
   properties: {
+    r'again': PropertySchema(id: 0, name: r'again', type: IsarType.bool),
     r'chapterId': PropertySchema(
-      id: 0,
+      id: 1,
       name: r'chapterId',
       type: IsarType.long,
     ),
-    r'clientId': PropertySchema(id: 1, name: r'clientId', type: IsarType.long),
-    r'date': PropertySchema(id: 2, name: r'date', type: IsarType.string),
+    r'clientId': PropertySchema(id: 2, name: r'clientId', type: IsarType.long),
+    r'date': PropertySchema(id: 3, name: r'date', type: IsarType.string),
     r'itemType': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'itemType',
       type: IsarType.byte,
       enumMap: _HistoryitemTypeEnumValueMap,
     ),
-    r'mangaId': PropertySchema(id: 4, name: r'mangaId', type: IsarType.long),
+    r'mangaId': PropertySchema(id: 5, name: r'mangaId', type: IsarType.long),
     r'offContinue': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'offContinue',
       type: IsarType.bool,
     ),
     r'offHistory': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'offHistory',
       type: IsarType.bool,
     ),
     r'readingTimeSeconds': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'readingTimeSeconds',
       type: IsarType.long,
     ),
     r'updatedAt': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'updatedAt',
       type: IsarType.long,
     ),
@@ -162,15 +163,16 @@ void _historySerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeLong(offsets[0], object.chapterId);
-  writer.writeLong(offsets[1], object.clientId);
-  writer.writeString(offsets[2], object.date);
-  writer.writeByte(offsets[3], object.itemType.index);
-  writer.writeLong(offsets[4], object.mangaId);
-  writer.writeBool(offsets[5], object.offContinue);
-  writer.writeBool(offsets[6], object.offHistory);
-  writer.writeLong(offsets[7], object.readingTimeSeconds);
-  writer.writeLong(offsets[8], object.updatedAt);
+  writer.writeBool(offsets[0], object.again);
+  writer.writeLong(offsets[1], object.chapterId);
+  writer.writeLong(offsets[2], object.clientId);
+  writer.writeString(offsets[3], object.date);
+  writer.writeByte(offsets[4], object.itemType.index);
+  writer.writeLong(offsets[5], object.mangaId);
+  writer.writeBool(offsets[6], object.offContinue);
+  writer.writeBool(offsets[7], object.offHistory);
+  writer.writeLong(offsets[8], object.readingTimeSeconds);
+  writer.writeLong(offsets[9], object.updatedAt);
 }
 
 History _historyDeserialize(
@@ -180,18 +182,19 @@ History _historyDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = History(
-    chapterId: reader.readLongOrNull(offsets[0]),
-    clientId: reader.readLongOrNull(offsets[1]),
-    date: reader.readStringOrNull(offsets[2]),
+    again: reader.readBoolOrNull(offsets[0]),
+    chapterId: reader.readLongOrNull(offsets[1]),
+    clientId: reader.readLongOrNull(offsets[2]),
+    date: reader.readStringOrNull(offsets[3]),
     id: id,
     itemType:
-        _HistoryitemTypeValueEnumMap[reader.readByteOrNull(offsets[3])] ??
+        _HistoryitemTypeValueEnumMap[reader.readByteOrNull(offsets[4])] ??
         ItemType.manga,
-    mangaId: reader.readLongOrNull(offsets[4]),
-    offContinue: reader.readBoolOrNull(offsets[5]),
-    offHistory: reader.readBoolOrNull(offsets[6]),
-    readingTimeSeconds: reader.readLongOrNull(offsets[7]),
-    updatedAt: reader.readLongOrNull(offsets[8]),
+    mangaId: reader.readLongOrNull(offsets[5]),
+    offContinue: reader.readBoolOrNull(offsets[6]),
+    offHistory: reader.readBoolOrNull(offsets[7]),
+    readingTimeSeconds: reader.readLongOrNull(offsets[8]),
+    updatedAt: reader.readLongOrNull(offsets[9]),
   );
   return object;
 }
@@ -204,24 +207,26 @@ P _historyDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 1:
       return (reader.readLongOrNull(offset)) as P;
     case 2:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 3:
+      return (reader.readStringOrNull(offset)) as P;
+    case 4:
       return (_HistoryitemTypeValueEnumMap[reader.readByteOrNull(offset)] ??
               ItemType.manga)
           as P;
-    case 4:
-      return (reader.readLongOrNull(offset)) as P;
     case 5:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 6:
       return (reader.readBoolOrNull(offset)) as P;
     case 7:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 8:
+      return (reader.readLongOrNull(offset)) as P;
+    case 9:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -977,6 +982,32 @@ extension HistoryQueryWhere on QueryBuilder<History, History, QWhereClause> {
 
 extension HistoryQueryFilter
     on QueryBuilder<History, History, QFilterCondition> {
+  QueryBuilder<History, History, QAfterFilterCondition> againIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'again'),
+      );
+    });
+  }
+
+  QueryBuilder<History, History, QAfterFilterCondition> againIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'again'),
+      );
+    });
+  }
+
+  QueryBuilder<History, History, QAfterFilterCondition> againEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'again', value: value),
+      );
+    });
+  }
+
   QueryBuilder<History, History, QAfterFilterCondition> chapterIdIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -1718,6 +1749,18 @@ extension HistoryQueryLinks
 }
 
 extension HistoryQuerySortBy on QueryBuilder<History, History, QSortBy> {
+  QueryBuilder<History, History, QAfterSortBy> sortByAgain() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'again', Sort.asc);
+    });
+  }
+
+  QueryBuilder<History, History, QAfterSortBy> sortByAgainDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'again', Sort.desc);
+    });
+  }
+
   QueryBuilder<History, History, QAfterSortBy> sortByChapterId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'chapterId', Sort.asc);
@@ -1829,6 +1872,18 @@ extension HistoryQuerySortBy on QueryBuilder<History, History, QSortBy> {
 
 extension HistoryQuerySortThenBy
     on QueryBuilder<History, History, QSortThenBy> {
+  QueryBuilder<History, History, QAfterSortBy> thenByAgain() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'again', Sort.asc);
+    });
+  }
+
+  QueryBuilder<History, History, QAfterSortBy> thenByAgainDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'again', Sort.desc);
+    });
+  }
+
   QueryBuilder<History, History, QAfterSortBy> thenByChapterId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'chapterId', Sort.asc);
@@ -1952,6 +2007,12 @@ extension HistoryQuerySortThenBy
 
 extension HistoryQueryWhereDistinct
     on QueryBuilder<History, History, QDistinct> {
+  QueryBuilder<History, History, QDistinct> distinctByAgain() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'again');
+    });
+  }
+
   QueryBuilder<History, History, QDistinct> distinctByChapterId() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'chapterId');
@@ -2014,6 +2075,12 @@ extension HistoryQueryProperty
   QueryBuilder<History, int, QQueryOperations> idProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'id');
+    });
+  }
+
+  QueryBuilder<History, bool?, QQueryOperations> againProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'again');
     });
   }
 

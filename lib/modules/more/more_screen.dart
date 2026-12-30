@@ -114,11 +114,7 @@ class MoreScreenState extends ConsumerState<MoreScreen> {
                   : linked.isEmpty
                   ? l10n.not_set_up
                   : linked.join(', '),
-              onTap: () => context.push(
-                linked.isNotEmpty && hiddenItems.contains("/trackerLibrary")
-                    ? '/trackerLibrary'
-                    : '/manageTrackers',
-              ),
+              onTap: () => context.push('/manageTrackers'),
             ),
             const _SyncRow(),
             _Row(

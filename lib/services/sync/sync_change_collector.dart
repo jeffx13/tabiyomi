@@ -477,6 +477,7 @@ Map<String, dynamic>? _historyToWire(History h, {int? from}) {
     'readingTimeSeconds': h.readingTimeSeconds ?? 0,
     'offContinue': h.offContinue ?? false,
     'offHistory': h.offHistory ?? false,
+    'again': h.again ?? false,
     'updatedAt': _dated(h.updatedAt, from),
   };
 }

@@ -177,28 +177,6 @@ class MyAnimeList extends BaseTracker with ExpiringOAuthTracker {
     return (jsonDecode(response.body)['mean'] as num?)?.toDouble();
   }
 
-  @override
-  Future<List<TrackSearch>> ranked(String by, bool isManga) async {
-    final accessToken = await getAccessToken();
-    final item = isManga ? "manga" : "anime";
-    final url = Uri.parse('$_baseApiUrl/$item/ranking').replace(
-      queryParameters: {
-        'ranking_type': by,
-        'limit': '50',
-        'fields': _malFields(isManga),
-      },
-    );
-    final result = await _makeGetRequest(url, accessToken);
-    return [
-      for (final entry in malSearchResults(
-        jsonDecode(result.body) as Map<String, dynamic>,
-        isManga,
-        syncId,
-      ))
-        if (_isOfKind(entry, isManga)) entry,
-    ];
-  }
-
   bool _isOfKind(TrackSearch entry, bool isManga) =>
       !isManga ||
       (entry.publishingType ?? '').contains('novel') ==

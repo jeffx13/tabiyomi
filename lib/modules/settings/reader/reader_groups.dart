@@ -122,14 +122,14 @@ class PageLayoutGroup extends ConsumerWidget {
     return ShioriSettingsGroup(
       title: l10n.page_layout,
       children: [
+        const ReaderSwitchRow(ReaderSwitch.doublePageAuto),
+        const ReaderSwitchRow(ReaderSwitch.doublePageSingleFirstPage),
         const ReaderSwitchRow(ReaderSwitch.splitWidePages),
         if (ref.watch(splitWidePagesStateProvider))
           const ReaderSwitchRow(ReaderSwitch.dualPageInvert),
         const ReaderSwitchRow(ReaderSwitch.dualPageRotateToFit),
         if (ref.watch(dualPageRotateToFitStateProvider))
           const ReaderSwitchRow(ReaderSwitch.dualPageRotateToFitInvert),
-        const ReaderSwitchRow(ReaderSwitch.doublePageSingleFirstPage),
-        const ReaderSwitchRow(ReaderSwitch.doublePageAuto),
         if (paged) const ReaderSwitchRow(ReaderSwitch.landscapeZoom),
         if (paged && landscapeZoom)
           ShioriValueRow<int>(
@@ -166,8 +166,6 @@ class WebtoonGroup extends ConsumerWidget {
     return ShioriSettingsGroup(
       title: l10n.reading_mode_webtoon,
       children: [
-        const ReaderSwitchRow(ReaderSwitch.webtoonDisableZoomOut),
-        const ReaderSwitchRow(ReaderSwitch.webtoonDoubleTapZoom),
         const ReaderSwitchRow(ReaderSwitch.showPageGaps),
         ShioriSliderRow(
           title: l10n.webtoon_side_padding,
@@ -187,6 +185,8 @@ class WebtoonGroup extends ConsumerWidget {
           onChangeEnd: (v) =>
               ref.read(webtoonSidePaddingStateProvider.notifier).set(v.round()),
         ),
+        const ReaderSwitchRow(ReaderSwitch.webtoonDoubleTapZoom),
+        const ReaderSwitchRow(ReaderSwitch.webtoonDisableZoomOut),
         ...children,
       ],
     );
@@ -237,25 +237,45 @@ class TapZoneRows extends ConsumerWidget {
               ? (v) => ref.read(tappingInversionStateProvider.notifier).set(v)
               : null,
         ),
-        ShioriValueRow<int>(
-          title: l10n.reader_hide_threshold,
-          value: ref.watch(readerHideThresholdStateProvider),
-          options: numberedChoices([
-            l10n.reader_hide_threshold_highest,
-            l10n.reader_hide_threshold_high,
-            l10n.reader_hide_threshold_low,
-            l10n.reader_hide_threshold_lowest,
-          ]),
-          onChanged: (v) =>
-              ref.read(readerHideThresholdStateProvider.notifier).set(v),
-        ),
         const ReaderSwitchRow(ReaderSwitch.showNavigationOverlayOnStart),
-        if (VolumeKeys.isSupported) ...[
-          const ReaderSwitchRow(ReaderSwitch.volumeKeysPaging),
-          if (ref.watch(volumeKeysPagingStateProvider))
-            const ReaderSwitchRow(ReaderSwitch.volumeKeysInverted),
-        ],
       ],
+    );
+  }
+}
+
+class VolumeKeyRows extends ConsumerWidget {
+  const VolumeKeyRows({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => !VolumeKeys.isSupported
+      ? const SizedBox.shrink()
+      : Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ReaderSwitchRow(ReaderSwitch.volumeKeysPaging),
+            if (ref.watch(volumeKeysPagingStateProvider))
+              const ReaderSwitchRow(ReaderSwitch.volumeKeysInverted),
+          ],
+        );
+}
+
+class HideControlsRow extends ConsumerWidget {
+  const HideControlsRow({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return ShioriValueRow<int>(
+      title: l10n.reader_hide_threshold,
+      value: ref.watch(readerHideThresholdStateProvider),
+      options: numberedChoices([
+        l10n.reader_hide_threshold_highest,
+        l10n.reader_hide_threshold_high,
+        l10n.reader_hide_threshold_low,
+        l10n.reader_hide_threshold_lowest,
+      ]),
+      onChanged: (v) =>
+          ref.read(readerHideThresholdStateProvider.notifier).set(v),
     );
   }
 }

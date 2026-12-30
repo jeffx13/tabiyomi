@@ -105,6 +105,7 @@ class _MigrationSnapshot {
     this.historyDate,
     this.offContinue,
     this.offHistory,
+    this.again,
     this.readingSeconds = 0,
   });
 
@@ -116,7 +117,7 @@ class _MigrationSnapshot {
 
   final Chapter? historyChapter;
   final String? historyDate;
-  final bool? offContinue, offHistory;
+  final bool? offContinue, offHistory, again;
   final int readingSeconds;
 }
 
@@ -165,6 +166,7 @@ _MigrationSnapshot _captureMigrationSnapshot(Manga oldManga) {
     historyDate: last?.date,
     offContinue: last?.offContinue,
     offHistory: last?.offHistory,
+    again: last?.again,
     readingSeconds: histories.map((h) => h.readingTimeSeconds ?? 0).sum,
   );
 }
@@ -357,6 +359,7 @@ void _restoreMigrationProgress({
         readingTimeSeconds: snapshot.readingSeconds,
         offContinue: snapshot.offContinue,
         offHistory: snapshot.offHistory,
+        again: snapshot.again,
       )..chapter.value = historyChapter,
     );
   } else if (snapshot.readingSeconds > 0) {

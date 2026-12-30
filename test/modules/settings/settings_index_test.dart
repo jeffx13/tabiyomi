@@ -13,8 +13,8 @@ const _notIndexed = {
   'reset',
   'custom_buttons_add',
   'book_own_look',
-  'more',
-  'danmaku_other_sites',
+  'danmaku_all_settings',
+  'subtitle_delay',
   'installed_version',
   'latest_version',
   'last_sync',
@@ -75,7 +75,6 @@ const _notIndexed = {
   'ask_this_iphone',
   'ask_group_own',
   'status',
-  'danmaku_delay',
 };
 
 final _rowFiles =

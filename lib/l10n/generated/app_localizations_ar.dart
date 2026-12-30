@@ -372,20 +372,35 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get mass_migration_complete => 'تم تغيير المصادر';
-
-  @override
-  String get mass_migration_complete_success_message =>
-      'صار لكل العناوين المحددة مصدرها الجديد.';
-
-  @override
-  String get mass_migration_complete_partial_message =>
-      'تم، لكن بعض العناوين تحتاج إلى مراجعة.';
-
-  @override
-  String mass_migration_route_summary(Object source, Object destination) {
-    return '$source ← $destination';
+  String titles_moved(num count, String source) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titles moved to $source',
+      one: '1 title moved to $source',
+      zero: 'No title was moved',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String titles_moved_of(Object count, Object total, String source) {
+    return '$count of $total titles moved to $source';
+  }
+
+  @override
+  String get progress_came_along => 'Your progress came along.';
+
+  @override
+  String get still_at_old_source => 'Still at their old source';
+
+  @override
+  String no_match_at(String source) {
+    return 'No match at $source';
+  }
+
+  @override
+  String get not_selected => 'Not selected';
 
   @override
   String mass_migration_there_already(int count) {
@@ -410,24 +425,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String mass_migration_becomes_one_episodes(String title, String source) {
     return 'سيصبح عنوانًا واحدًا مع «$title» من $source. يُحتفظ بما شاهدته في كليهما.';
   }
-
-  @override
-  String get mass_migration_processed => 'تمت المعالجة';
-
-  @override
-  String get mass_migration_matched => 'متطابق';
-
-  @override
-  String get mass_migration_migrated => 'تم تغييرها';
-
-  @override
-  String get mass_migration_skipped => 'تم التخطي';
-
-  @override
-  String get mass_migration_failed => 'فشل';
-
-  @override
-  String get mass_migration_failed_items => 'عناوين فشلت';
 
   @override
   String get mass_migration_exit => 'تم';
@@ -1001,6 +998,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get completed => 'مكتمل';
 
   @override
+  String get series_ended => 'Series ended';
+
+  @override
   String get tracker_status_completed => 'مكتمل';
 
   @override
@@ -1442,9 +1442,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get add_tracker => 'إضافة تتبع';
-
-  @override
-  String get one_tracker => 'متتبع واحد';
 
   @override
   String n_tracker(Object n) {
@@ -2246,17 +2243,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get update_category => 'تحديث الفئة';
 
   @override
-  String library_update_progress(Object cur, num failed, Object max) {
-    String _temp0 = intl.Intl.pluralLogic(
-      failed,
-      locale: localeName,
-      other: ' · فشل $failed',
-      zero: '',
-    );
-    return '⁦$cur / $max⁩$_temp0';
-  }
-
-  @override
   String get library_update_running => 'تحديث المكتبة قيد التشغيل بالفعل';
 
   @override
@@ -2903,6 +2889,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nothing_to_resume => 'لا يوجد ما يُستأنف بعد';
 
   @override
+  String get nothing_new_to_download => 'Nothing new to download';
+
+  @override
   String get you_have_finished_reading => 'لقد انتهيت من القراءة';
 
   @override
@@ -2964,6 +2953,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String tracker_linked(String tracker) {
     return 'تم الربط مع $tracker';
+  }
+
+  @override
+  String tracker_is_at(String tracker, String number) {
+    return '$tracker is at $number';
   }
 
   @override
@@ -4612,6 +4606,34 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String import_added(num newSeries, num newChapters) {
+    String _temp0 = intl.Intl.pluralLogic(
+      newSeries,
+      locale: localeName,
+      other: '$newSeries new titles',
+      one: '1 new title',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      newChapters,
+      locale: localeName,
+      other: '$newChapters new chapters',
+      one: '1 new chapter',
+    );
+    return 'Added $_temp0 and $_temp1.';
+  }
+
+  @override
+  String import_updated(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titles',
+      one: '1 title',
+    );
+    return 'Updated $_temp0.';
+  }
+
+  @override
   String restore_preview_kinds(Object manga, Object anime, num novels) {
     String _temp0 = intl.Intl.pluralLogic(
       novels,
@@ -4654,42 +4676,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String import_result_message(
-    num newSeries,
-    num updatedSeries,
-    num newChapters,
-  ) {
-    String _temp0 = intl.Intl.pluralLogic(
-      newSeries,
-      locale: localeName,
-      other: '$newSeries عنوان جديد',
-      many: '$newSeries عنوانًا جديدًا',
-      few: '$newSeries عناوين جديدة',
-      two: 'عنوانان جديدان',
-      one: 'عنوان جديد واحد',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
-      newChapters,
-      locale: localeName,
-      other: '$newChapters فصل جديد',
-      many: '$newChapters فصلًا جديدًا',
-      few: '$newChapters فصول جديدة',
-      two: 'فصلان جديدان',
-      one: 'فصل جديد واحد',
-    );
-    String _temp2 = intl.Intl.pluralLogic(
-      updatedSeries,
-      locale: localeName,
-      other: '$updatedSeries عنوان',
-      many: '$updatedSeries عنوانًا',
-      few: '$updatedSeries عناوين',
-      two: 'عنوانان',
-      one: 'عنوان واحد',
-    );
-    return 'أُضيف $_temp0 و$_temp1، وحُدّث $_temp2.';
-  }
-
-  @override
   String get roll_back => 'تراجع';
 
   @override
@@ -4718,11 +4704,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get roll_back_last_change => 'التراجع عن آخر تغيير';
-
-  @override
-  String roll_back_last_change_subtitle(Object date, Object description) {
-    return 'حُفظت في $date — $description';
-  }
 
   @override
   String roll_back_available_count(Object count) {
@@ -6225,6 +6206,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get no_tracker_connected => 'لا يوجد متتبع متصل';
 
   @override
+  String no_tracker_for_kind(String kind) {
+    return 'No tracker for $kind connected';
+  }
+
+  @override
   String get no_tracker_connected_message =>
       'اطّلع هنا على قوائمك في AniList أو MyAnimeList أو Kitsu.';
 
@@ -6531,6 +6517,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get group_reading => 'القراءة';
+
+  @override
+  String get group_turning => 'Turning and scrolling';
+
+  @override
+  String get group_episode_end => 'At the end of an episode';
+
+  @override
+  String get group_streams => 'Streaming';
+
+  @override
+  String get group_leaving_app => 'When you leave the app';
+
+  @override
+  String get group_files => 'Files';
 
   @override
   String get group_reading_watching => 'القراءة والمشاهدة';
@@ -7426,37 +7427,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get shelf_search_results => 'نتائج البحث';
 
   @override
-  String get shelf_airing => 'يُعرض الآن';
-
-  @override
   String get shelf_trending => 'الرائج';
 
   @override
   String get shelf_upcoming => 'قريبًا';
 
   @override
-  String get shelf_all_time => 'الأفضل على الإطلاق';
+  String get shelf_watchlist_movies => 'أفلام للمشاهدة';
 
   @override
-  String get shelf_watchlist_movies => 'أفلام للمشاهدة';
+  String get shelf_trending_series => 'Trending series';
+
+  @override
+  String get shelf_popular_series => 'Popular series';
 
   @override
   String get shelf_trending_movies => 'الأفلام الرائجة';
 
   @override
   String get shelf_popular_movies => 'الأفلام الشائعة';
-
-  @override
-  String get shelf_top_movies => 'أفضل الأفلام على الإطلاق';
-
-  @override
-  String get shelf_top_manga => 'أفضل المانغا';
-
-  @override
-  String get shelf_top_manhwa => 'أفضل المانهوا';
-
-  @override
-  String get shelf_top_manhua => 'أفضل المانهوا الصينية';
 
   @override
   String get shelf_best_rated => 'الأعلى تقييمًا';
@@ -9598,9 +9587,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get skip_intro_length => 'مدة التخطي';
 
   @override
-  String get danmaku_delay => 'تأخير التعليقات';
-
-  @override
   String get danmaku_delay_hint =>
       'للتعليقات التي تأتي مبكرة جدًا (+) أو متأخرة جدًا (-). يُحفظ لهذه السلسلة.';
 
@@ -10325,8 +10311,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get source_check_works => 'يعمل';
 
   @override
-  String source_check_slow(int seconds) {
-    return 'يعمل لكن ببطء ($seconds ث)';
+  String source_works_slowly(String name, Object seconds) {
+    return '$name works, but slowly ($seconds s)';
   }
 
   @override
@@ -10434,6 +10420,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get source_check_open_web => 'فتح في عرض الويب';
+
+  @override
+  String get open_site => 'Open site';
 
   @override
   String get source_check_hide => 'إخفاء المصدر';
@@ -10668,6 +10657,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get discover => 'استكشاف';
 
   @override
+  String get my_lists => 'My lists';
+
+  @override
   String get filter_languages => 'تصفية اللغات';
 
   @override
@@ -10694,6 +10686,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String site_check_title(String site) {
     return 'يريد $site التأكد من أنك إنسان';
+  }
+
+  @override
+  String site_check_asked(String site) {
+    return '$site wants a check';
   }
 
   @override
@@ -11479,6 +11476,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get search_extensions => 'البحث في الإضافات';
 
   @override
+  String search_name(String name) {
+    return 'Search $name';
+  }
+
+  @override
   String get reset_filters => 'إعادة ضبط المرشحات';
 
   @override
@@ -11906,6 +11908,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get danmaku_find => 'البحث عن دانماكو';
+
+  @override
+  String get danmaku_none => 'No comments';
+
+  @override
+  String get danmaku_all_settings => 'All danmaku settings';
+
+  @override
+  String get danmaku_flow => 'Amount and speed';
 
   @override
   String get danmaku_other_sites => 'مواقع أخرى';

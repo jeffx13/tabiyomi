@@ -57,6 +57,11 @@ class DownloadSettings extends ConsumerWidget {
                   .read(keepScreenOnWhileDownloadingStateProvider.notifier)
                   .set(v),
             ),
+          ],
+        ),
+        ShioriSettingsGroup(
+          title: l10n.group_files,
+          children: [
             ShioriValueRow<int>(
               title: l10n.download_video_quality,
               description: l10n.download_video_quality_subtitle,
@@ -93,6 +98,13 @@ class DownloadSettings extends ConsumerWidget {
                   .read(danmakuOptionsStateProvider.notifier)
                   .set((o) => o.download = v),
             ),
+          ],
+        ),
+        const AutoDownloadGroup(),
+        const DownloadLimitRows(),
+        ShioriSettingsGroup(
+          title: l10n.group_cleanup,
+          children: [
             ShioriSwitchRow(
               title: l10n.delete_download_after_reading,
               value: deleteDownloadAfterReading,
@@ -124,8 +136,6 @@ class DownloadSettings extends ConsumerWidget {
             ],
           ],
         ),
-        const AutoDownloadGroup(),
-        const DownloadLimitRows(),
         ShioriSettingsGroup(
           title: l10n.download_queue,
           children: [

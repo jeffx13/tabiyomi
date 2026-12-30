@@ -99,7 +99,7 @@ class ActiveFilterChips extends ConsumerWidget {
             LibraryFilter.unread => anime ? l10n.unwatched : l10n.unread,
             LibraryFilter.started => l10n.started,
             LibraryFilter.bookmarked => l10n.bookmarked,
-            LibraryFilter.completed => l10n.completed,
+            LibraryFilter.completed => l10n.series_ended,
             LibraryFilter.tracking => l10n.tracked,
             LibraryFilter.finished => l10n.book_is_finished,
           },

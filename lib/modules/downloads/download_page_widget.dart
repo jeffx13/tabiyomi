@@ -26,6 +26,14 @@ const _targetConstraints = BoxConstraints.tightFor(
   height: _targetSize,
 );
 
+bool showsDownload(WidgetRef ref, Chapter chapter, {required bool canFetch}) =>
+    canFetch ||
+    ref.watch(
+      downloadedChapterIdsProvider.select(
+        (ids) => ids.value?.contains(chapter.id) ?? false,
+      ),
+    );
+
 class ChapterPageDownload extends ConsumerWidget {
   static final _finished = Download(
     succeeded: 0,

@@ -724,29 +724,41 @@ abstract class AppLocalizations {
   /// **'Changing title {current} of {total}'**
   String mass_migration_migrating_item(int current, int total);
 
-  /// No description provided for @mass_migration_complete.
+  /// No description provided for @titles_moved.
   ///
   /// In en, this message translates to:
-  /// **'Sources changed'**
-  String get mass_migration_complete;
+  /// **'{count, plural, =0{No title was moved} =1{1 title moved to {source}} other{{count} titles moved to {source}}}'**
+  String titles_moved(num count, String source);
 
-  /// No description provided for @mass_migration_complete_success_message.
+  /// No description provided for @titles_moved_of.
   ///
   /// In en, this message translates to:
-  /// **'All selected titles have their new source.'**
-  String get mass_migration_complete_success_message;
+  /// **'{count} of {total} titles moved to {source}'**
+  String titles_moved_of(Object count, Object total, String source);
 
-  /// No description provided for @mass_migration_complete_partial_message.
+  /// No description provided for @progress_came_along.
   ///
   /// In en, this message translates to:
-  /// **'Done, but a few titles still need a look.'**
-  String get mass_migration_complete_partial_message;
+  /// **'Your progress came along.'**
+  String get progress_came_along;
 
-  /// No description provided for @mass_migration_route_summary.
+  /// No description provided for @still_at_old_source.
   ///
   /// In en, this message translates to:
-  /// **'{source} → {destination}'**
-  String mass_migration_route_summary(Object source, Object destination);
+  /// **'Still at their old source'**
+  String get still_at_old_source;
+
+  /// No description provided for @no_match_at.
+  ///
+  /// In en, this message translates to:
+  /// **'No match at {source}'**
+  String no_match_at(String source);
+
+  /// No description provided for @not_selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not selected'**
+  String get not_selected;
 
   /// No description provided for @mass_migration_there_already.
   ///
@@ -765,42 +777,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Becomes one title with “{title}” from {source}. What you watched in both is kept.'**
   String mass_migration_becomes_one_episodes(String title, String source);
-
-  /// No description provided for @mass_migration_processed.
-  ///
-  /// In en, this message translates to:
-  /// **'Processed'**
-  String get mass_migration_processed;
-
-  /// No description provided for @mass_migration_matched.
-  ///
-  /// In en, this message translates to:
-  /// **'Matched'**
-  String get mass_migration_matched;
-
-  /// No description provided for @mass_migration_migrated.
-  ///
-  /// In en, this message translates to:
-  /// **'Changed'**
-  String get mass_migration_migrated;
-
-  /// No description provided for @mass_migration_skipped.
-  ///
-  /// In en, this message translates to:
-  /// **'Skipped'**
-  String get mass_migration_skipped;
-
-  /// No description provided for @mass_migration_failed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed'**
-  String get mass_migration_failed;
-
-  /// No description provided for @mass_migration_failed_items.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed titles'**
-  String get mass_migration_failed_items;
 
   /// No description provided for @mass_migration_exit.
   ///
@@ -1684,6 +1660,12 @@ abstract class AppLocalizations {
   /// **'Completed'**
   String get completed;
 
+  /// No description provided for @series_ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Series ended'**
+  String get series_ended;
+
   /// No description provided for @tracker_status_completed.
   ///
   /// In en, this message translates to:
@@ -2457,12 +2439,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add tracking'**
   String get add_tracker;
-
-  /// No description provided for @one_tracker.
-  ///
-  /// In en, this message translates to:
-  /// **'1 tracker'**
-  String get one_tracker;
 
   /// No description provided for @n_tracker.
   ///
@@ -3880,12 +3856,6 @@ abstract class AppLocalizations {
   /// **'Update category'**
   String get update_category;
 
-  /// No description provided for @library_update_progress.
-  ///
-  /// In en, this message translates to:
-  /// **'{cur} of {max}{failed, plural, =0{} other{ · {failed} failed}}'**
-  String library_update_progress(Object cur, num failed, Object max);
-
   /// No description provided for @library_update_running.
   ///
   /// In en, this message translates to:
@@ -4972,6 +4942,12 @@ abstract class AppLocalizations {
   /// **'Nothing to resume yet'**
   String get nothing_to_resume;
 
+  /// No description provided for @nothing_new_to_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing new to download'**
+  String get nothing_new_to_download;
+
   /// No description provided for @you_have_finished_reading.
   ///
   /// In en, this message translates to:
@@ -5067,6 +5043,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Linked to {tracker}'**
   String tracker_linked(String tracker);
+
+  /// No description provided for @tracker_is_at.
+  ///
+  /// In en, this message translates to:
+  /// **'{tracker} is at {number}'**
+  String tracker_is_at(String tracker, String number);
 
   /// No description provided for @mark_range_as_read.
   ///
@@ -7591,6 +7573,18 @@ abstract class AppLocalizations {
     num newChapters,
   );
 
+  /// No description provided for @import_added.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {newSeries, plural, =1{1 new title} other{{newSeries} new titles}} and {newChapters, plural, =1{1 new chapter} other{{newChapters} new chapters}}.'**
+  String import_added(num newSeries, num newChapters);
+
+  /// No description provided for @import_updated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {count, plural, =1{1 title} other{{count} titles}}.'**
+  String import_updated(num count);
+
   /// No description provided for @restore_preview_kinds.
   ///
   /// In en, this message translates to:
@@ -7608,16 +7602,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 local book} other{{count} local books}}; folders not set up here: {folders}.'**
   String restore_preview_local_folders(num count, Object folders);
-
-  /// No description provided for @import_result_message.
-  ///
-  /// In en, this message translates to:
-  /// **'Added {newSeries, plural, =1{1 new title} other{{newSeries} new titles}} and {newChapters, plural, =1{1 new chapter} other{{newChapters} new chapters}}, updated {updatedSeries, plural, =1{1 title} other{{updatedSeries} titles}}.'**
-  String import_result_message(
-    num newSeries,
-    num updatedSeries,
-    num newChapters,
-  );
 
   /// No description provided for @roll_back.
   ///
@@ -7672,12 +7656,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Roll back last change'**
   String get roll_back_last_change;
-
-  /// No description provided for @roll_back_last_change_subtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved {date} — {description}'**
-  String roll_back_last_change_subtitle(Object date, Object description);
 
   /// No description provided for @roll_back_available_count.
   ///
@@ -9913,6 +9891,12 @@ abstract class AppLocalizations {
   /// **'No tracker connected'**
   String get no_tracker_connected;
 
+  /// No description provided for @no_tracker_for_kind.
+  ///
+  /// In en, this message translates to:
+  /// **'No tracker for {kind} connected'**
+  String no_tracker_for_kind(String kind);
+
   /// No description provided for @no_tracker_connected_message.
   ///
   /// In en, this message translates to:
@@ -10458,6 +10442,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reading'**
   String get group_reading;
+
+  /// No description provided for @group_turning.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning and scrolling'**
+  String get group_turning;
+
+  /// No description provided for @group_episode_end.
+  ///
+  /// In en, this message translates to:
+  /// **'At the end of an episode'**
+  String get group_episode_end;
+
+  /// No description provided for @group_streams.
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming'**
+  String get group_streams;
+
+  /// No description provided for @group_leaving_app.
+  ///
+  /// In en, this message translates to:
+  /// **'When you leave the app'**
+  String get group_leaving_app;
+
+  /// No description provided for @group_files.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get group_files;
 
   /// No description provided for @group_reading_watching.
   ///
@@ -11790,12 +11804,6 @@ abstract class AppLocalizations {
   /// **'Search results'**
   String get shelf_search_results;
 
-  /// No description provided for @shelf_airing.
-  ///
-  /// In en, this message translates to:
-  /// **'Airing now'**
-  String get shelf_airing;
-
   /// No description provided for @shelf_trending.
   ///
   /// In en, this message translates to:
@@ -11808,17 +11816,23 @@ abstract class AppLocalizations {
   /// **'Upcoming'**
   String get shelf_upcoming;
 
-  /// No description provided for @shelf_all_time.
-  ///
-  /// In en, this message translates to:
-  /// **'Top of all time'**
-  String get shelf_all_time;
-
   /// No description provided for @shelf_watchlist_movies.
   ///
   /// In en, this message translates to:
   /// **'Movies to watch'**
   String get shelf_watchlist_movies;
+
+  /// No description provided for @shelf_trending_series.
+  ///
+  /// In en, this message translates to:
+  /// **'Trending series'**
+  String get shelf_trending_series;
+
+  /// No description provided for @shelf_popular_series.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular series'**
+  String get shelf_popular_series;
 
   /// No description provided for @shelf_trending_movies.
   ///
@@ -11831,30 +11845,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Popular movies'**
   String get shelf_popular_movies;
-
-  /// No description provided for @shelf_top_movies.
-  ///
-  /// In en, this message translates to:
-  /// **'Top movies of all time'**
-  String get shelf_top_movies;
-
-  /// No description provided for @shelf_top_manga.
-  ///
-  /// In en, this message translates to:
-  /// **'Top manga'**
-  String get shelf_top_manga;
-
-  /// No description provided for @shelf_top_manhwa.
-  ///
-  /// In en, this message translates to:
-  /// **'Top manhwa'**
-  String get shelf_top_manhwa;
-
-  /// No description provided for @shelf_top_manhua.
-  ///
-  /// In en, this message translates to:
-  /// **'Top manhua'**
-  String get shelf_top_manhua;
 
   /// No description provided for @shelf_best_rated.
   ///
@@ -14866,12 +14856,6 @@ abstract class AppLocalizations {
   /// **'Skip length'**
   String get skip_intro_length;
 
-  /// No description provided for @danmaku_delay.
-  ///
-  /// In en, this message translates to:
-  /// **'Comment delay'**
-  String get danmaku_delay;
-
   /// No description provided for @danmaku_delay_hint.
   ///
   /// In en, this message translates to:
@@ -15958,11 +15942,11 @@ abstract class AppLocalizations {
   /// **'Works'**
   String get source_check_works;
 
-  /// No description provided for @source_check_slow.
+  /// No description provided for @source_works_slowly.
   ///
   /// In en, this message translates to:
-  /// **'Works, but slowly ({seconds} s)'**
-  String source_check_slow(int seconds);
+  /// **'{name} works, but slowly ({seconds} s)'**
+  String source_works_slowly(String name, Object seconds);
 
   /// No description provided for @source_check_working.
   ///
@@ -16113,6 +16097,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open in web view'**
   String get source_check_open_web;
+
+  /// No description provided for @open_site.
+  ///
+  /// In en, this message translates to:
+  /// **'Open site'**
+  String get open_site;
 
   /// No description provided for @source_check_hide.
   ///
@@ -16282,6 +16272,12 @@ abstract class AppLocalizations {
   /// **'Discover'**
   String get discover;
 
+  /// No description provided for @my_lists.
+  ///
+  /// In en, this message translates to:
+  /// **'My lists'**
+  String get my_lists;
+
   /// No description provided for @filter_languages.
   ///
   /// In en, this message translates to:
@@ -16318,6 +16314,12 @@ abstract class AppLocalizations {
   /// **'{site} wants to know you\'re human'**
   String site_check_title(String site);
 
+  /// No description provided for @site_check_asked.
+  ///
+  /// In en, this message translates to:
+  /// **'{site} wants a check'**
+  String site_check_asked(String site);
+
   /// No description provided for @site_check_advice.
   ///
   /// In en, this message translates to:
@@ -16333,7 +16335,7 @@ abstract class AppLocalizations {
   /// No description provided for @site_check_waiting.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 title waits for it} other{{count} titles wait for it}}'**
+  /// **'{count, plural, =1{1 title waits} other{{count} titles wait}}'**
   String site_check_waiting(int count);
 
   /// No description provided for @source_advice_refused.
@@ -17456,6 +17458,12 @@ abstract class AppLocalizations {
   /// **'Search extensions'**
   String get search_extensions;
 
+  /// No description provided for @search_name.
+  ///
+  /// In en, this message translates to:
+  /// **'Search {name}'**
+  String search_name(String name);
+
   /// No description provided for @reset_filters.
   ///
   /// In en, this message translates to:
@@ -18097,6 +18105,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Find danmaku'**
   String get danmaku_find;
+
+  /// No description provided for @danmaku_none.
+  ///
+  /// In en, this message translates to:
+  /// **'No comments'**
+  String get danmaku_none;
+
+  /// No description provided for @danmaku_all_settings.
+  ///
+  /// In en, this message translates to:
+  /// **'All danmaku settings'**
+  String get danmaku_all_settings;
+
+  /// No description provided for @danmaku_flow.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount and speed'**
+  String get danmaku_flow;
 
   /// No description provided for @danmaku_other_sites.
   ///

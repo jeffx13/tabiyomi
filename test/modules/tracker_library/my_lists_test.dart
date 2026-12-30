@@ -12,7 +12,10 @@ import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/modules/main_view/current_kind.dart';
 import 'package:mangayomi/modules/tracker_library/shelf_cover.dart';
-import 'package:mangayomi/modules/tracker_library/tracker_library_screen.dart';
+import 'package:mangayomi/modules/browse/browse_screen.dart';
+import 'package:mangayomi/modules/browse/providers/browse_initial_tab_provider.dart';
+import 'package:mangayomi/modules/tracker_library/my_lists_view.dart';
+import 'package:mangayomi/modules/widgets/tracker_logo.dart';
 import 'package:mangayomi/repositories/tracker_library_cache_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -34,12 +37,20 @@ void main() {
 
   Future<void> answers(WidgetTester tester) => pumpFrames(tester, 40);
 
-  Future<AppLocalizations> open(WidgetTester tester) async {
+  Future<void> appears(WidgetTester tester, Finder finder) =>
+      pumpUntil(tester, () => tester.any(finder), what: '$finder');
+
+  Future<AppLocalizations> open(
+    WidgetTester tester, [
+    ItemType kind = ItemType.manga,
+  ]) async {
     useScreen(tester, const Size(400, 1300));
-    container = ProviderContainer();
+    container = ProviderContainer()
+      ..read(browseInitialTabProvider.notifier)
+          .request(BrowseTab(kind, BrowseTabKind.lists));
     final router = GoRouter(
       routes: [
-        GoRoute(path: '/', builder: (_, _) => const TrackerLibraryScreen()),
+        GoRoute(path: '/', builder: (_, _) => const BrowseScreen()),
         for (final path in ['/track', '/manga-reader/detail'])
           GoRoute(
             path: path,
@@ -55,15 +66,14 @@ void main() {
       ),
     );
     await answers(tester);
-    return AppLocalizations.of(
-      tester.element(find.byType(TrackerLibraryScreen)),
-    )!;
+    return AppLocalizations.of(tester.element(find.byType(MyListsView)))!;
   }
 
   Future<void> close(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     await answers(tester);
     container.dispose();
+    await unmountAndClose(tester, db);
   }
 
   Map<String, Object> entry(
@@ -88,17 +98,11 @@ void main() {
     },
   };
 
-  Object malAnswer(
-    http.Request request, {
-    Map<String, List<Object>> own = const {},
-    List<Object> public = const [],
-  }) => {
-    'data': request.url.path.contains('@me')
-        ? own[request.url.queryParameters['status']] ?? const []
-        : public,
+  Object malAnswer(http.Request request, Map<String, List<Object>> lists) => {
+    'data': lists[request.url.queryParameters['status']] ?? const [],
   };
 
-  testWidgets('signed out, tracking says so and leads to the sign-in', (
+  testWidgets('signed out, the lists say so and lead to the sign-in', (
     tester,
   ) async {
     final l10n = await open(tester);
@@ -114,18 +118,14 @@ void main() {
     answerWeb(
       (request) async => http.Response(
         jsonEncode(
-          malAnswer(
-            request,
-            own: {
-              'watching': [
-                entry(1, 'Orbit Nine', read: 9, all: 12),
-                entry(2, 'Elsewhere', read: 4),
-                entry(3, 'Over', read: 9, all: 12, status: 'finished_airing'),
-              ],
-              'plan_to_watch': [entry(4, 'Kite Season', all: 12)],
-            },
-            public: [entry(5, 'Star Gatherer')],
-          ),
+          malAnswer(request, {
+            'watching': [
+              entry(1, 'Orbit Nine', read: 9, all: 12),
+              entry(2, 'Elsewhere', read: 4),
+              entry(3, 'Over', read: 9, all: 12, status: 'finished_airing'),
+            ],
+            'plan_to_watch': [entry(4, 'Kite Season', all: 12)],
+          }),
         ),
         200,
       ),
@@ -156,20 +156,17 @@ void main() {
         );
       }
     });
-    final l10n = await open(tester);
-    container.read(currentKindProvider.notifier).set(ItemType.anime);
-    await answers(tester);
+    final l10n = await open(tester, ItemType.anime);
 
     Finder on(String title, String words) => find.descendant(
       of: find.widgetWithText(ShelfCover, title),
       matching: find.text(words),
     );
+    await appears(tester, on('Orbit Nine', l10n.n_new(2)));
     expect(on('Orbit Nine', l10n.done_of_total('9', '12')), findsOneWidget);
-    expect(on('Orbit Nine', l10n.n_new(2)), findsOneWidget);
     expect(on('Elsewhere', l10n.watch_order_episode(4)), findsOneWidget);
     expect(on('Over', l10n.n_new(2)), findsNothing);
     expect(on('Kite Season', l10n.n_episodes(12)), findsOneWidget);
-    expect(on('Star Gatherer', '★ 8.4'), findsNWidgets(3));
 
     await tester.tap(find.text('Orbit Nine'));
     await tester.pumpAndSettle();
@@ -179,17 +176,17 @@ void main() {
 
   testWidgets("a person's list asked long ago is asked again, and stays while "
       'the site is down', (tester) async {
-    var down = false;
+    var down = false, askedWhileDown = 0;
     answerWeb((request) async {
-      if (down) throw http.ClientException('offline');
+      if (down) {
+        askedWhileDown++;
+        throw http.ClientException('offline');
+      }
       return http.Response(
         jsonEncode(
-          malAnswer(
-            request,
-            own: {
-              'reading': [entry(1, 'Read elsewhere')],
-            },
-          ),
+          malAnswer(request, {
+            'reading': [entry(1, 'Read elsewhere')],
+          }),
         ),
         200,
       );
@@ -202,12 +199,17 @@ void main() {
       ]);
       await trackerLibraryCacheRepository.expireOwnLists(1);
     });
-    await open(tester);
-    expect(find.text('Read elsewhere'), findsOneWidget);
+    final l10n = await open(tester);
+    await appears(tester, find.text('Read elsewhere'));
     expect(find.text('Kept'), findsNothing);
 
     down = true;
-    await tester.fling(find.byType(ListView).first, const Offset(0, 400), 900);
+    await tester.fling(
+      find.textContaining(l10n.reading),
+      const Offset(0, 400),
+      900,
+    );
+    await pumpUntil(tester, () => askedWhileDown > 0);
     await answers(tester);
     expect(find.text('Read elsewhere'), findsOneWidget);
     await close(tester);
@@ -238,21 +240,21 @@ void main() {
     });
     final l10n = await open(tester);
     expect(container.read(currentKindProvider), ItemType.manga);
-    expect(find.text('MyAnimeList'), findsOneWidget);
-    expect(find.text('Simkl'), findsNothing);
+    await appears(tester, find.widgetWithText(ChoiceChip, 'MyAnimeList'));
+    expect(find.widgetWithText(ChoiceChip, 'Simkl'), findsNothing);
 
     await tester.tap(find.text(l10n.anime));
+    await appears(tester, find.widgetWithText(ChoiceChip, 'Simkl'));
     await answers(tester);
-    expect(find.text('Simkl'), findsOneWidget);
+    expect(find.byType(TrackerLogo), findsNWidgets(2));
 
-    await tester.tap(find.byIcon(Symbols.search_rounded));
+    await tester.tap(find.byTooltip(l10n.search_name('MyAnimeList')));
     await tester.pump();
     await tester.enterText(find.byType(TextField), 'orbit ');
     await tester.testTextInput.receiveAction(TextInputAction.search);
-    await answers(tester);
+    await appears(tester, find.text('Found it'));
     expect(searched, ['/v2/anime orbit']);
     expect(find.text(l10n.shelf_search_results), findsOneWidget);
-    expect(find.text('Found it'), findsOneWidget);
 
     await tester.tap(find.text(l10n.shelf_search_results));
     await tester.pumpAndSettle();

@@ -362,20 +362,34 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get mass_migration_complete => '소스를 변경했습니다';
-
-  @override
-  String get mass_migration_complete_success_message =>
-      '선택한 작품의 소스를 모두 변경했습니다.';
-
-  @override
-  String get mass_migration_complete_partial_message =>
-      '완료했지만 확인이 필요한 작품이 있습니다.';
-
-  @override
-  String mass_migration_route_summary(Object source, Object destination) {
-    return '$source → $destination';
+  String titles_moved(num count, String source) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '작품 $count개를 $source(으)로 옮겼습니다',
+      zero: '옮긴 작품이 없습니다',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String titles_moved_of(Object count, Object total, String source) {
+    return '작품 $total개 중 $count개를 $source(으)로 옮겼습니다';
+  }
+
+  @override
+  String get progress_came_along => '진행 상황도 함께 옮겨졌습니다.';
+
+  @override
+  String get still_at_old_source => '기존 소스에 남은 작품';
+
+  @override
+  String no_match_at(String source) {
+    return '$source에 일치하는 작품이 없습니다';
+  }
+
+  @override
+  String get not_selected => '선택하지 않음';
 
   @override
   String mass_migration_there_already(int count) {
@@ -391,24 +405,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String mass_migration_becomes_one_episodes(String title, String source) {
     return '$source의 ‘$title’와 하나의 작품이 됩니다. 양쪽에서 시청한 기록은 모두 유지됩니다.';
   }
-
-  @override
-  String get mass_migration_processed => '처리됨';
-
-  @override
-  String get mass_migration_matched => '일치함';
-
-  @override
-  String get mass_migration_migrated => '변경됨';
-
-  @override
-  String get mass_migration_skipped => '건너뜀';
-
-  @override
-  String get mass_migration_failed => '실패함';
-
-  @override
-  String get mass_migration_failed_items => '실패한 작품';
 
   @override
   String get mass_migration_exit => '완료';
@@ -925,6 +921,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get completed => '완결';
 
   @override
+  String get series_ended => '작품 완결';
+
+  @override
   String get tracker_status_completed => '완료';
 
   @override
@@ -1343,9 +1342,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get add_tracker => '트래킹 추가';
-
-  @override
-  String get one_tracker => '트래커 1개';
 
   @override
   String n_tracker(Object n) {
@@ -2114,17 +2110,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get update_category => '이 카테고리 업데이트';
 
   @override
-  String library_update_progress(Object cur, num failed, Object max) {
-    String _temp0 = intl.Intl.pluralLogic(
-      failed,
-      locale: localeName,
-      other: ' · 실패 $failed개',
-      zero: '',
-    );
-    return '$cur / $max$_temp0';
-  }
-
-  @override
   String get library_update_running => '보관함을 이미 업데이트하는 중입니다';
 
   @override
@@ -2727,6 +2712,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get nothing_to_resume => '아직 이어볼 항목이 없습니다';
 
   @override
+  String get nothing_new_to_download => '새로 다운로드할 항목이 없습니다';
+
+  @override
   String get you_have_finished_reading => '다 읽었습니다';
 
   @override
@@ -2786,6 +2774,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String tracker_linked(String tracker) {
     return '$tracker에 연결했습니다';
+  }
+
+  @override
+  String tracker_is_at(String tracker, String number) {
+    return '$tracker: $number까지';
   }
 
   @override
@@ -4297,6 +4290,16 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String import_added(num newSeries, num newChapters) {
+    return '새 작품 $newSeries개와 새 화 $newChapters개를 추가했습니다.';
+  }
+
+  @override
+  String import_updated(num count) {
+    return '작품 $count개를 업데이트했습니다.';
+  }
+
+  @override
   String restore_preview_kinds(Object manga, Object anime, num novels) {
     return '이 백업에는 만화 $manga개, 애니 $anime개, 소설 $novels개가 있습니다.';
   }
@@ -4309,15 +4312,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String restore_preview_local_folders(num count, Object folders) {
     return '로컬 책 $count권. 이 기기에 설정되지 않은 폴더: $folders.';
-  }
-
-  @override
-  String import_result_message(
-    num newSeries,
-    num updatedSeries,
-    num newChapters,
-  ) {
-    return '새 작품 $newSeries개와 새 화 $newChapters개를 추가하고 작품 $updatedSeries개를 업데이트했습니다.';
   }
 
   @override
@@ -4349,11 +4343,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get roll_back_last_change => '마지막 변경 사항 롤백';
-
-  @override
-  String roll_back_last_change_subtitle(Object date, Object description) {
-    return '$date에 저장 — $description';
-  }
 
   @override
   String roll_back_available_count(Object count) {
@@ -5662,6 +5651,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get no_tracker_connected => '연결된 트래커 없음';
 
   @override
+  String no_tracker_for_kind(String kind) {
+    return '$kind용 트래커가 연결되지 않았습니다';
+  }
+
+  @override
   String get no_tracker_connected_message =>
       'AniList, MyAnimeList, Kitsu 목록을 여기에서 볼 수 있습니다.';
 
@@ -5964,6 +5958,21 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get group_reading => '읽기';
+
+  @override
+  String get group_turning => '페이지 넘김과 스크롤';
+
+  @override
+  String get group_episode_end => '회차가 끝날 때';
+
+  @override
+  String get group_streams => '스트리밍';
+
+  @override
+  String get group_leaving_app => '앱을 벗어날 때';
+
+  @override
+  String get group_files => '파일';
 
   @override
   String get group_reading_watching => '읽기 및 시청';
@@ -6812,37 +6821,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String get shelf_search_results => '검색 결과';
 
   @override
-  String get shelf_airing => '방영 중';
-
-  @override
   String get shelf_trending => '급상승';
 
   @override
   String get shelf_upcoming => '공개 예정';
 
   @override
-  String get shelf_all_time => '역대 최고';
+  String get shelf_watchlist_movies => '시청 예정 영화';
 
   @override
-  String get shelf_watchlist_movies => '시청 예정 영화';
+  String get shelf_trending_series => '급상승 시리즈';
+
+  @override
+  String get shelf_popular_series => '인기 시리즈';
 
   @override
   String get shelf_trending_movies => '급상승 영화';
 
   @override
   String get shelf_popular_movies => '인기 영화';
-
-  @override
-  String get shelf_top_movies => '역대 최고 영화';
-
-  @override
-  String get shelf_top_manga => '최고 만화';
-
-  @override
-  String get shelf_top_manhwa => '최고 웹툰';
-
-  @override
-  String get shelf_top_manhua => '최고 중국 만화';
 
   @override
   String get shelf_best_rated => '평점 높은 작품';
@@ -8689,9 +8686,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get skip_intro_length => '건너뛰기 길이';
 
   @override
-  String get danmaku_delay => '탄막 시간 조정';
-
-  @override
   String get danmaku_delay_hint =>
       '탄막이 너무 빠르면 +, 너무 늦으면 - 로 맞추세요. 이 작품에만 저장됩니다.';
 
@@ -9388,8 +9382,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get source_check_works => '정상';
 
   @override
-  String source_check_slow(int seconds) {
-    return '작동하지만 느립니다($seconds초)';
+  String source_works_slowly(String name, Object seconds) {
+    return '$name 작동하지만 느림($seconds초)';
   }
 
   @override
@@ -9490,6 +9484,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get source_check_open_web => '웹뷰에서 열기';
+
+  @override
+  String get open_site => '사이트 열기';
 
   @override
   String get source_check_hide => '소스 숨기기';
@@ -9678,6 +9675,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get discover => '발견';
 
   @override
+  String get my_lists => '내 목록';
+
+  @override
   String get filter_languages => '언어 필터';
 
   @override
@@ -9703,6 +9703,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String site_check_title(String site) {
     return '$site에서 사람인지 확인하려고 합니다';
+  }
+
+  @override
+  String site_check_asked(String site) {
+    return '$site 확인 필요';
   }
 
   @override
@@ -10454,6 +10459,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get search_extensions => '확장 프로그램 검색';
 
   @override
+  String search_name(String name) {
+    return '$name 검색';
+  }
+
+  @override
   String get reset_filters => '필터 초기화';
 
   @override
@@ -10838,6 +10848,15 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get danmaku_find => '탄막 찾기';
+
+  @override
+  String get danmaku_none => '댓글 없음';
+
+  @override
+  String get danmaku_all_settings => '탄막 설정 모두 보기';
+
+  @override
+  String get danmaku_flow => '양과 속도';
 
   @override
   String get danmaku_other_sites => '다른 사이트';

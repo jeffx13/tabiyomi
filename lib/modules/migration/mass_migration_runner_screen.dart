@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/migration/change_source_screen.dart';
@@ -47,9 +48,9 @@ class _MassMigrationRunnerScreenState
   int _currentIndex = 0;
 
   var _moving = const <MassMigrationResolvedItem>[];
-  int _migratedCount = 0;
-  int _skippedCount = 0;
-  final List<({String name, String why})> _failedItems = [];
+
+  final _moved = <int>{};
+  final _failed = <int, String>{};
   final Set<int> _loadingCandidateIndexes = {};
   final List<MassMigrationResolvedItem> _resolvedItems = [];
 
@@ -120,18 +121,88 @@ class _MassMigrationRunnerScreenState
           selectedItems: _moving,
           currentIndex: _currentIndex,
         ),
-        _MassMigrationPhase.summary => MassMigrationSummaryPhase(
-          groups: widget.groups,
-          destinationSource: widget.destinationSource,
-          resolvedItems: _resolvedItems,
-          migratedCount: _migratedCount,
-          skippedCount: _skippedCount,
-          failedItems: _failedItems,
-          onExit: _exitMassMigrationFlow,
-        ),
+        _MassMigrationPhase.summary => _buildSummary(context),
       },
     );
   }
+
+  Widget _buildSummary(BuildContext context) {
+    final l10n = context.l10n;
+    final moved = [
+      for (final item in _resolvedItems)
+        if (_moved.contains(item.sourceItem.id)) item,
+    ];
+    return MassMigrationSummaryPhase(
+      moved: moved.length,
+      total: _resolvedItems.length,
+      to: {for (final item in moved) _to(item).name ?? ''}.join(', '),
+      lost: _lossesOf(moved),
+      left: [
+        for (final (i, item) in _resolvedItems.indexed)
+          if (!_moved.contains(item.sourceItem.id)) _leftTitle(l10n, i, item),
+      ],
+      onExit: _exitMassMigrationFlow,
+    );
+  }
+
+  LeftTitle _leftTitle(
+    AppLocalizations l10n,
+    int index,
+    MassMigrationResolvedItem item,
+  ) {
+    final episodes = widget.groups.itemType == ItemType.anime;
+    final failed = _failed[item.sourceItem.id];
+    final (String why, String? label, VoidCallback? act) = failed != null
+        ? (failed, l10n.retry, () => _move([item]))
+        : item.errorMessage != null
+        ? (item.errorMessage!, l10n.retry, () => _matchAndMove(index))
+        : !item.hasMatch
+        ? (
+            l10n.no_match_at(_to(item).name ?? ''),
+            l10n.search,
+            () => _searchAndMove(index),
+          )
+        : !item.destinationHasChapters
+        ? (
+            episodes
+                ? l10n.mass_migration_no_destination_episodes
+                : l10n.mass_migration_no_destination_chapters,
+            l10n.search,
+            () => _searchAndMove(index),
+          )
+        : (l10n.not_selected, null, null);
+    return (
+      name: item.sourceItem.name ?? l10n.mass_migration_unknown_title,
+      why: why,
+      actionLabel: label,
+      onAction: act,
+      busy: _loadingCandidateIndexes.contains(index),
+    );
+  }
+
+  Future<void> _searchAndMove(int index) async {
+    if (!await _searchByHand(index) || !mounted) return;
+    await _move([_resolvedItems[index]]);
+  }
+
+  Future<void> _matchAndMove(int index) async {
+    setState(() => _loadingCandidateIndexes.add(index));
+    await _match([
+      _resolvedItems[index].sourceItem,
+    ], (_, item) => _resolvedItems[index] = item);
+    if (!mounted) return;
+    setState(() => _loadingCandidateIndexes.remove(index));
+    if (_resolvedItems[index].shouldMigrate) {
+      await _move([_resolvedItems[index]]);
+    }
+  }
+
+  List<String> _lossesOf(Iterable<MassMigrationResolvedItem> items) =>
+      lossesInWords(context.l10n, widget.groups.itemType, (
+        marks: items.map((item) => item.lost.marks).sum,
+        read: items.map((item) => item.lost.read).sum,
+        place: false,
+      ));
 
   Widget _buildReviewPhase(BuildContext context) {
     final l10n = context.l10n;
@@ -146,11 +217,7 @@ class _MassMigrationRunnerScreenState
         .where((item) => !item.hasMatch && item.errorMessage == null)
         .length;
     final selected = _resolvedItems.where((item) => item.shouldMigrate);
-    final losses = lossesInWords(l10n, widget.groups.itemType, (
-      marks: selected.map((item) => item.lost.marks).sum,
-      read: selected.map((item) => item.lost.read).sum,
-      place: false,
-    ));
+    final losses = _lossesOf(selected);
     final losingDownloads = _resolvedItems
         .where(
           (item) =>
@@ -454,14 +521,14 @@ class _MassMigrationRunnerScreenState
     }
   }
 
-  Future<void> _searchByHand(int index) async {
+  Future<bool> _searchByHand(int index) async {
     final item = _resolvedItems[index];
     final picked = await Navigator.of(context).push<PickedSource>(
       MaterialPageRoute(
         builder: (_) => ChangeSourceScreen(manga: item.sourceItem, pick: true),
       ),
     );
-    if (picked == null || !mounted) return;
+    if (picked == null || !mounted) return false;
     if (hasDownloadsToLose(item.sourceItem)) {
       _withDownloads.add(item.sourceItem.id);
     }
@@ -476,72 +543,47 @@ class _MassMigrationRunnerScreenState
         byHand: true,
       );
     });
+    return true;
   }
 
-  Future<void> _startMigration() async {
-    final selectedItems = _leavingFirst(
-      _resolvedItems.where((item) => item.shouldMigrate),
-    );
-    if (selectedItems.isEmpty) {
-      setState(() {
-        _skippedCount = widget.groups.titles.length;
-        _phase = _MassMigrationPhase.summary;
-      });
-      return;
-    }
+  Future<void> _startMigration() =>
+      _move(_leavingFirst(_resolvedItems.where((item) => item.shouldMigrate)));
 
+  Future<void> _move(List<MassMigrationResolvedItem> items) async {
     setState(() {
       _phase = _MassMigrationPhase.applying;
-      _moving = selectedItems;
-      _migratedCount = 0;
-      _skippedCount = widget.groups.titles.length - selectedItems.length;
-      _failedItems.clear();
+      _moving = items;
       _currentIndex = 0;
     });
     KeepAwake.hold(this);
-
-    for (var i = 0; i < selectedItems.length; i++) {
-      final item = selectedItems[i];
+    for (final (i, item) in items.indexed) {
       if (!mounted) return;
+      final id = item.sourceItem.id!;
       setState(() {
         _currentIndex = i;
+        _failed.remove(id);
       });
-
       try {
         await migrateLibraryItem(
           ref: ref,
           oldManga: item.sourceItem,
           selectedManga: item.selectedCandidate!,
           preview: item.destinationPreview!,
-          destinationSource: item.destination ?? widget.destinationSource,
+          destinationSource: _to(item),
         );
-        if (!mounted) return;
-        setState(() {
-          _migratedCount += 1;
-        });
+        _moved.add(id);
       } catch (error, stackTrace) {
         recordError(
           error,
           stack: stackTrace,
           source: 'migrating ${item.sourceItem.name}',
         );
-        if (!mounted) return;
-        setState(() {
-          _failedItems.add((
-            name:
-                item.sourceItem.name ??
-                context.l10n.mass_migration_unknown_title,
-            why: failureInWords(error),
-          ));
-        });
+        _failed[id] = failureInWords(error);
       }
     }
-
     if (!mounted) return;
     KeepAwake.release(this);
-    setState(() {
-      _phase = _MassMigrationPhase.summary;
-    });
+    setState(() => _phase = _MassMigrationPhase.summary);
   }
 
   void _exitMassMigrationFlow() {

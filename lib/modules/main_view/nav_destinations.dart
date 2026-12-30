@@ -21,7 +21,6 @@ enum NavDestination {
   history('/history', Symbols.history_rounded),
   browse('/browse', Symbols.explore_rounded, badge: ExtensionBadgeWidget.new),
   more('/more', Symbols.more_horiz_rounded),
-  trackerLibrary('/trackerLibrary', Symbols.account_tree_rounded),
   library(NavGroup.library, Symbols.collections_bookmark_rounded),
   activity(
     NavGroup.activity,
@@ -53,7 +52,6 @@ enum NavDestination {
     history => l10n.history,
     browse => l10n.browse,
     more => l10n.more,
-    trackerLibrary => l10n.tracking,
     library => l10n.library,
     activity => l10n.activity,
   };

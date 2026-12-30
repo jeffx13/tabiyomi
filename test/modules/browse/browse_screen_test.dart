@@ -1,4 +1,5 @@
 import 'package:mangayomi/modules/tracker_library/discover_view.dart';
+import 'package:mangayomi/modules/tracker_library/my_lists_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -148,8 +149,10 @@ void main() {
     );
 
     await tester.flingFrom(const Offset(50, 600), const Offset(250, 0), 900);
-    await waitFor(tester, find.byType(DiscoverView).hitTestable());
+    await waitFor(tester, find.byType(MyListsView).hitTestable());
     expect(container.read(currentKindProvider), ItemType.manga);
+    await tester.flingFrom(const Offset(50, 600), const Offset(250, 0), 900);
+    await waitFor(tester, find.byType(DiscoverView).hitTestable());
     await tester.flingFrom(const Offset(50, 600), const Offset(250, 0), 900);
     await waitFor(tester, listed);
     expect(container.read(currentKindProvider), ItemType.manga);

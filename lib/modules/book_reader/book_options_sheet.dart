@@ -155,6 +155,7 @@ class BookOptions extends ConsumerWidget {
       String label,
       void Function(double) onChanged,
     ) => ShioriSliderRow(
+      inline: part == null,
       title: title,
       value: value.clamp(min, max),
       min: min,
@@ -199,12 +200,6 @@ class BookOptions extends ConsumerWidget {
           },
           onChanged: (v) => set((x) => kind ? x.webView = v : x.bookView = v),
         ),
-      if (views.contains('scrolled'))
-        toggle(
-          l10n.book_stop_at_chapter_ends,
-          o.stopAtChapterEnds,
-          (v) => set((x) => x.stopAtChapterEnds = v),
-        ),
       if (views.contains('paged')) ...[
         SettingSegments<String>(
           title: l10n.book_page_turn,
@@ -223,36 +218,20 @@ class BookOptions extends ConsumerWidget {
           o.spread == 'auto',
           (v) => set((x) => x.spread = v ? 'auto' : 'off'),
         ),
-        SettingSegments<String>(
-          title: l10n.book_taps,
-          below: true,
-          value: o.taps,
-          values: {
-            'margins': l10n.book_taps_margins,
-            'forward': l10n.book_taps_forward,
-            'none': l10n.book_taps_none,
-          },
-          onChanged: (v) => set((x) => x.taps = v),
-        ),
+        if (web != null) const BookTapsRow(),
       ],
+      if (views.contains('scrolled'))
+        toggle(
+          l10n.book_stop_at_chapter_ends,
+          o.stopAtChapterEnds,
+          (v) => set((x) => x.stopAtChapterEnds = v),
+        ),
     ];
     final down =
         !o.horizontal &&
         (o.vertical && (info?.takesVertical ?? true) ||
             (info?.vertical ?? false));
     final layout = [
-      slider(
-        l10n.book_line_spacing,
-        o.lineHeight == 0 ? 1.0 : o.lineHeight,
-        1.0,
-        2.4,
-        14,
-        o.lineHeight == 0 ? l10n.book_as_book : o.lineHeight.toStringAsFixed(1),
-        (v) => set(
-          (x) =>
-              x.lineHeight = v <= 1.0 ? 0 : double.parse(v.toStringAsFixed(1)),
-        ),
-      ),
       slider(
         l10n.book_margins,
         o.margin.toDouble(),
@@ -273,22 +252,16 @@ class BookOptions extends ConsumerWidget {
           (v) => set((x) => x.maxWidth = v >= 1300 ? 0 : v.round()),
         ),
       slider(
-        l10n.book_character_spacing,
-        o.letterSpacing,
-        -0.05,
-        0.2,
-        25,
-        o.letterSpacing.toStringAsFixed(2),
-        (v) => set((x) => x.letterSpacing = double.parse(v.toStringAsFixed(2))),
-      ),
-      slider(
-        l10n.book_word_spacing,
-        o.wordSpacing,
-        -0.1,
-        0.5,
-        30,
-        o.wordSpacing.toStringAsFixed(2),
-        (v) => set((x) => x.wordSpacing = double.parse(v.toStringAsFixed(2))),
+        l10n.book_line_spacing,
+        o.lineHeight == 0 ? 1.0 : o.lineHeight,
+        1.0,
+        2.4,
+        14,
+        o.lineHeight == 0 ? l10n.book_as_book : o.lineHeight.toStringAsFixed(1),
+        (v) => set(
+          (x) =>
+              x.lineHeight = v <= 1.0 ? 0 : double.parse(v.toStringAsFixed(1)),
+        ),
       ),
       SettingSegments<String>(
         title: l10n.book_paragraphs,
@@ -306,6 +279,24 @@ class BookOptions extends ConsumerWidget {
         l10n.book_hyphenate,
         o.hyphenate,
         (v) => set((x) => x.hyphenate = v),
+      ),
+      slider(
+        l10n.book_character_spacing,
+        o.letterSpacing,
+        -0.05,
+        0.2,
+        25,
+        o.letterSpacing.toStringAsFixed(2),
+        (v) => set((x) => x.letterSpacing = double.parse(v.toStringAsFixed(2))),
+      ),
+      slider(
+        l10n.book_word_spacing,
+        o.wordSpacing,
+        -0.1,
+        0.5,
+        30,
+        o.wordSpacing.toStringAsFixed(2),
+        (v) => set((x) => x.wordSpacing = double.parse(v.toStringAsFixed(2))),
       ),
       toggle(l10n.book_bold, o.bold, (v) => set((x) => x.bold = v)),
       if (web != true)
@@ -387,12 +378,40 @@ class BookOptions extends ConsumerWidget {
     return ListView(
       padding: pageInsets(context) + const EdgeInsets.symmetric(vertical: 8),
       children: [
-        ...look,
-        group(l10n.book_view, [...view, translation]),
-        group(l10n.book_layout, [...layout, lineGuide]),
+        const BookThemePicker(),
+        const _FontSizeRow(),
+        const BookThemeRows(),
+        const BookFontPicker(chinese: null),
+        group(l10n.book_view, view),
+        group(l10n.book_layout, layout),
+        group(l10n.group_reading, [translation, lineGuide]),
         status,
         reset,
       ],
+    );
+  }
+}
+
+class BookTapsRow extends ConsumerWidget {
+  const BookTapsRow({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final o = ref.watchLook(context);
+    if (o.bookView != 'paged' && o.webView != 'paged') {
+      return const SizedBox.shrink();
+    }
+    return SettingSegments<String>(
+      title: l10n.book_taps,
+      below: true,
+      value: o.taps,
+      values: {
+        'margins': l10n.book_taps_margins,
+        'forward': l10n.book_taps_forward,
+        'none': l10n.book_taps_none,
+      },
+      onChanged: (v) => ref.setLook(context, (x) => x.taps = v),
     );
   }
 }

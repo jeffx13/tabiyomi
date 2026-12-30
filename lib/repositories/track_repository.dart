@@ -132,6 +132,14 @@ class TrackRepository {
     });
   });
 
+  Future<void> declineCatchingUp(List<int> ids) => dbWriteQueue.run(
+    () async => isar.writeTxnSync(() {
+      for (final link in isar.tracks.getAllSync(ids).nonNulls) {
+        isar.tracks.putSync(link..declinedAt = link.lastChapterRead);
+      }
+    }),
+  );
+
   Future<bool> replace(Track seen, Track next) => dbWriteQueue.run(
     () => isar.writeTxnSync(() {
       final stored = isar.tracks.getSync(seen.id!);

@@ -64,7 +64,7 @@ import 'package:mangayomi/modules/title/manga_detail_main.dart';
 import 'package:mangayomi/modules/title/widgets/related_screen.dart';
 import 'package:mangayomi/modules/title/widgets/tracker_search_widget.dart';
 import 'package:mangayomi/modules/tracker_library/discover_view.dart';
-import 'package:mangayomi/modules/tracker_library/tracker_library_screen.dart';
+import 'package:mangayomi/modules/tracker_library/my_lists_view.dart';
 import 'package:mangayomi/modules/webview/webview.dart';
 import 'package:mangayomi/modules/widgets/clear_of_cutout.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
@@ -119,23 +119,6 @@ class RouterNotifier extends ChangeNotifier {
       branches: [
         StatefulShellBranch(
           routes: [for (final kind in ItemType.values) _libraryRoute(kind)],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/trackerLibrary',
-              name: 'trackerLibrary',
-              pageBuilder: (context, state) => transitionPage(
-                key: state.pageKey,
-                name: 'trackerLibrary',
-                child: ClearOfCutout(
-                  child: TrackerLibraryScreen(
-                    pushed: state.pageKey.value != '/trackerLibrary',
-                  ),
-                ),
-              ),
-            ),
-          ],
         ),
         StatefulShellBranch(
           routes: [
@@ -233,6 +216,7 @@ class RouterNotifier extends ChangeNotifier {
     ),
     _genericRoute(name: "sourceCheck", child: const SourceCheckScreen()),
     _genericRoute(name: "discover", child: const DiscoverScreen()),
+    _genericRoute(name: "myLists", child: const MyListsScreen()),
     _genericRoute(
       name: "sourcelessTitles",
       child: const SourcelessTitlesScreen(),

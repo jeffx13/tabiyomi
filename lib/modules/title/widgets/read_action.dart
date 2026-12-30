@@ -9,6 +9,7 @@ import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/book_voice/book_voice.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
@@ -28,9 +29,15 @@ import 'package:shiori/shiori.dart';
 }) {
   if (chapters.isEmpty) return null;
   final resume = resumeTargetFor(manga, incognito: incognito);
-  if (chapters.every((c) => c.isRead ?? false) &&
+  final hidden = settingsRepository.current.hiddenGroupsOf(manga.id);
+  if (chapters.every(
+        (c) => (c.isRead ?? false) || hidden.contains(c.scanlator),
+      ) &&
       (resume == null || isFinished(manga.itemType, resume))) {
-    return (chapter: manga.chaptersInOrder().first, again: true);
+    final next = repeatTargetFor(manga, incognito: incognito);
+    return next == null
+        ? (chapter: manga.chaptersInOrder().first, again: true)
+        : (chapter: next, again: false);
   }
   if (resume != null) return (chapter: resume, again: false);
   final next = firstUnreadChapterFor(manga);

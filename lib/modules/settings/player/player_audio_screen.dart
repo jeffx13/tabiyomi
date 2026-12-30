@@ -5,6 +5,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/settings/player/audio_languages_sheet.dart';
 import 'package:mangayomi/providers/player_audio_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
 class PlayerAudioSettings extends ConsumerStatefulWidget {
@@ -36,6 +37,13 @@ class _PlayerAudioSettingsState extends ConsumerState<PlayerAudioSettings> {
           ].join(', '),
           arrow: true,
           onTap: () => showAudioLanguagesSheet(context),
+        ),
+        ShioriSwitchRow(
+          title: l10n.remember_player_volume,
+          subtitle: l10n.remember_player_volume_subtitle,
+          value: ref.watch(rememberPlayerVolumeStateProvider),
+          onChanged: (v) =>
+              ref.read(rememberPlayerVolumeStateProvider.notifier).set(v),
         ),
         ShioriSwitchRow(
           title: l10n.enable_audio_pitch_correction,

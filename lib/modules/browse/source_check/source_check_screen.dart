@@ -95,8 +95,10 @@ class _SourceCheckScreenState extends ConsumerState<SourceCheckScreen> {
     return [
       for (final (source, _) in failed)
         _FailedSource(key: ValueKey(source.id), source: source),
-      for (final source in [...slow, ...unchecked])
+      for (final source in unchecked)
         _QuietSource(key: ValueKey(source.id), source: source),
+      for (final source in slow)
+        _SlowSource(key: ValueKey(source.id), source: source),
       if (working.isNotEmpty)
         FoldRow(
           title: context.l10n.source_check_working(working.length),
@@ -168,47 +170,46 @@ class _SourceCheckScreenState extends ConsumerState<SourceCheckScreen> {
         .length;
     final lastRun = check.lastRun;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsetsDirectional.fromSTEB(
         ShioriSpace.s16,
         ShioriSpace.s8,
-        ShioriSpace.s16,
-        ShioriSpace.s16,
+        check.running ? ShioriSpace.s16 : ShioriSpace.s4,
+        ShioriSpace.s8,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: ShioriSpace.s12,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
             spacing: ShioriSpace.s8,
-            runSpacing: ShioriSpace.s8,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                spacing: ShioriSpace.s4,
-                children: [
-                  Text(
-                    check.running
-                        ? l10n.source_check_progress(answered, check.total)
-                        : l10n.source_check_attention(attention),
-                    style: tokens.text.row.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (lastRun != null && !check.running)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: ShioriSpace.s4,
+                  children: [
                     Text(
-                      l10n.source_check_last(
-                        dateWithHour(
-                          '${lastRun.millisecondsSinceEpoch}',
-                          ref: ref,
-                          context: context,
-                        ),
+                      check.running
+                          ? l10n.source_check_progress(answered, check.total)
+                          : l10n.source_check_attention(attention),
+                      style: tokens.text.row.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
-                      style: tokens.caption,
                     ),
-                ],
+                    if (lastRun != null && !check.running)
+                      Text(
+                        l10n.source_check_last(
+                          dateWithHour(
+                            '${lastRun.millisecondsSinceEpoch}',
+                            ref: ref,
+                            context: context,
+                          ),
+                        ),
+                        style: tokens.caption,
+                      ),
+                  ],
+                ),
               ),
               check.running
                   ? ShioriButton.secondary(
@@ -216,9 +217,9 @@ class _SourceCheckScreenState extends ConsumerState<SourceCheckScreen> {
                       icon: Symbols.stop_rounded,
                       onPressed: check.stop,
                     )
-                  : ShioriButton.secondary(
-                      label: l10n.source_check_start,
-                      icon: Symbols.refresh_rounded,
+                  : IconButton(
+                      tooltip: l10n.source_check_start,
+                      icon: const Icon(Symbols.refresh_rounded),
                       onPressed: () => check.start(sources),
                     ),
             ],
@@ -271,16 +272,13 @@ class _QuietSource extends StatelessWidget {
     final l10n = context.l10n;
     final tokens = context.shiori;
     final result = sourceCheck.results[source.id];
-    final slow = result?.slow ?? false;
-    final said = result == null
-        ? sourceCheck.asking.contains(source.id)
-              ? l10n.source_check_asking
-              : sourceCheck.running
-              ? l10n.source_check_waiting
-              : l10n.source_check_unchecked
-        : slow
-        ? l10n.source_check_slow(result.took.inSeconds)
-        : l10n.source_check_works;
+    final said = result != null
+        ? l10n.source_check_works
+        : sourceCheck.asking.contains(source.id)
+        ? l10n.source_check_asking
+        : sourceCheck.running
+        ? l10n.source_check_waiting
+        : l10n.source_check_unchecked;
     return MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -291,22 +289,7 @@ class _QuietSource extends StatelessWidget {
           spacing: ShioriSpace.s16,
           children: [
             SourceIcon(iconUrl: source.iconUrl),
-            Expanded(
-              child: slow
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: ShioriSpace.s4,
-                      children: [
-                        _About(source: source),
-                        _Said(
-                          said,
-                          icon: Symbols.hourglass_bottom_rounded,
-                          color: tokens.color.fgMuted,
-                        ),
-                      ],
-                    )
-                  : _About(source: source),
-            ),
+            Expanded(child: _About(source: source)),
             if (sourceCheck.asking.contains(source.id))
               SizedBox.square(
                 dimension: tokens.scaled(18),
@@ -317,7 +300,7 @@ class _QuietSource extends StatelessWidget {
               )
             else if (result == null)
               Text(said, style: tokens.caption)
-            else if (!slow)
+            else
               Text(
                 l10n.seconds_short(
                   (result.took.inMilliseconds / 100).round() / 10,
@@ -332,22 +315,40 @@ class _QuietSource extends StatelessWidget {
   }
 }
 
-class _Said extends StatelessWidget {
-  const _Said(this.words, {required this.icon, required this.color});
+class _SlowSource extends StatelessWidget {
+  const _SlowSource({super.key, required this.source});
 
-  final String words;
-  final IconData icon;
-  final Color color;
+  final Source source;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.shiori;
-    return Row(
-      spacing: ShioriSpace.s8,
-      children: [
-        Icon(icon, size: tokens.scaled(18), color: color),
-        Expanded(child: Text(words, style: tokens.text.meta)),
-      ],
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: tokens.density.minTarget),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
+        child: Row(
+          spacing: ShioriSpace.s16,
+          children: [
+            SizedBox(
+              width: SourceIcon.side,
+              child: Icon(
+                Symbols.hourglass_bottom_rounded,
+                color: tokens.color.fgMuted,
+              ),
+            ),
+            Expanded(
+              child: Text(
+                context.l10n.source_works_slowly(
+                  source.name ?? '',
+                  sourceCheck.results[source.id]!.took.inSeconds,
+                ),
+                style: tokens.text.row,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -397,22 +398,51 @@ class _FailedSource extends ConsumerWidget {
         hasWebView &&
         problem != SourceProblem.siteNotFound &&
         (source.baseUrl ?? '').isNotEmpty;
-    final detail = problem == SourceProblem.extension ? result.detail : null;
-    final actions = <(String, VoidCallback)>[
-      if (site && problem == SourceProblem.browserCheck)
-        (l10n.site_check_open, () => _openCheck(ref)),
-      if (hasUpdate(source)) (l10n.update, () => _update(context, ref)),
-      if (site && problem != SourceProblem.browserCheck)
-        (l10n.source_check_open_web, () => _openPage(context, ref)),
-      if (titles > 0)
-        (
-          l10n.mass_migration_title,
-          () {
-            final left = mangaRepository.getFavoritesOf(source);
-            if (left.isNotEmpty) moveTitles(context, left);
-          },
-        ),
-    ];
+    final detail = [
+      if (result.status case final status?) 'HTTP $status',
+      ?result.detail,
+    ].join('\n');
+    void again() => sourceCheck.again(source);
+    final ways =
+        <({String short, String label, IconData icon, VoidCallback act})>[
+          if (site && problem == SourceProblem.browserCheck)
+            (
+              short: l10n.open,
+              label: l10n.site_check_open,
+              icon: Symbols.shield_person_rounded,
+              act: () => _openCheck(ref),
+            ),
+          if (hasUpdate(source))
+            (
+              short: l10n.update,
+              label: l10n.update,
+              icon: Symbols.system_update_alt_rounded,
+              act: () => _update(context, ref),
+            ),
+          if (site && problem != SourceProblem.browserCheck)
+            (
+              short: l10n.open_site,
+              label: l10n.source_check_open_web,
+              icon: Symbols.public_rounded,
+              act: () => _openPage(context, ref),
+            ),
+          if (titles > 0)
+            (
+              short: l10n.migrate,
+              label: l10n.mass_migration_title,
+              icon: Symbols.move_up_rounded,
+              act: () {
+                final left = mangaRepository.getFavoritesOf(source);
+                if (left.isNotEmpty) moveTitles(context, left);
+              },
+            ),
+          (
+            short: l10n.source_check_start,
+            label: l10n.source_check_start,
+            icon: Symbols.refresh_rounded,
+            act: again,
+          ),
+        ];
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
         ShioriSpace.s16,
@@ -421,114 +451,116 @@ class _FailedSource extends ConsumerWidget {
         ShioriSpace.s8,
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: ShioriSpace.s16,
         children: [
           SourceIcon(iconUrl: source.iconUrl),
+          const SizedBox(width: ShioriSpace.s16),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: ShioriSpace.s4,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: MergeSemantics(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: ShioriSpace.s4,
-                          children: [
-                            _About(source: source, titles: titles),
-                            _Said(
-                              [
-                                problem.text(l10n),
-                                if (result.status case final status?
-                                    when problem !=
-                                            SourceProblem.browserCheck &&
-                                        problem != SourceProblem.busy)
-                                  '($status)',
-                              ].join(' '),
-                              icon: Symbols.error_rounded,
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ],
+            child: MergeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: ShioriSpace.s4,
+                children: [
+                  _About(source: source, titles: titles),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '●  ',
+                          style: TextStyle(
+                            color: tokens.color.error.foreground,
+                          ),
+                        ),
+                        TextSpan(text: problem.text(l10n)),
+                      ],
+                    ),
+                    style: tokens.text.meta,
+                    semanticsLabel: problem.text(l10n),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: ShioriSpace.s8),
+          ValueListenableBuilder(
+            valueListenable: extensionsInstalling,
+            builder: (_, installing, _) =>
+                asking || installing.containsKey(source.id)
+                ? SizedBox.square(
+                    dimension: tokens.density.minTarget,
+                    child: Center(
+                      child: SizedBox.square(
+                        dimension: tokens.scaled(18),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          semanticsLabel: l10n.source_check_asking,
                         ),
                       ),
                     ),
-                    IconButton(
-                      tooltip: l10n.source_check_hide,
-                      icon: const Icon(Symbols.visibility_off_rounded),
-                      onPressed: () => _hide(l10n),
-                    ),
-                    SizedBox.square(
-                      dimension: tokens.density.minTarget,
-                      child: ValueListenableBuilder(
-                        valueListenable: extensionsInstalling,
-                        builder: (_, installing, _) =>
-                            asking || installing.containsKey(source.id)
-                            ? Center(
-                                child: SizedBox.square(
-                                  dimension: tokens.scaled(18),
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    semanticsLabel: l10n.source_check_asking,
-                                  ),
-                                ),
-                              )
-                            : IconButton(
-                                tooltip: l10n.source_check_start,
-                                icon: const Icon(Symbols.refresh_rounded),
-                                onPressed: () => sourceCheck.again(source),
-                              ),
-                      ),
-                    ),
-                  ],
+                  )
+                : ShioriButton(
+                    variant: ShioriButtonVariant.secondary,
+                    dense: true,
+                    label: ways.first.short,
+                    onPressed: ways.first.act,
+                  ),
+          ),
+          ShioriMenuButton(
+            tooltip: l10n.more,
+            items: [
+              for (final way in ways.skip(1))
+                ShioriMenuItem(
+                  label: way.label,
+                  icon: way.icon,
+                  onSelected: way.act,
                 ),
-                if (detail != null)
-                  Text(
-                    detail,
-                    style: tokens.caption,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                if (actions.isNotEmpty)
-                  ShioriChips(
-                    children: [
-                      for (final (i, (label, onPressed)) in actions.indexed)
-                        _Action(label, helps: i == 0, onPressed: onPressed),
-                    ],
-                  ),
+              ShioriMenuItem(
+                label: l10n.source_check_hide,
+                icon: Symbols.visibility_off_rounded,
+                onSelected: () => _hide(l10n),
+              ),
+              if (detail.isNotEmpty) ...[
+                null,
+                ShioriMenuItem(
+                  label: l10n.details,
+                  icon: Symbols.info_rounded,
+                  onSelected: () => _showDetail(context, problem, detail),
+                ),
               ],
-            ),
+            ],
           ),
         ],
       ),
     );
   }
-}
 
-class _Action extends StatelessWidget {
-  const _Action(this.label, {this.helps = false, required this.onPressed});
-
-  final String label;
-  final bool helps;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.shiori;
-    final color = tokens.color;
-    return ActionChip(
-      label: Text(label),
-      labelStyle: tokens.text.meta.copyWith(
-        color: color.fg,
-        fontWeight: helps ? FontWeight.w700 : null,
+  void _showDetail(
+    BuildContext context,
+    SourceProblem problem,
+    String detail,
+  ) => showDialog<void>(
+    context: context,
+    builder: (context) => ShioriDialog(
+      title: source.name ?? '',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: ShioriSpace.s8,
+        children: [
+          Text(
+            [
+              problem.text(context.l10n),
+              ?problem.advice(context.l10n),
+            ].join('\n'),
+          ),
+          SelectableText(detail, style: context.shiori.caption),
+        ],
       ),
-      labelPadding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s4),
-      backgroundColor: helps ? color.fg.withValues(alpha: Alphas.tint) : null,
-      side: helps ? BorderSide.none : null,
-      onPressed: onPressed,
-    );
-  }
+      actions: [
+        ShioriButton.quiet(
+          label: context.l10n.close,
+          onPressed: () => Navigator.pop(context),
+        ),
+      ],
+    ),
+  );
 }

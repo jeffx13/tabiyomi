@@ -30,8 +30,6 @@ abstract class BaseTracker {
   List<TrackStatus> statusList(bool isManga);
   Future<List<TrackSearch>> search(String query, bool isManga);
 
-  Future<List<TrackSearch>> ranked(String by, bool isManga);
-
   Future<List<TrackSearch>> listed(TrackStatus status, bool isManga);
 
   Future<String?> coverOf(TrackSearch entry) async => null;

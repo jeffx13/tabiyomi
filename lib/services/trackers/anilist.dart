@@ -295,33 +295,6 @@ class Anilist extends BaseTracker {
       ..totalChapter = jsonRes['media'][contentUnit] as int? ?? 0;
   }
 
-  @override
-  Future<List<TrackSearch>> ranked(String by, bool isManga) async {
-    final type = isManga ? "MANGA" : "ANIME";
-    final format = itemType == ItemType.novel ? "format_in" : "format_not_in";
-    final query =
-        '''
-    query {
-      Page(perPage: 50) {
-        media(type: $type, $format: [NOVEL], $by) {
-          ${_mediaFields(isManga)}
-        }
-      }
-    }
-    ''';
-
-    final Map<String, dynamic> vars = {};
-
-    final data = await _executeGraphQL(query, vars);
-
-    final entries = List<Map<String, dynamic>>.from(
-      data['Page']['media'] as List,
-    );
-    return entries
-        .map((jsonRes) => _mediaToTrackSearch(jsonRes, isManga))
-        .toList();
-  }
-
   String _mediaUrl(bool isManga, int id) =>
       'https://anilist.co/${isManga ? 'manga' : 'anime'}/$id';
 

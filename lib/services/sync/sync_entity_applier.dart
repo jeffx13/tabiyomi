@@ -209,6 +209,7 @@ class SyncEntityApplier {
       ..readingTimeSeconds = seconds
       ..offContinue = wire['offContinue'] as bool?
       ..offHistory = wire['offHistory'] as bool?
+      ..again = wire['again'] as bool?
       ..chapter.value = chapterLocal
       ..updatedAt = incoming;
     historyRepository.putSync(history);

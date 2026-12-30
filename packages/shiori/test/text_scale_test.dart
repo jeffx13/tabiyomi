@@ -51,11 +51,25 @@ void main() {
       tone: ShioriToastTone.success,
       actions: [ShioriToastAction('Share', () {})],
     ),
-    'ShioriProgressToast': ShioriProgressToast(
-      title: 'Bibliothek wird aktualisiert',
-      message: '1,284 of 52,113 · 12 failed',
-      value: 0.4,
-      stop: ShioriToastAction('Stop', () {}),
+    'ShioriStandingToast': ShioriStandingToast(
+      lines: [
+        ShioriToastLine(
+          icon: Symbols.sync_rounded,
+          title: 'Bibliothek wird aktualisiert',
+          detail: '1,284 of 52,113',
+          runs: true,
+          value: 0.4,
+          action: ShioriToastAction('Stop', () {}),
+        ),
+        ShioriToastLine(
+          icon: Symbols.shield_person_rounded,
+          title: 'www.eine-lange-adresse.example wants a check',
+          detail: '1,284 titles wait',
+          action: ShioriToastAction('Open', () {}),
+          onClose: () {},
+          closeLabel: 'Dismiss',
+        ),
+      ],
     ),
     'ShioriStatusChip': const Wrap(
       children: [

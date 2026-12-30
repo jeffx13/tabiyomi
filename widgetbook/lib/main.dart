@@ -434,11 +434,25 @@ Widget _toasts(BuildContext context) {
             tone: tone,
             actions: [if (withAction) ShioriToastAction('Details', () {})],
           ),
-        ShioriProgressToast(
-          title: 'Updating the library',
-          message: '12 of 230 · 1 failed',
-          value: 12 / 230,
-          stop: ShioriToastAction('Stop', () {}),
+        ShioriStandingToast(
+          lines: [
+            ShioriToastLine(
+              icon: Symbols.sync_rounded,
+              title: 'Updating the library',
+              detail: '12 of 230',
+              runs: true,
+              value: 12 / 230,
+              action: ShioriToastAction('Stop', () {}),
+            ),
+            ShioriToastLine(
+              icon: Symbols.shield_person_rounded,
+              title: 'iyf.tv wants a check',
+              detail: '9 titles wait',
+              action: ShioriToastAction('Open', () {}),
+              onClose: () {},
+              closeLabel: 'Dismiss',
+            ),
+          ],
         ),
       ],
     ),

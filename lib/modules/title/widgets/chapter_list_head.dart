@@ -1,3 +1,4 @@
+import 'package:mangayomi/modules/title/widgets/catch_up_line.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,6 +80,7 @@ class ChapterListHead extends ConsumerWidget {
             onNumber: chapters.isEmpty ? null : onNumber,
           ),
         if (sourceExist) UnlistedChaptersLine(manga: manga),
+        if (!none && manga.id != null) CatchUpLine(manga: manga),
         if (!none)
           Consumer(
             builder: (context, ref, child) => OffWhileSelecting(

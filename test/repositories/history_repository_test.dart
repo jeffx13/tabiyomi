@@ -35,6 +35,28 @@ void main() {
     expect(isar.mangas.getSync(1)!.lastRead, int.parse(row.date!));
   });
 
+  test('a chapter opened that was read before is read again', () async {
+    final next = Chapter(id: 2, mangaId: 1, name: 'Chapter 2');
+    isar.writeTxnSync(() {
+      isar.chapters.putSync(next..manga.value = title);
+      next.manga.saveSync();
+    });
+    void finish(int id) => isar.writeTxnSync(
+      () => isar.chapters.putSync(isar.chapters.getSync(id)!..isRead = true),
+    );
+    Future<bool?> openedAgain(Chapter opened) async {
+      await historyRepository.readNow(title, opened);
+      return historyRepository.findListed(1)!.again;
+    }
+
+    expect(await openedAgain(chapter), isFalse);
+    finish(1);
+    expect(await openedAgain(chapter), isFalse);
+    expect(await openedAgain(next), isFalse);
+    expect(await openedAgain(chapter), isTrue);
+    expect(historyRepository.repeatedIds(), [1]);
+  });
+
   test('a line read since it was removed stays', () async {
     await historyRepository.readNow(title, chapter);
     final row = isar.historys.where().findAllSync().single.id!;

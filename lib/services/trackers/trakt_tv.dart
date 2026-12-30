@@ -108,47 +108,6 @@ class TraktTv extends BaseTracker with ExpiringOAuthTracker {
     }
   }
 
-  static int _lengthOf(Map show) =>
-      const ['ended', 'canceled'].contains(show['status'])
-      ? show['aired_episodes'] as int? ?? 0
-      : 0;
-
-  TrackSearch _entry(Map node, {required bool film}) {
-    final length = film ? 1 : _lengthOf(node);
-    return TrackSearch(
-      mediaId: node['ids']?['trakt'],
-      syncId: syncId,
-      title: node['title'] ?? '',
-      summary: node['overview'] ?? '',
-      totalChapter: length,
-      aired: length > 0 ? null : node['aired_episodes'],
-      coverUrl: traktCoverUrl(node),
-      score: (node['rating'] as num?)?.toDouble(),
-      startDate: '${node['year'] ?? ''}',
-      publishingType: film ? 'movie' : 'show',
-      publishingStatus: node['status'],
-      trackingUrl:
-          'https://trakt.tv/${film ? 'movies' : 'shows'}/${node['ids']?['slug']}',
-    );
-  }
-
-  @override
-  Future<List<TrackSearch>> ranked(String by, bool isManga) async {
-    final kind = isManga ? 'movie' : 'show';
-    final url = Uri.parse('$_baseApiUrl/${kind}s/$by').replace(
-      queryParameters: {
-        'extended': 'full,images',
-        'clientId': _clientId,
-        'limit': '50',
-      },
-    );
-    final result = await _makeGetRequest(url, await getAccessToken());
-    return [
-      for (final row in jsonDecode(result.body) as List? ?? const [])
-        _entry(row[kind] ?? row, film: isManga),
-    ];
-  }
-
   @override
   Future<List<TrackSearch>> listed(TrackStatus status, bool isManga) async {
     final list = switch (status) {
@@ -174,7 +133,7 @@ class TraktTv extends BaseTracker with ExpiringOAuthTracker {
   }
 
   TrackSearch? _listed(Map row, TrackStatus status, {required bool film}) {
-    final entry = _entry(row[film ? 'movie' : 'show'], film: film);
+    final entry = traktEntry(row[film ? 'movie' : 'show'], film: film);
     if (status == TrackStatus.planToWatch) {
       return entry
         ..status = status.name
@@ -272,7 +231,7 @@ class TraktTv extends BaseTracker with ExpiringOAuthTracker {
       Uri.parse('$_baseApiUrl/shows/$mediaId?extended=full'),
       accessToken,
     );
-    return _lengthOf(jsonDecode(result.body) as Map);
+    return traktLength(jsonDecode(result.body) as Map);
   }
 
   bool _isMovie(Track track) =>
@@ -295,7 +254,7 @@ class TraktTv extends BaseTracker with ExpiringOAuthTracker {
     final result = await _makeGetRequest(url, accessToken);
     return [
       for (final row in jsonDecode(result.body) as List? ?? const [])
-        _entry(row[row['type']], film: row['type'] == 'movie'),
+        traktEntry(row[row['type']], film: row['type'] == 'movie'),
     ];
   }
 
@@ -474,10 +433,7 @@ class TraktTv extends BaseTracker with ExpiringOAuthTracker {
   };
 
   Future<Response> _makeGetRequest(Uri url, String accessToken) async {
-    final response = await http.get(
-      url,
-      headers: await _headers(accessToken),
-    );
+    final response = await http.get(url, headers: await _headers(accessToken));
     ensureTrackerAnswered(trackerName, response);
     return response;
   }

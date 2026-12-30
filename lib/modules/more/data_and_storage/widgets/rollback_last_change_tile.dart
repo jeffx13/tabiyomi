@@ -29,10 +29,7 @@ class RollbackLastChangeTile extends ConsumerWidget {
       icon: Symbols.settings_backup_restore_rounded,
       title: l10n.roll_back_last_change,
       subtitle: single
-          ? l10n.roll_back_last_change_subtitle(
-              when(snapshots.first),
-              snapshots.first.description,
-            )
+          ? '${when(snapshots.first)} — ${snapshots.first.description}'
           : l10n.roll_back_available_count(snapshots.length),
       destructive: true,
       onTap: () async {

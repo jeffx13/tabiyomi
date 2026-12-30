@@ -78,7 +78,7 @@ void main() {
       expect(results.first.searchTarget.query, 'Better Call Saul');
       expect(results.first.searchTarget.itemType, ItemType.anime);
       expect(results.first.kind, MediaKind.show);
-      expect(results.first.genres, ['drama', 'crime']);
+      expect(results.first.genres, ['Drama', 'Crime']);
       expect(results.first.imgURLs, [
         'https://media.trakt.tv/better-call-saul.webp',
       ]);

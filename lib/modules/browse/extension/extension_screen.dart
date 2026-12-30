@@ -254,8 +254,13 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
               ),
             );
           },
-          error: (error, _) =>
-              ErrorState(detail: error, onRetry: _refreshSources),
+          error: (error, _) => ErrorState(
+            detail: error,
+            onRetry: () {
+              ref.invalidate(getExtensionsStreamProvider(widget.itemType));
+              _refreshSources();
+            },
+          ),
           loading: () => const _Loading(),
         ),
       ),

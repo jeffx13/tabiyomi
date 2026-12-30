@@ -7,6 +7,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/services/reader/chapter_progress.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -204,11 +205,23 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
         label: l10n.download,
         onPressed: () {
           clearSelection();
-          downloadFromSources(this.context, ref, [
+          final next = [
             for (final (history: _, :chapter, :manga) in lines)
-              pickUpAfter(manga, chapter..manga.value = manga, toDownload: true)
-                ..manga.value = manga,
-          ]);
+              if (pickUpAfter(
+                    manga,
+                    chapter..manga.value = manga,
+                    toDownload: true,
+                  )
+                  case final next
+                  when next.id != chapter.id ||
+                      !isFinished(manga.itemType, chapter))
+                next..manga.value = manga,
+          ];
+          if (next.isEmpty) {
+            botToast(l10n.nothing_new_to_download);
+            return;
+          }
+          downloadFromSources(this.context, ref, next);
         },
       ),
       ShioriBarAction(

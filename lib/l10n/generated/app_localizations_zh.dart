@@ -361,18 +361,34 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get mass_migration_complete => '来源已更换';
-
-  @override
-  String get mass_migration_complete_success_message => '所选作品均已更换来源。';
-
-  @override
-  String get mass_migration_complete_partial_message => '已完成，但仍有几部作品需要处理。';
-
-  @override
-  String mass_migration_route_summary(Object source, Object destination) {
-    return '$source → $destination';
+  String titles_moved(num count, String source) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 部作品已转到 $source',
+      zero: '没有作品被转移',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String titles_moved_of(Object count, Object total, String source) {
+    return '$total 部作品中有 $count 部已转到 $source';
+  }
+
+  @override
+  String get progress_came_along => '你的进度也一起转移了。';
+
+  @override
+  String get still_at_old_source => '仍在原来的来源';
+
+  @override
+  String no_match_at(String source) {
+    return '$source 上没有匹配';
+  }
+
+  @override
+  String get not_selected => '未选择';
 
   @override
   String mass_migration_there_already(int count) {
@@ -388,24 +404,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String mass_migration_becomes_one_episodes(String title, String source) {
     return '将与来自 $source 的《$title》合并为一部，两边的观看进度都会保留。';
   }
-
-  @override
-  String get mass_migration_processed => '已处理';
-
-  @override
-  String get mass_migration_matched => '已匹配';
-
-  @override
-  String get mass_migration_migrated => '已更换';
-
-  @override
-  String get mass_migration_skipped => '已跳过';
-
-  @override
-  String get mass_migration_failed => '失败';
-
-  @override
-  String get mass_migration_failed_items => '失败的作品';
 
   @override
   String get mass_migration_exit => '完成';
@@ -914,6 +912,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get completed => '已完结';
 
   @override
+  String get series_ended => '作品已完结';
+
+  @override
   String get tracker_status_completed => '已完成';
 
   @override
@@ -1329,9 +1330,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get add_tracker => '添加追踪';
-
-  @override
-  String get one_tracker => '1 个追踪器';
 
   @override
   String n_tracker(Object n) {
@@ -2092,17 +2090,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get update_category => '更新此分类';
 
   @override
-  String library_update_progress(Object cur, num failed, Object max) {
-    String _temp0 = intl.Intl.pluralLogic(
-      failed,
-      locale: localeName,
-      other: ' · $failed 部失败',
-      zero: '',
-    );
-    return '$cur / $max$_temp0';
-  }
-
-  @override
   String get library_update_running => '书架正在更新';
 
   @override
@@ -2697,6 +2684,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get nothing_to_resume => '还没有可继续的内容';
 
   @override
+  String get nothing_new_to_download => '没有可下载的新内容';
+
+  @override
   String get you_have_finished_reading => '你已读完';
 
   @override
@@ -2756,6 +2746,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String tracker_linked(String tracker) {
     return '已关联到 $tracker';
+  }
+
+  @override
+  String tracker_is_at(String tracker, String number) {
+    return '$tracker 已到 $number';
   }
 
   @override
@@ -4240,6 +4235,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String import_added(num newSeries, num newChapters) {
+    return '已添加 $newSeries 部新作品和 $newChapters 个新章节。';
+  }
+
+  @override
+  String import_updated(num count) {
+    return '已更新 $count 部作品。';
+  }
+
+  @override
   String restore_preview_kinds(Object manga, Object anime, num novels) {
     return '此备份包含 $manga 部漫画、$anime 部动画、$novels 本小说。';
   }
@@ -4252,15 +4257,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String restore_preview_local_folders(num count, Object folders) {
     return '本地书籍 $count 本；此设备上未设置的文件夹：$folders。';
-  }
-
-  @override
-  String import_result_message(
-    num newSeries,
-    num updatedSeries,
-    num newChapters,
-  ) {
-    return '已导入 $newSeries 部新作品，更新 $updatedSeries 部作品，添加 $newChapters 个章节。';
   }
 
   @override
@@ -4291,11 +4287,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get roll_back_last_change => '回滚上次更改';
-
-  @override
-  String roll_back_last_change_subtitle(Object date, Object description) {
-    return '保存于 $date — $description';
-  }
 
   @override
   String roll_back_available_count(Object count) {
@@ -5604,6 +5595,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get no_tracker_connected => '未连接追踪器';
 
   @override
+  String no_tracker_for_kind(String kind) {
+    return '没有已连接的$kind追踪服务';
+  }
+
+  @override
   String get no_tracker_connected_message =>
       '在这里查看你的 AniList、MyAnimeList 或 Kitsu 列表。';
 
@@ -5904,6 +5900,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get group_reading => '阅读';
+
+  @override
+  String get group_turning => '翻页与滚动';
+
+  @override
+  String get group_episode_end => '一集结束时';
+
+  @override
+  String get group_streams => '在线播放';
+
+  @override
+  String get group_leaving_app => '离开应用时';
+
+  @override
+  String get group_files => '文件';
 
   @override
   String get group_reading_watching => '阅读与观看';
@@ -6738,37 +6749,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shelf_search_results => '搜索结果';
 
   @override
-  String get shelf_airing => '正在播出';
-
-  @override
   String get shelf_trending => '近期热门';
 
   @override
   String get shelf_upcoming => '即将推出';
 
   @override
-  String get shelf_all_time => '历史最佳';
+  String get shelf_watchlist_movies => '计划观看的电影';
 
   @override
-  String get shelf_watchlist_movies => '计划观看的电影';
+  String get shelf_trending_series => '近期热门剧集';
+
+  @override
+  String get shelf_popular_series => '热门剧集';
 
   @override
   String get shelf_trending_movies => '近期热门电影';
 
   @override
   String get shelf_popular_movies => '热门电影';
-
-  @override
-  String get shelf_top_movies => '历史最佳电影';
-
-  @override
-  String get shelf_top_manga => '历史最佳漫画';
-
-  @override
-  String get shelf_top_manhwa => '历史最佳韩漫';
-
-  @override
-  String get shelf_top_manhua => '历史最佳国漫';
 
   @override
   String get shelf_best_rated => '评分最高';
@@ -8615,9 +8614,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get skip_intro_length => '跳过时长';
 
   @override
-  String get danmaku_delay => '弹幕延迟';
-
-  @override
   String get danmaku_delay_hint => '弹幕出现得太早就往 + 调，太晚就往 - 调。只对本作品生效，并会记住。';
 
   @override
@@ -9311,8 +9307,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get source_check_works => '正常';
 
   @override
-  String source_check_slow(int seconds) {
-    return '可用，但较慢（$seconds 秒）';
+  String source_works_slowly(String name, Object seconds) {
+    return '$name 可用，但较慢（$seconds 秒）';
   }
 
   @override
@@ -9412,6 +9408,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get source_check_open_web => '在网页视图中打开';
+
+  @override
+  String get open_site => '打开网站';
 
   @override
   String get source_check_hide => '隐藏来源';
@@ -9600,6 +9599,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get discover => '发现';
 
   @override
+  String get my_lists => '我的列表';
+
+  @override
   String get filter_languages => '筛选语言';
 
   @override
@@ -9625,6 +9627,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String site_check_title(String site) {
     return '$site 想确认你是真人';
+  }
+
+  @override
+  String site_check_asked(String site) {
+    return '$site 需要验证';
   }
 
   @override
@@ -10377,6 +10384,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get search_extensions => '搜索扩展';
 
   @override
+  String search_name(String name) {
+    return '搜索 $name';
+  }
+
+  @override
   String get reset_filters => '重置筛选';
 
   @override
@@ -10759,6 +10771,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get danmaku_find => '查找弹幕';
+
+  @override
+  String get danmaku_none => '没有弹幕';
+
+  @override
+  String get danmaku_all_settings => '全部弹幕设置';
+
+  @override
+  String get danmaku_flow => '数量与速度';
 
   @override
   String get danmaku_other_sites => '其他网站';

@@ -8,6 +8,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/title/widgets/read_action.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
+import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:mangayomi/utils/chapter_order.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
@@ -340,6 +341,37 @@ void main() {
         incognito: false,
       );
       expect((named?.chapter.name, named?.again), ('Chapter 4', false));
+    });
+
+    test('a title read to its end goes on with the next while it is read '
+        'again', () async {
+      Future<(String?, bool?)> named(
+        String opened, {
+        bool? again,
+        bool? offContinue,
+      }) async {
+        final manga = await six(read: 6);
+        await openedLast(manga, opened);
+        final row = historyRepository.findListed(manga.id!)!
+          ..again = again
+          ..offContinue = offContinue;
+        await db.writeTxn(() => db.historys.put(row));
+        final found = namedChapterOf(
+          manga,
+          manga.chapters.toList(),
+          incognito: false,
+        );
+        await forget();
+        return (found?.chapter.name, found?.again);
+      }
+
+      expect(await named('Chapter 4', again: true), ('Chapter 5', false));
+      expect(await named('Chapter 4'), ('Chapter 1', true));
+      expect(await named('Chapter 6', again: true), ('Chapter 1', true));
+      expect(await named('Chapter 4', again: true, offContinue: true), (
+        'Chapter 1',
+        true,
+      ));
     });
   });
 }

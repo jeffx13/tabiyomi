@@ -33,130 +33,125 @@ class TrackScreen extends ConsumerWidget {
     );
     final trackers = ref.watch(trackersProvider);
     final l10n = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.tracking)),
-      body: SingleChildScrollView(
-        padding: pageInsets(context),
-        child: StreamBuilder(
-          stream: trackRepository.watchAllWithSyncId(),
-          initialData: trackRepository.getAllPreferences(),
-          builder: (context, snapshot) {
-            final entries = snapshot.data!;
-            return Column(
-              children: [
-                ShioriSettingsGroup(
-                  children: [
-                    ShioriSwitchRow(
-                      autofocus: isTv,
-                      title: l10n.updateProgressAfterReading,
-                      value: updateProgressAfterReading,
-                      onChanged: (v) => ref
-                          .read(
-                            updateProgressAfterReadingStateProvider.notifier,
-                          )
-                          .set(v),
-                    ),
-                  ],
-                ),
-                ShioriSettingsGroup(
-                  title: l10n.services,
-                  footer: l10n.tracking_warning_info,
-                  children: [
-                    TrackListile(
-                      onTap: () => _signIn(
+    return SingleChildScrollView(
+      padding: pageInsets(context),
+      child: StreamBuilder(
+        stream: trackRepository.watchAllWithSyncId(),
+        initialData: trackRepository.getAllPreferences(),
+        builder: (context, snapshot) {
+          final entries = snapshot.data!;
+          return Column(
+            children: [
+              ShioriSettingsGroup(
+                children: [
+                  ShioriSwitchRow(
+                    autofocus: isTv,
+                    title: l10n.updateProgressAfterReading,
+                    value: updateProgressAfterReading,
+                    onChanged: (v) => ref
+                        .read(updateProgressAfterReadingStateProvider.notifier)
+                        .set(v),
+                  ),
+                ],
+              ),
+              ShioriSettingsGroup(
+                title: l10n.services,
+                footer: l10n.tracking_warning_info,
+                children: [
+                  TrackListile(
+                    onTap: () => _signIn(
+                      TrackerProviders.anilist.syncId,
+                      () => (trackers.of(
                         TrackerProviders.anilist.syncId,
-                        () => (trackers.of(
-                          TrackerProviders.anilist.syncId,
-                        ) as Anilist).login(),
-                      ),
-                      id: TrackerProviders.anilist.syncId,
-                      entries: entries,
+                      ) as Anilist).login(),
                     ),
-                    TrackListile(
-                      onTap: () => showBangumiTokenSheet(
-                        context,
-                        login: (token) => (trackers.of(
-                          TrackerProviders.bangumi.syncId,
-                        ) as BangumiTracker).login(token),
-                      ),
-                      id: TrackerProviders.bangumi.syncId,
-                      entries: entries,
+                    id: TrackerProviders.anilist.syncId,
+                    entries: entries,
+                  ),
+                  TrackListile(
+                    onTap: () => showBangumiTokenSheet(
+                      context,
+                      login: (token) => (trackers.of(
+                        TrackerProviders.bangumi.syncId,
+                      ) as BangumiTracker).login(token),
                     ),
-                    TrackListile(
-                      onTap: () => showKitsuLoginDialog(
-                        context,
-                        login: (email, password) => (trackers.of(
-                          TrackerProviders.kitsu.syncId,
-                        ) as Kitsu).login(email, password),
-                      ),
-                      id: TrackerProviders.kitsu.syncId,
-                      entries: entries,
+                    id: TrackerProviders.bangumi.syncId,
+                    entries: entries,
+                  ),
+                  TrackListile(
+                    onTap: () => showKitsuLoginDialog(
+                      context,
+                      login: (email, password) =>
+                          (trackers.of(TrackerProviders.kitsu.syncId) as Kitsu)
+                              .login(email, password),
                     ),
-                    TrackListile(
-                      onTap: () => _signIn(
+                    id: TrackerProviders.kitsu.syncId,
+                    entries: entries,
+                  ),
+                  TrackListile(
+                    onTap: () => _signIn(
+                      TrackerProviders.myAnimeList.syncId,
+                      () => (trackers.of(
                         TrackerProviders.myAnimeList.syncId,
-                        () => (trackers.of(
-                          TrackerProviders.myAnimeList.syncId,
-                        ) as MyAnimeList).login(),
-                      ),
-                      id: TrackerProviders.myAnimeList.syncId,
-                      entries: entries,
+                      ) as MyAnimeList).login(),
                     ),
-                    TrackListile(
-                      onTap: () => _signIn(
-                        TrackerProviders.simkl.syncId,
-                        () => (trackers.of(
-                          TrackerProviders.simkl.syncId,
-                        ) as Simkl).login(),
-                      ),
-                      id: TrackerProviders.simkl.syncId,
-                      entries: entries,
+                    id: TrackerProviders.myAnimeList.syncId,
+                    entries: entries,
+                  ),
+                  TrackListile(
+                    onTap: () => _signIn(
+                      TrackerProviders.simkl.syncId,
+                      () =>
+                          (trackers.of(TrackerProviders.simkl.syncId) as Simkl)
+                              .login(),
                     ),
-                    TrackListile(
-                      onTap: () => _signIn(
+                    id: TrackerProviders.simkl.syncId,
+                    entries: entries,
+                  ),
+                  TrackListile(
+                    onTap: () => _signIn(
+                      TrackerProviders.trakt.syncId,
+                      () => (trackers.of(
                         TrackerProviders.trakt.syncId,
-                        () => (trackers.of(
-                          TrackerProviders.trakt.syncId,
-                        ) as TraktTv).login(),
-                      ),
-                      id: TrackerProviders.trakt.syncId,
-                      entries: entries,
+                      ) as TraktTv).login(),
                     ),
-                  ],
-                ),
-                ShioriSettingsGroup(
-                  title: l10n.on_this_device,
-                  children: [
-                    ShioriSwitchRow(
-                      title: l10n.local_tracking,
-                      subtitle: l10n.local_tracking_desc,
-                      value: entries.any(
-                        (e) => e.syncId == TrackerProviders.local.syncId,
-                      ),
-                      onChanged: (on) {
-                        final local = trackers.of(
-                          TrackerProviders.local.syncId,
-                        ) as LocalTracker;
-                        on ? local.enable() : local.disable();
-                      },
+                    id: TrackerProviders.trakt.syncId,
+                    entries: entries,
+                  ),
+                ],
+              ),
+              ShioriSettingsGroup(
+                title: l10n.on_this_device,
+                children: [
+                  ShioriSwitchRow(
+                    title: l10n.local_tracking,
+                    subtitle: l10n.local_tracking_desc,
+                    value: entries.any(
+                      (e) => e.syncId == TrackerProviders.local.syncId,
                     ),
-                  ],
-                ),
-                ShioriSettingsGroup(
-                  children: [
-                    ShioriSettingRow(
-                      icon: Symbols.tune_rounded,
-                      title: l10n.manage_trackers,
-                      arrow: true,
-                      onTap: () => context.push('/manageTrackers'),
-                    ),
-                  ],
-                ),
-                if (isDesktop) const DiscordSettings(),
-              ],
-            );
-          },
-        ),
+                    onChanged: (on) {
+                      final local = trackers.of(
+                        TrackerProviders.local.syncId,
+                      ) as LocalTracker;
+                      on ? local.enable() : local.disable();
+                    },
+                  ),
+                ],
+              ),
+              ShioriSettingsGroup(
+                children: [
+                  ShioriSettingRow(
+                    icon: Symbols.tune_rounded,
+                    title: l10n.manage_trackers,
+                    arrow: true,
+                    onTap: () => context.push('/manageTrackers'),
+                  ),
+                ],
+              ),
+              if (isDesktop) const DiscordSettings(),
+            ],
+          );
+        },
       ),
     );
   }

@@ -105,7 +105,7 @@ Future<void> _update(
     return;
   }
   notifier.begin();
-  VoidCallback? dismissToast;
+  VoidCallback? closeLine;
   final LibraryUpdateResult result;
   try {
     if (await isOffline()) {
@@ -113,30 +113,30 @@ Future<void> _update(
       return;
     }
     BackgroundWork.startedByPerson(BackgroundWorkKind.libraryUpdate);
-    (String, double?) at(int done, int failed, int total) => (
-      l10n.library_update_progress(done, failed, total),
-      done == 0 ? null : done / total,
+    ShioriToastLine at(int done, int total) => ShioriToastLine(
+      icon: Symbols.sync_rounded,
+      title: l10n.background_updating_library,
+      detail: l10n.done_of_total('$done', '$total'),
+      runs: true,
+      value: done == 0 ? null : done / total,
+      action: ShioriToastAction(l10n.stop, () {
+        closeLine?.call();
+        notifier.stop();
+      }),
     );
-    final progress = ValueNotifier(at(0, 0, mangaList.length));
-    dismissToast = botToast(
-      l10n.background_updating_library,
-      progress: progress,
-      second: 86400,
-      dismissDirections: [DismissDirection.none],
-      actions: [ShioriToastAction(l10n.stop, notifier.stop)],
-    );
+    final line = ValueNotifier(at(0, mangaList.length));
+    closeLine = standingLine(line);
     result = await notifier.runUpdate(
       mayGoOn: () async => !await isOffline(),
       mangaList: mangaList,
       itemtype: itemtype,
       wholeLibrary: wholeLibrary,
-      onProgress: (done, failed, total) =>
-          progress.value = at(done, failed, total),
+      onProgress: (done, failed, total) => line.value = at(done, total),
       onCheck: updateAfterCheck(container),
       onLateDownloads: () => restartQueue(container),
     );
   } finally {
-    dismissToast?.call();
+    closeLine?.call();
     notifier.end();
   }
   if (wholeLibrary && !result.stopped) {

@@ -219,46 +219,6 @@ class Kitsu extends BaseTracker with ExpiringOAuthTracker {
   }
 
   @override
-  Future<List<TrackSearch>> ranked(String by, bool isManga) async {
-    final novels = itemType == ItemType.novel;
-    final response = await http.get(
-      Uri.parse('$_baseUrl${isManga ? 'manga' : 'anime'}').replace(
-        queryParameters: {
-          'sort': by,
-          'page[limit]': '20',
-          if (novels) 'filter[subtype]': 'novel',
-        },
-      ),
-    );
-    ensureTrackerAnswered(trackerName, response);
-    final data = json.decode(utf8.decode(response.bodyBytes));
-
-    final entries = List<Map<String, dynamic>>.from(data['data'])
-        .where((e) => (e["attributes"]["subtype"] == "novel") == novels)
-        .toList();
-    final totalChapter = isManga ? "chapterCount" : "episodeCount";
-    return entries.map((jsonRes) {
-      final mediaId = jsonRes['id'] is String
-          ? int.parse(jsonRes['id'])
-          : jsonRes['id'];
-      final attributes = jsonRes['attributes'];
-      return TrackSearch(
-        libraryId: mediaId,
-        syncId: syncId,
-        trackingUrl: _mediaUrl(isManga ? 'manga' : 'anime', mediaId),
-        mediaId: mediaId,
-        summary: attributes['synopsis'] ?? "",
-        totalChapter: (attributes[totalChapter] ?? 0),
-        coverUrl: attributes['posterImage']?['original'] ?? "",
-        title: attributes['canonicalTitle'],
-        startDate: "",
-        score: kitsuRatingOutOfTen(attributes['averageRating']),
-        publishingType: (attributes['subtype'] ?? ""),
-      );
-    }).toList();
-  }
-
-  @override
   Future<List<TrackSearch>> listed(TrackStatus status, bool isManga) async {
     final type = isManga ? "manga" : "anime";
     final userId = _getUserId();

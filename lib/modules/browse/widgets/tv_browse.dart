@@ -165,6 +165,12 @@ class _TvBrowseState extends ConsumerState<TvBrowse>
           onPressed: () => context.push('/discover'),
           icon: Icon(Symbols.trending_up_rounded, color: muted),
         ),
+      if (!isExtensionTab)
+        IconButton(
+          tooltip: context.l10n.my_lists,
+          onPressed: () => context.push('/myLists'),
+          icon: Icon(Symbols.list_alt_rounded, color: muted),
+        ),
       if (!_isSearch)
         ShioriMenuButton(
           tooltip: MaterialLocalizations.of(context).moreButtonTooltip,

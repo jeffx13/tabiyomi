@@ -170,6 +170,11 @@ List<SettingsEntry> _appearance() {
       ],
     ),
     row(
+      (l) => l.own_color,
+      group: theme,
+      words: 'custom colour hex accent 自定义 自选颜色 色 색',
+    ),
+    row(
       (l) => l.pure_black_dark_mode,
       group: theme,
       words: 'oled amoled night 纯黑 漆黑',
@@ -180,16 +185,6 @@ List<SettingsEntry> _appearance() {
           (l) => l.settings_needs_dark,
         ),
       ],
-    ),
-    row(
-      (l) => l.own_color,
-      group: theme,
-      words: 'custom colour hex accent 自定义 自选颜色 色 색',
-    ),
-    row(
-      (l) => l.accent_from_covers,
-      group: theme,
-      words: 'colour dynamic 封面颜色 表紙 표지',
     ),
     row((l) => l.tint_surfaces_with_palette, group: theme, words: 'color 染色'),
     row(
@@ -209,21 +204,27 @@ List<SettingsEntry> _appearance() {
         ),
       ],
     ),
+    row(
+      (l) => l.accent_from_covers,
+      group: theme,
+      words: 'colour dynamic 封面颜色 表紙 표지',
+    ),
     if (isMobile && !isTv)
       _group(page, (l) => l.app_icon, words: 'home screen 图标 アイコン 아이콘'),
     _group(page, interface),
-    row(
-      (l) => l.app_ui_scale,
-      group: interface,
-      words: 'zoom size large 缩放 大小 文字',
-    ),
     row(
       (l) => l.app_language,
       group: interface,
       words: 'language locale 语言 言語 언어',
     ),
+    row(
+      (l) => l.app_ui_scale,
+      group: interface,
+      words: 'zoom size large 缩放 大小 文字',
+    ),
     row((l) => l.font, group: interface, words: 'typeface 字体 フォント 글꼴'),
     _group(page, navigation, words: 'tabs bar 标签栏'),
+    row((l) => l.reorder_navigation, group: navigation, words: 'tabs order 排序'),
     if (!isTv)
       row(
         (l) => l.tab_bar,
@@ -238,7 +239,6 @@ List<SettingsEntry> _appearance() {
       words: 'reader player toolbar icons 按钮 ボタン 버튼',
     ),
     row((l) => l.show_updates_badge, group: navigation, words: 'count 角标'),
-    row((l) => l.reorder_navigation, group: navigation, words: 'tabs order 排序'),
     row(
       (l) => l.show_nav_double_tap_tooltip,
       group: navigation,
@@ -262,6 +262,8 @@ List<SettingsEntry> _library() {
   }) => SettingsEntry(page, title, group: group, words: words, needs: needs);
   String updates(AppLocalizations l) => l.updates;
   String categories(AppLocalizations l) => l.categories;
+  String swipe(AppLocalizations l) => l.chapter_swipe_actions;
+  String maintenance(AppLocalizations l) => l.group_library_maintenance;
   return [
     _page(page, words: '书架 ライブラリ 라이브러리'),
     _group(page, updates),
@@ -296,6 +298,16 @@ List<SettingsEntry> _library() {
           'sort episodes first last oldest newest reverse '
           '排序 顺序 倒序 並び順 정렬',
     ),
+    _group(page, swipe, words: 'gesture 滑动 手势'),
+    row((l) => l.chapter_swipe_start, group: swipe),
+    row((l) => l.chapter_swipe_end, group: swipe),
+    _group(page, maintenance, words: '书架 维护'),
+    row((l) => l.sourceless_title, group: maintenance, words: '缺失'),
+    row(
+      (l) => l.merge_manga_title,
+      group: maintenance,
+      words: 'duplicate 重复 合并',
+    ),
   ];
 }
 
@@ -322,8 +334,10 @@ List<SettingsEntry> _mangaReader() {
   String flash(AppLocalizations l) => l.flash_on_page_change;
   String layout(AppLocalizations l) => l.page_layout;
   String webtoon(AppLocalizations l) => l.reading_mode_webtoon;
-  String reading(AppLocalizations l) => l.group_reading;
-  String swipe(AppLocalizations l) => l.chapter_swipe_actions;
+  String mode(AppLocalizations l) => l.reading_mode;
+  String screen(AppLocalizations l) => l.group_screen;
+  String taps(AppLocalizations l) => l.book_taps;
+  String turning(AppLocalizations l) => l.group_turning;
   final needsFlash = [
     SettingsNeed.on(
       (l) => l.flash_on_page_change,
@@ -336,42 +350,55 @@ List<SettingsEntry> _mangaReader() {
     _tab(page, pages),
     _tab(page, controls),
     _tab(page, chapters),
+    _group(page, mode, tab: display),
     row(
       display,
       (l) => l.reading_mode_manga,
+      group: mode,
       words: 'default direction right left rtl ltr paged 方向 默认 阅读模式',
     ),
     row(
       display,
       (l) => l.reading_mode_strips,
+      group: mode,
       words: 'default webtoon manhwa manhua vertical 条漫 长条 默认',
     ),
-    row(display, (l) => l.scale_type, words: 'fit zoom 缩放'),
-    row(display, (l) => l.background_color, words: '背景色'),
-    row(display, (l) => l.fullscreen, words: '全屏 全画面 전체 화면'),
+    _group(page, screen, tab: display),
+    row(display, (l) => l.fullscreen, group: screen, words: '全屏 全画面 전체 화면'),
     if (readerOrientationSupported)
       row(
         display,
         (l) => l.reader_orientation,
+        group: screen,
         words: 'rotate landscape portrait 横屏 旋转 向き 회전',
       ),
+    row(
+      display,
+      (l) => l.keep_screen_on,
+      group: screen,
+      words: 'sleep awake 常亮 息屏 スリープ',
+    ),
     if (ScreenBrightness.isSupported)
-      row(display, (l) => l.screen_brightness, words: '亮度 明るさ 밝기'),
-    row(display, (l) => l.show_page_number),
-    row(display, (l) => l.keep_screen_on, words: 'sleep awake 常亮 息屏 スリープ'),
-    row(display, (l) => l.animate_page_transitions, words: '动画'),
-    row(display, (l) => l.double_tap, words: 'zoom panel guided view 双击 分镜 コマ'),
-    row(display, (l) => l.double_tap_animation_speed, words: '双击'),
+      row(
+        display,
+        (l) => l.screen_brightness,
+        group: screen,
+        words: '亮度 明るさ 밝기',
+      ),
+    row(display, (l) => l.show_page_number, group: screen),
+    row(display, (l) => l.background_color, group: screen, words: '背景色'),
     _group(page, flash, tab: display, words: 'e-ink oled 闪烁'),
     row(display, (l) => l.flash_on_page_change, group: flash),
     row(display, (l) => l.flash_color, group: flash, needs: needsFlash),
     row(display, (l) => l.flash_frequency, group: flash, needs: needsFlash),
     row(display, (l) => l.flash_length, group: flash, needs: needsFlash),
+    row(pages, (l) => l.scale_type, words: 'fit zoom 缩放'),
     row(pages, (l) => l.crop_borders, words: 'margins 裁边 白边 余白'),
     row(pages, (l) => l.sharpen_pages, words: 'blurry scan upscale 锐化 模糊'),
-    row(pages, (l) => l.navigate_to_pan, words: 'zoom pan 平移 放大'),
     row(pages, (l) => l.page_preload_amount, words: 'preload cache 预加载'),
     _group(page, layout, tab: pages, words: 'double page spread 双页 見開き'),
+    row(pages, (l) => l.double_page_auto, group: layout, words: 'landscape'),
+    row(pages, (l) => l.double_page_single_first_page, group: layout),
     row(pages, (l) => l.split_wide_pages, group: layout, words: '分割 跨页'),
     row(
       pages,
@@ -401,8 +428,6 @@ List<SettingsEntry> _mangaReader() {
         ),
       ],
     ),
-    row(pages, (l) => l.double_page_single_first_page, group: layout),
-    row(pages, (l) => l.double_page_auto, group: layout, words: 'landscape'),
     row(pages, (l) => l.landscape_zoom, group: layout, words: '横屏'),
     row(
       pages,
@@ -416,24 +441,67 @@ List<SettingsEntry> _mangaReader() {
       ],
     ),
     _group(page, webtoon, tab: pages, words: 'long strip 条漫 長条'),
-    row(pages, (l) => l.webtoon_disable_zoom_out, group: webtoon),
-    row(pages, (l) => l.webtoon_double_tap_zoom_enabled, group: webtoon),
     row(pages, (l) => l.show_page_gaps, group: webtoon, words: '间距'),
     row(pages, (l) => l.webtoon_side_padding, group: webtoon, words: '边距'),
+    row(pages, (l) => l.webtoon_double_tap_zoom_enabled, group: webtoon),
+    row(pages, (l) => l.webtoon_disable_zoom_out, group: webtoon),
+    _group(page, taps, tab: controls),
     row(
       controls,
       (l) => l.use_page_tap_zones,
+      group: taps,
       words: 'tap zones touch 点按 翻页 タップ',
     ),
-    row(controls, (l) => l.navigation_layout, words: 'tap zones layout'),
-    row(controls, (l) => l.tapping_inversion, words: 'invert swap 反转'),
-    row(controls, (l) => l.reader_hide_threshold, words: 'menu toolbar 菜单'),
-    row(controls, (l) => l.show_navigation_overlay_on_start),
-    if (VolumeKeys.isSupported) ...[
-      row(controls, (l) => l.volume_keys_paging, words: 'buttons 音量键 音量ボタン'),
+    row(
+      controls,
+      (l) => l.navigation_layout,
+      group: taps,
+      words: 'tap zones layout',
+    ),
+    row(
+      controls,
+      (l) => l.tapping_inversion,
+      group: taps,
+      words: 'invert swap 反转',
+    ),
+    row(controls, (l) => l.show_navigation_overlay_on_start, group: taps),
+    row(
+      controls,
+      (l) => l.double_tap,
+      group: taps,
+      words: 'zoom panel guided view 双击 分镜 コマ',
+    ),
+    row(
+      controls,
+      (l) => l.double_tap_animation_speed,
+      group: taps,
+      words: '双击',
+    ),
+    _group(page, turning, tab: controls),
+    row(
+      controls,
+      (l) => l.animate_page_transitions,
+      group: turning,
+      words: '动画',
+    ),
+    row(
+      controls,
+      (l) => l.navigate_to_pan,
+      group: turning,
+      words: 'zoom pan 平移 放大',
+    ),
+    if (VolumeKeys.isSupported)
+      row(
+        controls,
+        (l) => l.volume_keys_paging,
+        group: turning,
+        words: 'buttons 音量键 音量ボタン',
+      ),
+    if (VolumeKeys.isSupported)
       row(
         controls,
         (l) => l.volume_keys_inverted,
+        group: turning,
         needs: [
           SettingsNeed.on(
             (l) => l.volume_keys_paging,
@@ -441,16 +509,17 @@ List<SettingsEntry> _mangaReader() {
           ),
         ],
       ),
-    ],
-    _group(page, reading, tab: chapters),
-    row(chapters, (l) => l.skip_read_chapters, group: reading, words: '跳过'),
-    row(chapters, (l) => l.skip_filtered_chapters, group: reading),
-    row(chapters, (l) => l.skip_duplicate_chapters, group: reading),
-    row(chapters, (l) => l.mark_duplicate_chapters_read, group: reading),
-    row(chapters, (l) => l.warn_missing_chapters, group: reading),
-    _group(page, swipe, tab: chapters, words: 'gesture 滑动 手势'),
-    row(chapters, (l) => l.chapter_swipe_start, group: swipe),
-    row(chapters, (l) => l.chapter_swipe_end, group: swipe),
+    row(
+      controls,
+      (l) => l.reader_hide_threshold,
+      group: turning,
+      words: 'menu toolbar 菜单',
+    ),
+    row(chapters, (l) => l.skip_read_chapters, words: '跳过'),
+    row(chapters, (l) => l.skip_filtered_chapters),
+    row(chapters, (l) => l.skip_duplicate_chapters),
+    row(chapters, (l) => l.mark_duplicate_chapters_read),
+    row(chapters, (l) => l.warn_missing_chapters),
   ];
 }
 
@@ -474,21 +543,25 @@ List<SettingsEntry> _novelReader() {
   const screen = SettingsTab.bookControls;
   const aloud = SettingsTab.readAloud;
   const lookUp = SettingsTab.lookUp;
+  String view(AppLocalizations l) => l.book_view;
   String layout(AppLocalizations l) => l.book_layout;
+  String reading(AppLocalizations l) => l.group_reading;
+  String status(AppLocalizations l) => l.book_status_line;
   String dictionaries(AppLocalizations l) => l.book_dictionaries;
   String translation(AppLocalizations l) => l.book_lookup_translation;
   String ask(AppLocalizations l) => l.ask_ai;
   String card(AppLocalizations l) => l.book_lookup_card_settings;
-  bool view(WidgetRef ref, String view) {
+  bool viewed(WidgetRef ref, String view) {
     final o = ref.watch(bookReaderOptionsProvider);
     return o.bookView == view || o.webView == view;
   }
 
   final needsPaged = [
-    SettingsNeed.value(
+    SettingsNeed(
       (l) => l.book_view_books,
-      (l) => l.book_view_pages,
-      (ref) => view(ref, 'paged'),
+      (ref, _) => viewed(ref, 'paged'),
+      (l) => l.settings_needs_value(l.book_view_books, l.book_view_pages),
+      tab: look,
     ),
   ];
   SettingsEntry under(SettingsText title, {String words = ''}) => SettingsEntry(
@@ -509,51 +582,71 @@ List<SettingsEntry> _novelReader() {
     if (hasWebView) ...[
       row(look, (l) => l.book_font, words: 'typeface 字体 フォント 글꼴'),
       row(look, (l) => l.book_font_zh, words: 'chinese 中文字体'),
-      row(look, (l) => l.book_view_books, words: 'scroll pages 翻页 滚动'),
-      row(look, (l) => l.book_view_web, words: 'scroll pages 网络小说'),
+      _group(page, view, tab: look, words: 'scroll pages 翻页 滚动'),
       row(
         look,
-        (l) => l.book_stop_at_chapter_ends,
-        needs: [
-          SettingsNeed.value(
-            (l) => l.book_view_books,
-            (l) => l.book_view_scroll,
-            (ref) => view(ref, 'scrolled'),
-          ),
-        ],
+        (l) => l.book_view_books,
+        group: view,
+        words: 'scroll pages 翻页 滚动',
+      ),
+      row(
+        look,
+        (l) => l.book_view_web,
+        group: view,
+        words: 'scroll pages 网络小说',
       ),
       row(
         look,
         (l) => l.book_page_turn,
+        group: view,
         words: 'animation curl 翻页动画',
         needs: needsPaged,
       ),
-      row(look, (l) => l.book_two_pages, words: 'spread 双页', needs: needsPaged),
-      row(look, (l) => l.book_taps, words: 'tap zones 点按', needs: needsPaged),
-      SettingsEntry(page, layout, tab: look, words: 'spacing margins 版式'),
+      row(
+        look,
+        (l) => l.book_two_pages,
+        group: view,
+        words: 'spread 双页',
+        needs: needsPaged,
+      ),
+      row(
+        look,
+        (l) => l.book_stop_at_chapter_ends,
+        group: view,
+        needs: [
+          SettingsNeed.value(
+            (l) => l.book_view_books,
+            (l) => l.book_view_scroll,
+            (ref) => viewed(ref, 'scrolled'),
+          ),
+        ],
+      ),
+      _group(page, layout, tab: look, words: 'spacing margins 版式'),
+      row(look, (l) => l.book_margins, group: layout, words: '页边距'),
+      row(look, (l) => l.book_line_length, group: layout, words: 'width 行宽'),
+      row(look, (l) => l.book_line_spacing, group: layout, words: '行距'),
+      row(look, (l) => l.book_paragraphs, group: layout, words: 'indent 段落 缩进'),
+      row(look, (l) => l.book_justify, group: layout, words: '对齐'),
+      row(look, (l) => l.book_hyphenate, group: layout, words: '断字'),
+      row(look, (l) => l.book_character_spacing, group: layout, words: '字距'),
+      row(look, (l) => l.book_word_spacing, group: layout, words: '词距'),
+      row(look, (l) => l.book_bold, group: layout, words: '加粗'),
+      row(look, (l) => l.book_publisher_styles, group: layout, words: '出版社样式'),
+      row(look, (l) => l.book_vertical_text, group: layout, words: '竖排 直排 縦書き'),
+      row(look, (l) => l.book_horizontal_text, group: layout, words: '横排'),
+      _group(page, reading, tab: look),
       row(
         look,
         (l) => l.book_translate_paragraphs,
+        group: reading,
         words: 'translation bilingual 翻译 对照 翻訳 번역',
       ),
-      row(look, (l) => l.book_line_spacing, group: layout, words: '行距'),
-      row(look, (l) => l.book_margins, group: layout, words: '页边距'),
-      row(look, (l) => l.book_line_length, group: layout, words: 'width 行宽'),
-      row(look, (l) => l.book_character_spacing, group: layout, words: '字距'),
-      row(look, (l) => l.book_word_spacing, group: layout, words: '词距'),
-      row(look, (l) => l.book_paragraphs, words: 'indent 段落 缩进'),
-      row(look, (l) => l.book_justify, words: '对齐'),
-      row(look, (l) => l.book_hyphenate, words: '断字'),
-      row(look, (l) => l.book_bold, words: '加粗'),
-      row(look, (l) => l.book_publisher_styles, words: '出版社样式'),
-      row(look, (l) => l.book_vertical_text, words: '竖排 直排 縦書き'),
-      row(look, (l) => l.book_horizontal_text, words: '横排'),
-      row(look, (l) => l.book_line_guide, words: 'ruler 尺'),
-      row(look, (l) => l.book_status_line, words: 'progress 状态栏 进度'),
-      row(look, (l) => l.book_show_place),
-      row(look, (l) => l.book_show_pages_left),
-      row(look, (l) => l.book_show_time_left),
-      row(look, (l) => l.book_show_percent),
+      row(look, (l) => l.book_line_guide, group: reading, words: 'ruler 尺'),
+      _group(page, status, tab: look, words: 'progress 状态栏 进度'),
+      row(look, (l) => l.book_show_place, group: status),
+      row(look, (l) => l.book_show_pages_left, group: status),
+      row(look, (l) => l.book_show_time_left, group: status),
+      row(look, (l) => l.book_show_percent, group: status),
     ] else ...[
       _group(page, (l) => l.theme, tab: look, words: 'night 主题'),
       _group(page, (l) => l.text_align, tab: look, words: '对齐'),
@@ -578,6 +671,8 @@ List<SettingsEntry> _novelReader() {
         ],
       ),
     ],
+    if (hasWebView)
+      row(screen, (l) => l.book_taps, words: 'tap zones 点按', needs: needsPaged),
     if (readerOrientationSupported)
       row(
         screen,
@@ -588,13 +683,15 @@ List<SettingsEntry> _novelReader() {
       row(screen, (l) => l.screen_brightness, words: '亮度 明るさ 밝기'),
     row(screen, (l) => l.keep_screen_on, words: 'sleep awake 常亮 息屏'),
     if (isMobile) row(screen, (l) => l.fullscreen, words: '全屏'),
-    if (!hasWebView) ...[
+    if (!hasWebView)
       row(screen, (l) => l.show_scroll_percentage, words: 'progress 进度'),
+    if (!hasWebView)
       row(screen, (l) => l.remove_extra_paragraph_spacing, words: '段落'),
+    if (!hasWebView)
       row(screen, (l) => l.use_page_tap_zones, words: 'tap zones 点按'),
-    ],
-    if (VolumeKeys.isSupported) ...[
+    if (VolumeKeys.isSupported)
       row(screen, (l) => l.volume_keys_paging, words: 'buttons 音量键'),
+    if (VolumeKeys.isSupported)
       row(
         screen,
         (l) => l.volume_keys_inverted,
@@ -605,19 +702,22 @@ List<SettingsEntry> _novelReader() {
           ),
         ],
       ),
-    ],
-    if (page.tabs.contains(aloud)) ...[
+    if (page.tabs.contains(aloud))
       row(aloud, (l) => l.book_voice, words: 'tts speaker 嗓音 声音 声 목소리'),
+    if (page.tabs.contains(aloud))
       row(
         aloud,
         (l) => l.tts_dialogue_voice,
         words: 'quotes speech 对话 引号 会話 대화',
       ),
-      row(aloud, (l) => l.tts_speed, words: 'rate 语速 速度'),
-      row(aloud, (l) => l.tts_pitch, words: '音调 音高'),
-      row(aloud, (l) => l.tts_read_on, words: 'next chapter 连续'),
+    if (page.tabs.contains(aloud))
       row(aloud, (l) => l.tts_language, words: 'language 语言 言語 언어'),
-    ],
+    if (page.tabs.contains(aloud))
+      row(aloud, (l) => l.tts_speed, words: 'rate 语速 速度'),
+    if (page.tabs.contains(aloud))
+      row(aloud, (l) => l.tts_pitch, words: '音调 音高'),
+    if (page.tabs.contains(aloud))
+      row(aloud, (l) => l.tts_read_on, words: 'next chapter 连续'),
     _group(
       page,
       dictionaries,
@@ -685,16 +785,17 @@ List<SettingsEntry> _novelReader() {
     row(lookUp, (l) => l.book_lookup_instant, group: card, words: '即时查词'),
     row(lookUp, (l) => l.book_lookup_edge, group: card, words: 'top bottom'),
     row(lookUp, (l) => l.anki_settings, words: 'flashcard 卡片 背单词 単語'),
+    if (isIOS || isDesktop)
+      row(lookUp, (l) => l.anki_button, words: 'one tap flashcard 一键 制卡'),
+    if (isIOS || isDesktop)
+      row(lookUp, (l) => l.anki_word_audio, words: 'sound pronunciation 发音'),
+    if (isIOS || isDesktop)
+      row(lookUp, (l) => l.anki_picture, words: 'screenshot image 图片 画像'),
     row(lookUp, (l) => l.anki_deck),
     row(lookUp, (l) => l.anki_note_type),
     row(lookUp, (l) => l.anki_front_field),
     row(lookUp, (l) => l.anki_back_field),
     if (isIOS) row(lookUp, (l) => l.anki_profile),
-    if (isIOS || isDesktop) ...[
-      row(lookUp, (l) => l.anki_button, words: 'one tap flashcard 一键 制卡'),
-      row(lookUp, (l) => l.anki_word_audio, words: 'sound pronunciation 发音'),
-      row(lookUp, (l) => l.anki_picture, words: 'screenshot image 图片 画像'),
-    ],
   ];
 }
 
@@ -722,7 +823,12 @@ List<SettingsEntry> _player() {
   const screen = SettingsTab.screen;
   const comments = SettingsTab.comments;
   const advanced = SettingsTab.advanced;
+  String ending(AppLocalizations l) => l.group_episode_end;
   String openings(AppLocalizations l) => l.openings_endings;
+  String streams(AppLocalizations l) => l.group_streams;
+  String leaving(AppLocalizations l) => l.group_leaving_app;
+  String look(AppLocalizations l) => l.appearance;
+  String flow(AppLocalizations l) => l.danmaku_flow;
   String episodes(AppLocalizations l) => l.episode_details;
   String find(AppLocalizations l) => l.find_subtitles;
   String appearance(AppLocalizations l) => l.subtitle_appearance;
@@ -754,39 +860,60 @@ List<SettingsEntry> _player() {
           'double tap seek rewind fast seconds lock screen read aloud '
           '快进 快退 双击 锁屏',
     ),
-    row(playback, (l) => l.skip_button_jumps, words: 'skip opening 片头'),
-    row(playback, (l) => l.markEpisodeAsSeenSetting, words: 'watched 已看'),
-    row(playback, (l) => l.autoplay_next, words: 'autoplay next episode 连播'),
-    row(
-      playback,
-      (l) => l.autoplay_next_file,
-      words: 'autoplay audiobook sound 有声书 连播',
-    ),
     row(
       playback,
       (l) => l.scrub_pictures,
       words: 'preview thumbnail seek bar data 预览 缩略图',
     ),
+    _group(page, ending, tab: playback),
     row(
       playback,
-      (l) => l.skip_stream_ads,
-      words: 'advertising advertisement commercial hls 广告 去广告',
+      (l) => l.markEpisodeAsSeenSetting,
+      group: ending,
+      words: 'watched 已看',
     ),
     row(
       playback,
+      (l) => l.autoplay_next,
+      group: ending,
+      words: 'autoplay next episode 连播',
+    ),
+    row(
+      playback,
+      (l) => l.autoplay_next_file,
+      group: ending,
+      words: 'autoplay audiobook sound 有声书 连播',
+    ),
+    _group(page, openings, tab: playback, words: 'intro outro 片头 片尾'),
+    row(playback, (l) => l.enable_auto_skip, group: openings),
+    row(playback, (l) => l.aniskip, group: openings),
+    row(playback, (l) => l.aniskip_button_timeout, group: openings),
+    row(
+      playback,
+      (l) => l.skip_button_jumps,
+      group: openings,
+      words: 'skip opening 片头',
+    ),
+    _group(page, streams, tab: playback),
+    row(
+      playback,
       (l) => l.auto_server,
+      group: streams,
       words: 'server switch fail buffering 换源 服务器',
     ),
     if (isMobile && !isTv)
       row(
         playback,
         (l) => l.mobile_data_quality,
+        group: streams,
         words: 'resolution 1080p 720p 480p cellular 流量 画质',
       ),
-    _group(page, openings, tab: playback, words: 'intro outro 片头 片尾'),
-    row(playback, (l) => l.enable_auto_skip, group: openings),
-    row(playback, (l) => l.aniskip, group: openings),
-    row(playback, (l) => l.aniskip_button_timeout, group: openings),
+    row(
+      playback,
+      (l) => l.skip_stream_ads,
+      group: streams,
+      words: 'advertising advertisement commercial hls 广告 去广告',
+    ),
     _group(page, episodes, tab: playback, words: '剧集 标题'),
     row(
       playback,
@@ -806,7 +933,6 @@ List<SettingsEntry> _player() {
       words: 'language caption 语言 字幕',
     ),
     row(subtitles, (l) => l.subtitles_on_by_default, words: 'caption 字幕'),
-    row(subtitles, (l) => l.use_libass, words: 'ass ssa 字幕'),
     _group(page, find, tab: subtitles, words: 'search online download 字幕'),
     row(
       subtitles,
@@ -820,31 +946,8 @@ List<SettingsEntry> _player() {
       group: find,
       words: 'search online japanese chinese 字幕 语言',
     ),
-    _group(
-      page,
-      (l) => l.subtitle_keys,
-      tab: subtitles,
-      words: 'search online api subdl assrt jimaku 密钥 字幕',
-    ),
-    row(
-      subtitles,
-      (_) => 'Jimaku',
-      group: (l) => l.subtitle_keys,
-      words: 'key api subtitle japanese 密钥',
-    ),
-    row(
-      subtitles,
-      (_) => 'assrt.net',
-      group: (l) => l.subtitle_keys,
-      words: 'key api subtitle chinese 密钥 射手',
-    ),
-    row(
-      subtitles,
-      (_) => 'SubDL',
-      group: (l) => l.subtitle_keys,
-      words: 'key api subtitle 密钥',
-    ),
     _group(page, appearance, tab: subtitles, words: 'style color 字幕样式'),
+    row(subtitles, (l) => l.use_libass, group: appearance, words: 'ass ssa 字幕'),
     row(
       subtitles,
       (l) => l.override_ass_subtitles,
@@ -871,7 +974,32 @@ List<SettingsEntry> _player() {
       needs: needsStyle,
     ),
     row(subtitles, (l) => l.color, group: appearance, needs: needsStyle),
+    _group(
+      page,
+      (l) => l.subtitle_keys,
+      tab: subtitles,
+      words: 'search online api subdl assrt jimaku 密钥 字幕',
+    ),
+    row(
+      subtitles,
+      (_) => 'Jimaku',
+      group: (l) => l.subtitle_keys,
+      words: 'key api subtitle japanese 密钥',
+    ),
+    row(
+      subtitles,
+      (_) => 'assrt.net',
+      group: (l) => l.subtitle_keys,
+      words: 'key api subtitle chinese 密钥 射手',
+    ),
+    row(
+      subtitles,
+      (_) => 'SubDL',
+      group: (l) => l.subtitle_keys,
+      words: 'key api subtitle 密钥',
+    ),
     row(audio, (l) => l.audio_preferred_languages, words: 'language 语言'),
+    row(audio, (l) => l.remember_player_volume, words: '音量'),
     row(audio, (l) => l.enable_audio_pitch_correction, words: '变调'),
     row(audio, (l) => l.audio_channels, words: 'mono stereo 声道'),
     if (isDesktop) row(audio, (l) => l.volume_boost_cap, words: '音量'),
@@ -883,23 +1011,40 @@ List<SettingsEntry> _player() {
         (l) => l.forceLandscapeMode,
         words: 'orientation rotate landscape 横屏 旋转 向き 회전',
       ),
-    row(screen, (l) => l.remember_player_volume, words: '音量'),
-    if (isMobile && !isTv) ...[
-      row(screen, (l) => l.pip_on_leave, words: 'picture in picture 画中画'),
-      row(screen, (l) => l.keep_audio_in_background, words: 'lock 后台 锁屏'),
-    ],
     if (!isDesktop && !isTv)
       row(screen, (l) => l.remember_player_brightness, words: '亮度'),
+    if (isMobile && !isTv) _group(page, leaving, tab: screen),
+    if (isMobile && !isTv)
+      row(
+        screen,
+        (l) => l.pip_on_leave,
+        group: leaving,
+        words: 'picture in picture 画中画',
+      ),
+    if (isMobile && !isTv)
+      row(
+        screen,
+        (l) => l.keep_audio_in_background,
+        group: leaving,
+        words: 'lock 后台 锁屏',
+      ),
     row(comments, (l) => l.show_danmaku, words: 'danmaku comments 弹幕'),
-    row(comments, (l) => l.danmaku_outline, words: '描边'),
-    row(comments, (l) => l.color_opacity, words: 'transparency 透明度'),
-    row(comments, (l) => l.danmaku_size, words: '字号 大小'),
-    row(comments, (l) => l.speed, words: '速度'),
-    row(comments, (l) => l.danmaku_area, words: '区域'),
-    row(comments, (l) => l.danmaku_density, words: '密度'),
-    row(comments, (l) => l.danmaku_hide_spam, words: '过滤 屏蔽'),
-    row(comments, (l) => l.bold, words: '加粗'),
-    row(comments, (l) => l.danmaku_white, words: '白色'),
+    _group(page, look, tab: comments),
+    row(
+      comments,
+      (l) => l.color_opacity,
+      group: look,
+      words: 'transparency 透明度',
+    ),
+    row(comments, (l) => l.danmaku_size, group: look, words: '字号 大小'),
+    row(comments, (l) => l.danmaku_outline, group: look, words: '描边'),
+    row(comments, (l) => l.bold, group: look, words: '加粗'),
+    row(comments, (l) => l.danmaku_white, group: look, words: '白色'),
+    _group(page, flow, tab: comments),
+    row(comments, (l) => l.danmaku_density, group: flow, words: '密度'),
+    row(comments, (l) => l.danmaku_area, group: flow, words: '区域'),
+    row(comments, (l) => l.speed, group: flow, words: '速度'),
+    row(comments, (l) => l.danmaku_hide_spam, group: flow, words: '过滤 屏蔽'),
     _group(page, (l) => l.danmaku_hide_types, tab: comments, words: '屏蔽'),
     row(
       advanced,
@@ -938,6 +1083,8 @@ List<SettingsEntry> _downloads() {
   const downloads = SettingsTab.downloads;
   const folders = SettingsTab.localFolders;
   const storage = SettingsTab.storage;
+  String files(AppLocalizations l) => l.group_files;
+  String cleanup(AppLocalizations l) => l.group_cleanup;
   String auto(AppLocalizations l) => l.auto_download;
   String queue(AppLocalizations l) => l.download_queue;
   String limits(AppLocalizations l) => l.download_limits;
@@ -977,15 +1124,24 @@ List<SettingsEntry> _downloads() {
       words: 'wi-fi wifi cellular data 流量 蜂窝 モバイル 데이터',
     ),
     row(downloads, (l) => l.keep_screen_on_while_downloading, words: '常亮'),
-    row(downloads, (l) => l.download_video_quality, words: 'resolution 画质'),
-    row(downloads, (l) => l.save_as_cbz_archive, words: 'zip archive'),
-    row(downloads, (l) => l.include_danmaku, words: 'comments 弹幕'),
-    row(downloads, (l) => l.delete_download_after_reading, words: '看完删除'),
-    row(downloads, (l) => l.delete_after_reading_slot, needs: needsDelete),
+    _group(page, files, tab: downloads),
     row(
       downloads,
-      (l) => l.delete_bookmarked_after_reading,
-      needs: needsDelete,
+      (l) => l.download_video_quality,
+      group: files,
+      words: 'resolution 画质',
+    ),
+    row(
+      downloads,
+      (l) => l.save_as_cbz_archive,
+      group: files,
+      words: 'zip archive',
+    ),
+    row(
+      downloads,
+      (l) => l.include_danmaku,
+      group: files,
+      words: 'comments 弹幕',
     ),
     _group(page, auto, tab: downloads, words: '自动下载'),
     row(downloads, (l) => l.download_new_chapters, group: auto),
@@ -1018,6 +1174,25 @@ List<SettingsEntry> _downloads() {
     ),
     row(downloads, (l) => l.download_hours_from, group: limits, needs: atHours),
     row(downloads, (l) => l.download_hours_to, group: limits, needs: atHours),
+    _group(page, cleanup, tab: downloads),
+    row(
+      downloads,
+      (l) => l.delete_download_after_reading,
+      group: cleanup,
+      words: '看完删除',
+    ),
+    row(
+      downloads,
+      (l) => l.delete_after_reading_slot,
+      group: cleanup,
+      needs: needsDelete,
+    ),
+    row(
+      downloads,
+      (l) => l.delete_bookmarked_after_reading,
+      group: cleanup,
+      needs: needsDelete,
+    ),
     _group(page, queue, tab: downloads, words: '队列'),
     row(downloads, (l) => l.allow_concurrent_downloads, group: queue),
     row(
@@ -1255,14 +1430,24 @@ List<SettingsEntry> _sources() {
   String extensions(AppLocalizations l) => l.extensions;
   String globalSearch(AppLocalizations l) => l.global_search;
   String nsfw(AppLocalizations l) => l.nsfw_sources;
-  String maintenance(AppLocalizations l) => l.group_library_maintenance;
+  String advanced(AppLocalizations l) => l.advanced;
   String network(AppLocalizations l) => l.group_network;
   String cleanup(AppLocalizations l) => l.group_cleanup;
   const server = '/extensionServer';
   return [
     _page(page, words: 'extensions repository browse 扩展 源 拡張機能 확장'),
-    _group(page, extensions, words: '扩展'),
     if (isTv) row((l) => l.anime_only_beta),
+    _group(page, extensions, words: '扩展'),
+    if (!isAndroid && mihonRuntimeAvailable) ...[
+      row(
+        (l) => l.extension_server,
+        group: extensions,
+        words: 'mihon tachiyomi java apk proxy 代理',
+      ),
+      row((l) => l.install_location, route: server),
+      row((l) => l.detect_files_in_selected_folder, route: server),
+      row((l) => l.extension_server_address, route: server, words: 'proxy 代理'),
+    ],
     row(
       (l) => l.manage_repositories,
       group: extensions,
@@ -1293,19 +1478,10 @@ List<SettingsEntry> _sources() {
         ),
       ],
     ),
-    row((l) => l.developer_mode, group: extensions, words: '开发者'),
     _group(page, globalSearch, words: '搜索'),
     row((l) => l.only_include_pinned_sources, group: globalSearch),
     _group(page, nsfw, words: 'adult 18+ 成人'),
     row((l) => l.nsfw_sources_show, group: nsfw, words: 'adult 18+ 成人'),
-    _group(page, maintenance, words: '书架 维护'),
-    row((l) => l.sourceless_title, group: maintenance, words: '缺失'),
-    row(
-      (l) => l.merge_manga_title,
-      group: maintenance,
-      words: 'duplicate 重复 合并',
-    ),
-    row((l) => l.delete_source_title, group: maintenance, words: 'remove 删除'),
     _group(page, network, words: 'proxy dns cloudflare 网络 代理'),
     row((l) => l.dns_over_https, group: network, words: 'doh dns proxy 代理'),
     row(
@@ -1326,18 +1502,11 @@ List<SettingsEntry> _sources() {
       words: 'proxy flaresolverr 代理 验证',
     ),
     if (isLinux) row((l) => l.external_browser, group: network),
+    _group(page, advanced),
+    row((l) => l.developer_mode, group: advanced, words: '开发者'),
     _group(page, cleanup),
+    row((l) => l.delete_source_title, group: cleanup, words: 'remove 删除'),
     row((l) => l.clear_all_sources, group: cleanup, words: '删除 清空'),
-    if (!isAndroid && mihonRuntimeAvailable) ...[
-      row(
-        (l) => l.extension_server,
-        group: extensions,
-        words: 'mihon tachiyomi java apk proxy 代理',
-      ),
-      row((l) => l.install_location, route: server),
-      row((l) => l.detect_files_in_selected_folder, route: server),
-      row((l) => l.extension_server_address, route: server, words: 'proxy 代理'),
-    ],
   ];
 }
 

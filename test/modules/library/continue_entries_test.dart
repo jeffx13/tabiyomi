@@ -108,10 +108,31 @@ void main() {
       [_history(11, 1, 300), _history(20, 2, 200)],
       chaptersByIds: _of({11: read, 20: finished}),
       mangaByIds: _of(mangas),
-      pickUp: (manga, last) => last.id == 11 ? next : last,
+      pickUp: (manga, _, last) => last.id == 11 ? next : last,
       progressOf: (manga) => 1 / 4,
     );
     expect(out.map((e) => (e.chapter.id, e.progress)), [(12, 1 / 4)]);
+  });
+
+  test('a title read to its end is back while it is gone through again', () {
+    final read = [
+      for (final id in [11, 12, 20, 21]) _chapter(id, id ~/ 10)..isRead = true,
+    ];
+    final byId = {for (final chapter in read) chapter.id!: chapter};
+    List<int?> shown({required bool? again}) => [
+      for (final entry in continueEntries(
+        [
+          _history(11, 1, 300)..again = again,
+          _history(21, 2, 200)..again = again,
+        ],
+        chaptersByIds: _of(byId),
+        mangaByIds: _of(mangas),
+        pickUp: (manga, _, last) => byId[last.id! + 1] ?? last,
+      ))
+        entry.chapter.id,
+    ];
+    expect(shown(again: null), isEmpty);
+    expect(shown(again: true), [12]);
   });
 
   test('a chapter that cannot be opened is left out', () {

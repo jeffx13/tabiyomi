@@ -109,7 +109,11 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sources = ref.watch(installedSourcesProvider).asData?.value;
-    final sourceExist = sources != null && hasInstalledSource(sources, manga);
+    final hasDownload = showsDownload(
+      ref,
+      chapter,
+      canFetch: sources != null && hasInstalledSource(sources, manga),
+    );
     void menu() => showUpdateMenu(context, manga, [chapter]);
     if (isTv) {
       return TvListRow(
@@ -121,7 +125,7 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
               child: _row(context, ref),
             ),
           ),
-          if (sourceExist)
+          if (hasDownload)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: ShioriSpace.s8),
               child: ChapterPageDownload(chapter: chapter),
@@ -140,7 +144,7 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
       picked: picked,
       onTap: picking ? pick : () => _read(context),
       onHold: pick,
-      trailing: sourceExist && !picking
+      trailing: hasDownload && !picking
           ? ChapterPageDownload(chapter: chapter)
           : null,
     );

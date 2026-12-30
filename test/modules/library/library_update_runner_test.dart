@@ -227,7 +227,7 @@ void main() {
     await open(tester, ['A', 'A', 'A']);
     await pumpUntil(
       tester,
-      () => find.text('3 titles wait for it').evaluate().isNotEmpty,
+      () => find.text('3 titles wait').evaluate().isNotEmpty,
     );
     expect(asked, ['/Title 1']);
     expect(find.textContaining("couldn't be updated"), findsNothing);
@@ -246,7 +246,7 @@ void main() {
     );
     await settle(tester);
     expect(asked, ['/Title 1', '/Title 2', '/Title 3']);
-    expect(find.textContaining('wants to know'), findsNothing);
+    expect(find.textContaining('wants a check'), findsNothing);
     expect(container.read(updateErrorsProvider), isEmpty);
     await unmountAndClose(tester, db);
   }, variant: onIPhone);

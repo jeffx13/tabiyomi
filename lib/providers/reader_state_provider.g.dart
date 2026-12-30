@@ -890,7 +890,7 @@ final class NavigationOrderStateProvider
 }
 
 String _$navigationOrderStateHash() =>
-    r'7ea2abe32fd285ad8e2cff8866e2007f1b583906';
+    r'465d3d4930ea20cb5b885aed259362632aa0e0dc';
 
 abstract class _$NavigationOrderState extends $Notifier<List<String>> {
   List<String> build();
@@ -942,7 +942,7 @@ final class HideItemsStateProvider
   }
 }
 
-String _$hideItemsStateHash() => r'38b325efa52a0267affc872ff4e534e7ae119e3d';
+String _$hideItemsStateHash() => r'837caf27b0e3c16420188eec89078965bbb528cd';
 
 abstract class _$HideItemsState extends $Notifier<List<String>> {
   List<String> build();
