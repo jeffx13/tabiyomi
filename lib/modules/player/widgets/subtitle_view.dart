@@ -95,20 +95,6 @@ class _CustomSubtitleViewState extends ConsumerState<CustomSubtitleView> {
   }
 }
 
-Widget soundCaptions(BuildContext context, VideoController controller) {
-  final size = MediaQuery.sizeOf(context);
-  return Consumer(
-    builder: (context, ref, _) => CustomSubtitleView(
-      controller: controller,
-      configuration: SubtitleViewConfiguration(
-        style: subtitleTextStyle(ref),
-        textScaler: TextScaler.linear(subtitleScaleFor(size)),
-        padding: const EdgeInsets.all(ShioriSpace.s16),
-      ),
-    ),
-  );
-}
-
 double subtitleScaleFor(Size size) =>
     sqrt((size.width * size.height / (1920 * 1080)).clamp(0.0, 1.0));
 

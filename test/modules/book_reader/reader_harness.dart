@@ -144,7 +144,7 @@ class FakePage extends PlatformInAppWebViewController {
         <String, dynamic>{'type': type, ...message},
       ]);
 
-  void show(int index, double at, String reason, {bool? end, bool? failed}) =>
+  void show(int index, double at, String reason, {bool? end}) =>
       send('relocate', {
         'index': index,
         'fraction': (index + at) / 3,
@@ -154,7 +154,6 @@ class FakePage extends PlatformInAppWebViewController {
         'reason': reason,
         'atEnd': false,
         'sectionEnd': ?end,
-        'failed': ?failed,
       });
 
   void die() => view.onWebContentProcessDidTerminate!(_controller);
@@ -193,6 +192,8 @@ Future<void> close(WidgetTester tester) async {
 }
 
 Future<void> Function()? refreshed;
+
+final refuses = <int, Object>{};
 
 Future<FakePage> open(
   WidgetTester tester,
@@ -251,16 +252,23 @@ Future<FakePage> open(
   );
   await tester.pumpWidget(
     ProviderScope(
+      retry: (_, _) => null,
       overrides: [
         updateMangaDetailProvider.overrideWith((_, _) async {
           await refreshed?.call();
         }),
-        getHtmlContentProvider.overrideWith(
-          (_, _) async => (
-            '<body><p>First paragraph.</p><p>Second paragraph.</p></body>',
-            null,
-          ),
-        ),
+        getHtmlContentProvider.overrideWith((ref, chapter) async {
+          final alive = ref.keepAlive();
+          try {
+            if (refuses[chapter.id] case final why?) throw why;
+            return (
+              '<body><p>First paragraph.</p><p>Second paragraph.</p></body>',
+              null,
+            );
+          } finally {
+            alive.close();
+          }
+        }),
       ],
       child: testRouterApp(router),
     ),
@@ -333,6 +341,7 @@ void useReader() {
   tearDownAll(() => debugPlatformOverride = null);
   setUp(() {
     refreshed = null;
+    refuses.clear();
     curlPicture = null;
   });
 }

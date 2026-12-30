@@ -8,7 +8,7 @@ import { relocations } from './position.js'
 import { appCurl, kind, options, view } from './state.js'
 import { plainText } from './text.js'
 import { setsVertical } from './vertical.js'
-import { watchTurn } from './web-book.js'
+import { bookEnds, heldUp, watchTurn } from './web-book.js'
 
 export const touching = () => !!(fingers || lookup || pinch || curlDrag?.on || !menu.hidden || !note.hidden
     || !loading.hidden)
@@ -38,7 +38,10 @@ export const autoScroll = new AutoScroll({
     turn: () => appCurl()
         ? post('curl', { phase: 'tap', forward: true, rtl: view.book.dir === 'rtl' })
         : next(),
-    ended: () => post('autoScroll', { on: false }),
+    ended: () => {
+        post('autoScroll', { on: false })
+        if (heldUp(1)) void next()
+    },
 })
 
 let curlDrag = null
@@ -91,19 +94,34 @@ export const onCurlEnd = (doc, cancelled) => {
 let swipe = null
 
 export const onSwipeStart = (e, doc) => {
-    swipe = view.isFixedLayout && options.view !== 'scrolled' && e.touches.length === 1
-        && !lookup && menu.hidden ? pagePoint(doc, e.touches[0]) : null
+    const fixed = view.isFixedLayout && options.view !== 'scrolled'
+    const held = appCurl() ? [] : [-1, 1].filter(heldUp)
+    swipe = (fixed || held.length) && e.touches.length === 1 && !lookup && menu.hidden
+        ? { from: pagePoint(doc, e.touches[0]), held } : null
 }
 
 export const onSwipeEnd = (e, doc) => {
-    const from = swipe
+    const started = swipe
     swipe = null
     const sel = doc.getSelection()
-    if (!from || e.touches.length || sel && !sel.isCollapsed) return
+    if (!started || e.touches.length || sel && !sel.isCollapsed) return
+    const { from, held } = started
     const p = pagePoint(doc, e.changedTouches[0])
-    const dx = p.x - from.x, dy = p.y - from.y
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return
-    void (dx < 0 ? goRight() : goLeft())
+    const down = options.view === 'scrolled' && !setsVertical()
+    const [along, across] = down ? [p.y - from.y, p.x - from.x] : [p.x - from.x, p.y - from.y]
+    if (Math.abs(along) < 40 || Math.abs(along) < Math.abs(across) * 1.2) return
+    const dir = (along < 0) === (down || view.book.dir !== 'rtl') ? 1 : -1
+    if (held.length && !held.includes(dir)) return
+    setTimeout(() => dir > 0 ? next() : prev(), 0)
+}
+
+let wheeledAt = -Infinity
+
+export const onWheel = e => {
+    const started = performance.now() - wheeledAt > 300
+    wheeledAt = performance.now()
+    const dir = Math.sign(e.deltaY)
+    if (started && dir && options.view === 'scrolled' && heldUp(dir)) void (dir > 0 ? next() : prev())
 }
 
 let peeking = null
@@ -134,39 +152,39 @@ export const peek = async step => {
     return seen?.value ? 'ok' : 'busy'
 }
 
+const ends = dir => {
+    if (heldUp(dir)) view.book.failed.clear()
+    return bookEnds(dir)
+}
+
 export const turnNow = async (forward, provisional = false) => {
     movedAt = performance.now()
     peeking?.abort()
     hideMenu()
-    if (forward && view.renderer.atEnd) {
-        if (!provisional) post('end')
+    if (ends(forward ? 1 : -1)) {
+        if (forward && !provisional) post('end')
         return false
     }
-    if (!forward && view.renderer.atStart) return false
     if (provisional && kind === 'web' && !setsVertical()
         && !view.renderer.getPageTurnKey(forward ? 1 : -1)) return 'later'
     const moves = relocations
     const turn = forward ? watchTurn(1, view.next()) : watchTurn(-1, view.prev())
-    await (view.book.isFetching?.() ? Promise.race([turn, new Promise(r => setTimeout(r, 400))]) : turn)
+    await Promise.race([turn, new Promise(r => setTimeout(r, 400))
+        .then(() => view.book.isFetching?.() ? null : turn)])
     // Count before painting, or a move from elsewhere gets counted
     const moved = relocations !== moves
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
     return moved
 }
 
-const atEndThen = async go => {
-    if (view.renderer.atEnd) {
-        post('end')
-        return
-    }
-    await go()
-}
-export const next = () => {
+export const next = async () => {
     movedAt = performance.now()
-    return atEndThen(() => watchTurn(1, view.next()))
+    if (ends(1)) post('end')
+    else await watchTurn(1, view.next())
 }
 export const prev = () => {
     movedAt = performance.now()
+    ends(-1)
     return watchTurn(-1, view.prev())
 }
 export const goLeft = () => view.book.dir === 'rtl' ? next() : prev()

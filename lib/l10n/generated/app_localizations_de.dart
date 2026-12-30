@@ -7986,9 +7986,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get book_lookup_all => 'Alle Sprachen';
 
   @override
-  String get book_chapter_slow => 'Das Laden dieses Kapitels dauert zu lange.';
-
-  @override
   String get book_lookup_instant => 'Karte beim langen Drücken sofort öffnen';
 
   @override
@@ -8862,27 +8859,38 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get sleep_or_at_end => 'Oder stoppen am Ende';
+  String get sleep_time => 'Zeit';
 
   @override
-  String get sleep_this_chapter => 'dieses Kapitels';
+  String sleep_stops_after(String name) {
+    return 'Stoppt nach „$name“';
+  }
 
   @override
-  String get sleep_this_file => 'dieser Datei';
+  String sleep_in_at(String time, String at) {
+    return 'in $time, um $at';
+  }
 
   @override
-  String get sleep_this_episode => 'dieser Episode';
+  String get sleep_one_is_chapter => '1 ist das Kapitel, das gerade läuft';
 
   @override
-  String get sleep_the_book => 'des Buchs';
+  String get sleep_one_is_episode => '1 ist die Episode, die gerade läuft';
+
+  @override
+  String get sleep_this_chapter => 'Dieses Kapitel';
+
+  @override
+  String get sleep_this_file => 'Datei';
+
+  @override
+  String get sleep_this_episode => 'Diese Episode';
+
+  @override
+  String get sleep_the_book => 'Buch';
 
   @override
   String get sleep_whole_book => 'das ganze Buch';
-
-  @override
-  String sleep_in(String time) {
-    return 'in $time';
-  }
 
   @override
   String get tts_back_to_voice => 'Zurück zum Vorgelesenen';

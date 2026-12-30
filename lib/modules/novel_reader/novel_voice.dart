@@ -177,7 +177,16 @@ class NovelVoice {
     if (_tts.state == TtsState.playing) _tts.readOnFrom = _tts.currentIndex;
     unawaited(_tts.stop());
     ReaderChapterNavigation.markNavigatingToChapter();
-    pushReplacementMangaReaderView(context: _context, chapter: _spoken);
+    unawaited(
+      pushReplacementMangaReaderView(context: _context, chapter: _spoken).then((
+        opened,
+      ) {
+        _handingOff = opened;
+        if (opened) return;
+        _tts.readOnFrom = null;
+        _spoken = _chapter;
+      }),
+    );
   }
 
   void dispose() {

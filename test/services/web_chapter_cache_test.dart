@@ -43,5 +43,12 @@ void main() {
       getHtmlContentProvider(chapter: chapter).future,
     );
     expect(html, '<p>Once upon a time</p>');
+
+    textAtHand = (id: 1, text: '<p>Fresh from the source</p>');
+    Future<String> asked() async => (await container.refresh(
+      getHtmlContentProvider(chapter: chapter).future,
+    )).$1;
+    expect(await asked(), '<p>Fresh from the source</p>');
+    expect(await asked(), '<p>Once upon a time</p>');
   });
 }

@@ -27,7 +27,6 @@ typedef SoundPageBuilder = Widget Function(
   Widget top,
   Widget buttons,
   Widget bar, {
-  Widget? captions,
   bool locked,
 });
 
@@ -47,7 +46,6 @@ class SoundPage extends ConsumerWidget {
     required this.onTitle,
     this.speed,
     this.sleepMark,
-    this.captions,
     this.locked = false,
     this.text,
     this.textChanges,
@@ -59,8 +57,6 @@ class SoundPage extends ConsumerWidget {
   final ValueListenable<double>? speed;
 
   final Duration? Function()? sleepMark;
-
-  final Widget? captions;
 
   final Chapter episode;
 
@@ -100,28 +96,22 @@ class SoundPage extends ConsumerWidget {
       ),
     );
     final art = IgnorePointer(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: ShioriSpace.s32,
-              vertical: ShioriSpace.s8,
-            ),
-            child: Center(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(ShioriShape.card),
-                child: Image(
-                  image: cover,
-                  gaplessPlayback: true,
-                  excludeFromSemantics: true,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
-              ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: ShioriSpace.s32,
+          vertical: ShioriSpace.s8,
+        ),
+        child: Center(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(ShioriShape.card),
+            child: Image(
+              image: cover,
+              gaplessPlayback: true,
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
-          ?captions,
-        ],
+        ),
       ),
     );
     final below = [

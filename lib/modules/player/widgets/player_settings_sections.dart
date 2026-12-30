@@ -118,20 +118,19 @@ List<(String, Sleep?)> sleepChoices(
     (l10n.duration_minutes(minutes), Sleep.after(Duration(minutes: minutes))),
   for (final stop in stops)
     (
-      switch (stop.end) {
-        SleepEnd.chapter => l10n.book_sleep_chapter_end,
-        SleepEnd.file when sound => l10n.sleep_file_end,
-        SleepEnd.file => l10n.sleep_episode_end,
+      switch ((stop.end, stop.chapters)) {
+        (SleepEnd.file, _) => l10n.sleep_file_end,
+        (_, 1) => sound ? l10n.book_sleep_chapter_end : l10n.sleep_episode_end,
+        (_, final n) => sound ? l10n.n_chapters(n) : l10n.n_episodes(n),
       },
-      Sleep.at(stop.end, length: stop.length, left: stop.left),
+      sleepAt(stop),
     ),
 ];
 
 bool isSleepSet(Sleep? choice, Sleep? set) =>
     choice?.end == set?.end &&
-    (choice == null
-        ? set == null
-        : set != null && (choice.end != null || choice.length == set.length));
+    choice?.chapters == set?.chapters &&
+    (choice?.end != null || choice?.length == set?.length);
 
 class SleepSectionWidget extends StatelessWidget {
   const SleepSectionWidget({

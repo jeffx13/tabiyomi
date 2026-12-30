@@ -34,8 +34,7 @@ const defaults = {
     labels: {
         copy: 'Copy', lookup: 'Look up', translate: 'Translate', ask: 'Ask AI',
         highlight: 'Highlight', note: 'Note', delete: 'Delete',
-        goToNote: 'Go to note', close: 'Close', retry: 'Retry',
-        slow: 'This chapter is taking too long to load.',
+        goToNote: 'Go to note', close: 'Close',
     },
 }
 export let options = structuredClone(defaults)

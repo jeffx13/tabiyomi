@@ -137,7 +137,9 @@ mixin AnimePlayerSessionMixin on riv.ConsumerState<AnimeStreamPage> {
     player: player,
     remote: () => backgroundRemote,
     onRanOut: () {
-      if (playerSleep.value?.end == SleepEnd.chapter) playerSleep.fallAsleep();
+      if (playerSleep.atAnEnd && playerSleep.value!.end == SleepEnd.chapter) {
+        playerSleep.fallAsleep();
+      }
     },
   );
 

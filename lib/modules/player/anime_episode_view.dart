@@ -264,13 +264,14 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
     hashes.forEach(MTorrentServer().removeTorrent);
   }
 
-  bool get _sound {
+  bool? get _saidSound {
     final file = episode.manga.value?.isLocalArchive ?? false
         ? episode.archivePath
         : null;
-    return !isTv &&
-        (saidToBeSound(episode, address: file, isLocal: true) ?? false);
+    return saidToBeSound(episode, address: file, isLocal: true);
   }
+
+  bool get _sound => !isTv && (_saidSound ?? false);
 
   Widget _buildLoading() {
     if (widget.kept) return const SizedBox.shrink();
@@ -289,8 +290,12 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
       Theme(
         data: ref.read(darkThemeProvider),
         child: Builder(
-          builder: (context) =>
-              ChapterLoading(episode, label: context.l10n.player_finding_video),
+          builder: (context) => ChapterLoading(
+            episode,
+            label: _saidSound == false
+                ? context.l10n.player_finding_video
+                : context.l10n.loading,
+          ),
         ),
       ),
       onImage: true,

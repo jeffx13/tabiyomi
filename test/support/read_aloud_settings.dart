@@ -11,6 +11,7 @@ List<Override> readAloudSettings({bool readOn = true}) => [
   ttsLanguageStateProvider.overrideWith(_Language.new),
   defaultDoubleTapToSkipLengthStateProvider.overrideWith(_Skip.new),
   sleepMinutesStateProvider.overrideWith(_SleepMinutes.new),
+  sleepChaptersStateProvider.overrideWith(_SleepChapters.new),
   speedScaleStateProvider.overrideWith(_Scale.new),
 ];
 
@@ -60,6 +61,13 @@ class _SleepMinutes extends SleepMinutesState {
   int build() => 30;
   @override
   void set(int value) => state = value;
+}
+
+class _SleepChapters extends SleepChaptersState {
+  @override
+  int? build() => null;
+  @override
+  void set(int? value) => state = value;
 }
 
 class _Scale extends SpeedScaleState {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/modules/audiobook/book_listen_state.dart';
 import 'package:mangayomi/modules/audiobook/book_sentences.dart';
 import 'package:mangayomi/modules/audiobook/book_text_files.dart';
@@ -224,14 +225,18 @@ class _SourcesState extends State<_Sources> {
 Future<void> showBookTextOptions(
   BuildContext context, {
   required Chapter playing,
-  required String? soundPath,
+  required Video sound,
+  required Track? given,
   required Duration Function() place,
   required bool shown,
   required ValueChanged<bool> onShown,
 }) async {
   final title = playing.mangaId!;
   final book = BookVoice.instance.book(title);
-  final text = await bookTextOf(playing, soundPath);
+  final text =
+      BookVoice.instance.text(playing).text ??
+      (given == null ? await bookTextOf(playing, sound, null) : null);
+  final name = book?.name ?? text?.source ?? given?.label;
   if (!context.mounted) return;
   // This sheet closes first, so pass the page's context
   final page = context;
@@ -256,10 +261,8 @@ Future<void> showBookTextOptions(
             onTap: () => run(() => onShown(!shown)),
           ),
           ShioriListRow(
-            title: text == null && book == null
-                ? l10n.sound_text_add
-                : l10n.sound_text_replace,
-            subtitle: book?.name ?? text?.source,
+            title: name == null ? l10n.sound_text_add : l10n.sound_text_replace,
+            subtitle: name,
             leading: const Icon(Symbols.file_open_rounded),
             onTap: () => run(
               () => unawaited(

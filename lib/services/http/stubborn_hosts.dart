@@ -95,16 +95,21 @@ Future<StreamedResponse> sendInParts(Client client, Request request) async {
 bool isEncrypted(List<int> bytes) =>
     bytes.length >= 1024 &&
     bytes.take(1024).toSet().length > 230 &&
-    !const [
+    !const [0xFF, 0x47].contains(bytes.first) &&
+    !beginsAsMedia(bytes) &&
+    !_isPicture(bytes);
+
+bool beginsAsMedia(List<int> bytes) =>
+    const [
       [0x49, 0x44, 0x33], // ID3
-      [0xFF],
-      [0x47],
       [0x66, 0x4C, 0x61, 0x43], // fLaC
       [0x4F, 0x67, 0x67, 0x53], // OggS
       [0x1A, 0x45, 0xDF, 0xA3], // Matroska, WebM
-    ].any((sign) => _begins(bytes, sign)) &&
-    !_begins(bytes.sublist(4), const [0x66, 0x74, 0x79, 0x70]) &&
-    !_isPicture(bytes);
+    ].any((sign) => _begins(bytes, sign)) ||
+    bytes.length > 4 &&
+        _begins(bytes.sublist(4), const [0x66, 0x74, 0x79, 0x70]) || // ftyp
+    // Bare MP3 or AAC frame sync
+    bytes.length > 1 && bytes[0] == 0xFF && bytes[1] & 0xE0 == 0xE0;
 
 /// Some hosts put a picture before the video
 int videoStart(List<int> bytes) => _isPicture(bytes) ? tsStart(bytes) ?? 0 : 0;
@@ -115,9 +120,10 @@ bool _isPicture(List<int> bytes) => const [
   [0xFF, 0xD8, 0xFF],
   [0x42, 0x4D],
   [0x52, 0x49, 0x46, 0x46],
-].any((sign) => bytes.length > sign.length && _begins(bytes, sign));
+].any((sign) => _begins(bytes, sign));
 
 bool _begins(List<int> bytes, List<int> sign) {
+  if (bytes.length < sign.length) return false;
   for (final (i, byte) in sign.indexed) {
     if (bytes[i] != byte) return false;
   }

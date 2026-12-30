@@ -8,6 +8,7 @@ import 'package:mangayomi/models/bar_buttons.dart';
 import 'package:mangayomi/models/custom_button.dart';
 import 'package:mangayomi/providers/learning_provider.dart';
 import 'package:mangayomi/models/danmaku.dart';
+import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/player/mixins/anime_mpv_bridge_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_player_controls_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_player_settings_mixin.dart';
@@ -140,14 +141,15 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   );
 
   @override
-  void openSleep() {
-    if (playerSleep.value == null) startLastSleep();
-    unawaited(
-      _overBar(
-        SleepPanel(timer: playerSleep, stops: sleepStops, onSet: setSleep),
-      ),
-    );
-  }
+  void openSleep() => unawaited(_overBar(sleepPanel()));
+
+  Widget sleepPanel() => SleepPanel(
+    timer: playerSleep,
+    stops: sleepStops,
+    after: sleepStopsAfter,
+    onSet: setSleep,
+    episodes: controlsHasPicture,
+  );
 
   double get _speedShown {
     final set = settingsPlaybackSpeed.value;
@@ -176,7 +178,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
               mpvCustomButton,
               selectedVideoPrefs,
               settingsPlaybackSpeed,
-              playerSleep.minutes,
+              playerSleep.said,
               fileChapters.changes,
             ]),
             builder: (context, _) => builder(context, _actions(context, told)),
@@ -368,7 +370,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
 
   List<ShioriBarAction> _soundActions(BuildContext context) {
     final l10n = context.l10n;
-    final minutes = playerSleep.value?.minutes;
+    final sleep = playerSleep.said.value;
     return [
       if (hasBookChapters)
         ShioriBarAction(
@@ -389,9 +391,13 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
         id: 'sleep',
         icon: SleepGlyph(playerSleep),
         label: l10n.player_sleep,
-        tooltip: minutes == null
-            ? l10n.book_sleep_timer
-            : '${l10n.book_sleep_timer}: ${l10n.duration_minutes(minutes)}',
+        tooltip: switch (sleep) {
+          (:final chapters?, minutes: _) =>
+            '${l10n.book_sleep_timer}: ${sleepChaptersSaid(l10n, chapters)}',
+          (chapters: _, :final minutes?) =>
+            '${l10n.book_sleep_timer}: ${l10n.duration_minutes(minutes)}',
+          _ => l10n.book_sleep_timer,
+        },
         onPressed: openSleep,
       ),
     ];
@@ -433,11 +439,6 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
       onPressed: () => backgroundRemote?.skip(Duration(seconds: seconds)),
       onHold: mpvCustomButton.value == null ? action.onHold : null,
     );
-  }
-
-  Widget castSleepPanel() {
-    if (playerSleep.value == null) startLastSleep();
-    return SleepPanel(timer: playerSleep, stops: sleepStops, onSet: setSleep);
   }
 
   Widget castSpeedPanel() => SpeedPanel(
@@ -482,15 +483,18 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   void _readText(bool shown) =>
       seriesPicks.keepSearched('soundText', shown ? {'on': true} : null);
 
-  String? get _soundPath =>
-      isLocalForTracks ? firstVideoForTracks.originalUrl : null;
+  vid.Track? get _givenText {
+    final tracks = firstVideoForTracks.subtitles ?? const <vid.Track>[];
+    return findPreferredSourceSubtitleTrack(tracks) ?? tracks.firstOrNull;
+  }
 
   @override
   void openBookText() => unawaited(
     showBookTextOptions(
       context,
       playing: settingsEpisode,
-      soundPath: _soundPath,
+      sound: firstVideoForTracks,
+      given: _givenText,
       place: () => placeInFile,
       shown: _readsText,
       onShown: _readText,
@@ -560,7 +564,8 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
       top: locked ? IgnorePointer(child: top) : top,
       area: BookTextArea(
         chapter: episode,
-        soundPath: _soundPath,
+        sound: firstVideoForTracks,
+        given: _givenText,
         positions: mpvBridgePlayer.stream.position,
         place: () => placeInFile,
         onSeek: _seekSound,
@@ -575,12 +580,10 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
     Widget top,
     Widget buttons,
     Widget bar, {
-    Widget? captions,
     bool locked = false,
   }) => SoundPage(
     text: _textPage,
     textChanges: seriesPicks,
-    captions: captions,
     episode: settingsEpisode,
     chapters: fileChapters,
     player: mpvBridgePlayer,

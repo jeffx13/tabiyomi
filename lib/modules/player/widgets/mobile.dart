@@ -26,7 +26,6 @@ import 'package:mangayomi/modules/player/lines/player_lines.dart';
 import 'package:mangayomi/modules/player/widgets/raised_subtitles.dart';
 import 'package:mangayomi/modules/player/widgets/seek_indicator_text.dart';
 import 'package:mangayomi/modules/player/widgets/sound_page.dart';
-import 'package:mangayomi/modules/player/widgets/subtitle_view.dart';
 import 'package:mangayomi/modules/player/widgets/temporary_playback_speed_selector.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
@@ -586,10 +585,6 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                               widget.topButtonBarWidget,
                               _primaryButtons(context),
                               widget.bottomButtonBarWidget,
-                              captions: soundCaptions(
-                                context,
-                                widget.videoController,
-                              ),
                               locked: _locked,
                             ),
                           ),

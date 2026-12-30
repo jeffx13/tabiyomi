@@ -20,12 +20,12 @@ void main() {
     tester,
   ) async {
     timer.set(const Sleep.after(Duration(minutes: 2)));
-    expect(timer.minutes.value, 2);
+    expect(timer.said.value, (chapters: null, minutes: 2));
     await tester.pump(const Duration(seconds: 59));
     expect(timer.value!.left, const Duration(seconds: 61));
-    expect(timer.minutes.value, 2, reason: 'the one running out counts');
+    expect(timer.said.value?.minutes, 2, reason: 'the one running out counts');
     await tester.pump(const Duration(seconds: 1));
-    expect((timer.minutes.value, timer.value!.share), (1, 0.5));
+    expect((timer.said.value?.minutes, timer.value!.share), (1, 0.5));
 
     plays = false;
     await tester.pump(const Duration(minutes: 9));
@@ -33,19 +33,20 @@ void main() {
 
     plays = true;
     await tester.pump(const Duration(minutes: 1));
-    expect((timer.value, timer.minutes.value, asleep), (null, null, 1));
+    expect((timer.value, timer.said.value, asleep), (null, null, 1));
     await tester.pump(const Duration(minutes: 1));
     expect(asleep, 1);
   });
 
   testWidgets('an end is waited for however long it takes', (tester) async {
     timer.set(const Sleep.at(SleepEnd.chapter));
-    expect((timer.atAnEnd, timer.minutes.value), (true, 0));
+    expect(timer.atAnEnd, isTrue);
+    expect(timer.said.value, (chapters: null, minutes: null));
     timer.follow(
       length: const Duration(minutes: 20),
       left: const Duration(minutes: 5, seconds: 1),
     );
-    expect((timer.minutes.value, timer.value!.share), (6, 301 / 1200));
+    expect((timer.said.value?.minutes, timer.value!.share), (6, 301 / 1200));
     await tester.pump(const Duration(hours: 1));
     expect(asleep, 0);
 
@@ -54,6 +55,23 @@ void main() {
     expect((timer.value, asleep), (null, 1));
     timer.follow(left: Duration.zero);
     expect(timer.value, isNull);
+  });
+
+  test('of several chapters the last one counts, and those left behind', () {
+    timer.set(const Sleep.at(SleepEnd.chapter, chapters: 3));
+    expect((timer.goesPast, timer.atAnEnd), (true, false));
+    expect(timer.said.value, (chapters: 3, minutes: null));
+    timer.follow(toGo: timer.value!.toGoAfter(1));
+    expect((timer.value!.toGo, timer.value!.share), (2, 2 / 3));
+    expect(timer.value!.toGoAfter(-4), 3);
+    expect(timer.value!.toGoAfter(9), 1);
+    timer.follow(toGo: 1, left: const Duration(minutes: 4));
+    expect((timer.goesPast, timer.atAnEnd), (false, true));
+    expect(timer.said.value, (chapters: 1, minutes: null));
+
+    timer.fallAsleep();
+    final again = timer.again()!;
+    expect((again.chapters, again.toGo), (3, 3));
   });
 
   test('what ran out lately is set again as it was, once', () {

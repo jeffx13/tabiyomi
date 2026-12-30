@@ -46,8 +46,8 @@ bool? saidToBeSound(
   true => true,
   final named =>
     SeriesPicks.of(episode.mangaId).sound ??
-        named ??
-        SeriesPicks.soundFrom(episode.manga.value?.sourceId),
+        SeriesPicks.soundFrom(episode.manga.value?.sourceId) ??
+        (episode.manga.value?.sourceId == null ? named : null),
 };
 
 mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>

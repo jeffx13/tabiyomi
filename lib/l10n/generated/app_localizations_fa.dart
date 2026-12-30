@@ -7865,9 +7865,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get book_lookup_all => 'همه زبان‌ها';
 
   @override
-  String get book_chapter_slow => 'بارگیری این فصل بیش از حد طول کشیده است.';
-
-  @override
   String get book_lookup_instant => 'باز شدن فوری کارت با نگه‌داشتن واژه';
 
   @override
@@ -8739,13 +8736,29 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get sleep_or_at_end => 'یا توقف در پایانِ';
+  String get sleep_time => 'زمان';
+
+  @override
+  String sleep_stops_after(String name) {
+    return 'توقف پس از «$name»';
+  }
+
+  @override
+  String sleep_in_at(String time, String at) {
+    return '$time دیگر، ساعت $at';
+  }
+
+  @override
+  String get sleep_one_is_chapter => '۱ یعنی فصلی که اکنون پخش می‌شود';
+
+  @override
+  String get sleep_one_is_episode => '۱ یعنی قسمتی که اکنون پخش می‌شود';
 
   @override
   String get sleep_this_chapter => 'این فصل';
 
   @override
-  String get sleep_this_file => 'این فایل';
+  String get sleep_this_file => 'فایل';
 
   @override
   String get sleep_this_episode => 'این قسمت';
@@ -8755,11 +8768,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get sleep_whole_book => 'کل کتاب';
-
-  @override
-  String sleep_in(String time) {
-    return '$time دیگر';
-  }
 
   @override
   String get tts_back_to_voice => 'بازگشت به متن در حال خواندن';

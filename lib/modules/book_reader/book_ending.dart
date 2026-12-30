@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -14,6 +13,7 @@ import 'package:mangayomi/modules/reader_common/widgets/read_next_row.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/log/logger.dart';
@@ -47,9 +47,7 @@ class BookEnding {
   }();
 
   void show() {
-    if (keeper.at?['failed'] != true && keeper.visit == null) {
-      keeper.finishBook();
-    }
+    if (keeper.visit == null) keeper.finishBook();
     if (!context.mounted || _showing) return;
     _showing = true;
     AfterBook after() {
@@ -72,7 +70,9 @@ class BookEnding {
             : null,
         onNext: (next) {
           ReaderChapterNavigation.markNavigatingToChapter();
-          context.pushReplacement('/novelReaderView', extra: next.id);
+          unawaited(
+            pushReplacementMangaReaderView(context: context, chapter: next),
+          );
         },
       ).whenComplete(() => _showing = false),
     );

@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/eval/javascript/js_errors.dart';
 import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -11,7 +12,9 @@ import 'package:mangayomi/modules/reader_common/word_place.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_view.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/services/keep_awake.dart';
+import 'package:mangayomi/services/source_failure.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
 
 import '../../support/pump_until.dart';
 import 'reader_harness.dart';
@@ -19,7 +22,112 @@ import 'reader_harness.dart';
 void main() {
   useReader();
 
-  journey('a chapter that did not load keeps its place', (tester) async {
+  final paid = SourceFailure(
+    ExtensionError(
+      sourceName: '起点中文网',
+      whileDoing: 'loading content',
+      reported: 'Error: 这是起点的付费章节',
+    ),
+    SourceProblem.extension,
+  );
+
+  journey('a refused chapter is told of over the page, which stays', (
+    tester,
+  ) async {
+    refuses[3] = paid;
+    final page = await openAndShow(tester, 2);
+    page.show(1, 0.8, 'page');
+    await settle(tester);
+    expect(await page.send('section', {'index': 1}), contains('First'));
+    expect(await page.send('section', {'index': 2}), isNull);
+    expect(find.byType(ShioriDialog), findsNothing);
+
+    page
+      ..send('refused', {'index': 2})
+      ..send('refused', {'index': 2});
+    await settle(tester);
+    expect(find.widgetWithText(ShioriDialog, 'Chapter 3'), findsOneWidget);
+    expect(find.text('这是起点的付费章节'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+    await tester.tap(find.text('Close'));
+    await settle(tester);
+    expect(find.byType(ShioriDialog), findsNothing);
+    expect(page.calls.map((c) => c.$1), isNot(contains('askAgain')));
+
+    refuses[3] = 'SocketException: Connection refused';
+    expect(await page.send('section', {'index': 2}), isNull);
+    page.send('refused', {'index': 2});
+    await settle(tester);
+    await tester.tap(find.text('Retry'));
+    await settle(tester);
+    expect(page.calls.last.$1, 'askAgain');
+    expect(page.calls.last.$2, [2]);
+
+    await close(tester);
+    expect(
+      (cfiOf(2), stored(3).isRead, history()),
+      ('epubcfi(/4/2:80)', false, 2),
+    );
+  });
+
+  journey('a jump to a refused chapter leaves no way back', (tester) async {
+    refuses[3] = paid;
+    final page = await openAndShow(tester, 1);
+    page.show(0, 0.2, 'page');
+    await settle(tester);
+    final reader = tester.state<BookReaderState>(find.byType(BookReaderView));
+    unawaited(
+      reader.goToAnnotation(
+        BookAnnotation(
+          id: 'a',
+          kind: 'highlight',
+          cfi: 'epubcfi(/4/2:20)',
+          text: 'Once',
+          created: 1,
+          updated: 1,
+        ),
+        2,
+      ),
+    );
+    await settle(tester);
+    expect(find.text('Back'), findsOneWidget);
+    refuses[3] = 'SocketException: Connection refused';
+    expect(await page.send('section', {'index': 2}), isNull);
+    page.send('refused', {'index': 2});
+    await settle(tester);
+    await tester.tap(find.text('Retry'));
+    await settle(tester);
+    expect(page.calls.last.$1, 'goToStored');
+    expect(page.calls.last.$2, ['epubcfi(/4/2:20)', 2, 'a']);
+    expect(find.text('Back'), findsOneWidget);
+    page.send('refused', {'index': 2});
+    await settle(tester);
+    await tester.tap(find.text('Close'));
+    await settle(tester);
+    expect(find.text('Back'), findsNothing);
+    page.show(0, 0.4, 'page');
+    await settle(tester);
+    expect(cfiOf(1), 'epubcfi(/4/1:40)');
+  });
+
+  journey('a book opened at a refused chapter says why in its place', (
+    tester,
+  ) async {
+    refuses[2] = paid;
+    final page = await open(tester, 2);
+    page.send('ready');
+    await settle(tester);
+    expect(await page.send('section', {'index': 1}), isNull);
+    page
+      ..send('refused', {'index': 1})
+      ..send('failed', {'message': 'refused'});
+    await settle(tester);
+    expect(find.byType(ShioriDialog), findsNothing);
+    expect(find.text('这是起点的付费章节'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
+  journey('a chapter only opened keeps the place it has', (tester) async {
     final page = await open(tester, 2);
     page.send('ready');
     await settle(tester);
@@ -30,13 +138,10 @@ void main() {
     });
     page
       ..send('opened', opened)
-      ..show(1, 0, 'navigation', failed: true);
-    await settle(tester);
-    expect(cfiOf(2), 'epubcfi(/4/2:70)');
-    page.show(2, 0, 'scroll', failed: true);
+      ..show(1, 0.7, 'navigation');
     await settle(tester);
     await close(tester);
-    expect((cfiOf(2), stored(2).lastPageRead), ('epubcfi(/4/2:70)', '0.7'));
+    expect(cfiOf(2), 'epubcfi(/4/2:70)');
     expect([
       for (var i = 1; i <= 3; i++) stored(i).isRead,
     ], everyElement(false));

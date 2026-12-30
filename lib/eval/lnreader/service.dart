@@ -344,11 +344,9 @@ const mangayomiParsePages = async (path, pages) =>
     if (result.isError) throw _failure(what, result.stringResult);
   }
 
-  Exception _failure(String what, String reported) => Exception(
-    jsExtensionErrorMessage(
-      sourceName: source.name ?? 'unknown',
-      whileDoing: what,
-      reported: reported,
-    ),
+  Exception _failure(String what, String reported) => ExtensionError(
+    sourceName: source.name ?? 'unknown',
+    whileDoing: what,
+    reported: reported,
   );
 }

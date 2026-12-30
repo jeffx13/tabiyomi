@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_qjs/flutter_qjs.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/eval/javascript/utils.dart';
+import 'package:mangayomi/services/http/chunked_rc4.dart';
 import 'package:mangayomi/services/http/hls_ads.dart';
 import 'package:mangayomi/services/http/hls_playlist.dart';
 import 'package:mangayomi/services/http/hls_proxy.dart';
@@ -24,6 +27,7 @@ void main() {
       HlsProxyResourceType.transportStream => 'segment.ts',
       HlsProxyResourceType.subtitle => 'subtitle.vtt',
       HlsProxyResourceType.key => 'key.bin',
+      HlsProxyResourceType.audio => 'audio',
     };
     return 'http://127.0.0.1/session/$suffix?url='
         '${base64UrlEncode(utf8.encode(upstream.toString()))}';
@@ -168,6 +172,73 @@ segments/1.ts
     expect(response.headers.contentType?.mimeType, 'video/mp4');
     expect(response.contentLength, 8);
     expect(bytes, 8);
+  });
+
+  group('a sealed file', () {
+    const key = '0056e71f425ad152b0fad47e359df553';
+    final plain = Uint8List.fromList([
+      ...ascii.encode('ID3'),
+      for (var i = 3; i < 51200 + 64; i++) (i * 7 + 11) & 0xFF,
+    ]);
+
+    Future<HttpClientResponse> ask(
+      String url, {
+      String method = 'GET',
+      String? range,
+    }) async {
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final request = await client.openUrl(method, Uri.parse(url));
+      if (range != null) request.headers.set(HttpHeaders.rangeHeader, range);
+      return request.close();
+    }
+
+    Future<String> proxied({bool ranges = true}) async =>
+        HlsProxyService.instance.createUrl(
+          await _sealedUpstream(plain, key, ranges: ranges),
+          const {},
+          cipher: ChunkedRc4(key),
+        );
+
+    test('comes out open, whole and in parts', () async {
+      final url = await proxied();
+      final whole = await ask(url);
+      expect(whole.statusCode, HttpStatus.ok);
+      expect(whole.headers.contentType?.mimeType, 'audio/mpeg');
+      expect(whole.contentLength, plain.length);
+      expect(await _readBytes(whole), plain);
+
+      final part = await ask(url, range: 'bytes=51190-51259');
+      expect(part.statusCode, HttpStatus.partialContent);
+      expect(
+        part.headers.value(HttpHeaders.contentRangeHeader),
+        'bytes 51190-51259/${plain.length}',
+      );
+      expect(await _readBytes(part), plain.sublist(51190, 51260));
+
+      final head = await ask(url, method: 'HEAD');
+      expect(head.headers.contentType?.mimeType, 'audio/mpeg');
+    });
+
+    test('whose host gives all of it whatever is asked for', () async {
+      final all = await ask(await proxied(ranges: false), range: 'bytes=100-');
+      expect(all.statusCode, HttpStatus.ok);
+      expect(await _readBytes(all), plain);
+    });
+
+    test('that is missing says so as its host does', () async {
+      final url = await proxied();
+      final gone = await ask(url, range: 'bytes=999999-');
+      expect(gone.statusCode, HttpStatus.requestedRangeNotSatisfiable);
+      expect(utf8.decode(await _readBytes(gone)), 'too far');
+    });
+
+    test('that the player cannot play is not led here again', () async {
+      final url = await proxied();
+      final found = await HlsProxyService.instance.wayTo(url, const {});
+      expect(found, (way: null, refused: null));
+      expect(HlsProxyService.instance.goesThrough(url), isFalse);
+    });
   });
 
   test('a live playlist is asked anew each time', () async {
@@ -331,6 +402,23 @@ segments/1.ts
     expect(result.stringResult, contains('/playlist.m3u8?url='));
   });
 
+  test('a source can have a sealed file opened on its way', () async {
+    final runtime = newJsRuntime();
+    JsUtils(runtime).init();
+    Future<JsEvalResult> made(String key) async => runtime.handlePromise(
+      await runtime.evaluateAsync(
+        'createStreamProxyUrl("https://cdn.example/audio.mp3", '
+        '{"Referer":"https://example.com/"}, "$key", 51200)',
+      ),
+    );
+
+    final result = await made('secret');
+    expect(result.isError, isFalse);
+    expect(result.stringResult, startsWith('http://127.0.0.1:'));
+    expect(result.stringResult, contains('/audio?url='));
+    await expectLater(made(''), throwsA(anything));
+  });
+
   final asked = <String>[];
   Future<String> serve(Map<String, String> playlists) async {
     final upstream = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -405,4 +493,49 @@ Future<String> _readText(HttpClient client, String url) async {
   final response = await request.close();
   expect(response.statusCode, HttpStatus.ok);
   return utf8.decoder.bind(response).join();
+}
+
+Future<List<int>> _readBytes(HttpClientResponse response) async =>
+    (await response.fold<BytesBuilder>(BytesBuilder(), (all, chunk) {
+      all.add(chunk);
+      return all;
+    })).takeBytes();
+
+Future<String> _sealedUpstream(
+  List<int> plain,
+  String key, {
+  required bool ranges,
+}) async {
+  final sealed = ChunkedRc4(key).apply(plain);
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(() => server.close(force: true));
+  server.listen((request) async {
+    final response = request.response;
+    final range = RegExp(r'^bytes=(\d+)-(\d*)$')
+        .firstMatch(request.headers.value(HttpHeaders.rangeHeader) ?? '');
+    final from = !ranges || range == null ? 0 : int.parse(range[1]!);
+    if (from >= sealed.length) {
+      response
+        ..statusCode = HttpStatus.requestedRangeNotSatisfiable
+        ..write('too far');
+      return unawaited(response.close());
+    }
+    final to = !ranges || range == null || range[2]!.isEmpty
+        ? sealed.length - 1
+        : int.parse(range[2]!);
+    if (ranges && range != null) {
+      response
+        ..statusCode = HttpStatus.partialContent
+        ..headers.set(
+          HttpHeaders.contentRangeHeader,
+          'bytes $from-$to/${sealed.length}',
+        );
+    }
+    response
+      ..headers.contentType = ContentType('audio', 'mpeg')
+      ..contentLength = to - from + 1;
+    if (request.method != 'HEAD') response.add(sealed.sublist(from, to + 1));
+    unawaited(response.close());
+  });
+  return 'http://127.0.0.1:${server.port}/audio.mp3';
 }

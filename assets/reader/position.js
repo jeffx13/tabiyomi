@@ -10,7 +10,7 @@ import { sectionIdOf, sectionOf, toStored, unmarkPlace } from './places.js'
 import { kind, options, view } from './state.js'
 import { autoScroll } from './turns.js'
 import { aimShown, setAway, ttsAim, ttsMoving } from './voice.js'
-import { hideLoading } from './web-book.js'
+import { bookEnds, hideLoading } from './web-book.js'
 
 let sectionFraction = 0
 
@@ -96,8 +96,6 @@ export const sendRelocate = (d, reason = 'refresh') => {
     const from = sections[index], to = sections[index + 1]
     const start = from == null || to == null ? d.fraction ?? 0 : from + sectionFraction * (to - from)
     const chapter = kind === 'web' ? null : chapterLeft(d, index, pages, page, sections)
-    const failed = kind === 'web'
-        && !!r.getContents().find(c => c.index === index)?.doc.querySelector('p.mg-error')
     post('relocate', {
         cfi: d.cfi,
         ...shownText(d.range, from == null || to == null ? 0 : pageShare * (to - from)),
@@ -114,12 +112,12 @@ export const sendRelocate = (d, reason = 'refresh') => {
         printPage: d.pageItem?.label ?? null,
         pagesLeft: chapter?.pagesLeft ?? (pages ? Math.max(0, pages - page - 1) : null),
         chapterPage: chapter?.chapterPage ?? (pages ? [page + 1, pages] : null),
-        atEnd: !!r?.atEnd,
-        atStart: !!r?.atStart,
+        atEnd: !!r && bookEnds(1),
+        atStart: !!r && bookEnds(-1),
         reason,
         ...(autoScroll.driving ? { auto: true } : {}),
         bookmark: bookmarksHere(d.range, index)[0] ?? null,
-        ...(failed ? { failed } : kind === 'web' && endShown(index) ? { sectionEnd: true } : {}),
+        ...(kind === 'web' && endShown(index) ? { sectionEnd: true } : {}),
     })
 }
 

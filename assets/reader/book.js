@@ -8,7 +8,7 @@ import { onLink } from './footnotes.js'
 import {
     applyLayout, applyStyles, resetStyles, setOptions, translate, translations,
 } from './look.js'
-import { goToPlace, markPlace, placeOf, resetPlaces, sectionIdOf } from './places.js'
+import { markPlace, placeOf, resetPlaces, sectionIdOf } from './places.js'
 import { onPageMoved, onRelocate, sendRelocate, setTicks } from './position.js'
 import { kind, options, setKind, setView, view } from './state.js'
 import { forgetWroteDown, isChinese, wroteDown } from './styles.js'
@@ -111,7 +111,7 @@ const openBook = async ({ url, sections, title, language, position, textStart,
 
     try {
         const place = await placeOf(position)
-        if (place) await goToPlace(place)
+        if (place) await view.renderer.goTo(place)
         else await view.init({ showTextStart: !!textStart })
         if (left()) return
         if (position?.mark) markPlace(position)
@@ -121,6 +121,7 @@ const openBook = async ({ url, sections, title, language, position, textStart,
         await view.init({ showTextStart: true })
         if (left()) return
     }
+    if (kind === 'web' && !view.renderer.getContents().length) throw new Error('refused')
     if (wroteDown) applyLayout()
     for (const a of list ?? []) {
         try { addAnnotation(a) } catch (e) { report('annotation', e) }

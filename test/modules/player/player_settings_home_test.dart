@@ -87,6 +87,47 @@ void main() {
     expect(find.text('Quality list'), findsOneWidget);
   });
 
+  testWidgets('the buttons on top are alike, with a value or without', (
+    tester,
+  ) async {
+    const names = ['Chapters', 'Text', 'Speed', 'Sleep', 'Lock'];
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: SettingsDrilldown(
+            title: 'Settings',
+            entries: [
+              for (final name in names)
+                DrilldownSection(
+                  label: name,
+                  icon: Icons.tune,
+                  featured: true,
+                  value: name == 'Text' || name == 'Lock'
+                      ? null
+                      : (_, show) => show('Off'),
+                  onTap: (_) {},
+                ),
+            ],
+            onClose: () {},
+          ),
+        ),
+      ),
+    );
+    final centers = [
+      for (final name in names) tester.getCenter(find.text(name)),
+    ];
+    expect({for (final at in centers) at.dy}, hasLength(1));
+    final steps = [
+      for (var i = 1; i < centers.length; i++)
+        centers[i].dx - centers[i - 1].dx,
+    ];
+    expect(steps, everyElement(moreOrLessEquals(steps.first, epsilon: 1)));
+    expect({
+      for (final icon in find.byIcon(Icons.tune).evaluate())
+        tester.getCenter(find.byWidget(icon.widget)).dy,
+    }, hasLength(1));
+  });
+
   testWidgets('settings home lays out in a popup that sizes to content', (
     tester,
   ) async {

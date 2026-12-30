@@ -40,6 +40,25 @@ class SpokenBook {
     }
     return null;
   }
+
+  bool get unnamed => rows.every((r) => r.id == rows.first.id);
+
+  int? chapterAfter(int section) {
+    final whole = unnamed;
+    for (var i = after(section); i != null; i = after(i)) {
+      if (whole || rows[i].id != rows[section].id) return i;
+    }
+    return null;
+  }
+
+  int chaptersBetween(int from, int to) {
+    if (to < from) return -chaptersBetween(to, from);
+    var passed = 0;
+    for (int? i = chapterAfter(from); i != null && i <= to; passed++) {
+      i = chapterAfter(i);
+    }
+    return passed;
+  }
 }
 
 class Spoken {
@@ -84,7 +103,11 @@ class Spoken {
         : '${row.archivePath} ${book.sectionIds[section]}',
   );
 
-  (double all, double left) toSay(int paragraph, int offset) {
+  (double all, double left) toSay(
+    int paragraph,
+    int offset, {
+    int chapters = 1,
+  }) {
     final texts = text.paragraphs;
     var whole = 0, before = 0;
     for (final (i, words) in texts.indexed) {
@@ -95,13 +118,16 @@ class Spoken {
     }
     final SpokenBook(:rows, :starts) = book;
     var (first, next) = (section, section + 1);
-    if (!rows.every((r) => r.id == row.id)) {
+    if (!book.unnamed) {
       while (first > 0 && rows[first - 1].id == row.id) {
         first--;
       }
       while (next < rows.length && rows[next].id == row.id) {
         next++;
       }
+    }
+    for (var more = chapters - 1; more > 0 && next < rows.length; more--) {
+      next = book.chapterAfter(next) ?? rows.length;
     }
     final share = starts[section + 1] - starts[section];
     final each = share > 0 ? whole / share : 0.0;

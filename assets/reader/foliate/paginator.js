@@ -2198,6 +2198,8 @@ export class Paginator extends HTMLElement {
     // earlier turn (startCssAnimateScroll) doesn't land on top of it.
     #scrollGen = 0
     #goToCount = 0
+    // The last section asked for, though it may still have to be fetched
+    #wishCount = 0
     // Horizontal drag offset (px) applied to the views while a finger tracks
     // a page turn on a vertical book; consumed as the slide's start position
     // when the turn commits, or settled back to 0 when it doesn't.
@@ -5327,9 +5329,18 @@ export class Paginator extends HTMLElement {
     // False where the section can't be had: the page then stays as it is.
     async #goTo({ index, anchor, select, focus: wantsFocus }) {
         const focus = wantsFocus ? { from: document.activeElement } : null
+        const section = this.sections[index]
+        const wish = ++this.#wishCount
+        if (section?.ready && !this.#views.has(index)) {
+            const ready = await section.ready(!this.#turning)
+            if (wish !== this.#wishCount) return false
+            if (!ready) {
+                section.refused()
+                return false
+            }
+        }
         const count = ++this.#goToCount
         if (this.#pagePreview) await this.#pagePreview
-        const section = this.sections[index]
         if (!section) return
         // A preload of the target can still hold a blank document, which
         // neither the anchor nor the writing direction can be read from.
@@ -5519,8 +5530,11 @@ export class Paginator extends HTMLElement {
     }
     #adjacentIndex(dir, fromIndex) {
         if (fromIndex === undefined) fromIndex = this.#primaryIndex
-        for (let index = fromIndex + dir; this.#canGoToIndex(index); index += dir)
-            if (this.sections[index]?.linear !== 'no') return index
+        for (let index = fromIndex + dir; this.#canGoToIndex(index); index += dir) {
+            const { linear, shut } = this.sections[index] ?? {}
+            if (shut) return
+            if (linear !== 'no') return index
+        }
     }
     // Which chunks of a section are empty is known once it is split
     async #adjacentUnit(dir, fromIndex) {
@@ -5556,10 +5570,10 @@ export class Paginator extends HTMLElement {
                 const loading = this.#adjacentLoads.get(index)
                 if (loading) {
                     const here = () => this.getPageTurnKey() ?? (prev ? null : this.containerPosition)
-                    const from = here(), count = this.#goToCount
+                    const from = here(), wish = this.#wishCount
                     this.#locked = holding = false
                     await loading
-                    if (this.#locked || count !== this.#goToCount || here() !== from) return
+                    if (this.#locked || wish !== this.#wishCount || here() !== from) return
                     this.#locked = holding = true
                 }
                 await this.#turnTo({ index, anchor: prev ? () => 1 : () => 0 })
@@ -5757,6 +5771,7 @@ export class Paginator extends HTMLElement {
         }
         this.#observer.unobserve(this)
         // A jump waiting for a preload goes nowhere once the views are gone
+        this.#wishCount++
         this.#goToCount++
         this.#destroyAllViews()
         this.#mediaQuery.removeEventListener('change', this.#mediaQueryListener)

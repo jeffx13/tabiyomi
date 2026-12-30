@@ -7859,9 +7859,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get book_lookup_all => 'सभी भाषाएँ';
 
   @override
-  String get book_chapter_slow => 'यह अध्याय लोड होने में बहुत समय ले रहा है।';
-
-  @override
   String get book_lookup_instant => 'शब्द को देर तक दबाते ही कार्ड खोलें';
 
   @override
@@ -8734,13 +8731,29 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get sleep_or_at_end => 'या इसके अंत पर रुकें';
+  String get sleep_time => 'समय';
+
+  @override
+  String sleep_stops_after(String name) {
+    return '“$name” के बाद रुकेगा';
+  }
+
+  @override
+  String sleep_in_at(String time, String at) {
+    return '$time में, $at पर';
+  }
+
+  @override
+  String get sleep_one_is_chapter => '1 यानी अभी चल रहा अध्याय';
+
+  @override
+  String get sleep_one_is_episode => '1 यानी अभी चल रहा एपिसोड';
 
   @override
   String get sleep_this_chapter => 'यह अध्याय';
 
   @override
-  String get sleep_this_file => 'यह फ़ाइल';
+  String get sleep_this_file => 'फ़ाइल';
 
   @override
   String get sleep_this_episode => 'यह एपिसोड';
@@ -8750,11 +8763,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get sleep_whole_book => 'पूरी किताब';
-
-  @override
-  String sleep_in(String time) {
-    return '$time में';
-  }
 
   @override
   String get tts_back_to_voice => 'पढ़े जा रहे टेक्स्ट पर लौटें';

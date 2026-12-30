@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/reader_common/open_title_page.dart';
 import 'package:mangayomi/modules/player/mixins/anime_playback_failure_mixin.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -64,6 +65,10 @@ mixin AnimeEpisodeMixin
   Duration get placeInFile => record.reached ? position.value : _start;
 
   bool _fromStart = false;
+  @override
+  bool get atItsPlace => _fromStart;
+  @override
+  (Manga, Chapter) get countedEpisode => streamController.counted(episode);
 
   var _openings = 0;
 
@@ -183,9 +188,6 @@ mixin AnimeEpisodeMixin
   }
 
   Duration _followTo(Duration at) {
-    _fromStart =
-        _fromStart ||
-        at > Duration.zero && at >= _start - const Duration(seconds: 5);
     final looking = record.lookingFrom != null && !player.state.playing;
     return _fromStart && !looking
         ? followSkips(at)
@@ -193,6 +195,9 @@ mixin AnimeEpisodeMixin
   }
 
   void _followPlace(Duration at) {
+    _fromStart =
+        _fromStart ||
+        at > Duration.zero && at >= _start - const Duration(seconds: 5);
     position.value = at;
     fileChapters.follow(at);
     followSleep();
@@ -223,9 +228,9 @@ mixin AnimeEpisodeMixin
   final seriesOver = ValueNotifier(false);
 
   bool get goesOn =>
-      ref.read(autoPlayNextOf(sound: soundOnly)) &&
       !stayOnEpisode.value &&
-      !playerSleep.atAnEnd;
+      !playerSleep.atAnEnd &&
+      (playerSleep.goesPast || ref.read(autoPlayNextOf(sound: soundOnly)));
 
   Future<void> onCompleted(bool completed) async {
     if (!mounted) return;
@@ -281,7 +286,9 @@ mixin AnimeEpisodeMixin
         return playOn();
       case EpisodeEnd.seriesOver || EpisodeEnd.stays:
         _ended = true;
-        if (playerSleep.atAnEnd) playerSleep.fallAsleep();
+        if (playerSleep.atAnEnd || playerSleep.goesPast && !hasNext) {
+          playerSleep.fallAsleep();
+        }
         seriesOver.value = end == EpisodeEnd.seriesOver;
         if (seriesOver.value) {
           widget.session.forget();
@@ -572,7 +579,7 @@ mixin AnimeEpisodeMixin
     ReaderChapterNavigation.markNavigatingToChapter();
     await _retireVideoTexture();
     if (!context.mounted) return ReaderChapterNavigation.reset();
-    pushReplacementMangaReaderView(context: context, chapter: next);
+    unawaited(pushReplacementMangaReaderView(context: context, chapter: next));
   }
 
   Future<void> _retireVideoTexture() async {

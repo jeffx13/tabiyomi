@@ -7305,9 +7305,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get book_lookup_all => '所有语言';
 
   @override
-  String get book_chapter_slow => '本章加载时间过长。';
-
-  @override
   String get book_lookup_instant => '长按单词时直接打开卡片';
 
   @override
@@ -8123,7 +8120,23 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get sleep_or_at_end => '或在播完后停止';
+  String get sleep_time => '时间';
+
+  @override
+  String sleep_stops_after(String name) {
+    return '播完“$name”后停止';
+  }
+
+  @override
+  String sleep_in_at(String time, String at) {
+    return '$time后，$at';
+  }
+
+  @override
+  String get sleep_one_is_chapter => '1 表示正在播放的这一章';
+
+  @override
+  String get sleep_one_is_episode => '1 表示正在播放的这一集';
 
   @override
   String get sleep_this_chapter => '本章';
@@ -8139,11 +8152,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sleep_whole_book => '全书';
-
-  @override
-  String sleep_in(String time) {
-    return '$time后';
-  }
 
   @override
   String get tts_back_to_voice => '回到朗读处';

@@ -28,6 +28,7 @@ import 'package:mangayomi/modules/book_reader/book_web_source.dart';
 import 'package:mangayomi/modules/book_reader/open_book.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
+import 'package:mangayomi/modules/reader_common/refused_chapter.dart';
 import 'package:mangayomi/modules/read_aloud/read_aloud.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_lock.dart';
@@ -110,7 +111,7 @@ class BookReading {
     findPlaces: _findPlaces,
     lastRead: _readBefore,
   );
-  late final source = BookWebSource(book, phone, context, ref);
+  late final source = BookWebSource(book, phone, context);
   late final feed = BookPageFeed(
     book,
     page,
@@ -118,7 +119,6 @@ class BookReading {
     keeper,
     notes,
     translator,
-    source,
     curl,
     context,
     ref,
@@ -221,10 +221,32 @@ class BookReading {
     }
   }
 
-  Future<void> updateSource() async {
-    if (!await source.update()) return;
-    feed.send();
-    await page.call('retry');
+  Object _refusalOf(int index) =>
+      book.refusals[index] ?? TimeoutException('No text for chapter $index');
+
+  Object? get refusalOfOpened {
+    final id = (keeper.row ?? book.opened).id;
+    return book.web
+        ? _refusalOf(book.rows.indexWhere((row) => row.id == id))
+        : null;
+  }
+
+  bool _refusing = false;
+
+  Future<void> refused(int index) async {
+    if (!load.ready || _refusing) return;
+    if (auto.on) auto.stop();
+    final jump = moves.stay();
+    _refusing = true;
+    final again = await showRefusedChapter(
+      context,
+      book.rows[index],
+      _refusalOf(index),
+    );
+    _refusing = false;
+    if (!again || !context.mounted) return;
+    if (jump != null) return jump();
+    unawaited(page.call('askAgain', [index]));
   }
 
   Future<void> openWebView() async {

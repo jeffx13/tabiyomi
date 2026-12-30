@@ -233,6 +233,8 @@ class Settings {
 
   int? sleepMinutes;
 
+  int? sleepChapters;
+
   bool? fullScreenPlayer;
 
   bool? forceLandscapePlayer;
@@ -724,6 +726,7 @@ class Settings {
     this.speedSlowest,
     this.speedFastest,
     this.sleepMinutes,
+    this.sleepChapters,
     this.fullScreenPlayer = false,
     this.forceLandscapePlayer = false,
     this.updateProgressAfterReading = true,
@@ -1113,6 +1116,7 @@ class Settings {
     speedSlowest = (json['speedSlowest'] as num?)?.toDouble();
     speedFastest = (json['speedFastest'] as num?)?.toDouble();
     sleepMinutes = json['sleepMinutes'];
+    sleepChapters = json['sleepChapters'];
     fullScreenPlayer = json['fullScreenPlayer'];
     fullScreenReader = json['fullScreenReader'];
     forceLandscapePlayer = json['forceLandscapePlayer'];
@@ -1499,6 +1503,7 @@ class Settings {
     'speedSlowest': speedSlowest,
     'speedFastest': speedFastest,
     'sleepMinutes': sleepMinutes,
+    'sleepChapters': sleepChapters,
     'fullScreenPlayer': fullScreenPlayer,
     'forceLandscapePlayer': forceLandscapePlayer,
     'updateProgressAfterReading': updateProgressAfterReading,

@@ -274,8 +274,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     }
     if (!mounted) return false;
     ReaderChapterNavigation.markNavigatingToChapter();
-    pushReplacementMangaReaderView(context: context, chapter: chapter);
-    return true;
+    return pushReplacementMangaReaderView(context: context, chapter: chapter);
   }
 
   @override

@@ -8021,9 +8021,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get book_lookup_all => 'Все языки';
 
   @override
-  String get book_chapter_slow => 'Эта глава загружается слишком долго.';
-
-  @override
   String get book_lookup_instant =>
       'Сразу открывать карточку удержанного слова';
 
@@ -8914,27 +8911,38 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get sleep_or_at_end => 'Или остановить в конце';
+  String get sleep_time => 'Время';
 
   @override
-  String get sleep_this_chapter => 'этой главы';
+  String sleep_stops_after(String name) {
+    return 'Остановится после «$name»';
+  }
 
   @override
-  String get sleep_this_file => 'этого файла';
+  String sleep_in_at(String time, String at) {
+    return 'через $time, в $at';
+  }
 
   @override
-  String get sleep_this_episode => 'этого эпизода';
+  String get sleep_one_is_chapter => '1 — глава, которая играет сейчас';
 
   @override
-  String get sleep_the_book => 'книги';
+  String get sleep_one_is_episode => '1 — серия, которая идёт сейчас';
+
+  @override
+  String get sleep_this_chapter => 'Эта глава';
+
+  @override
+  String get sleep_this_file => 'Файл';
+
+  @override
+  String get sleep_this_episode => 'Эта серия';
+
+  @override
+  String get sleep_the_book => 'Книга';
 
   @override
   String get sleep_whole_book => 'вся книга';
-
-  @override
-  String sleep_in(String time) {
-    return 'через $time';
-  }
 
   @override
   String get tts_back_to_voice => 'К озвучиваемому тексту';

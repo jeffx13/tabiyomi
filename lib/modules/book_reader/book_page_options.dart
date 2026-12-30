@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/book_reader/book_curl.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/book_reader/open_book.dart';
@@ -25,7 +24,6 @@ Map<String, dynamic> bookPageOptions(
   required Map<String, Object>? translation,
   required bool locked,
   required double panels,
-  required Source? outdated,
   required int hardWords,
 }) {
   final pad = MediaQuery.viewPaddingOf(context);
@@ -56,12 +54,6 @@ Map<String, dynamic> bookPageOptions(
       'note': l10n.book_note,
       'delete': l10n.delete,
       'goToNote': l10n.book_go_to_note,
-      'retry': l10n.retry,
-      'update': switch (outdated) {
-        final source? => l10n.update_named(source.name ?? ''),
-        null => null,
-      },
-      'slow': l10n.book_chapter_slow,
       'close': l10n.close,
       'underline': l10n.book_underline,
       if (NovelTtsService.instance.isSupported)

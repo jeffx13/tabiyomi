@@ -12,6 +12,7 @@ import 'package:mangayomi/services/download_manager/video_choice.dart'
 import 'package:mangayomi/services/download_manager/m3u8/m3u8_playlist.dart';
 import 'package:mangayomi/services/download_manager/video_download.dart'
     show isWebPage;
+import 'package:mangayomi/services/http/chunked_rc4.dart';
 import 'package:mangayomi/services/http/hls_ads.dart';
 import 'package:mangayomi/services/http/hls_playlist.dart';
 import 'package:mangayomi/services/http/loopback_server.dart';
@@ -70,6 +71,9 @@ class HlsProxyService {
     try {
       final kind = await (_kinds[key] ??= _kindOf(address, headers));
       if (kind.refused == null) {
+        if (address.host == _address.address && address.port == _port) {
+          return (way: null, refused: null);
+        }
         final way = await createUrl(url, headers, contentType: kind.file);
         _through.add(address.host);
         return (way: way, refused: null);
@@ -199,6 +203,7 @@ class HlsProxyService {
     ContentType? contentType,
     List<(String, String)> subtitles = const [],
     int? shownSubtitle,
+    ChunkedRc4? cipher,
   }) async {
     final upstream = _validatedUpstream(upstreamUrl);
     final (server, token) = await _newSession(
@@ -208,13 +213,16 @@ class HlsProxyService {
         contentType: contentType,
         subtitles: subtitles,
         shownSubtitle: shownSubtitle,
+        cipher: cipher,
       ),
     );
     return _buildUrl(
       server,
       token,
       upstream,
-      contentType == null
+      cipher != null
+          ? HlsProxyResourceType.audio
+          : contentType == null
           ? HlsProxyResourceType.playlist
           : HlsProxyResourceType.fmp4,
     );
@@ -376,8 +384,7 @@ class HlsProxyService {
     _server = null;
     try {
       await _ensureServer();
-    } on SocketException {
-    }
+    } on SocketException catch (_) {}
   }
 
   @visibleForTesting
@@ -465,12 +472,20 @@ class HlsProxyService {
       request.response.statusCode = upstreamResponse.statusCode;
       _copyHeaders(upstreamResponse.headers, request.response.headers);
 
-      final isPlaylist = segments.length >= 2 && segments[1].endsWith('.m3u8');
+      final name = segments.length >= 2 ? segments[1] : '';
+      final isPlaylist = name.endsWith('.m3u8');
+      final contentType =
+          session.contentType ??
+          (session.cipher == null
+              ? _contentTypeForPath(name)
+              : ContentType.parse(
+                  upstreamResponse.headers[HttpHeaders.contentTypeHeader] ??
+                      ContentType.binary.mimeType,
+                ));
       if (request.method == 'HEAD') {
         request.response.headers.contentType = isPlaylist
             ? ContentType('application', 'vnd.apple.mpegurl', charset: 'utf-8')
-            : session.contentType ??
-                  _contentTypeForPath(segments.length >= 2 ? segments[1] : '');
+            : contentType;
         if (!isPlaylist && upstreamResponse.contentLength != null) {
           request.response.contentLength = upstreamResponse.contentLength!;
         }
@@ -495,13 +510,17 @@ class HlsProxyService {
         );
         return;
       } else {
-        request.response.headers.contentType =
-            session.contentType ??
-            _contentTypeForPath(segments.length >= 2 ? segments[1] : '');
+        request.response.headers.contentType = contentType;
         var length = upstreamResponse.contentLength;
         var body = upstreamResponse.stream as Stream<List<int>>;
-        if (segments.last ==
-                _fileNameFor(HlsProxyResourceType.transportStream) &&
+        if (session.cipher case final cipher?
+            when upstreamResponse.statusCode < 300) {
+          final part = parseContentRange(
+            upstreamResponse.headers[HttpHeaders.contentRangeHeader],
+          );
+          body = cipher.open(body, offset: part?.start ?? 0);
+        }
+        if (name == _fileNameFor(HlsProxyResourceType.transportStream) &&
             (range == null || range == 'bytes=0-')) {
           final int left;
           (body, left) = await withoutPicture(body);
@@ -670,12 +689,10 @@ class HlsProxyService {
       response.statusCode = HttpStatus.badGateway;
       response.headers.contentType = ContentType.text;
       response.write('Unable to load the HLS resource');
-    } on StateError {
-    }
+    } on StateError catch (_) {}
     try {
       await response.close();
-    } catch (_) {
-    }
+    } catch (_) {}
   }
 }
 
@@ -687,6 +704,7 @@ class _HlsProxySession {
     this.subtitles = const [],
     this.shownSubtitle,
     this.serve,
+    this.cipher,
   }) : _lastUsed = DateTime.now();
 
   final Map<String, String> headers;
@@ -695,10 +713,12 @@ class _HlsProxySession {
   bool separateSound = false;
 
   final Uri? top;
-  final ContentType? contentType;
+  ContentType? contentType;
   final List<(String, String)> subtitles;
   final int? shownSubtitle;
   final Future<void> Function(HttpRequest)? serve;
+
+  final ChunkedRc4? cipher;
   DateTime _lastUsed;
 
   bool get isExpired =>
@@ -713,6 +733,7 @@ String _fileNameFor(HlsProxyResourceType type) => switch (type) {
   HlsProxyResourceType.transportStream => 'segment.ts',
   HlsProxyResourceType.subtitle => 'subtitle.vtt',
   HlsProxyResourceType.key => 'key.bin',
+  HlsProxyResourceType.audio => 'audio',
 };
 
 ContentType _contentTypeForPath(String path) {

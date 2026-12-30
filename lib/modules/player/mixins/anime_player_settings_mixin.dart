@@ -318,12 +318,19 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
     bool featured = false,
   }) {
     SettingsValue value() =>
-        (context, show) => ValueListenableBuilder<int?>(
-          valueListenable: playerSleep.minutes,
-          builder: (context, minutes, _) => show(switch (minutes) {
+        (context, show) => ValueListenableBuilder(
+          valueListenable: playerSleep.said,
+          builder: (context, said, _) => show(switch (said) {
             null => context.l10n.off,
-            0 => sleepSaid(playerSleep.value!),
-            _ => listeningTime(context.l10n, Duration(minutes: minutes)),
+            (:final chapters?, minutes: _) => sleepChaptersSaid(
+              context.l10n,
+              chapters,
+            ),
+            (chapters: _, :final minutes?) => listeningTime(
+              context.l10n,
+              Duration(minutes: minutes),
+            ),
+            _ => sleepSaid(playerSleep.value!),
           }),
         );
     if (!isTv) {

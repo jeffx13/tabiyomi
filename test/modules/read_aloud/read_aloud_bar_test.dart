@@ -332,11 +332,13 @@ void main() {
       tester.element(find.byType(ReadAloudBar)),
     ).read(readAloudProvider.notifier);
     await tap('Sleep timer');
-    expect(voice.sleeper.value?.minutes, 30);
-    expect(find.text('Set for'), findsOneWidget);
-    await tester.tap(find.byType(Switch));
-    await tester.pump(const Duration(seconds: 1));
     expect(voice.sleeper.value, isNull);
+    expect(find.text('Set for'), findsOneWidget);
+    for (final minutes in [30, null]) {
+      await tester.tap(find.byType(Switch));
+      await tester.pump(const Duration(seconds: 1));
+      expect(voice.sleeper.value?.minutes, minutes);
+    }
     await closePanel();
     await tester.tap(find.byTooltip('Stop'));
     await tester.pump(const Duration(seconds: 1));

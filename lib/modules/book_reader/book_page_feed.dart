@@ -11,7 +11,6 @@ import 'package:mangayomi/modules/book_reader/book_page.dart';
 import 'package:mangayomi/modules/book_reader/book_page_options.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/book_reader/book_translation.dart';
-import 'package:mangayomi/modules/book_reader/book_web_source.dart';
 import 'package:mangayomi/modules/book_reader/open_book.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_lock.dart';
 import 'package:mangayomi/providers/learning_provider.dart';
@@ -24,7 +23,6 @@ class BookPageFeed {
     this.keeper,
     this.notes,
     this.translator,
-    this.source,
     this.curl,
     this.context,
     this.ref,
@@ -36,7 +34,6 @@ class BookPageFeed {
   final BookKeeper keeper;
   final BookNotes notes;
   final BookTranslator translator;
-  final BookWebSource source;
 
   final GlobalKey<BookCurlState> curl;
   final BuildContext context;
@@ -59,7 +56,6 @@ class BookPageFeed {
       translation: translator.forPage(options),
       locked: readerLock.locked.value,
       panels: _panelsHeight,
-      outdated: source.outdated,
       hardWords: ref.read(learningProvider).hardWords,
     );
   }

@@ -36,17 +36,6 @@ export const placeOf = async position => {
     return place
 }
 
-let unplaced = null
-
-export const goToPlace = place => view.renderer.goTo({
-    index: place.index,
-    anchor: doc => {
-        if (!doc.querySelector('p.mg-error')) return place.anchor?.(doc)
-        unplaced = place
-        return 0
-    },
-})
-
 const PLACE_MARK = 'mg-place'
 
 let placeMark = null
@@ -86,13 +75,4 @@ const sectionIndex = id => {
     return i
 }
 
-export const resetPlaces = () => {
-    unplaced = null
-    placeMark = null
-}
-
-export const takeUnplaced = () => {
-    const place = unplaced
-    unplaced = null
-    return place
-}
+export const resetPlaces = () => { placeMark = null }

@@ -231,8 +231,7 @@ var extention = new DefaultExtension();
     for (final e in raw) {
       try {
         list.add(Danmaku.fromJson(e as Map));
-      } on TypeError {
-      }
+      } on TypeError catch (_) {}
     }
     if (list.length < raw.length) {
       Logger.add(
@@ -335,12 +334,10 @@ var extention = new DefaultExtension();
         'Extension "${source.name}" failed in $call: $reported',
       );
     }
-    return Exception(
-      jsExtensionErrorMessage(
-        sourceName: source.name ?? 'unknown',
-        whileDoing: what,
-        reported: reported,
-      ),
+    return ExtensionError(
+      sourceName: source.name ?? 'unknown',
+      whileDoing: what,
+      reported: reported,
     );
   }
 

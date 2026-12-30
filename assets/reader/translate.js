@@ -92,11 +92,10 @@ export class Translations {
     #paragraphs(doc) {
         let found = this.#found.get(doc)
         if (!found) {
-            found = doc.querySelector('p.mg-error') ? []
-                : [...doc.body.querySelectorAll(PARAGRAPHS)]
-                    .filter(el => !el.querySelector(BLOCKS) && !el.closest(LEFT_OUT))
-                    .map(el => ({ el, lines: linesOf(el) }))
-                    .filter(p => p.lines.length)
+            found = [...doc.body.querySelectorAll(PARAGRAPHS)]
+                .filter(el => !el.querySelector(BLOCKS) && !el.closest(LEFT_OUT))
+                .map(el => ({ el, lines: linesOf(el) }))
+                .filter(p => p.lines.length)
             this.#found.set(doc, found)
         }
         return found

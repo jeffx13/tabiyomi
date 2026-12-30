@@ -7860,9 +7860,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get book_lookup_all => 'Tüm diller';
 
   @override
-  String get book_chapter_slow => 'Bu bölümün yüklenmesi çok uzun sürüyor.';
-
-  @override
   String get book_lookup_instant => 'Basılı tutulan kelimenin kartını hemen aç';
 
   @override
@@ -8732,27 +8729,38 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get sleep_or_at_end => 'Veya şunun sonunda dur';
+  String get sleep_time => 'Süre';
 
   @override
-  String get sleep_this_chapter => 'bu bölüm';
+  String sleep_stops_after(String name) {
+    return '“$name” bittikten sonra durur';
+  }
 
   @override
-  String get sleep_this_file => 'bu dosya';
+  String sleep_in_at(String time, String at) {
+    return '$time sonra, saat $at';
+  }
 
   @override
-  String get sleep_this_episode => 'bu bölüm';
+  String get sleep_one_is_chapter => '1, şu an çalan bölümdür';
 
   @override
-  String get sleep_the_book => 'kitap';
+  String get sleep_one_is_episode => '1, şu an oynatılan bölümdür';
+
+  @override
+  String get sleep_this_chapter => 'Bu bölüm';
+
+  @override
+  String get sleep_this_file => 'Dosya';
+
+  @override
+  String get sleep_this_episode => 'Bu bölüm';
+
+  @override
+  String get sleep_the_book => 'Kitap';
 
   @override
   String get sleep_whole_book => 'tüm kitap';
-
-  @override
-  String sleep_in(String time) {
-    return '$time sonra';
-  }
 
   @override
   String get tts_back_to_voice => 'Okunan metne dön';

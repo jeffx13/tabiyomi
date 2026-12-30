@@ -383,6 +383,59 @@ abstract class _$SleepMinutesState extends $Notifier<int> {
   }
 }
 
+@ProviderFor(SleepChaptersState)
+final sleepChaptersStateProvider = SleepChaptersStateProvider._();
+
+final class SleepChaptersStateProvider
+    extends $NotifierProvider<SleepChaptersState, int?> {
+  SleepChaptersStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'sleepChaptersStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$sleepChaptersStateHash();
+
+  @$internal
+  @override
+  SleepChaptersState create() => SleepChaptersState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int?>(value),
+    );
+  }
+}
+
+String _$sleepChaptersStateHash() =>
+    r'3ff11492680908aa9a548d2b874a826d349fb34b';
+
+abstract class _$SleepChaptersState extends $Notifier<int?> {
+  int? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int?, int?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int?, int?>,
+              int?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(FullScreenPlayerState)
 final fullScreenPlayerStateProvider = FullScreenPlayerStateProvider._();
 

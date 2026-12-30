@@ -2,9 +2,8 @@ import { drawSection } from './annotations.js'
 import { post } from './app.js'
 import { loading } from './dom.js'
 import { translations } from './look.js'
-import { goToPlace, takeUnplaced } from './places.js'
 import { sendRelocate, textBytes } from './position.js'
-import { options, view } from './state.js'
+import { kind, view } from './state.js'
 import { markAlignment } from './styles.js'
 import { upright } from './vertical.js'
 import { textIndexes } from './text-index.js'
@@ -43,37 +42,42 @@ export const watchTurn = (step, turn) => {
     return turn
 }
 
+export const bookEnds = dir => {
+    const { book, renderer } = view
+    if (!(dir > 0 ? renderer.atEnd : renderer.atStart)) return false
+    const last = dir > 0 ? book.sections.length - 1 : 0
+    return kind !== 'web' || renderer.getContents().some(c => c.index === last)
+}
+
+export const heldUp = dir => kind === 'web' && !!view?.renderer
+    && (dir > 0 ? view.renderer.atEnd : view.renderer.atStart) && !bookEnds(dir)
+
+const EMPTY = '<!DOCTYPE html><html><body></body></html>'
+
+const parsed = html => new DOMParser().parseFromString(html, 'text/html')
+
 export const makeWebBook = ({ sections, title, language }) => {
     const cache = new Map()
     const failed = new Set()
-    const fetchHtml = (index, forget) => {
+    const fetchHtml = async index => {
         let timer
-        const late = new Promise((_, reject) => {
-            timer = setTimeout(() => reject(new Error(options.labels.slow)), 45000)
-        })
-        return Promise.race([post('section', { index }), late]).then(page => {
-            if (typeof page !== 'string') throw new Error('no text')
-            failed.delete(index)
-            return page
-        }).catch(e => {
-            failed.add(index)
-            forget?.()
-            const text = s => String(s).replace(/[<&]/g, '')
-            const update = options.labels.update
-                ? `<p><a href="#mg-update">${text(options.labels.update)}</a></p>`
-                : ''
-            return `<!DOCTYPE html><html><body><p class="mg-error">${
-                text(e?.message ?? e)}</p><p><a href="#mg-retry-${index}">${
-                text(options.labels.retry)}</a></p>${update}</body></html>`
-        }).finally(() => clearTimeout(timer))
+        const late = new Promise(resolve => { timer = setTimeout(resolve, 45000) })
+        const page = await Promise.race([post('section', { index }), late]).catch(() => null)
+        clearTimeout(timer)
+        const got = typeof page === 'string'
+        failed[got ? 'delete' : 'add'](index)
+        return got ? page : null
     }
     const pending = new Set()
     const html = index => {
         if (!cache.has(index)) {
-            const fetched = fetchHtml(index, () => cache.delete(index))
+            const fetched = fetchHtml(index)
             cache.set(index, fetched)
             pending.add(index)
-            fetched.finally(() => pending.delete(index))
+            fetched.then(page => {
+                pending.delete(index)
+                if (page == null && cache.get(index) === fetched) cache.delete(index)
+            })
         }
         return cache.get(index)
     }
@@ -86,13 +90,21 @@ export const makeWebBook = ({ sections, title, language }) => {
             id: `${i}`,
             linear: 'yes',
             size: 3000,
+            ready: async jump => {
+                if (jump) failed.delete(i)
+                if (!failed.has(i)) {
+                    const fetched = html(i)
+                    watchLoading(s.title, fetched)
+                    await fetched
+                }
+                return !failed.has(i)
+            },
+            refused: () => post('refused', { index: i }),
+            get shut() { return failed.has(i) },
             load: async () => {
-                const fetched = html(i)
-                queueMicrotask(() => {
-                    if (view?.renderer?.shadowRoot?.getElementById('container')?.style.opacity === '0')
-                        watchLoading(s.title, fetched)
-                })
-                const url = URL.createObjectURL(new Blob([await fetched], { type: 'text/html' }))
+                const page = await html(i)
+                if (page == null) throw new Error('refused')
+                const url = URL.createObjectURL(new Blob([page], { type: 'text/html' }))
                 if (!urls.has(i)) urls.set(i, new Set())
                 urls.get(i).add(url)
                 return url
@@ -101,11 +113,9 @@ export const makeWebBook = ({ sections, title, language }) => {
                 for (const url of urls.get(i) ?? []) URL.revokeObjectURL(url)
                 urls.delete(i)
             },
-            createDocument: async () => new DOMParser().parseFromString(
-                searchingLoaded && !cache.has(i) && !onDevice.has(i)
-                    ? '<!DOCTYPE html><html><body></body></html>'
-                    : await (cache.get(i) ?? fetchHtml(i)),
-                'text/html'),
+            createDocument: async () => parsed(searchingLoaded && !cache.has(i) && !onDevice.has(i)
+                ? EMPTY
+                : await (cache.get(i) ?? fetchHtml(i)) ?? EMPTY),
             loaded: () => cache.has(i),
             resolveHref: href => String(href).startsWith('#') ? `${i}${href}` : href,
         })),
@@ -118,34 +128,22 @@ export const makeWebBook = ({ sections, title, language }) => {
         splitTOCHref: href => String(href).split('#'),
         getTOCFragment: (doc, id) => doc.getElementById(id),
         isExternal: href => /^[a-z][\w+.-]*:/i.test(href),
-        retry: (index, anew) => {
-            if (anew) cache.delete(index)
-            return html(index)
+        again: async index => {
+            cache.delete(index)
+            const page = await html(index)
+            return page == null ? null : parsed(page)
         },
         failed,
         isFetching: () => pending.size > 0,
     }
 }
 
-export const bindRetry = (doc, index) => {
-    for (const a of doc.querySelectorAll('a[href^="#mg-retry-"], a[href="#mg-update"]')) {
-        a.addEventListener('click', e => {
-            e.preventDefault()
-            if (options.locked) return
-            e.stopImmediatePropagation()
-            if (a.getAttribute('href') === '#mg-update') post('update', {})
-            else refill(doc, index)
-        }, true)
-    }
-}
-
-export const refill = async (doc, index, anew = false) => {
-    view.book.retry?.(index, anew)
-    const fetched = view.book.sections[index].createDocument()
+export const refill = async (doc, index) => {
+    const fetched = view.book.again(index)
     const here = () => view.lastLocation?.section?.current === index
     if (here()) watchLoading(view.book.toc[index]?.label, fetched)
     const page = await fetched
-    if (!anew && !doc.querySelector('p.mg-error')) return
+    if (!page) return
     doc.head.append(...[...page.head.querySelectorAll('style')].map(n => doc.importNode(n, true)))
     // Insert before removing: foliate breaks on an empty body
     const old = [...doc.body.childNodes]
@@ -157,15 +155,9 @@ export const refill = async (doc, index, anew = false) => {
     if (ttsUnit?.doc === doc) eraseVoice()
     markAlignment(doc)
     upright(doc)
-    bindRetry(doc, index)
     drawSection(index)
     changed('page')
-    if (!here()) return
-    const place = takeUnplaced()
-    if (place?.index === index) {
-        view.renderer.render()
-        await goToPlace(place)
-    } else sendRelocate(view.lastLocation)
+    if (here()) sendRelocate(view.lastLocation)
 }
 
 export const searchLoadedOnly = (value, here = new Set()) => {

@@ -53,7 +53,7 @@ export const textIndexOf = doc => {
                 }
             } else if (node.nodeType === 1) {
                 const name = node.localName
-                if (SKIPPED_TAGS.has(name) || node.classList.contains('mg-error') || unspoken(node)) continue
+                if (SKIPPED_TAGS.has(name) || unspoken(node)) continue
                 const block = GAP_TAGS.has(name)
                 if (block) gap = true
                 walk(node)

@@ -7875,9 +7875,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get book_lookup_all => 'Semua bahasa';
 
   @override
-  String get book_chapter_slow => 'Bab ini terlalu lama dimuat.';
-
-  @override
   String get book_lookup_instant =>
       'Langsung buka kartu kata yang ditekan lama';
 
@@ -8746,27 +8743,38 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get sleep_or_at_end => 'Atau berhenti di akhir';
+  String get sleep_time => 'Waktu';
 
   @override
-  String get sleep_this_chapter => 'bab ini';
+  String sleep_stops_after(String name) {
+    return 'Berhenti setelah “$name”';
+  }
 
   @override
-  String get sleep_this_file => 'file ini';
+  String sleep_in_at(String time, String at) {
+    return 'dalam $time, pukul $at';
+  }
 
   @override
-  String get sleep_this_episode => 'episode ini';
+  String get sleep_one_is_chapter => '1 adalah bab yang sedang diputar';
 
   @override
-  String get sleep_the_book => 'buku';
+  String get sleep_one_is_episode => '1 adalah episode yang sedang diputar';
+
+  @override
+  String get sleep_this_chapter => 'Bab ini';
+
+  @override
+  String get sleep_this_file => 'File';
+
+  @override
+  String get sleep_this_episode => 'Episode ini';
+
+  @override
+  String get sleep_the_book => 'Buku';
 
   @override
   String get sleep_whole_book => 'seluruh buku';
-
-  @override
-  String sleep_in(String time) {
-    return 'dalam $time';
-  }
 
   @override
   String get tts_back_to_voice => 'Kembali ke teks yang dibacakan';

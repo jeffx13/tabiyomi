@@ -26,7 +26,6 @@ import 'package:mangayomi/modules/player/widgets/player_overlay_surface.dart';
 import 'package:mangayomi/modules/player/widgets/mobile_primary_button_bar.dart';
 import 'package:mangayomi/modules/player/widgets/player_panel.dart';
 import 'package:mangayomi/modules/player/widgets/sound_page.dart';
-import 'package:mangayomi/modules/player/widgets/subtitle_view.dart';
 import 'package:mangayomi/modules/player/widgets/temporary_playback_speed_selector.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
@@ -379,10 +378,6 @@ class _DesktopControllerWidgetState
                                   chapters: widget.chapters,
                                 ),
                                 widget.bottomButtonBarWidget,
-                                captions: soundCaptions(
-                                  context,
-                                  widget.videoController,
-                                ),
                               )
                             else if (mount)
                               Padding(

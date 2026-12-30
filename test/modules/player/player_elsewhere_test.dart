@@ -18,6 +18,7 @@ import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/services/get_detail.dart';
 import 'package:mangayomi/services/search.dart';
+import 'package:mangayomi/utils/sleep_timer.dart';
 
 import '../../support/player_page.dart';
 
@@ -165,6 +166,7 @@ void main() {
     SeriesPicks.of(1)
       ..speed = 1.25
       ..quality = '720p';
+    playerSleep.set(const Sleep.at(SleepEnd.chapter, chapters: 2));
     host(tester).playbackFailure.value = (
       reason: 'gone',
       said: 'gone',
@@ -179,6 +181,9 @@ void main() {
     await page.until(() => page.players.length == 2);
     await page.until(() => page.mpv.opened.isNotEmpty);
     expect(page.mpv.starts.single, const Duration(minutes: 5));
+    page.mpv.plays(const Duration(minutes: 5));
+    await page.settle();
+    expect(playerSleep.value?.toGo, 2, reason: 'still the first of the two');
     final copy = SeriesPicks.of(1).elsewhere!;
     expect(page.saved(page.asked.last).mangaId, copy);
     expect(SeriesPicks.of(copy).speed, 1.25);

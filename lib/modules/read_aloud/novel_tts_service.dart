@@ -15,6 +15,7 @@ import 'package:mangayomi/modules/read_aloud/speech_part.dart';
 import 'package:mangayomi/modules/read_aloud/speech_rules.dart';
 import 'package:mangayomi/modules/read_aloud/speech_voices.dart';
 import 'package:mangayomi/modules/read_aloud/voices.dart';
+import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -412,7 +413,7 @@ class NovelTtsService extends ChangeNotifier {
       if (run != _run) return false;
       _loading = false;
       _place(_at.index, _at.paragraph.length);
-      _errorController.add('$e');
+      _errorController.add(failureInWords(e));
       if (_state == TtsState.playing) _setState(TtsState.paused);
       _audio.releaseLater();
       return false;

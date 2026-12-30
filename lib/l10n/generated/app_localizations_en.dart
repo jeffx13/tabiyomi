@@ -7913,9 +7913,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get book_lookup_all => 'All languages';
 
   @override
-  String get book_chapter_slow => 'This chapter is taking too long to load.';
-
-  @override
   String get book_lookup_instant => 'Open a long-pressed word\'s card at once';
 
   @override
@@ -8786,27 +8783,38 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get sleep_or_at_end => 'Or stop at the end of';
+  String get sleep_time => 'Time';
 
   @override
-  String get sleep_this_chapter => 'this chapter';
+  String sleep_stops_after(String name) {
+    return 'Stops after “$name”';
+  }
 
   @override
-  String get sleep_this_file => 'this file';
+  String sleep_in_at(String time, String at) {
+    return 'in $time, at $at';
+  }
 
   @override
-  String get sleep_this_episode => 'this episode';
+  String get sleep_one_is_chapter => '1 is the chapter playing now';
 
   @override
-  String get sleep_the_book => 'the book';
+  String get sleep_one_is_episode => '1 is the episode playing now';
+
+  @override
+  String get sleep_this_chapter => 'This chapter';
+
+  @override
+  String get sleep_this_file => 'File';
+
+  @override
+  String get sleep_this_episode => 'This episode';
+
+  @override
+  String get sleep_the_book => 'Book';
 
   @override
   String get sleep_whole_book => 'the whole book';
-
-  @override
-  String sleep_in(String time) {
-    return 'in $time';
-  }
 
   @override
   String get tts_back_to_voice => 'Back to the spoken text';

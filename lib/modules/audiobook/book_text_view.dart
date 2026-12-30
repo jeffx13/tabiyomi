@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show Bidi;
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/modules/audiobook/book_letters.dart';
 import 'package:mangayomi/modules/audiobook/book_listen_state.dart';
 import 'package:mangayomi/modules/audiobook/book_text_files.dart';
@@ -164,7 +165,8 @@ class BookTextArea extends ConsumerStatefulWidget {
   const BookTextArea({
     super.key,
     required this.chapter,
-    required this.soundPath,
+    required this.sound,
+    required this.given,
     required this.positions,
     required this.place,
     required this.onSeek,
@@ -175,7 +177,8 @@ class BookTextArea extends ConsumerStatefulWidget {
 
   final Chapter chapter;
 
-  final String? soundPath;
+  final Video sound;
+  final Track? given;
 
   final Stream<Duration> positions;
   final Duration Function() place;
@@ -223,8 +226,7 @@ class _BookTextAreaState extends ConsumerState<BookTextArea> {
   void didUpdateWidget(BookTextArea old) {
     super.didUpdateWidget(old);
     if (old.positions != widget.positions) _follow();
-    if (old.chapter.id != widget.chapter.id ||
-        old.soundPath != widget.soundPath) {
+    if (old.chapter.id != widget.chapter.id || old.sound != widget.sound) {
       _close();
       _text = null;
       _loading = true;
@@ -247,7 +249,7 @@ class _BookTextAreaState extends ConsumerState<BookTextArea> {
 
   Future<void> _load() async {
     final asked = ++_asked;
-    final text = await bookTextOf(widget.chapter, widget.soundPath);
+    final text = await bookTextOf(widget.chapter, widget.sound, widget.given);
     if (!mounted || asked != _asked) return;
     final old = _text;
     final grown = old != null && text != null && old.source == text.source;

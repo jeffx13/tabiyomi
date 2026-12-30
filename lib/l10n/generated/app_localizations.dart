@@ -12734,12 +12734,6 @@ abstract class AppLocalizations {
   /// **'All languages'**
   String get book_lookup_all;
 
-  /// No description provided for @book_chapter_slow.
-  ///
-  /// In en, this message translates to:
-  /// **'This chapter is taking too long to load.'**
-  String get book_chapter_slow;
-
   /// No description provided for @book_lookup_instant.
   ///
   /// In en, this message translates to:
@@ -14162,34 +14156,58 @@ abstract class AppLocalizations {
   /// **'Stops at {time}'**
   String sleep_stops_at_time(String time);
 
-  /// No description provided for @sleep_or_at_end.
+  /// No description provided for @sleep_time.
   ///
   /// In en, this message translates to:
-  /// **'Or stop at the end of'**
-  String get sleep_or_at_end;
+  /// **'Time'**
+  String get sleep_time;
+
+  /// No description provided for @sleep_stops_after.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops after “{name}”'**
+  String sleep_stops_after(String name);
+
+  /// No description provided for @sleep_in_at.
+  ///
+  /// In en, this message translates to:
+  /// **'in {time}, at {at}'**
+  String sleep_in_at(String time, String at);
+
+  /// No description provided for @sleep_one_is_chapter.
+  ///
+  /// In en, this message translates to:
+  /// **'1 is the chapter playing now'**
+  String get sleep_one_is_chapter;
+
+  /// No description provided for @sleep_one_is_episode.
+  ///
+  /// In en, this message translates to:
+  /// **'1 is the episode playing now'**
+  String get sleep_one_is_episode;
 
   /// No description provided for @sleep_this_chapter.
   ///
   /// In en, this message translates to:
-  /// **'this chapter'**
+  /// **'This chapter'**
   String get sleep_this_chapter;
 
   /// No description provided for @sleep_this_file.
   ///
   /// In en, this message translates to:
-  /// **'this file'**
+  /// **'File'**
   String get sleep_this_file;
 
   /// No description provided for @sleep_this_episode.
   ///
   /// In en, this message translates to:
-  /// **'this episode'**
+  /// **'This episode'**
   String get sleep_this_episode;
 
   /// No description provided for @sleep_the_book.
   ///
   /// In en, this message translates to:
-  /// **'the book'**
+  /// **'Book'**
   String get sleep_the_book;
 
   /// No description provided for @sleep_whole_book.
@@ -14197,12 +14215,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'the whole book'**
   String get sleep_whole_book;
-
-  /// No description provided for @sleep_in.
-  ///
-  /// In en, this message translates to:
-  /// **'in {time}'**
-  String sleep_in(String time);
 
   /// No description provided for @tts_back_to_voice.
   ///

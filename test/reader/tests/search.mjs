@@ -124,7 +124,7 @@ test('a web search reads the downloaded chapters and leaves the others to their 
     assert.equal(r.done, false)
 })
 
-test('a chapter its source did not give is named, and its error page is not searched', async (page, assert) => {
+test('a chapter its source did not give is named, and searched for nothing', async (page, assert) => {
     const r = await page.evaluate(async () => {
         let broken = true
         globalThis.__answer = m => m.type !== 'section' ? null

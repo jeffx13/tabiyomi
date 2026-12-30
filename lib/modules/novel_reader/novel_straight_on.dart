@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/router/push_router.dart';
@@ -51,7 +53,12 @@ class NovelStraightOn {
     _turning = true;
     ReaderChapterNavigation.markNavigatingToChapter();
     if (_reads) ReaderChapterNavigation.openInstantly(at: next ? 0 : 1);
-    pushReplacementMangaReaderView(context: _context, chapter: target);
+    unawaited(
+      pushReplacementMangaReaderView(
+        context: _context,
+        chapter: target,
+      ).then((opened) => _turning = opened),
+    );
     return true;
   }
 }

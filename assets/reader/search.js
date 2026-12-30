@@ -27,7 +27,7 @@ export const search = async (query, all = false, here = [], upTo = null) => {
             if (result === 'done') break
             if (upTo && result.index > upTo.index) break
             if (result.progress != null) post('searchProgress', { progress: result.progress })
-            if (result.subitems && !book.failed?.has(result.index)) {
+            if (result.subitems) {
                 const items = result.subitems
                     .filter(hit => !upTo || compare(hit.cfi, upTo.cfi) < 0)
                     .map(({ cfi, excerpt }) => ({ cfi, excerpt }))

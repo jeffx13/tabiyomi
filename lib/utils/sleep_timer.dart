@@ -8,15 +8,28 @@ enum SleepEnd { chapter, file }
 class Sleep {
   const Sleep.after(Duration this.length, {Duration? left})
     : end = null,
+      chapters = 1,
+      toGo = 1,
       left = left ?? length;
 
-  const Sleep.at(SleepEnd this.end, {this.length, this.left});
+  const Sleep.at(
+    SleepEnd this.end, {
+    this.chapters = 1,
+    int? toGo,
+    this.length,
+    this.left,
+  }) : toGo = toGo ?? chapters;
 
   final SleepEnd? end;
+  final int chapters;
+  final int toGo;
   final Duration? length;
   final Duration? left;
 
+  int toGoAfter(int passed) => (toGo - passed).clamp(1, chapters);
+
   double get share => switch ((length, left)) {
+    _ when chapters > 1 => toGo / chapters,
     (final length?, final left?) when length > Duration.zero =>
       (left.inMilliseconds / length.inMilliseconds).clamp(0, 1),
     _ => 1,
@@ -43,7 +56,7 @@ class SleepTimer extends ValueNotifier<Sleep?> {
 
   DateTime? _stopsAt;
 
-  late final ValueNotifier<int?> minutes = ValueNotifier(value?.minutes);
+  final said = ValueNotifier<({int? chapters, int? minutes})?>(null);
 
   void attach(
     Object owner, {
@@ -68,16 +81,31 @@ class SleepTimer extends ValueNotifier<Sleep?> {
   @override
   set value(Sleep? sleep) {
     super.value = sleep;
-    minutes.value = sleep == null ? null : sleep.minutes ?? 0;
+    said.value = switch (sleep) {
+      null => null,
+      Sleep(chapters: > 1, :final toGo) => (chapters: toGo, minutes: null),
+      _ => (chapters: null, minutes: sleep.minutes),
+    };
     _keepCounting();
   }
 
-  bool get atAnEnd => value?.end != null;
+  bool get atAnEnd => value?.end != null && value!.toGo == 1;
 
-  void follow({Duration? length, Duration? left}) {
-    final end = value?.end;
-    if (end == null || left?.inSeconds == value?.left?.inSeconds) return;
-    value = Sleep.at(end, length: length, left: left);
+  bool get goesPast => value?.end != null && value!.toGo > 1;
+
+  void follow({int? toGo, Duration? length, Duration? left}) {
+    final sleep = value;
+    final end = sleep?.end;
+    if (sleep == null || end == null) return;
+    toGo ??= sleep.toGo;
+    if (toGo == sleep.toGo && left?.inSeconds == sleep.left?.inSeconds) return;
+    value = Sleep.at(
+      end,
+      chapters: sleep.chapters,
+      toGo: toGo,
+      length: length,
+      left: left,
+    );
   }
 
   DateTime? get stopsAt {
@@ -107,12 +135,14 @@ class SleepTimer extends ValueNotifier<Sleep?> {
         clock().difference(slept.at) > const Duration(minutes: 5)) {
       return null;
     }
-    final Sleep(:end, :length) = slept.sleep;
-    return end == null ? Sleep.after(length!) : Sleep.at(end);
+    final Sleep(:end, :chapters, :length) = slept.sleep;
+    return end == null
+        ? Sleep.after(length!)
+        : Sleep.at(end, chapters: chapters);
   }
 
   void _keepCounting() {
-    final counts = _player != null && value != null && !atAnEnd;
+    final counts = _player != null && value != null && value!.end == null;
     if (counts == (_ticks != null)) return;
     _ticks?.cancel();
     _ticked = 0;
@@ -135,7 +165,7 @@ class SleepTimer extends ValueNotifier<Sleep?> {
   @override
   void dispose() {
     _ticks?.cancel();
-    minutes.dispose();
+    said.dispose();
     super.dispose();
   }
 }

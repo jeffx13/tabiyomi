@@ -151,6 +151,21 @@ class SleepMinutesState extends _$SleepMinutesState {
 }
 
 @riverpod
+class SleepChaptersState extends _$SleepChaptersState {
+  @override
+  int? build() {
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.sleepChapters;
+  }
+
+  void set(int? value) {
+    if (value == state) return;
+    state = value;
+    settingsRepository.update((s) => s.sleepChapters = value);
+  }
+}
+
+@riverpod
 class FullScreenPlayerState extends _$FullScreenPlayerState {
   @override
   bool build() {

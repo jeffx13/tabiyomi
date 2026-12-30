@@ -129,7 +129,6 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
 
   bool _cameBack = false;
 
-  Timer? _waits;
   riv.ProviderSubscription<PlayerSubtitleSettings>? _subSettingsSub;
   int lastRpcTimestampUpdate = DateTime.now().millisecondsSinceEpoch;
 
@@ -283,9 +282,6 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       _setSystemUI();
       if (isDesktop || sound != null) _startScreen(soundOnly);
     }
-    if (sound == null) {
-      _waits = Timer(const Duration(seconds: 3), () => setState(() {}));
-    }
     _currentPositionSub = player.stream.position.listen(onPlayerPosition);
     _playerErrorSub = player.stream.error.listen(reportPlaybackError);
     startBackground();
@@ -435,7 +431,6 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
 
   @override
   void dispose() {
-    _waits?.cancel();
     _danmaku?.dispose();
     playbackFailure.dispose();
     _tvVideoFocus.dispose();
@@ -508,8 +503,13 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
       : null;
 
   Widget _controls(int skipIntroLength) {
-    if (sound == null && (_waits?.isActive ?? false)) {
-      return PlayerWaiting(onBack: goBackToDetail);
+    if (sound == null) {
+      return PlayerWaiting(
+        player: player,
+        failure: playbackFailure,
+        onBack: goBackToDetail,
+        onServers: _onServers,
+      );
     }
     if (isTv && ref.read(tvPlayerStyleProvider)) {
       return Stack(

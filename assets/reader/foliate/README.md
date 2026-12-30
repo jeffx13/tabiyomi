@@ -44,7 +44,10 @@ Changed here:
   section as `page`, not as a jump;
 - `paginator.js`: a share of a section goes to the screen that holds it, as a
   relocate tells it back, where it was one screen early in the second half;
-- `view.js` and `progress.js`: `goToLocation` goes to where a location begins.
+- `view.js` and `progress.js`: `goToLocation` goes to where a location begins;
+- `paginator.js` and `view.js`: a section may have `ready(jump)`, asked before
+  the page leaves another for it, which stays as it is where that says false
+  and then calls `refused()`, and `shut`, past which no page turns.
 
 To update: copy the same files from a newer commit, make the same changes,
 and record the commit above.

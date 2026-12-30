@@ -12,26 +12,57 @@ import 'package:mangayomi/modules/player/mixins/anime_stall_mixin.dart';
 import 'package:mangayomi/modules/player/providers/auto_play_next_provider.dart';
 import 'package:mangayomi/modules/player/utils/player_lock.dart';
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
+import 'package:mangayomi/modules/player/widgets/loading_note.dart';
 import 'package:mangayomi/modules/player/widgets/over_video.dart';
 import 'package:mangayomi/modules/player/widgets/playback_failure_card.dart';
+import 'package:mangayomi/modules/player/widgets/player_overlay_surface.dart';
 import 'package:mangayomi/modules/player/widgets/skip_pill.dart';
 import 'package:mangayomi/modules/player/widgets/stall_card.dart';
 import 'package:mangayomi/modules/player/widgets/up_next_card.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shiori/shiori.dart';
+import 'package:media_kit/media_kit.dart' show Player;
 
 class PlayerWaiting extends StatelessWidget {
-  const PlayerWaiting({super.key, required this.onBack});
+  const PlayerWaiting({
+    super.key,
+    required this.player,
+    required this.failure,
+    required this.onBack,
+    this.onServers,
+  });
 
+  final Player player;
+
+  final ValueListenable<PlaybackFailure?> failure;
   final VoidCallback onBack;
+
+  final VoidCallback? onServers;
 
   @override
   Widget build(BuildContext context) => Material(
     color: Colors.black,
     child: Stack(
       children: [
-        Center(child: ShioriLoading(label: context.l10n.loading)),
+        Positioned.fill(
+          child: ValueListenableBuilder(
+            valueListenable: failure,
+            builder: (_, failed, _) => failed != null
+                ? const SizedBox.shrink()
+                : Stack(
+                    children: [
+                      const Center(child: PlayerBuffering()),
+                      Positioned.fill(
+                        child: LoadingNote(
+                          shown: true,
+                          player: player,
+                          onServers: onServers,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
         SafeArea(
           child: Align(
             alignment: AlignmentDirectional.topStart,
@@ -137,9 +168,7 @@ class UpNextOffer extends riv.ConsumerWidget {
 
   @override
   Widget build(BuildContext context, riv.WidgetRef ref) {
-    if (!ref.watch(autoPlayNextOf(sound: sound))) {
-      return const SizedBox.shrink();
-    }
+    ref.watch(autoPlayNextOf(sound: sound));
     return ListenableBuilder(
       listenable: Listenable.merge([playerLocked, stay, playerSleep]),
       builder: (context, _) => playerLocked.value || !goesOn()

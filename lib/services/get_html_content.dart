@@ -24,6 +24,8 @@ import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 part 'get_html_content.g.dart';
 
+({int id, String text})? textAtHand;
+
 @riverpod
 Future<(String, EpubNovel?)> getHtmlContent(
   Ref ref, {
@@ -38,6 +40,10 @@ Future<(String, EpubNovel?)> getHtmlContent(
     if ((manga.isLocalArchive ?? false) ||
         (chapter.archivePath ?? '').isNotEmpty) {
       return await _localBook(chapter);
+    }
+    if (textAtHand case (:final id, :final text) when id == chapter.id) {
+      textAtHand = null;
+      return (text, null);
     }
     final directory = await downloadedTextDirectory(chapter);
     final downloaded = directory == null

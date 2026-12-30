@@ -55,15 +55,15 @@ void main() {
               currentChapterMark: ValueNotifier(chapter),
               onSeek: seeks.add,
               sleepStops: () => [
-                for (final (end, name) in const [
-                  (SleepEnd.chapter, 'this chapter'),
-                  (SleepEnd.file, 'the book'),
+                for (final (end, chapters) in const [
+                  (SleepEnd.chapter, 1),
+                  (SleepEnd.chapter, 3),
+                  (SleepEnd.file, 1),
                 ])
                   (
                     end: end,
-                    name: name,
-                    said: name,
-                    place: null,
+                    chapters: chapters,
+                    name: null,
                     length: null,
                     left: null,
                   ),
@@ -162,16 +162,21 @@ void main() {
     await tester.tap(find.text('Sleep timer'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('End of chapter'));
+    await tester.tap(find.text('3 chapters'));
     await tester.tap(find.text('End of file'));
     await tester.tap(find.text('30 min'));
     await tester.tap(find.text('Off'));
     expect(
-      [for (final sleep in slept) (sleep?.end, sleep?.length?.inMinutes)],
+      [
+        for (final sleep in slept)
+          (sleep?.end, sleep?.chapters, sleep?.length?.inMinutes),
+      ],
       const [
-        (SleepEnd.chapter, null),
-        (SleepEnd.file, null),
-        (null, 30),
-        (null, null),
+        (SleepEnd.chapter, 1, null),
+        (SleepEnd.chapter, 3, null),
+        (SleepEnd.file, 1, null),
+        (null, 1, 30),
+        (null, null, null),
       ],
     );
   });

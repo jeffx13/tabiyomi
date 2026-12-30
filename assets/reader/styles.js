@@ -109,12 +109,6 @@ export const bookStyles = ({ down = setsVertical() } = {}) => {
             samp, font, sub, sup, u, q, abbr, dfn, label, caption, section, article,
             aside, header, footer, nav, figure) { color: inherit !important; }
         a:any-link, a:any-link * { color: ${t.link} !important; }
-        /* a failed chapter's Retry and Update are buttons, not links */
-        a:any-link[href^="#mg-retry-"], a:any-link[href="#mg-update"] {
-            display: inline-block; padding: .4em 1em; border-radius: 10px;
-            background: color-mix(in srgb, ${t.fg} 10%, transparent) !important;
-            color: ${t.fg} !important; font-weight: 600 !important;
-            text-decoration: none !important; text-indent: 0 !important; }
         ${t.dark ? 'body [data-mg-light] { background-image: none !important; }'
         : `body [data-mg-dark] { color: #f2f2f2 !important; }
         body [data-mg-dark] a:any-link, body [data-mg-dark] a:any-link * { color: #8ab4ff !important; }`}

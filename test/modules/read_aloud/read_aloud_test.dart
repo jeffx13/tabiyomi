@@ -237,6 +237,68 @@ void main() {
     },
   );
 
+  test('it stops after so many chapters, those passed over and those skipped '
+      'counted, though it does not read on by itself', () async {
+    providers.dispose();
+    providers = container(readOn: false);
+    await start(novel, 1);
+    voice().setSleep(const Sleep.at(SleepEnd.chapter, chapters: 3));
+    expect(voice().sleepStopsAfter(), 'Chapter 3');
+    await end();
+    await end();
+    expect((at(), voice().sleeper.value!.toGo), ((5, 'Chapter 1'), 2));
+    expect(voice().sleepStopsAfter(), 'Chapter 3');
+    await tts().stop();
+    finished.clear();
+
+    await start(
+      _book(const [
+        (1, 'One.'),
+        (2, 'Two.'),
+        (3, null),
+        (4, 'Four.'),
+        (5, 'V.'),
+      ]),
+      0,
+    );
+    voice().setSleep(const Sleep.at(SleepEnd.chapter, chapters: 4));
+    await tts().skipNext();
+    await settle();
+    expect((now()!.section, voice().sleeper.value!.toGo), (1, 3));
+    await end();
+    expect((now()!.section, voice().sleeper.value!.toGo), (3, 1));
+    await end();
+    expect(
+      (now()!.section, voice().sleeper.value, tts().state),
+      (4, null, TtsState.paused),
+    );
+  });
+
+  test('a last chapter with nothing to read is where it stops too', () async {
+    await start(_book(const [(1, 'One.'), (2, null), (3, 'Three.')]), 0);
+    voice().setSleep(const Sleep.at(SleepEnd.chapter, chapters: 2));
+    expect(voice().sleepStopsAfter(), 'Chapter 2');
+    await end();
+    expect(
+      (at(), voice().sleeper.value, tts().state),
+      ((2, 'Chapter 1, Chapter 2'), null, TtsState.paused),
+    );
+  });
+
+  test('read on from another place, with the timer waiting for the end of a '
+      'chapter', () async {
+    final book = _book([(1, '${'Word ' * 90}end.'), (2, 'Two.')]);
+    await start(book, 0);
+    voice().setSleep(const Sleep.at(SleepEnd.chapter, chapters: 2));
+    engine.hear('end.');
+    await settle();
+    expect(tts().position, greaterThan(400));
+    await start(book, 1);
+    expect(now()!.section, 1);
+    expect(engine.spoken.last.text, 'Two.');
+    expect(voice().sleeper.value!.toGo, 1);
+  });
+
   test('the end of the chapter is as far off as the voice needs for what is '
       'left of it', () async {
     final book = _book([(1, 'a' * 840), (1, 'b' * 840), (2, 'Two.')]);
@@ -245,7 +307,11 @@ void main() {
     voice().setSleep(const Sleep.at(SleepEnd.chapter));
     final sleep = voice().sleeper.value!;
     expect((sleep.length!.inSeconds, sleep.left!.inSeconds), (120, 120));
-    expect(voice().sleepStops().single.name, 'this chapter');
+    expect(
+      [for (final s in voice().sleepStops()) (s.chapters, s.left!.inSeconds)],
+      [(1, 120), (2, 180)],
+    );
+    expect(voice().sleepStopsAfter(), 'Chapter 1');
     await start(_book([(1, 'a' * 840), (1, 'b' * 840)]), 0);
     expect(now()!.toSay(0, 420), (840, 420));
   });

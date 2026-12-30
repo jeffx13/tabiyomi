@@ -12,9 +12,7 @@ import 'package:mangayomi/modules/widgets/over_bar.dart';
 import 'package:mangayomi/modules/widgets/sleep_panel.dart';
 import 'package:mangayomi/modules/widgets/speed_panel.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
-import 'package:mangayomi/utils/sleep_timer.dart';
 import 'package:mangayomi/utils/speed_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -98,20 +96,13 @@ class _ReadAloudBarState extends ConsumerState<ReadAloudBar> {
   );
 
   void _openSleep() {
-    final ReadAloud(:sleeper, :setSleep, :sleepStops) = ref.read(
-      readAloudProvider.notifier,
-    );
-    if (sleeper.value == null) {
-      setSleep(
-        Sleep.after(Duration(minutes: ref.read(sleepMinutesStateProvider))),
-      );
-    }
+    final voice = ref.read(readAloudProvider.notifier);
     _open(
       SleepPanel(
-        timer: sleeper,
-        stops: sleepStops,
-        onSet: setSleep,
-        guessed: true,
+        timer: voice.sleeper,
+        stops: voice.sleepStops,
+        after: voice.sleepStopsAfter,
+        onSet: voice.setSleep,
       ),
     );
   }
@@ -186,12 +177,15 @@ class _ReadAloudBarState extends ConsumerState<ReadAloudBar> {
       }),
     ];
     final sleep = ValueListenableBuilder(
-      valueListenable: sleeper.minutes,
-      builder: (context, left, _) => button(
-        left == null
-            ? l10n.book_sleep_timer
-            : '${l10n.book_sleep_timer}: '
-                  '${l10n.book_sleep_in(left)}',
+      valueListenable: sleeper.said,
+      builder: (context, said, _) => button(
+        switch (said) {
+          (:final chapters?, minutes: _) =>
+            '${l10n.book_sleep_timer}: ${l10n.n_chapters(chapters)}',
+          (chapters: _, :final minutes?) =>
+            '${l10n.book_sleep_timer}: ${l10n.book_sleep_in(minutes)}',
+          _ => l10n.book_sleep_timer,
+        },
         SleepGlyph(sleeper),
         _openSleep,
       ),

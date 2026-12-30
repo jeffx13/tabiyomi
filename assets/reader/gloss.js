@@ -6,7 +6,7 @@ import { changed } from './turns.js'
 import { isVertical } from './vertical.js'
 
 const KEY = 'mg-gloss'
-const LEFT_OUT = 'h1, h2, h3, h4, h5, h6, sup, rt, rp, pre, code, script, style, .mg-error'
+const LEFT_OUT = 'h1, h2, h3, h4, h5, h6, sup, rt, rp, pre, code, script, style'
 const WORD = /\p{L}+(?:['’\-]\p{L}+)*/gu
 const LATIN = /^[A-Za-z'’\-]+$/
 const DETERMINERS = new Set(('a an the this that these those my your his her its our their '

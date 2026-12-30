@@ -26,7 +26,7 @@ class BookFailureView extends StatelessWidget {
   final BookTheme colors;
   final String message;
   final String? advice;
-  final String? cause;
+  final Object? cause;
   final LocalFileProblem? problem;
 
   final bool inLibrary;

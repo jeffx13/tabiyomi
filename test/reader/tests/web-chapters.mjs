@@ -15,54 +15,210 @@ const slowHelpers = () => {
     }
 }
 
-test('a failed web chapter of a source with an update offers it', async (page, assert) => {
-    const r = await page.evaluate(async () => {
-        globalThis.__answer = m => m.type !== 'section' ? null
-            : m.index === 1 ? Promise.reject(new Error('gone'))
-                : `<!DOCTYPE html><html><body><p>Chapter ${m.index} text.</p></body></html>`
-        await reader.open({
-            sections: [{ title: 'One' }, { title: 'Two' }],
-            title: 'Web', language: 'en',
-            options: {
-                labels: { retry: 'Retry', update: 'Update Demo' },
-                theme: { bg: '#ffffff', fg: '#102030', link: '#ff0000' },
-            },
-        })
-        await t.goToSection('1', 0)
-        await t.until(() => t.doc(1)?.querySelector('.mg-error'), 'the error')
-        const colors = [...t.doc(1).querySelectorAll('a')]
-            .map(a => t.doc(1).defaultView.getComputedStyle(a).color)
-        t.doc(1).querySelector('a[href="#mg-update"]').click()
-        await t.until(() => window.__messages.some(m => m.type === 'update'), 'the message')
-        return { text: t.doc(1).body.textContent, colors }
+const refusingHelpers = () => {
+    t.refusing = async (titles, refused, { long = 30, ...more } = {}) => {
+        const text = i => `<!DOCTYPE html><html><body>${Array.from({ length: long },
+            (_, n) => `<p>Chapter ${i}, paragraph ${n}. ${'Some more text. '.repeat(8)}</p>`).join('')}</body></html>`
+        t.refused = new Set(refused)
+        globalThis.__answer = m => m.type !== 'section' ? null : t.refused.has(m.index) ? null : text(m.index)
+        const at = t.at()
+        await reader.open({ sections: titles.map(title => ({ title })), title: 'Web', language: 'en', ...more })
+        t.told = type => t.since(at, type)
+        t.here = () => t.told('relocate').at(-1)
+        t.asked = i => t.told('section').filter(m => m.index === i).length
+        t.shown = i => !!t.doc(i)
+        t.box = () => t.view().renderer.shadowRoot.getElementById('container')
+        await t.sleep(400)
+    }
+    t.swipe = async (doc, from, to) => {
+        const send = (type, [x, y], down) => {
+            const touch = new Touch({ identifier: 1, target: doc.body, clientX: x, clientY: y, screenX: x, screenY: y })
+            doc.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true,
+                touches: down ? [touch] : [], changedTouches: [touch] }))
+        }
+        send('touchstart', from, true)
+        await t.sleep(30)
+        send('touchmove', to, true)
+        await t.sleep(30)
+        send('touchend', to, false)
+    }
+    t.toEnd = async () => {
+        for (let i = 0; i < 60; i++) {
+            const { page, pages } = t.view().renderer
+            if (page >= pages - 1) break
+            await reader.next()
+        }
+        await t.sleep(200)
+    }
+}
+
+for (const [name, options] of Object.entries({
+    paged: { view: 'paged', pageTurn: 'none' }, sliding: { view: 'paged', pageTurn: 'slide' } })) {
+    test(`a chapter the source refuses is no page of the book: ${name}`, async (page, assert) => {
+        await page.evaluate(refusingHelpers)
+        const r = await page.evaluate(async options => {
+            await t.refusing(['One', 'Two', 'Three'], [1, 2], { options })
+            await t.toEnd()
+            const end = t.here(), ahead = t.told('refused').length, pages = t.asked(1)
+            await reader.next()
+            await t.sleep(300)
+            const out = { end: [end.index, end.sectionEnd, end.atEnd], ahead, pages,
+                refused: t.told('refused').map(m => m.index), over: t.told('end').length,
+                here: t.here().index, opacity: t.box().style.opacity, two: t.shown(1), three: t.asked(2),
+                same: t.here().sectionFraction === end.sectionFraction }
+            t.refused.clear()
+            await reader.next()
+            await t.until(() => t.here().index === 1, 'chapter two')
+            return { ...out, then: [t.here().sectionFraction, t.told('refused').length] }
+        }, options)
+        assert.deepEqual(r, { end: [0, true, false], ahead: 0, pages: 1, refused: [1], over: 0,
+            here: 0, opacity: '1', two: false, three: 0, same: true, then: [0, 1] })
     })
-    assert.equal(r.text, 'goneRetryUpdate Demo')
-    assert.deepEqual(r.colors, ['rgb(16, 32, 48)', 'rgb(16, 32, 48)'])
+}
+
+test('turning back to a refused chapter stays too, and asking again goes to its end', async (page, assert) => {
+    await page.evaluate(refusingHelpers)
+    const r = await page.evaluate(async () => {
+        await t.refusing(['One', 'Two', 'Three'], [0], { position: { section: '1', fraction: 0 } })
+        await reader.prev()
+        await t.sleep(300)
+        const stayed = [t.here().index, t.here().atStart, t.told('refused').map(m => m.index)]
+        t.refused.clear()
+        await reader.askAgain(0)
+        await t.until(() => t.here().index === 0, 'chapter one')
+        return { stayed, back: t.here().sectionFraction > 0.5 }
+    })
+    assert.deepEqual(r, { stayed: [1, false, [0]], back: true })
 })
 
-test("a web chapter that never comes gives up in the app's words, and Retry brings it", async (page, assert) => {
+test('a jump to a refused chapter leaves the page and its way back as they are', async (page, assert) => {
+    await page.evaluate(refusingHelpers)
+    const r = await page.evaluate(async () => {
+        await t.refusing(['One', 'Two', 'Three', 'Four'], [3])
+        await reader.next()
+        await t.sleep(200)
+        const before = t.here()
+        await reader.goTo('3')
+        await reader.goToFraction(0.99)
+        await t.sleep(200)
+        const after = t.here()
+        t.refused.clear()
+        await reader.askAgain(3)
+        await t.until(() => t.here().index === 3, 'chapter four')
+        return { same: before.cfi === after.cfi, refused: t.told('refused').map(m => m.index), asked: t.asked(3) }
+    })
+    assert.deepEqual(r, { same: true, refused: [3, 3], asked: 3 })
+})
+
+test('a refusal that comes after another jump is not told', async (page, assert) => {
+    await page.evaluate(refusingHelpers)
+    const r = await page.evaluate(async () => {
+        await t.refusing(['One', 'Two', 'Three', 'Four'], [])
+        const answer = globalThis.__answer
+        let refuse
+        globalThis.__answer = m => m.type === 'section' && m.index === 3
+            ? new Promise(resolve => { refuse = () => resolve(null) }) : answer(m)
+        const slow = reader.goTo('3')
+        await t.until(() => refuse, 'the slow chapter')
+        await reader.goTo('1')
+        refuse()
+        await slow
+        await t.sleep(200)
+        return { here: t.here().index, refused: t.told('refused').length }
+    })
+    assert.deepEqual(r, { here: 1, refused: 0 })
+})
+
+test('a book opened at a refused chapter fails to open, and says no more', async (page, assert) => {
+    await page.evaluate(refusingHelpers)
+    const r = await page.evaluate(async () => {
+        const out = []
+        for (const position of [{ section: '1', fraction: 0.4 },
+            { section: '1', after: 'Some more text.', before: '', start: 0 }]) {
+            await t.refusing(['One', 'Two'], [1], { position })
+            out.push([t.told('failed').length, t.told('opened').length, t.told('relocate').length, t.asked(0)])
+        }
+        return out
+    })
+    assert.deepEqual(r, [[1, 0, 0, 0], [1, 0, 0, 0]])
+})
+
+for (const continuous of [true, false]) test(
+    `scrolled${continuous ? '' : ' a chapter at a time'}, pulling on past the end asks for the refused chapter`,
+    async (page, assert) => {
+        await page.evaluate(refusingHelpers)
+        const r = await page.evaluate(async continuous => {
+            await t.refusing(['One', 'Two'], [1], { options: { view: 'scrolled', continuous } })
+            const box = t.box()
+            box.scrollTop = box.scrollHeight
+            await t.sleep(500)
+            const arrived = t.told('refused').length
+            const wheel = () => t.doc(0).dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true }))
+            await reader.next()
+            await t.sleep(300)
+            const asked = t.told('refused').length
+            await t.sleep(300)
+            wheel()
+            wheel()
+            await t.sleep(300)
+            const wheeled = t.told('refused').length
+            await t.swipe(t.doc(0), [200, 400], [200, 250])
+            await t.sleep(400)
+            const pulled = t.told('refused').length
+            await t.swipe(t.doc(0), [200, 250], [200, 400])
+            await t.sleep(400)
+            return { arrived, asked, wheeled, pulled, down: t.told('refused').length,
+                over: t.told('end').length, here: t.here().index }
+        }, continuous)
+        assert.deepEqual(r, { arrived: 0, asked: 1, wheeled: 2, pulled: 3, down: 3, over: 0, here: 0 })
+    })
+
+test('what was refused is asked for again after coming back, and only then', async (page, assert) => {
+    await page.evaluate(refusingHelpers)
+    const r = await page.evaluate(async () => {
+        await t.refusing(['One', 'Two'], [1], { long: 60, options: { view: 'paged', pageTurn: 'none' } })
+        await t.toEnd()
+        const once = t.asked(1)
+        t.refused.clear()
+        await reader.prev()
+        const still = t.asked(1)
+        await reader.retry()
+        await reader.prev()
+        await t.until(() => t.shown(1), 'chapter two beside the page')
+        return { once, still, refused: t.told('refused').length }
+    })
+    assert.deepEqual(r, { once: 1, still: 1, refused: 0 })
+})
+
+test('a web chapter that never comes gives up, and the page stays', async (page, assert) => {
+    await page.evaluate(refusingHelpers)
     const r = await page.evaluate(async () => {
         const realTimeout = globalThis.setTimeout
-        globalThis.setTimeout = (fn, ms, ...a) => realTimeout(fn, ms === 45000 ? 200 : ms, ...a)
-        const chapter = i => `<!DOCTYPE html><html><body><p>Chapter ${i} text.</p></body></html>`
-        let answer = i => i === 1 ? new Promise(() => {}) : chapter(i)
-        globalThis.__answer = m => m.type === 'section' ? answer(m.index) : null
-        await reader.open({
-            sections: [{ title: 'One' }, { title: 'Two' }, { title: 'Three' }],
-            title: 'Web', language: 'en',
-            options: { labels: { retry: 'Réessayer', slow: 'Trop lent.' } },
-        })
-        await t.goToSection('1', 0)
-        const failed = await t.until(() => t.doc(1)?.querySelector('.mg-error'), 'the error')
+        globalThis.setTimeout = (fn, ms, ...a) => realTimeout(fn, ms === 45000 ? 700 : ms, ...a)
+        await t.refusing(['One', 'Two'], [], { long: 1 })
+        const answer = globalThis.__answer
+        const at = t.at()
+        globalThis.__answer = m => m.index === 1 ? new Promise(() => {}) : answer(m)
+        await reader.open({ sections: [{ title: 'One' }, { title: 'Two' }], title: 'Web', language: 'en' })
+        const turn = reader.next()
+        const mark = () => !document.getElementById('loading').hidden
+        await t.until(mark, 'the mark', 1500)
+        await turn
         globalThis.setTimeout = realTimeout
-        const shown = t.doc(1).body.textContent
-        answer = i => chapter(i)
-        t.doc(1).querySelector('a[href^="#mg-retry-"]').click()
-        await t.until(() => !t.doc(1).querySelector('.mg-error'), 'the chapter')
-        return { failed: !!failed, shown, after: t.doc(1).body.textContent }
+        return { marked: mark(), refused: t.since(at, 'refused').length, here: t.since(at, 'relocate').at(-1).index }
     })
-    assert.equal(r.shown, 'Trop lent.Réessayer')
-    assert.equal(r.after, 'Chapter 1 text.')
+    assert.deepEqual(r, { marked: false, refused: 1, here: 0 })
+})
+
+test('reading on by itself stops at a refused chapter, and says so', async (page, assert) => {
+    await page.evaluate(refusingHelpers)
+    const r = await page.evaluate(async () => {
+        await t.refusing(['One', 'Two'], [1], { long: 1, options: { view: 'paged', pageTurn: 'none' } })
+        reader.autoScroll({ on: true, wpm: 6000, hold: false })
+        await t.until(() => t.told('refused').length, 'the refusal', 6000)
+        return { stopped: t.told('autoScroll').map(m => m.on), over: t.told('end').length }
+    })
+    assert.deepEqual(r, { stopped: [false], over: 0 })
 })
 
 test('a web chapter fetched for a search is not kept, and no timer is left', async (page, assert) => {
@@ -111,28 +267,6 @@ test('a web novel opens at the chapter stored for it', async (page, assert) => {
     assert.equal(r, 2)
 })
 
-test('a chapter that failed to load says so, until it is fetched again', async (page, assert) => {
-    await page.evaluate(slowHelpers)
-    const r = await page.evaluate(async () => {
-        let broken = true
-        const at = await t.slowBook(['One', 'Two', 'Three'], (i, body) => i === 1 && broken
-            ? Promise.reject(new Error('no answer')) : null)
-        await reader.next()
-        const on = i => t.since(at, 'relocate').filter(m => m.index === i)
-        await t.until(() => on(1).length, 'the error page')
-        const failing = on(1).at(-1)
-        broken = false
-        await reader.retry()
-        await t.until(() => on(1).length > 1 || !t.doc(1)?.querySelector('.mg-error'), 'the chapter')
-        await t.sleep(100)
-        return { before: on(0).at(-1), failing, fixed: on(1).at(-1), text: t.doc(1)?.body.textContent }
-    })
-    assert.ok(!('failed' in r.before))
-    assert.equal(r.failing.failed, true)
-    assert.match(r.text, /Chapter 1/)
-    assert.ok(!('failed' in r.fixed), 'still failed after the retry')
-})
-
 test("a chapter that came as the site's notice is filled anew once signed in", async (page, assert) => {
     await page.evaluate(slowHelpers)
     const r = await page.evaluate(async () => {
@@ -149,44 +283,6 @@ test("a chapter that came as the site's notice is filled anew once signed in", a
     assert.match(r.before, /Sign in/)
     assert.match(r.plain, /Sign in/)
     assert.match(r.after, /Chapter 0/)
-})
-
-test('a chapter that fails as it opens keeps the place it was opened at', async (page, assert) => {
-    const r = await page.evaluate(async () => {
-        const sections = ['One', 'Two', 'Three'].map(title => ({ title }))
-        const text = i => `<!DOCTYPE html><html><body>${Array.from({ length: 80 },
-            (_, n) => `<p>Chapter ${i}, paragraph ${n}. ${'Some more text. '.repeat(12)}</p>`).join('')}</body></html>`
-        let broken = false
-        globalThis.__answer = m => m.type !== 'section' ? null
-            : broken && m.index === 2 ? Promise.reject(new Error('offline')) : text(m.index)
-        const out = []
-        for (const options of [{ view: 'paged' }, { view: 'scrolled' }]) {
-            const open = position => reader.open({ sections, title: 'Web', language: 'en', position, options })
-            const here = async (what, ok) => {
-                const at = t.at()
-                await what()
-                await t.until(() => t.since(at, 'relocate').some(ok), 'the place')
-                await t.sleep(300)
-                return t.since(at, 'relocate').at(-1)
-            }
-            const before = await here(() => open({ section: '2', fraction: 0.6 }), m => m.index === 2)
-            broken = true
-            const failing = await here(() => open({ cfi: before.stored, index: 2 }), () => true)
-            broken = false
-            const fixed = await here(() => reader.retry(), m => !m.failed)
-            out.push([before, failing, fixed].map(m =>
-                ({ index: m.index, failed: !!m.failed, f: m.sectionFraction, pages: m.pagesLeft })))
-        }
-        return out
-    })
-    for (const [before, failing, fixed] of r) {
-        assert.equal(before.index, 2)
-        assert.ok(before.f > 0.5, `opened at ${before.f}`)
-        assert.deepEqual([failing.index, failing.failed], [2, true])
-        assert.deepEqual([fixed.index, fixed.failed], [2, false])
-        assert.ok(Math.abs(fixed.f - before.f) < 0.03, `${before.f} before, ${fixed.f} after the retry`)
-        assert.equal(fixed.pages, before.pages)
-    }
 })
 
 test('the last screen of a web chapter says so', async (page, assert) => {
@@ -357,20 +453,6 @@ test('the first chapter shows no mark of its own under the app\'s', async (page,
         return [await first(true), await first(false)]
     })
     assert.deepEqual(seen, [null, 'One'])
-})
-
-test('the loading mark goes when the chapter turns out to have failed', async (page, assert) => {
-    await page.evaluate(slowHelpers)
-    const r = await page.evaluate(async () => {
-        await t.slowBook(['One', 'Two'], (i, body) => i === 1
-            ? new Promise((_, no) => setTimeout(() => no(new Error('no answer')), 700)) : null)
-        reader.next()
-        await t.until(() => t.mark(), 'the mark', 1500)
-        const failing = t.mark()
-        await t.until(() => !t.mark(), 'the mark to go with the error page', 1500)
-        return { failing, error: !!t.doc(1)?.querySelector('.mg-error') }
-    })
-    assert.deepEqual(r, { failing: 'Two', error: true })
 })
 
 test('a turn at a chapter\'s end waits for the next chapter, not the ones after', async (page, assert) => {

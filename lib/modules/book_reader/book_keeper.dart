@@ -132,11 +132,7 @@ class BookKeeper {
     final auto = m['auto'] == true;
     final looking = visit != null;
     if (read) stoppedAt = null;
-    if (!looking &&
-        from != null &&
-        read &&
-        next.id != from.id &&
-        at?['failed'] != true) {
+    if (!looking && from != null && read && next.id != from.id) {
       final i = book.rows.indexWhere((r) => r.id == from.id);
       if (i >= 0 &&
           i + 1 < book.rows.length &&
@@ -147,13 +143,12 @@ class BookKeeper {
     final ahead = fractionOf(m) > fractionOf(at);
     if (!looking &&
         read &&
-        (m['atEnd'] == true || m['sectionEnd'] == true && ahead) &&
-        m['failed'] != true) {
+        (m['atEnd'] == true || m['sectionEnd'] == true && ahead)) {
       markRead(next);
       if (m['atEnd'] == true && next.id == book.rows.last.id) finishBook();
     }
     if (!looking && read && next.id != from?.id) downloadAhead(ref, next);
-    if (next.id != from?.id && m['failed'] != true) unawaited(_keepTexts(next));
+    if (next.id != from?.id) unawaited(_keepTexts(next));
     if (read) _learnPace(m);
     _count(m, reading: read && !looking);
     at = m;
@@ -252,9 +247,7 @@ class BookKeeper {
     final at = this.at;
     final row = this.row;
     if (at == null || row == null || book.reading.incognitoMode) return;
-    if (at['failed'] == true || visit != null || _left.overtaken(row, _here)) {
-      return;
-    }
+    if (visit != null || _left.overtaken(row, _here)) return;
     if (_historyRow?.id != row.id) {
       _historyRow = row;
       final written = book.reading.setHistoryUpdate(of: row);
@@ -302,9 +295,7 @@ class BookKeeper {
 
   void addReadingTime({bool always = false}) {
     final seconds = _stopwatch.elapsed.inSeconds;
-    final row = visit != null
-        ? _historyRow
-        : (at?['failed'] == true ? _historyRow : this.row) ?? book.opened;
+    final row = visit != null ? _historyRow : this.row ?? book.opened;
     final glance = row != null && _left.glanced(row, _here, seconds);
     if (seconds == 0 && !always) return;
     _stopwatch.reset();

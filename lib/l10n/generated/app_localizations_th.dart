@@ -7786,9 +7786,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get book_lookup_all => 'ทุกภาษา';
 
   @override
-  String get book_chapter_slow => 'ตอนนี้ใช้เวลาโหลดนานเกินไป';
-
-  @override
   String get book_lookup_instant => 'เปิดการ์ดทันทีเมื่อกดค้างที่คำ';
 
   @override
@@ -8646,27 +8643,38 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get sleep_or_at_end => 'หรือหยุดเมื่อจบ';
+  String get sleep_time => 'เวลา';
+
+  @override
+  String sleep_stops_after(String name) {
+    return 'หยุดหลังจบ “$name”';
+  }
+
+  @override
+  String sleep_in_at(String time, String at) {
+    return 'อีก $time เวลา $at';
+  }
+
+  @override
+  String get sleep_one_is_chapter => '1 คือบทที่กำลังเล่นอยู่';
+
+  @override
+  String get sleep_one_is_episode => '1 คือตอนที่กำลังเล่นอยู่';
 
   @override
   String get sleep_this_chapter => 'บทนี้';
 
   @override
-  String get sleep_this_file => 'ไฟล์นี้';
+  String get sleep_this_file => 'ไฟล์';
 
   @override
-  String get sleep_this_episode => 'ตอนที่เล่นอยู่';
+  String get sleep_this_episode => 'ตอนนี้';
 
   @override
-  String get sleep_the_book => 'เล่มนี้';
+  String get sleep_the_book => 'ทั้งเล่ม';
 
   @override
   String get sleep_whole_book => 'ทั้งเล่ม';
-
-  @override
-  String sleep_in(String time) {
-    return 'อีก $time';
-  }
 
   @override
   String get tts_back_to_voice => 'กลับไปที่ข้อความที่กำลังอ่าน';

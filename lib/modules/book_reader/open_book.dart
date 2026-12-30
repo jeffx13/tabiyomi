@@ -6,6 +6,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/book_reader/book_place.dart';
 import 'package:mangayomi/modules/book_reader/book_texts.dart';
 import 'package:mangayomi/modules/reader_common/novel_reader_controller_provider.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/services/web_chapter_html.dart'
     show rewriteImageSources;
 
@@ -105,9 +106,19 @@ class OpenBook {
   String rowName(int index) =>
       index >= 0 && index < rows.length ? rows[index].name ?? '' : '';
 
-  Future<String> sectionHtml(int index) async {
+  final refusals = <int, Object>{};
+
+  Future<String?> sectionHtml(int index) async {
     final row = rows[index];
-    final text = await webTexts.of(row);
+    final String text;
+    try {
+      text = await webTexts.of(row);
+      refusals.remove(index);
+    } catch (e) {
+      refusals[index] = e;
+      AppLogger.log('book reader: ${row.url}: $e', logLevel: LogLevel.warning);
+      return null;
+    }
     final pictures = picturesAt;
     final html = pictures == null
         ? text

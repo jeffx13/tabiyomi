@@ -28,6 +28,7 @@ import 'package:mangayomi/services/local_books/open_rules.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/utils/web_view.dart';
 
 class BookLoad {
@@ -42,8 +43,8 @@ class BookLoad {
   String? url;
 
   String Function(AppLocalizations l10n)? failure;
-  String Function(AppLocalizations l10n)? advice;
-  String? cause;
+  String? Function(AppLocalizations l10n)? advice;
+  Object? cause;
 
   LocalFileProblem? problem;
 
@@ -229,10 +230,14 @@ class BookLoad {
     changed();
   }
 
-  void pageFailed(String why) {
+  void pageFailed(String why, {Object? refusal}) {
     final format = unsupportedBookFormat(book.opened.archivePath ?? '');
     failure = (l10n) => l10n.book_cannot_open_title;
-    if (format == null) {
+    if (refusal != null) {
+      failure = (l10n) => refusalInWords(l10n, refusal).text;
+      advice = (l10n) => refusalInWords(l10n, refusal).advice;
+      cause = refusal;
+    } else if (format == null) {
       cause = why;
     } else {
       advice = (l10n) => l10n.book_format_unsupported(format, why);

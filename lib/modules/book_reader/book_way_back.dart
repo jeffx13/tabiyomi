@@ -36,6 +36,38 @@ class BookWayBack {
 
   int _moves = 0;
 
+  ({
+    BookBack? back,
+    int moves,
+    LookedPlace? visit,
+    bool? over,
+    HeardPlace? stoppedAt,
+    VoidCallback again,
+  })?
+  _before;
+
+  void _leave(VoidCallback again) => _before = (
+    back: back,
+    moves: _moves,
+    visit: keeper.visit,
+    over: keeper.visit?.over,
+    stoppedAt: keeper.stoppedAt,
+    again: again,
+  );
+
+  VoidCallback? stay() {
+    final before = _before;
+    if (before == null) return null;
+    _before = null;
+    back = before.back;
+    _moves = before.moves;
+    keeper
+      ..visit = (before.visit?..over = before.over!)
+      ..stoppedAt = before.stoppedAt;
+    changed();
+    return before.again;
+  }
+
   void _offer(BookBack offered) {
     back = offered;
     _moves = 0;
@@ -65,6 +97,7 @@ class BookWayBack {
 
   Future<void> jump(String name, List<Object?> args) async {
     final at = keeper.at;
+    _leave(() => jump(name, args));
     keeper.visit?.over = true;
     keeper.stoppedAt = null;
     if (at != null) offer(at);
@@ -72,6 +105,7 @@ class BookWayBack {
   }
 
   Future<void> look(String name, List<Object?> args) async {
+    _leave(() => look(name, args));
     keeper.stoppedAt = null;
     if (keeper.visit case final visit?) {
       visit
@@ -79,9 +113,7 @@ class BookWayBack {
         ..over = false;
     } else if (keeper.at case final at?) {
       keeper.save();
-      keeper.visit = LookedPlace(
-        at['failed'] == true ? keeper.historyRow : keeper.row,
-      );
+      keeper.visit = LookedPlace(keeper.row);
       offer(at);
     }
     await page.call(name, args);
@@ -105,6 +137,7 @@ class BookWayBack {
   }
 
   void follow(Map<String, dynamic> m) {
+    if (!BookKeeper.reading.contains(m['reason'])) _before = null;
     final visit = keeper.visit;
     if (visit == null) return;
     if (BookKeeper.reading.contains(m['reason'])) {

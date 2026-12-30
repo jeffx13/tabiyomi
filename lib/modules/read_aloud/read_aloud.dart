@@ -146,7 +146,7 @@ class ReadAloud extends _$ReadAloud {
     });
     final language = _languageOf(book, text);
     final next = Spoken(book, section, text, language: language, open: true);
-    _enter(next);
+    _enter(next, at: (paragraph, offset));
     _tts
       ..onEnd = _readOn
       ..setLanguage(language)
@@ -214,33 +214,63 @@ class ReadAloud extends _$ReadAloud {
   List<SleepStop> sleepStops() {
     final now = state;
     if (now == null) return const [];
-    final (length, left) = _chapterLasts(now);
+    final Spoken(:book, :section) = now;
+    var there = 1;
+    for (
+      var next = book.chapterAfter(section);
+      next != null && there < sleepCounts.last;
+      next = book.chapterAfter(next)
+    ) {
+      there++;
+    }
     return [
-      localizedMessage(
-        (l10n) => (
-          end: SleepEnd.chapter,
-          name: l10n.sleep_this_chapter,
-          said: l10n.n_chapters(1),
-          place: null,
-          length: length,
-          left: left,
-        ),
-      ),
+      for (final count in sleepCounts)
+        if (count <= there)
+          () {
+            final (length, left) = _chaptersLast(now, count);
+            return (
+              end: SleepEnd.chapter,
+              chapters: count,
+              name: there > 1
+                  ? null
+                  : localizedMessage((l10n) => l10n.sleep_this_chapter),
+              length: length,
+              left: left,
+            );
+          }(),
     ];
   }
 
-  (Duration, Duration) _chapterLasts(Spoken now) {
-    final (all, left) = now.toSay(_tts.currentIndex, _tts.position);
+  String? sleepStopsAfter() {
+    final now = state;
+    final sleep = sleeper.value;
+    if (now == null || sleep?.end == null || now.book.unnamed) return null;
+    var at = now.section;
+    for (var more = sleep!.toGo - 1; more > 0; more--) {
+      at = now.book.chapterAfter(at) ?? at;
+    }
+    return now.book.rows[at].name;
+  }
+
+  (Duration, Duration) _chaptersLast(
+    Spoken now,
+    int chapters, [
+    (int, int)? at,
+  ]) {
+    final (paragraph, offset) = at ?? (_tts.currentIndex, _tts.position);
+    final (all, left) = now.toSay(paragraph, offset, chapters: chapters);
     Duration lasts(double length) =>
         Duration(seconds: (length / _tts.pace).ceil());
     return (lasts(all), lasts(left));
   }
 
-  void _followSleep() {
+  void _followSleep([int passed = 0, (int, int)? at]) {
     final now = state;
-    if (now == null || !sleeper.atAnEnd) return;
-    final (length, left) = _chapterLasts(now);
-    sleeper.follow(length: length, left: left);
+    final sleep = sleeper.value;
+    if (now == null || sleep?.end == null) return;
+    final toGo = sleep!.toGoAfter(passed);
+    final (length, left) = _chaptersLast(now, toGo, at);
+    sleeper.follow(toGo: toGo, length: length, left: left);
   }
 
   void _fellAsleep() {
@@ -256,9 +286,15 @@ class ReadAloud extends _$ReadAloud {
   DateTime? get _stopsAt =>
       _tts.state == TtsState.playing ? sleeper.stopsAt : null;
 
-  void _enter(Spoken next) {
+  void _enter(Spoken next, {(int, int)? at}) {
     final was = state;
     state = next;
+    _followSleep(
+      was?.book.manga.id == next.book.manga.id
+          ? next.book.chaptersBetween(was!.section, next.section)
+          : 0,
+      at,
+    );
     if (!_watched && next.row.id != was?.row.id) {
       _record(next.row, always: true);
     }
@@ -323,7 +359,7 @@ class ReadAloud extends _$ReadAloud {
         (l10n) => l10n.sleep_timer_again(
           sleep.end == null
               ? listeningTime(l10n, sleep.length!)
-              : l10n.n_chapters(1),
+              : l10n.n_chapters(sleep.chapters),
         ),
       ),
     );
@@ -333,8 +369,8 @@ class ReadAloud extends _$ReadAloud {
     final now = state;
     if (now == null) return null;
     final Spoken(:book, row: chapter) = now;
-    final sleeps = !skipped && sleeper.atAnEnd;
-    final stops = !skipped && !sleeps && !ref.read(ttsReadOnStateProvider);
+    final waits = !skipped && sleeper.value?.end != null;
+    final stops = !skipped && !waits && !ref.read(ttsReadOnStateProvider);
     int? inChapter(int section) => switch (book.after(section)) {
       final next? when book.rows[next].id == chapter.id => next,
       _ => null,
@@ -344,8 +380,13 @@ class ReadAloud extends _$ReadAloud {
       return (next.within(state?.book ?? book) ?? next).part();
     }
 
-    SpeechPart asleep(SpeechPart next) {
-      sleeper.fallAsleep();
+    SpeechPart onTo(int section, SectionText text) {
+      final next = part(section, text);
+      if (waits &&
+          book.chaptersBetween(now.section, section) >=
+              (sleeper.value?.toGo ?? 1)) {
+        sleeper.fallAsleep();
+      }
       return next;
     }
 
@@ -353,10 +394,7 @@ class ReadAloud extends _$ReadAloud {
     if (inChapter(end) case final next?) {
       if (await firstReadable(next, inChapter, book.textOf)
           case (final at, final text)?) {
-        final sections =
-            (stops || sleeps) && book.rows.every((r) => r.id == chapter.id);
-        if (!sections) return part(at, text);
-        return sleeps ? asleep(part(at, text)) : null;
+        return stops && book.unnamed ? null : onTo(at, text);
       }
     }
     for (int? i = end; i != null; i = inChapter(i)) {
@@ -374,8 +412,7 @@ class ReadAloud extends _$ReadAloud {
       if (book.rows[i].id != ahead) _finish(book, book.rows[i]);
     }
     if (found == null) return null;
-    final following = part(found.$1, found.$2);
-    return sleeps ? asleep(following) : following;
+    return onTo(found.$1, found.$2);
   }
 
   void _finish(SpokenBook book, Chapter row) {

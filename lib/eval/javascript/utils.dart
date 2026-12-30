@@ -16,6 +16,7 @@ import 'package:mangayomi/eval/chapter_date.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/services/http/chunked_rc4.dart';
 import 'package:mangayomi/services/http/hls_proxy.dart';
 import 'package:mangayomi/utils/cryptoaes/js_unpacker.dart';
 
@@ -80,6 +81,20 @@ class JsUtils {
           (args.length > 1 ? args[1] as Map? : null)?.toMapStringString ??
           const <String, String>{};
       return HlsProxyService.instance.createUrl(url, headers);
+    });
+    runtime.onMessage('createStreamProxyUrl', (dynamic args) async {
+      final url = args[0]?.toString() ?? '';
+      final headers =
+          (args[1] as Map?)?.toMapStringString ?? const <String, String>{};
+      final key = args[2]?.toString() ?? '', chunk = args[3];
+      if (key.isEmpty || chunk is! int || chunk < 1) {
+        throw ArgumentError('createStreamProxyUrl needs a key and a chunk');
+      }
+      return HlsProxyService.instance.createUrl(
+        url,
+        headers,
+        cipher: ChunkedRc4(key, chunk: chunk),
+      );
     });
     runtime.onMessage('parseEpub', (dynamic args) async {
       final book = await _openBook(args);
@@ -154,6 +169,12 @@ async function createHlsProxyUrl(url, headers = {}) {
     return await sendMessage(
         "createHlsProxyUrl",
         JSON.stringify([url, headers])
+    );
+}
+async function createStreamProxyUrl(url, headers, key, chunk) {
+    return await sendMessage(
+        "createStreamProxyUrl",
+        JSON.stringify([url, headers, key, chunk])
     );
 }
 async function parseEpub(bookName, url, headers) {

@@ -7380,9 +7380,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get book_lookup_all => '모든 언어';
 
   @override
-  String get book_chapter_slow => '이 장을 불러오는 데 시간이 너무 오래 걸립니다.';
-
-  @override
   String get book_lookup_instant => '길게 누른 단어의 카드 바로 열기';
 
   @override
@@ -8202,13 +8199,29 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get sleep_or_at_end => '또는 끝까지 재생 후 정지';
+  String get sleep_time => '시간';
+
+  @override
+  String sleep_stops_after(String name) {
+    return '‘$name’ 후 정지';
+  }
+
+  @override
+  String sleep_in_at(String time, String at) {
+    return '$time 후, $at';
+  }
+
+  @override
+  String get sleep_one_is_chapter => '1은 지금 재생 중인 장입니다';
+
+  @override
+  String get sleep_one_is_episode => '1은 지금 재생 중인 에피소드입니다';
 
   @override
   String get sleep_this_chapter => '이 장';
 
   @override
-  String get sleep_this_file => '이 파일';
+  String get sleep_this_file => '파일';
 
   @override
   String get sleep_this_episode => '이 에피소드';
@@ -8218,11 +8231,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sleep_whole_book => '책 전체';
-
-  @override
-  String sleep_in(String time) {
-    return '$time 후';
-  }
 
   @override
   String get tts_back_to_voice => '읽고 있는 곳으로 돌아가기';

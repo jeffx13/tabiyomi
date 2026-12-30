@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:mangayomi/eval/javascript/js_errors.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/services/http/source_answers.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -92,10 +93,30 @@ String? checkOf(Object? error) =>
     ? error.check
     : null;
 
-String failureInWords(Object error) => switch (sourceProblem(error)) {
-  SourceProblem.extension ||
-  SourceProblem.empty => errorToastMessage(error, maxLength: 120),
-  final problem => localizedMessage(problem.text),
+String failureInWords(Object error, {int maxLength = 120}) =>
+    switch (sourceProblem(error)) {
+      SourceProblem.extension || SourceProblem.empty => errorToastMessage(
+        _said(error),
+        maxLength: maxLength,
+      ),
+      final problem => localizedMessage(problem.text),
+    };
+
+Object _said(Object error) => switch (error) {
+  SourceFailure(:final cause) => _said(cause),
+  ExtensionError(:final said) when said.isNotEmpty => said,
+  _ => error,
+};
+
+({String text, String? advice}) refusalInWords(
+  AppLocalizations l10n,
+  Object error,
+) => switch (sourceProblem(error)) {
+  SourceProblem.extension => (
+    text: failureInWords(error, maxLength: 300),
+    advice: null,
+  ),
+  final problem => (text: problem.text(l10n), advice: problem.advice(l10n)),
 };
 
 SourceProblem sourceProblem(Object? error, [SourceRequestLog? log]) {

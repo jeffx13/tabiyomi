@@ -38,9 +38,10 @@ _streamServer(
     } else if (RegExp(r'^bytes=(\d+)-(\d+)$')
             .firstMatch(request.headers.value(HttpHeaders.rangeHeader) ?? '')
         case final range?) {
+      final from = int.parse(range[1]!);
       response
         ..statusCode = HttpStatus.partialContent
-        ..add(body.sublist(int.parse(range[1]!), int.parse(range[2]!) + 1));
+        ..add(body.skip(from).take(int.parse(range[2]!) + 1 - from).toList());
     } else {
       response.add(body);
     }
@@ -71,6 +72,26 @@ void main() {
   setUpAll(() {
     TestWidgetsFlutterBinding.ensureInitialized();
     HttpOverrides.global = null;
+  });
+
+  test('what an address without a name holds is told from its start', () async {
+    final stream = await _streamServer(testFolder(), {
+      '/list': _playlist(['#EXTINF:4,', '1.ts']),
+      '/tagged': [...utf8.encode('ID3'), 4, 0, 0, 0, 0, 0, 0],
+      '/mp3': const [0xFF, 0xFB, 0x90, 0x64, 0, 0, 0, 0],
+      '/mp4': [0, 0, 0, 24, ...utf8.encode('ftypisom')],
+      '/page': utf8.encode('<html><body>Gone</body></html>'),
+      '/nothing': const [],
+    }, []);
+    Future<bool?> ask(String path) =>
+        M3u8Downloader.answersWithPlaylist(stream(path).m3u8Url, const {});
+    expect(
+      [
+        for (final path in ['list', 'tagged', 'mp3', 'mp4', 'page', 'nothing'])
+          await ask('/$path'),
+      ],
+      [true, false, false, false, null, null],
+    );
   });
 
   test('a new address for the same stream goes on where it was', () async {

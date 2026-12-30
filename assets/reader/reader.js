@@ -8,7 +8,7 @@ import { setOptions } from './look.js'
 import { endLookup, holdLookup } from './lookup.js'
 import { hideMenu, menuFinger, showAnnotationMenu } from './menu.js'
 import { glossAgain } from './gloss.js'
-import { goToPlace, placeOf, toFull } from './places.js'
+import { placeOf, toFull } from './places.js'
 import { namePage, sendRelocate } from './position.js'
 import { pictureScan, pictures, search, searchStop } from './search.js'
 import { kind, view } from './state.js'
@@ -17,7 +17,7 @@ import { pageEnd, storyText } from './story.js'
 import { bindTouches } from './touch.js'
 import { autoScroll, changed, next, peek, prev, turnNow } from './turns.js'
 import { textAt, ttsClear, ttsFollow, ttsLeave, ttsMark } from './voice.js'
-import { refill } from './web-book.js'
+import { heldUp, refill } from './web-book.js'
 
 globalThis.reader = {
     open,
@@ -31,7 +31,7 @@ globalThis.reader = {
     },
     showPlace: async position => {
         const place = await placeOf(position)
-        if (place) await goToPlace(place)
+        if (place) await view.renderer.goTo(place)
         if (view.lastLocation) sendRelocate(view.lastLocation)
     },
     goToFraction: f => view.goToFraction(Math.min(Math.max(f, 0), 1)),
@@ -90,9 +90,13 @@ globalThis.reader = {
     hideMenu: () => { hideMenu(); closeNote() },
     endLookup,
     holdLookup,
-    retry: anew => Promise.all((view?.renderer?.getContents() ?? [])
-        .filter(c => c.index === anew || c.doc.querySelector('.mg-error'))
-        .map(c => refill(c.doc, c.index, c.index === anew))),
+    retry: anew => {
+        view?.book?.failed?.clear()
+        return Promise.all((view?.renderer?.getContents() ?? [])
+            .filter(c => c.index === anew).map(c => refill(c.doc, c.index)))
+    },
+    askAgain: index => index < view.renderer.primaryIndex && heldUp(-1)
+        ? prev() : view.goTo(index, { focus: true }),
 }
 
 for (const [name, fn] of Object.entries(globalThis.reader)) {

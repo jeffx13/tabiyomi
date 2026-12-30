@@ -86,4 +86,43 @@ void main() {
     expect(find.byType(BookTextArea), findsNothing);
     await page.close();
   });
+
+  testWidgets("a source's own text is on the Text page", (tester) async {
+    useScreen(tester, const Size(393, 852));
+    await tester.runAsync(loadShotFonts);
+    final page = await PlayerPage.open(
+      tester,
+      picture: false,
+      videos: (episode) => [
+        Video(
+          'https://v.test/${episode.id}.mp3',
+          '原声',
+          '',
+          subtitles: [
+            Track(
+              file:
+                  '1\n00:01:00,000 --> 00:01:05,000\n船离开了\n\n'
+                  '2\n00:01:05,000 --> 00:01:09,000\n港口。\n',
+              label: '中文（文字稿）',
+            ),
+          ],
+        ),
+      ],
+    );
+    page.mpv.has(soundTracks);
+    page.mpv.plays(const Duration(seconds: 62));
+    await page.settle();
+    expect(find.text('船离开了港口。'), findsNothing);
+    await tester.tap(find.text('Text'));
+    await page.settle();
+    expect(find.text('船离开了港口。'), findsOneWidget);
+
+    await tester.longPress(find.text('Text'));
+    await page.settle();
+    expect(find.text('中文（文字稿）'), findsOneWidget);
+    expect(find.text('Remove its text'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await page.settle();
+    await page.close();
+  });
 }

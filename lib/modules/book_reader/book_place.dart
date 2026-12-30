@@ -50,7 +50,7 @@ Map<String, dynamic> openingPlace({
   required String? lastPageRead,
   required bool fresh,
 }) {
-  if (at != null && at['failed'] != true) {
+  if (at != null) {
     return {'cfi': at['stored'] ?? at['cfi'], 'index': at['index']};
   }
   if (pendingCfi != null) return {'cfi': pendingCfi, 'index': index};

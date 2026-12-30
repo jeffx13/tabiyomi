@@ -1,6 +1,13 @@
 import 'dart:convert';
 
-enum HlsProxyResourceType { playlist, fmp4, transportStream, subtitle, key }
+enum HlsProxyResourceType {
+  playlist,
+  fmp4,
+  transportStream,
+  subtitle,
+  key,
+  audio,
+}
 
 typedef HlsProxyUrlBuilder = String Function(
   Uri upstream,

@@ -24,6 +24,7 @@ import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
 import 'package:mangayomi/services/download_manager/subtitle_download.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart'
     show segmentFolderPrefix;
+import 'package:mangayomi/services/http/stubborn_hosts.dart';
 import 'package:mangayomi/services/subtitles/subtitle_file.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:path/path.dart' as path;
@@ -320,7 +321,8 @@ class M3u8Downloader {
       }
       final isFile =
           type.startsWith('video/') ||
-          start.length > 8 && start.substring(4, 8) == 'ftyp';
+          type.startsWith('audio/') ||
+          beginsAsMedia(head);
       return isFile ? false : null;
     } catch (e) {
       AppLogger.log('Could not tell what $url holds: $e');

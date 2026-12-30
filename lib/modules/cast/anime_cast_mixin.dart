@@ -53,7 +53,7 @@ mixin AnimeCastMixin<T extends riv.ConsumerStatefulWidget>
 
   ShioriBarAction? castSkip(BuildContext context);
 
-  Widget castSleepPanel();
+  Widget sleepPanel();
   Widget castSpeedPanel();
 
   VoidCallback? castEpisodes(BuildContext context);
@@ -96,10 +96,7 @@ mixin AnimeCastMixin<T extends riv.ConsumerStatefulWidget>
           builder: (context, ref, _) {
             ref.watch(defaultSkipIntroLengthStateProvider);
             return ListenableBuilder(
-              listenable: Listenable.merge([
-                castSkipChanges,
-                playerSleep.minutes,
-              ]),
+              listenable: Listenable.merge([castSkipChanges, playerSleep.said]),
               builder: (context, _) => CastScreen(
                 cast: cast,
                 title: PlayerTitle(
@@ -116,7 +113,7 @@ mixin AnimeCastMixin<T extends riv.ConsumerStatefulWidget>
                 onEpisodes: castEpisodes(context),
                 skip: castSkip(context),
                 sleepGlyph: SleepGlyph(playerSleep),
-                sleepPanel: castSleepPanel,
+                sleepPanel: sleepPanel,
                 speedPanel: castSpeedPanel,
                 onPrevious: castHasPrevious ? castPrevious : null,
                 onNext: castHasNext ? castNext : null,

@@ -28,10 +28,10 @@ class SettingsHome extends StatelessWidget {
     final featured = where((e) => e.featured);
     final rows = where((e) => !e.featured && !e.more);
     final more = where((e) => e.more);
-    final most = MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 2 : 4;
-    final across = featured.isEmpty
-        ? most
-        : (featured.length / (featured.length / most).ceil()).ceil();
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final across = featured.length <= 5 && !large
+        ? featured.length
+        : (featured.length / (featured.length / (large ? 3 : 4)).ceil()).ceil();
     Widget row(int i) =>
         _Row(entry: entries[i], onTap: () => onOpen(i), key: ValueKey(i));
     if (all) {
@@ -48,29 +48,29 @@ class SettingsHome extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(
               ShioriSpace.s12,
-              ShioriSpace.s4,
-              ShioriSpace.s12,
               ShioriSpace.s8,
+              ShioriSpace.s12,
+              ShioriSpace.s12,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              spacing: ShioriSpace.s8,
+              spacing: ShioriSpace.s12,
               children: [
                 for (var r = 0; r < featured.length; r += across)
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: ShioriSpace.s8,
-                      children: [
-                        for (final i in featured.skip(r).take(across))
-                          Expanded(
-                            child: _Box(
-                              entry: entries[i],
-                              onTap: () => onOpen(i),
-                            ),
-                          ),
-                      ],
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: ShioriSpace.s4,
+                    children: [
+                      for (var i = r; i < r + across; i++)
+                        Expanded(
+                          child: i < featured.length
+                              ? _Button(
+                                  entry: entries[featured[i]],
+                                  onTap: () => onOpen(featured[i]),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                    ],
                   ),
               ],
             ),
@@ -97,8 +97,8 @@ class SettingsHome extends StatelessWidget {
   }
 }
 
-class _Box extends StatelessWidget {
-  const _Box({required this.entry, required this.onTap});
+class _Button extends StatelessWidget {
+  const _Button({required this.entry, required this.onTap});
 
   final DrilldownSection entry;
   final VoidCallback onTap;
@@ -110,61 +110,57 @@ class _Box extends StatelessWidget {
     return Semantics(
       button: true,
       child: Material(
-        color: c.ink2,
-        borderRadius: BorderRadius.circular(ShioriShape.card),
-        clipBehavior: Clip.antiAlias,
+        type: MaterialType.transparency,
         child: InkWell(
+          borderRadius: BorderRadius.circular(ShioriShape.card),
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: ShioriSpace.s4,
-              vertical: ShioriSpace.s12,
-            ),
-            child: Column(
-              mainAxisAlignment: entry.value == null
-                  ? MainAxisAlignment.spaceBetween
-                  : MainAxisAlignment.center,
-              children: [
-                IconTheme.merge(
-                  data: IconThemeData(size: tokens.scaled(22), color: c.fg),
-                  child: SizedBox(
-                    height: tokens.scaled(22),
-                    child: entry.glyph ?? Icon(entry.icon),
-                  ),
+          child: Column(
+            children: [
+              Container(
+                width: tokens.scaled(52),
+                height: tokens.scaled(52),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: c.ink3,
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(height: ShioriSpace.s8),
-                if (entry.value case final value?)
-                  value(
-                    context,
-                    (text) => FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: MediaQuery.textScalerOf(context)
-                              .scale(ShioriSpace.s48 * 2),
-                        ),
-                        child: Text(
-                          text,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          // Right to left would show 1× as ×1
-                          textDirection: text.startsWith(RegExp(r'\d'))
-                              ? TextDirection.ltr
-                              : null,
-                          style: tokens.text.row.copyWith(
-                            color: c.fg,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                child: IconTheme.merge(
+                  data: IconThemeData(size: tokens.scaled(24), color: c.fg),
+                  child: entry.glyph ?? Icon(entry.icon),
+                ),
+              ),
+              const SizedBox(height: ShioriSpace.s8),
+              WholeText(
+                entry.shortLabel ?? entry.label,
+                style: tokens.text.meta.copyWith(
+                  color: c.fg,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (entry.value case final value?)
+                value(
+                  context,
+                  (text) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.textScalerOf(context)
+                            .scale(ShioriSpace.s48 * 2),
+                      ),
+                      child: Text(
+                        text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        // Right to left would show 1× as ×1
+                        textDirection: text.startsWith(RegExp(r'\d'))
+                            ? TextDirection.ltr
+                            : null,
+                        style: tokens.caption,
                       ),
                     ),
                   ),
-                WholeText(
-                  entry.shortLabel ?? entry.label,
-                  style: tokens.caption,
                 ),
-              ],
-            ),
+            ],
           ),
         ),
       ),

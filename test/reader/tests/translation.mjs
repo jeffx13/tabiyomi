@@ -115,7 +115,7 @@ test('only what is about to be read is translated, and what failed again on the 
     assert.ok(r.all[1].some(line => r.first[0].includes(line)), 'what failed')
 })
 
-test('verse and lists are translated line by line, saved lines are not asked for, and errors stay', async (page, assert) => {
+test('verse and lists are translated line by line, and saved lines are not asked for', async (page, assert) => {
     const r = await page.evaluate(async () => {
         const doc = t.doc(0)
         doc.getElementById('dawn').insertAdjacentHTML('beforebegin',
@@ -128,20 +128,10 @@ test('verse and lists are translated line by line, saved lines are not asked for
         const shown = id => doc.getElementById(id).getAttribute('data-mg-tr')
         await t.until(() => shown('verse') && shown('item'), 'the translations', 8000)
         const lines = asked.filter(m => !m.cached).flatMap(m => m.lines)
-        const result = { verse: shown('verse'), item: shown('item'), same: shown('same'), lines }
-        t.translate(false)
-        await t.sleep(400)
-        const later = t.translator()
-        t.translate()
-        await reader.open({ sections: [{ title: 'One' }], title: 'Web', language: 'en' })
-        const error = await t.until(() => t.doc(0)?.querySelector('p.mg-error'), 'the error')
-        await t.sleep(800)
-        result.error = !!t.doc(0).querySelector('[data-mg-tr]') || later.some(m => m.lines.includes(error.textContent))
-        return result
+        return { verse: shown('verse'), item: shown('item'), same: shown('same'), lines }
     })
     assert.equal(r.verse, 'TR Roses are red,\nviolets are blue.')
     assert.equal(r.item, 'saved one')
     assert.equal(r.same, null, 'in the reader\'s language already')
     assert.ok(r.lines.includes('Roses are red,') && !r.lines.includes('One thing'), r.lines.slice(0, 5).join(' | '))
-    assert.equal(r.error, false)
 })

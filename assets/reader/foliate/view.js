@@ -580,7 +580,7 @@ export class View extends HTMLElement {
         try {
             // a book can resolve a target asynchronously (KF8's resolveHref)
             const resolved = await this.resolveNavigation(target)
-            await this.renderer.goTo(focus ? { ...resolved, focus } : resolved)
+            if (await this.renderer.goTo(focus ? { ...resolved, focus } : resolved) === false) return
             this.history.pushState(target)
             return resolved
         } catch(e) {
@@ -590,7 +590,7 @@ export class View extends HTMLElement {
     }
     async goToFraction(frac) {
         const [index, anchor] = this.#sectionProgress.getSection(frac)
-        await this.renderer.goTo({ index, anchor })
+        if (await this.renderer.goTo({ index, anchor }) === false) return
         this.history.pushState({ fraction: frac })
     }
     goToLocation(location) {

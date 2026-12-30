@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/modules/player/mixins/anime_sleep_mixin.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -23,6 +24,7 @@ import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/modules/player/widgets/book_chapters.dart';
 import 'package:mangayomi/modules/player/widgets/danmaku_layer.dart';
 import 'package:mangayomi/modules/player/widgets/gesture_hint_overlay.dart';
+import 'package:mangayomi/modules/player/widgets/loading_note.dart';
 import 'package:mangayomi/modules/player/widgets/playback_failure_card.dart';
 import 'package:mangayomi/modules/player/widgets/player_notices.dart';
 import 'package:mangayomi/modules/player/widgets/player_overlay_surface.dart';
@@ -85,6 +87,13 @@ void _airPlays(WidgetTester tester) {
     return null;
   });
 }
+
+const _inside = [
+  ('One', 0),
+  ('Two', 60000),
+  ('Three', 180000),
+  ('Four', 600000),
+];
 
 void main() {
   testWidgets('an episode that ends is marked and the next one opens', (
@@ -631,8 +640,8 @@ void main() {
     await page.close();
   });
 
-  testWidgets('a tap on the moon starts the time it had last, and tells when '
-      'the book stops', (tester) async {
+  testWidgets('the moon opens its panel, which starts a time or the end of a '
+      'chapter and says when the book stops', (tester) async {
     useScreen(tester, const Size(393, 852));
     var now = DateTime(2026, 1, 1, 23);
     playerClock = () => now;
@@ -653,34 +662,53 @@ void main() {
 
     await tester.tap(find.text('Sleep'));
     await page.settle();
-    expect(playerSleep.value?.length, const Duration(minutes: 45));
+    expect(playerSleep.value, isNull);
     final panel = find.byType(SleepPanel);
     Finder said(String text) =>
         find.descendant(of: panel, matching: find.text(text));
+    Future<void> tap(Finder what) async {
+      await tester.tap(what);
+      await page.settle();
+    }
+
+    final onOff = find.descendant(of: panel, matching: find.byType(Switch));
+    await tap(onOff);
+    expect(playerSleep.value?.length, const Duration(minutes: 45));
     for (final text in ['Time left', 'Set for', 'Stops at', '45 min']) {
       expect(said(text), findsWidgets, reason: text);
     }
     expect(said('11:45\u00a0PM'), findsOneWidget);
-    await tester.tap(find.descendant(of: panel, matching: find.byType(Switch)));
-    await tester.pump();
-    expect(playerSleep.value, isNull);
-    await tester.tap(said('this file'));
-    await page.settle();
-    expect(playerSleep.value?.end, SleepEnd.file);
-    expect(said('1 file'), findsOneWidget);
-    expect(said('12:59\u00a0AM'), findsOneWidget);
+
+    await tap(said('Chapters'));
+    expect(playerSleep.value?.end, isNull);
+    for (final (text, there) in [('3', true), ('5', false)]) {
+      expect(said(text), there ? findsOneWidget : findsNothing, reason: text);
+    }
+    await tap(said('1'));
+    expect(playerSleep.value?.end, SleepEnd.chapter);
+    expect(said('Stops after “Episode 1”'), findsOneWidget);
+    expect(said('in 1 h 59 min, at 12:59\u00a0AM'), findsOneWidget);
+    await tap(said('3'));
+    expect(playerSleep.value?.toGo, 3);
+    expect(said('Stops after “Episode 3”'), findsOneWidget);
+    expect(
+      find.descendant(of: panel, matching: find.textContaining('at 1')),
+      findsNothing,
+    );
     await tester.tapAt(const Offset(200, 100));
     await page.settle();
 
-    await tester.tap(find.text('Sleep'));
-    await page.settle();
-    expect(playerSleep.value?.end, SleepEnd.file, reason: 'it runs already');
-    for (var i = 0; i < 2; i++) {
-      await tester.tap(
-        find.descendant(of: panel, matching: find.byType(Switch)),
-      );
-      await tester.pump();
-    }
+    await tap(find.text('Sleep'));
+    expect(playerSleep.value?.chapters, 3);
+    await tap(onOff);
+    expect(playerSleep.value, isNull);
+    await tap(onOff);
+    expect(playerSleep.value?.chapters, 3);
+    await tap(said('Time'));
+    await tap(find.descendant(of: panel, matching: find.byTooltip('Increase')));
+    expect(playerSleep.value?.length, const Duration(minutes: 50));
+    playerSleep.set(null);
+    await tap(find.descendant(of: panel, matching: find.byTooltip('Decrease')));
     expect(playerSleep.value?.length, const Duration(minutes: 45));
     await tester.tapAt(const Offset(200, 100));
     await page.settle();
@@ -726,12 +754,20 @@ void main() {
       tester,
       picture: false,
       settings: Settings()..fullScreenPlayer = true,
+      videos: (episode) => [
+        for (final server in ['One', 'Two'])
+          Video('https://v.test/$server/${episode.id}', server, ''),
+      ],
     );
     expect(find.byType(PlayerWaiting), findsOneWidget);
     expect(find.byType(SoundPage), findsNothing);
     expect(find.text('Speed'), findsNothing);
-    await tester.pump(const Duration(seconds: 3));
-    expect(find.byType(PlayerWaiting), findsNothing);
+    for (var i = 0; i < loadingStuckAfter.inSeconds + 2; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(find.byType(PlayerWaiting), findsOneWidget);
+    expect(find.text('Try another server'), findsOneWidget);
+    expect(find.text('Speed'), findsNothing);
     expect(asked, isEmpty);
 
     page.mpv.has(soundTracks);
@@ -995,6 +1031,183 @@ void main() {
     await page.close();
   });
 
+  testWidgets('after two files the sleep timer stops the book, which goes on '
+      'until then without playing the next one by itself', (tester) async {
+    var there = false;
+    final page = await PlayerPage.open(
+      tester,
+      videos: (episode) =>
+          episode.id == 2 && !there ? throw 'Not there yet' : mp3(episode),
+      picture: false,
+      settings: Settings()..autoPlayNextFile = false,
+    );
+    page.mpv.plays(const Duration(minutes: 24));
+    await page.settle();
+    playerSleep.set(const Sleep.at(SleepEnd.chapter, chapters: 2));
+    page.mpv.ends();
+    await page.until(() => find.text('Retry').evaluate().isNotEmpty);
+    expect(playerSleep.value?.toGo, 2, reason: 'the next one is not there');
+
+    there = true;
+    await tester.tap(find.text('Retry'));
+    await page.until(() => page.mpv.opened.length == 2);
+    page.mpv.plays(const Duration(minutes: 24));
+    await page.settle();
+    expect(playerSleep.value?.toGo, 1);
+    page.mpv.ends();
+    await page.settle();
+    expect((playerSleep.value, page.mpv.opened.length), (null, 2));
+    expect(page.mpv.state.playing, isFalse);
+    await page.close();
+  });
+
+  testWidgets('of three episodes to go the ones left behind count, each in a '
+      'page of its own', (tester) async {
+    final page = await PlayerPage.open(
+      tester,
+      episodes: 5,
+      episode: 2,
+      settings: Settings()..autoPlayNextEpisode = false,
+    );
+    page.mpv.plays(const Duration(minutes: 1));
+    await page.settle();
+    playerSleep.set(const Sleep.at(SleepEnd.chapter, chapters: 3));
+    AnimeEpisodeMixin state() =>
+        tester.state(find.byType(AnimeStreamPage).last) as AnimeEpisodeMixin;
+    Future<void> comes(int pages) async {
+      await page.until(() => page.players.length == pages);
+      page.mpv.has(videoTracks);
+      page.mpv.plays(const Duration(minutes: 1));
+      await page.settle();
+    }
+
+    page.mpv.plays(const Duration(minutes: 24));
+    await page.settle();
+    page.mpv.ends();
+    await comes(2);
+    expect((state().episode.id, playerSleep.value?.toGo), (3, 2));
+    state().playPreviousEpisode();
+    await comes(3);
+    expect((state().episode.id, playerSleep.value?.toGo), (2, 3));
+    state().goToEpisode(isar.chapters.getSync(4)!);
+    await comes(4);
+    expect((state().episode.id, playerSleep.value?.toGo), (4, 1));
+    page.mpv.plays(const Duration(minutes: 24));
+    await page.settle();
+    page.mpv.ends();
+    await page.settle();
+    expect((playerSleep.value, page.players.length), (null, 4));
+    await page.close();
+  });
+
+  testWidgets('an episode listed twice, as sub and as dub, counts once', (
+    tester,
+  ) async {
+    final page = await PlayerPage.open(
+      tester,
+      episodes: 4,
+      seed: () {
+        for (var i = 1; i <= 4; i++) {
+          final sub = isar.chapters.getSync(i)!..scanlator = 'Sub';
+          isar.chapters.putSync(sub);
+          final dub = Chapter(id: 10 + i, mangaId: 1, name: sub.name)
+            ..url = '/dub/$i'
+            ..scanlator = 'Dub'
+            ..manga.value = isar.mangas.getSync(1);
+          isar.chapters.putSync(dub);
+          dub.manga.saveSync();
+        }
+      },
+    );
+    AnimeSleepMixin state() =>
+        tester.state(find.byType(AnimeStreamPage).last) as AnimeSleepMixin;
+    page.mpv.plays(const Duration(minutes: 1));
+    await page.settle();
+    expect([for (final s in state().sleepStops()) s.chapters], [1, 2, 3]);
+    playerSleep.set(const Sleep.at(SleepEnd.chapter, chapters: 3));
+    expect(state().sleepStopsAfter(), contains('Episode 3'));
+
+    Future<void> goTo(int episode, {required int pages}) async {
+      (state() as AnimeEpisodeMixin).goToEpisode(
+        isar.chapters.getSync(episode)!,
+      );
+      await page.until(() => page.players.length == pages);
+      page.mpv.has(videoTracks);
+      page.mpv.plays(const Duration(minutes: 1));
+      await page.settle();
+    }
+
+    await goTo(2, pages: 2);
+    expect(playerSleep.value?.toGo, 2);
+    await goTo(12, pages: 3);
+    expect(playerSleep.value?.toGo, 2, reason: 'the same one, dubbed');
+    await goTo(1, pages: 4);
+    expect(playerSleep.value?.toGo, 3);
+    await page.close();
+  });
+
+  testWidgets('chapters inside the file count, and are named, timed and marked '
+      'where it stops', (tester) async {
+    final page = await PlayerPage.open(tester, videos: mp3, picture: false);
+    page.mpv.has(const Tracks(video: [], audio: [AudioTrack('1', null, null)]));
+    page.mpv.plays(const Duration(seconds: 58));
+    await page.settle();
+    final state = tester.state(find.byType(AnimeStreamPage)) as AnimeSleepMixin;
+    state.fileChapters.marks.value = _inside;
+    page.mpv.plays(const Duration(seconds: 59));
+    await page.settle();
+    expect(
+      [for (final s in state.sleepStops()) (s.end, s.chapters, s.name)],
+      const [
+        (SleepEnd.chapter, 1, null),
+        (SleepEnd.chapter, 2, null),
+        (SleepEnd.chapter, 3, null),
+        (SleepEnd.chapter, 5, null),
+        (SleepEnd.file, 1, 'File'),
+      ],
+    );
+    state.setSleep(const Sleep.at(SleepEnd.chapter, chapters: 5));
+    expect(state.sleepStopsAfter(), 'Episode 2');
+    expect((state.sleepMark(), state.sleepPlace?.file), (null, 2));
+
+    state.setSleep(const Sleep.at(SleepEnd.chapter, chapters: 2));
+    expect(state.sleepStopsAfter(), 'Two');
+    expect(playerSleep.value?.left, const Duration(seconds: 121));
+    expect(state.sleepMark(), const Duration(seconds: 180));
+
+    page.mpv.plays(const Duration(seconds: 200));
+    await page.settle();
+    state.setSleep(const Sleep.at(SleepEnd.chapter, chapters: 2));
+    final episode = state as AnimeEpisodeMixin;
+    unawaited(
+      episode.openMedia(
+        episode.video.value!,
+        from: const Duration(seconds: 200),
+      ),
+    );
+    await page.settle();
+    page.mpv.plays(const Duration(seconds: 1));
+    await page.settle();
+    expect(page.mpv.seeks, const [Duration(seconds: 200)]);
+    page.mpv.plays(const Duration(seconds: 201));
+    await page.settle();
+    expect(playerSleep.value?.toGo, 2);
+
+    page.mpv.plays(const Duration(seconds: 59));
+    await page.settle();
+    state.setSleep(const Sleep.at(SleepEnd.chapter, chapters: 2));
+    page.mpv.plays(const Duration(seconds: 61));
+    await page.settle();
+    expect(playerSleep.value?.toGo, 1);
+    expect(page.mpv.state.playing, isTrue);
+    page.mpv.plays(const Duration(seconds: 179));
+    await page.settle();
+    page.mpv.plays(const Duration(seconds: 181));
+    await page.settle();
+    expect((playerSleep.value, page.mpv.state.playing), (null, false));
+    await page.close();
+  });
+
   testWidgets('a next file that does not come is said, on the lock screen '
       'too, and the book stays where it ended', (tester) async {
     var there = false;
@@ -1132,13 +1345,7 @@ void main() {
     page.mpv.reads('The wind rose.');
     await tester.pump();
     await tester.pump();
-    expect(
-      find.descendant(
-        of: find.byType(SoundPage),
-        matching: find.text('The wind rose.'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('The wind rose.'), findsNothing);
     for (final time in ['1:00', '23 min left in this file', '−23:00']) {
       expect(find.text(time), findsOneWidget, reason: time);
     }

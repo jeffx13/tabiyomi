@@ -7375,9 +7375,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get book_lookup_all => 'すべての言語';
 
   @override
-  String get book_chapter_slow => 'この章の読み込みに時間がかかりすぎています。';
-
-  @override
   String get book_lookup_instant => '長押しした単語のカードをすぐに開く';
 
   @override
@@ -8196,27 +8193,38 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get sleep_or_at_end => 'または終わりまで再生して停止';
+  String get sleep_time => '時間';
+
+  @override
+  String sleep_stops_after(String name) {
+    return '「$name」の後に停止';
+  }
+
+  @override
+  String sleep_in_at(String time, String at) {
+    return 'あと$time（$at）';
+  }
+
+  @override
+  String get sleep_one_is_chapter => '1 は再生中の章です';
+
+  @override
+  String get sleep_one_is_episode => '1 は再生中のエピソードです';
 
   @override
   String get sleep_this_chapter => 'この章';
 
   @override
-  String get sleep_this_file => 'このファイル';
+  String get sleep_this_file => 'ファイル';
 
   @override
   String get sleep_this_episode => 'このエピソード';
 
   @override
-  String get sleep_the_book => 'この本';
+  String get sleep_the_book => '本全体';
 
   @override
   String get sleep_whole_book => '本全体';
-
-  @override
-  String sleep_in(String time) {
-    return 'あと$time';
-  }
 
   @override
   String get tts_back_to_voice => '読み上げている箇所に戻る';

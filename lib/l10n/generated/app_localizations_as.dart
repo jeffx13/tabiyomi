@@ -7847,9 +7847,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get book_lookup_all => 'সকলো ভাষা';
 
   @override
-  String get book_chapter_slow => 'এই অধ্যায়টো লোড হ\'বলৈ বহুত সময় লৈছে।';
-
-  @override
   String get book_lookup_instant => 'দীঘলকৈ টিপা শব্দৰ কাৰ্ড লগে লগে খোলক';
 
   @override
@@ -8716,13 +8713,29 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
-  String get sleep_or_at_end => 'বা ইয়াৰ শেষত বন্ধ কৰক';
+  String get sleep_time => 'সময়';
+
+  @override
+  String sleep_stops_after(String name) {
+    return '“$name”ৰ পিছত বন্ধ হ\'ব';
+  }
+
+  @override
+  String sleep_in_at(String time, String at) {
+    return '$time পিছত, $at বজাত';
+  }
+
+  @override
+  String get sleep_one_is_chapter => '1 মানে এতিয়া চলি থকা অধ্যায়';
+
+  @override
+  String get sleep_one_is_episode => '1 মানে এতিয়া চলি থকা খণ্ড';
 
   @override
   String get sleep_this_chapter => 'এই অধ্যায়';
 
   @override
-  String get sleep_this_file => 'এই ফাইল';
+  String get sleep_this_file => 'ফাইল';
 
   @override
   String get sleep_this_episode => 'এই খণ্ড';
@@ -8732,11 +8745,6 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get sleep_whole_book => 'গোটেই কিতাপ';
-
-  @override
-  String sleep_in(String time) {
-    return '$time পিছত';
-  }
 
   @override
   String get tts_back_to_voice => 'পঢ়ি থকা পাঠলৈ উভতক';
