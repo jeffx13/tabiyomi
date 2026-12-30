@@ -470,6 +470,7 @@ List<Manga> filterForUpdate(
       if (rules.allows(
         manga,
         chapters: counts ? manga.chaptersRead(settings) : (all: 0, read: 0),
+        started: () => chapterRepository.countReadByMangaId(manga.id) > 0,
         ended: () => hasEndedInFull(manga),
         now: now,
       ))

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:mangayomi/utils/desktop_window.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/reader_common/key_bindings.dart';
 import 'package:shiori/shiori.dart';
@@ -29,7 +30,6 @@ import 'package:mangayomi/modules/player/widgets/temporary_playback_speed_select
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/learning_provider.dart';
-import 'package:mangayomi/utils/system_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 class DesktopControllerWidget extends ConsumerStatefulWidget {
@@ -138,9 +138,9 @@ class _DesktopControllerWidgetState
     }
   }
 
-  Future<void> _fullScreen({bool? value}) async {
-    final on = await setFullScreen(value: value);
-    if (!mounted) return;
+  void _fullScreen({bool? value}) {
+    final on = value ?? !DesktopWindow.app.isFullScreen;
+    DesktopWindow.app.isFullScreen = on;
     ref.read(fullscreenProvider.notifier).state = on;
     widget.desktopFullScreenPlayer(on);
   }

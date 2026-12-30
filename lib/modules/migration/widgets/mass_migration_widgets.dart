@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,8 +7,6 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/browse/sources/widgets/source_list_tile.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/constant.dart';
-import 'package:mangayomi/utils/headers.dart';
 
 class MassMigrationSourceIcon extends StatelessWidget {
   const MassMigrationSourceIcon({required this.source, super.key});
@@ -39,46 +35,24 @@ class MassMigrationCover extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final customCover = libraryItem?.customCoverImage;
-    if (customCover != null && customCover.isNotEmpty) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(ShioriShape.cover),
-        child: Image.memory(
-          Uint8List.fromList(customCover),
-          width: width,
-          height: height,
-          fit: BoxFit.cover,
-        ),
-      );
-    }
-
-    final imageUrl = toImgUrl(
-      remoteItem?.imageUrl ?? libraryItem?.coverUrl ?? '',
-    );
-    final headers =
-        source == null ||
-            (source!.name?.isEmpty ?? true) ||
-            (source!.lang?.isEmpty ?? true)
-        ? null
-        : ref.watch(
-            headersProvider(
-              source: source!.name!,
-              lang: source!.lang!,
-              sourceId: source!.id,
-            ),
-          );
-
+    final image = switch ((remoteItem, source, libraryItem)) {
+      (final title?, final source?, _) => listedCover(title, source, ref),
+      (_, _, final manga?) => resolveCoverImage(manga, ref),
+      _ => null,
+    };
     return ClipRRect(
       borderRadius: BorderRadius.circular(ShioriShape.cover),
       child: ColoredBox(
         color: context.shiori.color.ink2,
-        child: cachedNetworkImage(
-          headers: headers,
-          imageUrl: imageUrl,
-          width: width,
-          height: height,
-          fit: BoxFit.cover,
-        ),
+        child: image == null
+            ? SizedBox(width: width, height: height)
+            : RetriedCover(
+                image,
+                width: width,
+                height: height,
+                failed: const MissingCover(),
+                keepsLast: false,
+              ),
       ),
     );
   }

@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
+import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/modules/cast/cast_media.dart';
@@ -10,6 +11,7 @@ import 'package:mangayomi/modules/cast/ts_playlist.dart';
 import 'package:mangayomi/modules/cast/web_vtt.dart';
 import 'package:mangayomi/services/http/hls_playlist.dart';
 import 'package:mangayomi/services/http/hls_proxy.dart';
+import 'package:mangayomi/services/local_books/readable_file.dart';
 
 List<int> _packet({int pid = 0x100, int? pts, bool key = false}) {
   final bytes = [
@@ -48,6 +50,10 @@ List<int> _stream(int seconds, {int from = 90000}) => [
 ];
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  // The test binding blocks real network
+  HttpOverrides.global = null;
+
   late HttpServer upstream;
   late Directory dir;
   final asked = <(String, Map<String, String?>)>[];
@@ -158,49 +164,74 @@ void main() {
     await proxy.stop();
   });
 
-  test('a file is served whole or in the part asked for', () async {
-    final file = File('${dir.path}/episode 1.mp4');
-    await file.writeAsString('0123456789');
-    final serving = CastServing(InternetAddress.loopbackIPv4);
-    final source = CastSource(url: file.path, isLocal: true);
-    expect(serving.direct(source, CastKind.chromecast), isFalse);
-    final load = await serving.load(source, CastKind.chromecast, own: false);
-    expect(load.contentType, 'video/mp4');
-    final url = Uri.parse(load.url);
-    Future<http.Response> range(String value) =>
-        client.get(url, headers: {'range': value});
+  void lend(Map<String, Uint8List> films) {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = MethodChannel('com.kodjodevf.mangayomi.opened_files');
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final {'address': address, 'start': int start, 'most': int most} =
+          call.arguments as Map;
+      final film = films[address];
+      return film == null
+          ? null
+          : {
+              'size': film.length,
+              'bytes': film.sublist(start, min(film.length, start + most)),
+            };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  }
 
-    final whole = await client.get(url);
-    expect(
-      (whole.body, whole.headers['accept-ranges']),
-      ('0123456789', 'bytes'),
-    );
-    final middle = await range('bytes=2-5');
-    expect((middle.statusCode, middle.body), (206, '2345'));
-    expect(middle.headers['content-range'], 'bytes 2-5/10');
-    expect((await range('bytes=7-')).body, '789');
-    expect((await range('bytes=-3')).body, '789');
-    expect((await range('bytes=20-')).statusCode, 416);
-    final head = await client.head(url);
-    expect((head.statusCode, head.headers['content-length']), (200, '10'));
-
-    await serving.close();
-    await expectLater(client.get(url), throwsA(isA<http.ClientException>()));
-  });
-
-  test('a TV gets the stream itself only when it needs nothing', () async {
-    final serving = CastServing(InternetAddress.loopbackIPv4);
-    const plain = CastSource(url: 'https://cdn.example/a.m3u8');
-    expect(serving.direct(plain, CastKind.chromecast), isTrue);
-    for (final source in const [
-      CastSource(url: 'https://cdn.example/a.m3u8', headers: {'referer': 'x'}),
-      CastSource(url: 'http://127.0.0.1:8080/a.mp4'),
-      CastSource(url: 'https://cdn.example/a.mkv'),
-    ]) {
+  for (final lent in [false, true]) {
+    test('a file ${lent ? 'another app lends ' : ''}is served whole or in the '
+        'part asked for', () async {
+      final file = File('${dir.path}/episode 1.mp4');
+      await file.writeAsString('0123456789');
+      lend({'content://films/1': file.readAsBytesSync()});
+      final serving = CastServing(InternetAddress.loopbackIPv4);
+      final source = lent
+          ? const CastSource(
+              url: 'content://films/1',
+              container: 'mov,mp4,m4a',
+              isLocal: true,
+            )
+          : CastSource(url: file.path, isLocal: true);
       expect(serving.direct(source, CastKind.chromecast), isFalse);
-    }
-    await serving.close();
-  });
+      final load = await serving.load(source, CastKind.chromecast, own: false);
+      expect(load.contentType, 'video/mp4');
+      final url = Uri.parse(load.url);
+      Future<http.Response> range(String value) =>
+          client.get(url, headers: {'range': value});
+
+      final whole = await client.get(url);
+      expect(
+        (whole.body, whole.headers['accept-ranges']),
+        ('0123456789', 'bytes'),
+      );
+      final middle = await range('bytes=2-5');
+      expect((middle.statusCode, middle.body), (206, '2345'));
+      expect(middle.headers['content-range'], 'bytes 2-5/10');
+      expect((await range('bytes=7-')).body, '789');
+      expect((await range('bytes=-3')).body, '789');
+      expect((await range('bytes=20-')).statusCode, 416);
+      final head = await client.head(url);
+      expect((head.statusCode, head.headers['content-length']), (200, '10'));
+
+      final gone = await serving.load(
+        CastSource(
+          url: lent ? 'content://films/2' : '${dir.path}/gone.mp4',
+          container: 'mp4',
+          isLocal: true,
+        ),
+        CastKind.chromecast,
+        own: false,
+      );
+      expect((await client.get(Uri.parse(gone.url))).statusCode, 404);
+
+      await serving.close();
+      await expectLater(client.get(url), throwsA(isA<http.ClientException>()));
+    });
+  }
 
   test('a TV gets the stream itself only when it needs nothing', () async {
     final serving = CastServing(InternetAddress.loopbackIPv4);
@@ -318,6 +349,18 @@ void main() {
     expect(master, isNot(contains('old')));
   });
 
+  test('the times of an SRT are as WebVTT wants them, however they were '
+      'written', () {
+    expect(
+      toWebVtt(
+        '1\n0:00:01,5 --> 0:00:02,250 X1:10 X2:20\nAt 0:00:09,000\n\n'
+        '2\n01:02,000 --> 01:04.000\n{\\an8}Then\n',
+      ),
+      'WEBVTT\n\n1\n00:00:01.500 --> 00:00:02.250\nAt 0:00:09,000\n\n'
+      '2\n00:01:02.000 --> 00:01:04.000\nThen\n',
+    );
+  });
+
   test('an ASS script becomes plain cues in order', () {
     const script = '''
 [Script Info]
@@ -343,7 +386,7 @@ Dialogue: 0,0:00:03.00,0:00:04.00,Default,,0,0,0,,{\\p1}m 0 0 l 1 1{\\p0}
       ]);
       final file = File('${dir.path}/e.mp4')..writeAsBytesSync(bytes);
       final playlist = (await tsFilePlaylist(
-        file,
+        ReadableFile(file.path),
         const Duration(seconds: 28),
         'file.ts',
       ))!;

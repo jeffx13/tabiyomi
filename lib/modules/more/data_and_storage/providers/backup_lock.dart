@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
 const _rounds = 600000;
@@ -64,32 +63,3 @@ Uint8List pbkdf2(String password, List<int> salt, int rounds) {
 String zipPasswordFor(String password, BackupLock? lock) => lock == null
     ? password
     : base64Url.encode(pbkdf2(password, lock.salt, lock.rounds));
-
-bool backupEntryIsWhole(
-  ZipFileHeader header,
-  ArchiveFile entry,
-  List<int> content, {
-  required String? zipPassword,
-  required bool authenticate,
-}) {
-  if (header.crc32 != 0 && getCrc32(content) != header.crc32) return false;
-  if (!authenticate || zipPassword == null) return true;
-  final stored = (entry.rawContent! as ZipFile).getRawContent();
-  const salt = 16, check = 2, code = 10, keySize = 32;
-  if (stored.length < salt + check + code) return false;
-  final keys = ZipFile.deriveKey(
-    zipPassword,
-    Uint8List.sublistView(stored, 0, salt),
-    derivedKeyLength: keySize,
-  );
-  final mac = Hmac(sha1, keys.sublist(keySize, keySize * 2))
-      .convert(
-        Uint8List.sublistView(stored, salt + check, stored.length - code),
-      )
-      .bytes;
-  var difference = 0;
-  for (var i = 0; i < code; i++) {
-    difference |= mac[i] ^ stored[stored.length - code + i];
-  }
-  return difference == 0;
-}

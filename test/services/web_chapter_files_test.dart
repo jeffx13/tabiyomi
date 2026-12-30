@@ -8,6 +8,7 @@ import 'package:mangayomi/services/web_chapter_files.dart';
 import 'package:mangayomi/services/web_chapter_html.dart';
 
 import '../support/no_waits.dart';
+import '../support/test_paths.dart';
 
 final _png = Uint8List.fromList([
   0x89,
@@ -90,8 +91,7 @@ void main() {
 
   group('downloaded chapter pictures', () {
     late Directory dir;
-    setUp(() => dir = Directory.systemTemp.createTempSync('chapter_files'));
-    tearDown(() => dir.deleteSync(recursive: true));
+    setUp(() => dir = testFolder());
 
     test('are kept beside the text and inlined when it is read', () async {
       final saved = await keepChapterImages(
@@ -105,8 +105,7 @@ void main() {
       File('${dir.path}/c.html').writeAsStringSync(jsonEncode(saved));
       final read = await readDownloadedChapter(dir);
       expect(read, contains('src="data:image/png;base64,'));
-      final out = Directory.systemTemp.createTempSync('chapter_out');
-      addTearDown(() => out.deleteSync(recursive: true));
+      final out = testFolder();
       final page = await exportDownloadedChapter(dir, out);
       final sent = page!.readAsStringSync();
       expect(sent, startsWith('<!DOCTYPE html>'));

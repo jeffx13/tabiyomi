@@ -23,6 +23,7 @@ import 'package:shiori/shiori.dart';
 import '../../support/shots.dart';
 import '../../support/read_aloud_settings.dart';
 import '../../support/test_app.dart';
+import '../../support/test_paths.dart';
 
 Widget _scope(Widget child) =>
     ProviderScope(overrides: readAloudSettings(), child: child);
@@ -448,8 +449,7 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets("Azure's voices, with a key", (tester) async {
-    final dir = Directory.systemTemp.createTempSync('voices');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = testFolder();
     messenger.setMockMethodCallHandler(
       const MethodChannel('plugins.flutter.io/path_provider'),
       (_) async => dir.path,

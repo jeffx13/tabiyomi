@@ -12,6 +12,7 @@ import 'package:mangayomi/services/http/service_net.dart';
 import 'package:mangayomi/services/marked_times.dart';
 
 import '../support/test_db.dart';
+import '../support/test_paths.dart';
 import '../support/titles.dart';
 
 void main() {
@@ -22,8 +23,7 @@ void main() {
   setUp(() async {
     db = await openTestDb();
     asked = [];
-    kept = Directory.systemTemp.createTempSync('marked_times');
-    addTearDown(() => kept.deleteSync(recursive: true));
+    kept = testFolder();
   });
 
   http.Response answer(http.Request request) {

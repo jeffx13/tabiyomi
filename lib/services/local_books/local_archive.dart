@@ -317,8 +317,7 @@ Future<ImportResult> importIntoBooksFolder(
     ask: true,
   );
   final own = await getLocalLibrary();
-  if (!resolved.probe.exists &&
-      !(own != null && p.equals(own.path, folderPath))) {
+  if (!resolved.exists && !(own != null && p.equals(own.path, folderPath))) {
     return ImportResult(unreachable: folder.name);
   }
   final home = LocalFolder(name: folder.name, path: resolved.path);

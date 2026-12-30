@@ -85,6 +85,11 @@ jobs:
             "https://binaries.isar-community.dev/$version/libisar_linux_x64.so"
           echo "LD_LIBRARY_PATH=$RUNNER_TEMP" >> "$GITHUB_ENV"
 
+      - name: Install GTK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-3-dev
+
       - name: Run tests
         run: flutter test $(git ls-files 'test/*_test.dart' | awk 'NR % 3 == ${{ matrix.part }}')
 
@@ -483,6 +488,11 @@ jobs:
         run: |
           cargo build --lib
           cargo test --workspace
+
+      - name: Install GTK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-3-dev
 
       - name: Run the bridge tests
         run: flutter test test/rust

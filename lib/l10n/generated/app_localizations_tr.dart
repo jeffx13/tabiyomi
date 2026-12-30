@@ -10365,11 +10365,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get source_advice_extension => 'Uzantının güncellemesine bakın.';
 
   @override
-  String source_scrambles_pages(String name) {
-    return '$name sayfa görsellerini karıştırıyor ve bu uygulamanın çalıştırmadığı bir adım gerektiriyor';
-  }
-
-  @override
   String source_pages_not_pictures(String name, String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'image': 'görüntü verisi',

@@ -9,6 +9,8 @@ import 'package:mangayomi/services/download_manager/download_retry.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/ts_info.dart';
 
+import '../../support/test_paths.dart';
+
 void main() {
   setUpAll(() => HttpOverrides.global = null);
 
@@ -91,8 +93,7 @@ void main() {
       }
       await request.response.close();
     });
-    final dir = Directory.systemTemp.createTempSync('m3u8_retry');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = testFolder();
     final port = ReceivePort();
     addTearDown(port.close);
     final client = http.Client();

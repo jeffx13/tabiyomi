@@ -487,12 +487,15 @@ class NovelTtsService extends ChangeNotifier {
   /// A paused utterance resumes silent after audio release, drop it
   Future<bool> _quietAudio() async {
     if (_state == TtsState.playing) return false;
-    if (_heldByEngine) {
-      _heldByEngine = false;
-      _run++;
-      await _engine.stop();
-    }
+    if (_heldByEngine) await _letGo();
     return _state != TtsState.playing;
+  }
+
+  Future<void> _letGo() async {
+    if (_state != TtsState.paused || _loading) return;
+    _run++;
+    _heldByEngine = false;
+    await _engine.stop();
   }
 
   Future<void> stop() async {
@@ -576,10 +579,7 @@ class NovelTtsService extends ChangeNotifier {
     if (!isSupported) return;
     final asked = ++_samples;
     wait();
-    if (_state == TtsState.paused && !_loading) {
-      _run++;
-      _heldByEngine = false;
-    }
+    await _letGo();
     await _sampling?.stop();
     await _voices.load();
     final cloud = voice != null && isCloudVoice(voice)
@@ -638,11 +638,8 @@ class NovelTtsService extends ChangeNotifier {
   ) async {
     if (!isSupported || _state == TtsState.playing) return null;
     await _voices.load();
-    if (_heldByEngine && identical(_engine, _voices.system)) {
-      _run++;
-      _heldByEngine = false;
-      await _engine.stop();
-    }
+    // The system voice can't write a file with a paused utterance
+    if (identical(_engine, _voices.system)) await _letGo();
     final bytes = await _voices.system.toFile(
       word,
       voice: _voices.systemVoice(language),

@@ -34,6 +34,7 @@ class LibraryUpdateRules {
   bool allows(
     Manga manga, {
     ({int all, int read}) chapters = (all: 0, read: 0),
+    required bool Function() started,
     required bool Function() ended,
     required DateTime now,
   }) {
@@ -48,7 +49,7 @@ class LibraryUpdateRules {
       return false;
     }
     if (skipUnread && chapters.read < chapters.all) return false;
-    if (skipNotStarted && chapters.all > 0 && chapters.read == 0) return false;
+    if (skipNotStarted && chapters.all > 0 && !started()) return false;
     return true;
   }
 }

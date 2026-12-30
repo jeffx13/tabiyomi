@@ -9751,11 +9751,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get source_advice_extension => '拡張機能の更新を確認してください。';
 
   @override
-  String source_scrambles_pages(String name) {
-    return '$name はページ画像を並べ替えて配信しており、このアプリが実行しない処理が必要です';
-  }
-
-  @override
   String source_pages_not_pictures(String name, String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'image': '画像データ',

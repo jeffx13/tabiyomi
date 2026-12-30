@@ -161,9 +161,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
             let full = format!("{}.{key}", caller.data().source_key);
             let message = saved_message(&full, value.as_ref());
             set_value(&full, value);
-            if let Some(saved) = &caller.data().defaults_handler {
-                saved(message);
-            }
+            (caller.data().handlers.defaults)(message);
             0
         },
     )?;

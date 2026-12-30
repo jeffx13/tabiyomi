@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/aidoku/defaults.dart';
 import 'package:mangayomi/eval/aidoku/package.dart';
-import 'package:mangayomi/eval/aidoku/src/store/settings_store.dart';
+import 'package:mangayomi/eval/aidoku/settings_store.dart';
+import 'package:mangayomi/eval/interface.dart';
+import 'package:mangayomi/eval/lib.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/db.dart';
@@ -16,6 +18,18 @@ import 'package:mangayomi/services/uninstall_source.dart';
 
 import '../support/test_db.dart';
 
+class _Service implements ExtensionService {
+  _Service(this.onDispose);
+
+  final void Function() onDispose;
+
+  @override
+  void dispose() => onDispose();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   setUpAll(() async {
     await openTestDb();
@@ -24,6 +38,7 @@ void main() {
   test('what a source saves is there after a restart', () async {
     final source = Source()
       ..id = 7
+      ..isAdded = true
       ..name = 'Saving'
       ..sourceCodeLanguage = SourceCodeLanguage.aidoku;
     isar.writeTxnSync(() => isar.sources.putSync(source));
@@ -44,7 +59,7 @@ void main() {
     await dbWriteQueue.run(() async {});
 
     store.clear();
-    defaults.restore('s.en');
+    defaults.restore('s.en', const []);
 
     for (final MapEntry(:key, :value) in saved.entries) {
       expect(store.object('s.en.$key'), value, reason: key);
@@ -61,7 +76,7 @@ void main() {
     );
     await dbWriteQueue.run(() async {});
     store.clear();
-    defaults.restore('s.en');
+    defaults.restore('s.en', const []);
     expect(store.object('s.en.token'), 'typed');
   });
 
@@ -138,9 +153,69 @@ void main() {
 
     check();
     store.clear();
-    AidokuDefaults(source).restore(key);
-    expect(AidokuPackage(source).settings.key, key);
+    AidokuDefaults(source).restore(key, AidokuPackage(source).settings);
     check();
+  });
+
+  test('language rows of one package keep their own defaults', () {
+    final package = Archive()
+      ..addFile(
+        ArchiveFile.string(
+          'source.json',
+          jsonEncode({
+            'info': {
+              'id': 'multi',
+              'languages': ['en', 'fr'],
+            },
+          }),
+        ),
+      );
+    for (final (id, lang) in [(13, 'en'), (14, 'fr')]) {
+      final source = Source()
+        ..id = id
+        ..lang = lang
+        ..sourceCodeLanguage = SourceCodeLanguage.aidoku
+        ..sourceCode = base64Encode(ZipEncoder().encode(package));
+      preferencesOf(source);
+    }
+    final store = SettingsStore.shared;
+    expect(store.object('multi.en.languages'), ['en']);
+    expect(store.object('multi.fr.languages'), ['fr']);
+  });
+
+  test('one entry the app cannot read takes no other with it', () {
+    final archive = Archive();
+    void add(String name, Object json) =>
+        archive.addFile(ArchiveFile.string(name, jsonEncode(json)));
+    add('source.json', {
+      'info': {'id': 'odd', 'name': 'Odd', 'version': '1.2'},
+      'config': {'languageSelectType': 'any'},
+    });
+    add('settings.json', [
+      {'type': 'login', 'key': 'login', 'method': 'passkey'},
+      {'type': 'text', 'key': 7},
+      {
+        'type': 'group',
+        'title': 'Site',
+        'items': [
+          'odd',
+          {'type': 'switch', 'key': 'adult', 'title': 'Adult'},
+        ],
+      },
+    ]);
+    add('filters.json', [
+      {'type': 'text', 'id': 3},
+      {'type': 'text', 'id': 'author', 'title': 'Author'},
+    ]);
+    final source = Source()
+      ..id = 12
+      ..name = 'Odd'
+      ..lang = 'en'
+      ..sourceCodeLanguage = SourceCodeLanguage.aidoku
+      ..sourceCode = base64Encode(ZipEncoder().encode(archive));
+    expect(preferencesOf(source).map((row) => row.key), ['adult']);
+    final filters = getExtensionService(source, '').getFilterList().filters;
+    expect(filters.map((filter) => filter.name), ['Author']);
   });
 
   test("a source's page shows what is stored before the source runs, and "
@@ -164,6 +239,7 @@ void main() {
       );
     final source = Source()
       ..id = 8
+      ..isAdded = true
       ..name = 'Paged'
       ..lang = 'en'
       ..sourceCodeLanguage = SourceCodeLanguage.aidoku
@@ -213,5 +289,48 @@ void main() {
 
     expect(SettingsStore.shared.object('$key.token'), isNull);
     expect(sourcePreferenceRepository.getStringValuesOf(11), isEmpty);
+
+    AidokuDefaults(source).keep(key, '$key.token', 'def');
+    await dbWriteQueue.run(() async {});
+    expect(SettingsStore.shared.object('$key.token'), isNull);
+    expect(sourcePreferenceRepository.getStringValuesOf(11), isEmpty);
+  });
+
+  test('a source is run anew once a setting of it was changed', () async {
+    final disposed = <int>[];
+    createExtensionService = (source, _) =>
+        _Service(() => disposed.add(source.id!));
+    addTearDown(() => createExtensionService = getExtensionService);
+    Source aidoku(int id) => Source()
+      ..id = id
+      ..isAdded = true
+      ..sourceCodeLanguage = SourceCodeLanguage.aidoku;
+    SourcePreference typed(String value) => SourcePreference(
+      key: 'address',
+      sourceId: 30,
+      editTextPreference: EditTextPreference(value: value),
+    );
+    for (final id in [30, 300]) {
+      isar.writeTxnSync(() => isar.sources.putSync(aidoku(id)));
+      await withExtensionService(aidoku(id), '', (_) async {});
+    }
+
+    for (final value in ['one', 'two']) {
+      setPreferenceSetting(typed(value), aidoku(30));
+      await pumpEventQueue();
+      await dbWriteQueue.run(() async {});
+      await pumpEventQueue();
+    }
+
+    expect(disposed, [30]);
+    var anew = false;
+    createExtensionService = (_, _) {
+      anew = true;
+      return _Service(() {});
+    };
+    await withExtensionService(aidoku(300), '', (_) async {});
+    expect(anew, isFalse);
+    await withExtensionService(aidoku(30), '', (_) async {});
+    expect(anew, isTrue);
   });
 }

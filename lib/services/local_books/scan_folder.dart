@@ -93,7 +93,7 @@ Future<(FolderListing, ListedFolder?)> listFolder(
   }
   localFolder = LocalFolder(name: localFolder.name, path: resolvedDirPath);
   localFolders = replaceLocalFolder(localFolders, dirPath, localFolder);
-  if (!resolvedDirectory.probe.exists) {
+  if (!resolvedDirectory.exists) {
     debugPrint(
       '[LocalLibraryScanner] _scanDirectory skipped: directory does not exist '
       'or is not accessible: $dirPath',

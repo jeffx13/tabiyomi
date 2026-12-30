@@ -9,10 +9,12 @@ import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
 class DoodExtractor {
+  DoodExtractor({http.Client? client})
+    : client = client ?? MClient.init(reqcopyWith: {'useDartHttpClient': true});
+
+  final http.Client client;
+
   Future<List<Video>> videosFromUrl(String url, {String? quality}) async {
-    final http.Client client = MClient.init(
-      reqcopyWith: {'useDartHttpClient': true},
-    );
     final newQuality = quality ?? 'Doodstream mirror';
 
     try {
@@ -41,7 +43,7 @@ class DoodExtractor {
       final videoUrl = '$base$randomString?token=$token&expiry=$expiry';
       return [
         Video(
-          newUrl,
+          videoUrl,
           newQuality,
           videoUrl,
           headers: {

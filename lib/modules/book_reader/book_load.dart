@@ -28,6 +28,7 @@ import 'package:mangayomi/services/local_books/open_rules.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/web_view.dart';
 
 class BookLoad {
   BookLoad(this.book, this.ref, {required this.changed});
@@ -208,7 +209,7 @@ class BookLoad {
   }
 
   void retry() {
-    _deaths.clear();
+    _ends.clear();
     stopWaiting();
     _cancelled = false;
     failure = null;
@@ -261,19 +262,18 @@ class BookLoad {
     _fail();
   }
 
-  final _deaths = <DateTime>[];
+  final _ends = PageEnds();
 
   void pageGone(InAppWebViewController controller) {
-    final now = DateTime.now();
-    _deaths
-      ..removeWhere((t) => now.difference(t) > const Duration(minutes: 1))
-      ..add(now);
-    if (_closed) return;
-    if (_deaths.length < 3) {
+    final server = this.server;
+    if (_closed || server == null) return;
+    if (_ends.tryAgain()) {
       ready = false;
       changed();
       awaitReady();
-      unawaited(controller.reload());
+      // reload() does nothing if the page never arrived
+      final page = URLRequest(url: server.page(web: book.web));
+      unawaited(controller.loadUrl(urlRequest: page));
       return;
     }
     _fail();

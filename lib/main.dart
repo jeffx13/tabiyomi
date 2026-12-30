@@ -50,13 +50,13 @@ import 'package:mangayomi/services/torrent_server.dart';
 import 'package:mangayomi/startup.dart';
 import 'package:mangayomi/utils/app_identity.dart';
 import 'package:mangayomi/utils/app_lock.dart';
+import 'package:mangayomi/utils/desktop_window.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/rotation_lock.dart';
 import 'package:mangayomi/utils/window_geometry.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:window_manager/window_manager.dart';
 
 export 'package:mangayomi/background_check.dart' show backgroundCheck;
 
@@ -130,8 +130,8 @@ class MyApp extends ConsumerStatefulWidget {
   ConsumerState<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends ConsumerState<MyApp>
-    with WidgetsBindingObserver, WindowListener {
+class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
+  late final VoidCallback _leaveWindow;
   late final DeepLinks _deepLinks;
   late final AppBackgroundWork _work;
 
@@ -139,7 +139,10 @@ class _MyAppState extends ConsumerState<MyApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (!isMobile) windowManager.addListener(this);
+    _leaveWindow = DesktopWindow.app.listen(
+      onChanged: WindowGeometryStore.scheduleSave,
+      onClose: _onWindowClose,
+    );
     initializeDateFormatting();
     for (final locale in AppLocalizations.supportedLocales) {
       DateFormat.useNativeDigitsByDefaultFor(locale.languageCode, false);
@@ -333,10 +336,8 @@ class _MyAppState extends ConsumerState<MyApp>
   void dispose() {
     _work.dispose();
     WidgetsBinding.instance.removeObserver(this);
-    if (!isMobile) {
-      windowManager.removeListener(this);
-      unawaited(WindowGeometryStore.save());
-    }
+    _leaveWindow();
+    if (!isMobile) unawaited(WindowGeometryStore.save());
     MExtensionServerPlatform(ref).stopServer();
     _deepLinks.dispose();
     discordRpc?.destroy();
@@ -345,20 +346,7 @@ class _MyAppState extends ConsumerState<MyApp>
     super.dispose();
   }
 
-  @override
-  void onWindowResize() => WindowGeometryStore.scheduleSave();
-
-  @override
-  void onWindowResized() => WindowGeometryStore.scheduleSave();
-
-  @override
-  void onWindowMove() => WindowGeometryStore.scheduleSave();
-
-  @override
-  void onWindowMoved() => WindowGeometryStore.scheduleSave();
-
-  @override
-  Future<void> onWindowClose() async {
+  Future<void> _onWindowClose() async {
     await WindowGeometryStore.save();
     // media-kit causes a libepoxy error on close
     if (isLinux) exit(0);

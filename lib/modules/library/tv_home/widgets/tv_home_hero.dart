@@ -28,6 +28,7 @@ class _TvHomeHeroState extends State<TvHomeHero>
     with SingleTickerProviderStateMixin {
   static const _dwell = Duration(seconds: 7);
   int _index = 0;
+  var _paused = false;
   late final AnimationController _ctrl;
 
   @override
@@ -40,12 +41,16 @@ class _TvHomeHeroState extends State<TvHomeHero>
           _ctrl.forward(from: 0);
         }
       });
-    if (widget.items.length > 1) _ctrl.forward();
+    _run();
   }
 
   void _setPaused(bool paused) {
-    if (widget.items.length <= 1) return;
-    if (paused) {
+    _paused = paused;
+    _run();
+  }
+
+  void _run() {
+    if (_paused || widget.items.length <= 1) {
       _ctrl.stop();
     } else if (!_ctrl.isAnimating) {
       _ctrl.forward();
@@ -56,7 +61,7 @@ class _TvHomeHeroState extends State<TvHomeHero>
   void didUpdateWidget(TvHomeHero old) {
     super.didUpdateWidget(old);
     if (_index >= widget.items.length) _index = 0;
-    if (widget.items.length > 1 && !_ctrl.isAnimating) _ctrl.forward();
+    _run();
   }
 
   @override

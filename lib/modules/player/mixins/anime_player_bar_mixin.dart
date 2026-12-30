@@ -342,8 +342,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   @override
-  void fillScreen() =>
-      unawaited(controlsToggleFullscreen(ref.read(fullscreenProvider)));
+  void fillScreen() => controlsToggleFullscreen(ref.read(fullscreenProvider));
 
   @override
   void lockPlayer() {

@@ -83,7 +83,9 @@ class MManga {
       'artist': artist,
       'status': status.toString().substringAfter("."),
       'genre': genre,
-      'chapters': chapters!.map((e) => e.toJson()).toList(),
+      'chapters': [
+        for (final chapter in chapters ?? const <MChapter>[]) chapter.toJson(),
+      ],
       'nextUpdate': nextUpdate,
       'trackerIds': trackerIds,
     };

@@ -166,6 +166,7 @@ Future<bool> _solveOncePerHost(String url, String? refused) {
 
 Future<bool> _solveInWebView(String url, String? refused) async {
   int time = 0;
+  bool gone = false;
   bool timeOut = false;
   bool solved = false;
   final webUri = flutter_inappwebview.WebUri(url);
@@ -190,6 +191,8 @@ Future<bool> _solveInWebView(String url, String? refused) async {
   headlessWebView = flutter_inappwebview.HeadlessInAppWebView(
     webViewEnvironment: webViewEnvironment,
     initialUrlRequest: flutter_inappwebview.URLRequest(url: webUri),
+    onWebContentProcessDidTerminate: (_) => gone = true,
+    onRenderProcessGone: (_, _) => gone = true,
     onLoadStop: (controller, loaded) async {
       final ua =
           '${await controller.evaluateJavascript(source: "navigator.userAgent") ?? ''}';
@@ -221,7 +224,7 @@ Future<bool> _solveInWebView(String url, String? refused) async {
   unawaited(headlessWebView.run());
 
   await Future.doWhile(() async {
-    timeOut = time == 15;
+    timeOut = gone || time == 15;
     if (solved || timeOut) {
       return false;
     }
@@ -270,6 +273,7 @@ Future<void> _evaluateJavascriptViaWebview(HttpRequest request) async {
     final time = ((data['time'] as num?)?.toInt() ?? 30).clamp(1, 120);
 
     int t = 0;
+    bool gone = false;
     bool timeOut = false;
     bool isOk = false;
     String response = "";
@@ -290,6 +294,8 @@ Future<void> _evaluateJavascriptViaWebview(HttpRequest request) async {
           url: flutter_inappwebview.WebUri(url),
           headers: headers,
         ),
+        onWebContentProcessDidTerminate: (_) => gone = true,
+        onRenderProcessGone: (_, _) => gone = true,
         onLoadStop: (controller, url) async {
           for (var script in scripts) {
             await controller.platform.evaluateJavascript(source: script);
@@ -300,7 +306,7 @@ Future<void> _evaluateJavascriptViaWebview(HttpRequest request) async {
       await headlessWebView.run();
 
       await Future.doWhile(() async {
-        timeOut = t >= time;
+        timeOut = gone || t >= time;
         if (timeOut || isOk) {
           return false;
         }

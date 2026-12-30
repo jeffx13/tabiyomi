@@ -1,29 +1,20 @@
-import 'package:mangayomi/eval/aidoku/aidoku_ext_dart.dart' as aidoku;
+import 'package:mangayomi/eval/aidoku/setting.dart';
+import 'package:mangayomi/eval/aidoku/settings_store.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 
 List<SourcePreference> aidokuPreferences(
-  List<aidoku.Setting> settings,
-  String sourceKey,
+  List<AidokuSetting> settings,
+  String settingsKey,
   int? sourceId,
 ) {
   final preferences = <SourcePreference>[];
 
-  void processSetting(aidoku.Setting setting, {String? groupTitle}) {
+  void processSetting(AidokuSetting setting, {String? groupTitle}) {
     final key = setting.key;
     final title = setting.title.isNotEmpty ? setting.title : key;
-    final val = setting.value;
+    final val = setting.kind;
 
-    if (val is aidoku.GroupSetting) {
-      for (final item in val.items) {
-        processSetting(
-          item,
-          groupTitle: setting.title.isNotEmpty ? setting.title : groupTitle,
-        );
-      }
-      return;
-    }
-
-    if (val is aidoku.PageSetting) {
+    if (val is GroupSetting) {
       for (final item in val.items) {
         processSetting(
           item,
@@ -35,7 +26,7 @@ List<SourcePreference> aidokuPreferences(
 
     if (key.isEmpty) return;
 
-    final currentVal = aidoku.SettingsStore.shared.object('$sourceKey.$key');
+    final currentVal = SettingsStore.shared.object('$settingsKey.$key');
 
     void addList(List<String> entries, List<String> values, int at) =>
         preferences.add(
@@ -52,7 +43,7 @@ List<SourcePreference> aidokuPreferences(
           ),
         );
 
-    if (val is aidoku.ToggleSetting) {
+    if (val is ToggleSetting) {
       final bool isChecked = currentVal is bool
           ? currentVal
           : (currentVal?.toString().toLowerCase() == 'true' ||
@@ -68,7 +59,7 @@ List<SourcePreference> aidokuPreferences(
           ),
         ),
       );
-    } else if (val is aidoku.SelectSetting) {
+    } else if (val is SelectSetting) {
       final entries = val.titles ?? val.values;
       final entryValues = val.values;
       final selectedVal =
@@ -76,7 +67,7 @@ List<SourcePreference> aidokuPreferences(
           val.defaultValue ??
           (entryValues.isNotEmpty ? entryValues.first : '');
       addList(entries, entryValues, entryValues.indexOf(selectedVal));
-    } else if (val is aidoku.MultiSelectSetting) {
+    } else if (val is MultiSelectSetting) {
       final entries = val.titles ?? val.values;
       final entryValues = val.values;
       List<String> selectedValues;
@@ -106,7 +97,7 @@ List<SourcePreference> aidokuPreferences(
           ),
         ),
       );
-    } else if (val is aidoku.SegmentSetting) {
+    } else if (val is SegmentSetting) {
       final entries = val.options;
       final entryValues = List.generate(entries.length, (i) => i.toString());
       final selectedIdx = currentVal is int
@@ -119,7 +110,7 @@ List<SourcePreference> aidokuPreferences(
         entryValues,
         selectedIdx.clamp(0, entries.isNotEmpty ? entries.length - 1 : 0),
       );
-    } else if (val is aidoku.TextSetting) {
+    } else if (val is TextSetting) {
       final textVal = currentVal?.toString() ?? val.defaultValue ?? '';
       preferences.add(
         SourcePreference(
@@ -133,7 +124,7 @@ List<SourcePreference> aidokuPreferences(
           ),
         ),
       );
-    } else if (val is aidoku.EditableListSetting) {
+    } else if (val is EditableListSetting) {
       final entries = switch (currentVal) {
         final List list => list.join(', '),
         null => val.defaultValue?.join(', '),
@@ -153,13 +144,7 @@ List<SourcePreference> aidokuPreferences(
           ),
         ),
       );
-    } else if (val is aidoku.PickerSetting) {
-      addList(
-        val.titles ?? val.values,
-        val.values,
-        val.values.indexOf('${currentVal ?? val.defaultValue}'),
-      );
-    } else if (val is aidoku.StepperSetting) {
+    } else if (val is StepperSetting) {
       final step = (val.stepValue ?? 0) > 0 ? val.stepValue! : 1.0;
       double at(int i) =>
           double.parse((val.minimumValue + i * step).toStringAsFixed(6));

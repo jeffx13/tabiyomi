@@ -234,7 +234,9 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   static bool _sameTrack((String, String?) a, (String, String?) b) {
     const none = {'auto', 'no'};
     if (none.contains(a.$1) || none.contains(b.$1)) return false;
-    return a.$1 == b.$1 || (a.$2?.isNotEmpty == true && a.$2 == b.$2);
+    if (a.$1 == b.$1) return true;
+    if (int.tryParse(a.$1) != null && int.tryParse(b.$1) != null) return false;
+    return a.$2?.isNotEmpty == true && a.$2 == b.$2;
   }
 
   Future<void> syncActiveSubtitleTrackFromMpv() async {

@@ -8,11 +8,11 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/services/local_books/epub_structure.dart';
 
 import '../../support/test_app.dart';
+import '../../support/test_paths.dart';
 
 void main() {
   test('a missing section has no text; a book that cannot be read fails', () {
-    final dir = Directory.systemTemp.createTempSync('epub_structure_test');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = testFolder();
     final book = File('${dir.path}/book.epub');
     final zip = Archive()
       ..addFile(ArchiveFile.string('ch1.xhtml', '<p>One.</p>'));

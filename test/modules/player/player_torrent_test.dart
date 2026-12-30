@@ -25,8 +25,6 @@ void main() {
     final overrides = HttpOverrides.current;
     HttpOverrides.global = null;
     addTearDown(() => HttpOverrides.global = overrides);
-    final directory = Directory.systemTemp.createTempSync('player_torrent');
-    addTearDown(() => directory.deleteSync(recursive: true));
     final server = (await tester.runAsync(
       () => HttpServer.bind(InternetAddress.loopbackIPv4, 0),
     ))!;

@@ -1,5 +1,5 @@
-#![allow(dead_code)]
-
+#[cfg(test)]
+mod guest;
 pub mod host_canvas;
 pub mod host_defaults;
 pub mod host_env;

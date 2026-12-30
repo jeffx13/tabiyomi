@@ -2702,7 +2702,6 @@
   "source_advice_site_down": "请稍后再试。",
   "source_advice_timed_out": "请重试，或在网页视图中打开，看看网站是否正常。",
   "source_advice_extension": "请查看扩展是否有更新。",
-  "source_scrambles_pages": "{name} 打乱了页面图片，还原需要本应用未运行的步骤",
   "source_pages_not_pictures": "{name} 返回了本应用暂时无法显示的页面（{kind, select, image{图片数据} zip{ZIP 内的文件} other{文本}}）",
   "extension_server_answered": "扩展服务器返回 HTTP {status}",
   "extension_server_silent": "扩展服务器没有返回任何内容（HTTP {status}）。请在 设置 > 来源 > 扩展服务器 中确认它正在运行。",

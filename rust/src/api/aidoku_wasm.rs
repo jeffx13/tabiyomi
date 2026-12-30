@@ -6,9 +6,16 @@ use std::time::Duration;
 
 use flutter_rust_bridge::DartFnFuture;
 
-pub use crate::aidoku_wasm::host_js::{AidokuJsAction, AidokuJsRequest, AidokuJsResponse};
-use crate::aidoku_wasm::host_net::{NetRequestData, NetResponseData, RequestHandler};
-use crate::aidoku_wasm::interpreter::{AidokuInterpreter, DetectedFeatures};
+pub use crate::aidoku_wasm::host_canvas::{
+    AidokuDrawing, AidokuFont, AidokuMark, AidokuPathStep, AidokuShape,
+};
+pub use crate::aidoku_wasm::host_js::{
+    AidokuCookie, AidokuJsAction, AidokuJsRequest, AidokuJsResponse,
+};
+pub use crate::aidoku_wasm::host_net::{AidokuNetRequest, AidokuNetResponse};
+pub use crate::aidoku_wasm::interpreter::AidokuSourceFeatures;
+use crate::aidoku_wasm::interpreter::{AidokuInterpreter, Handlers};
+pub use crate::aidoku_wasm::models::AidokuPicture;
 use crate::aidoku_wasm::models::*;
 
 type Job = Box<dyn FnOnce(&mut AidokuInterpreter) + Send>;
@@ -32,67 +39,38 @@ impl AidokuSource {
             + Send
             + Sync
             + 'static,
+        draw_handler: impl Fn(AidokuDrawing) -> DartFnFuture<Vec<u8>> + Send + Sync + 'static,
     ) -> Result<AidokuSource, String> {
         let tokio_handle = tokio::runtime::Handle::current();
         let (init_tx, init_rx) = tokio::sync::oneshot::channel::<Result<(), String>>();
         let (tx, rx) = std::sync::mpsc::channel::<Job>();
 
         let print_handler = Arc::new(print_handler);
-        let js_handler = Arc::new(js_handler);
 
         std::thread::Builder::new()
             .name(format!("aidoku-{source_key}"))
             .spawn(move || {
-                let handler: RequestHandler =
-                    Arc::new(move |req: NetRequestData| {
-                        let fut = request_handler(AidokuNetRequest {
-                            method: req.method,
-                            url: req.url,
-                            headers: req.headers.into_iter().collect(),
-                            body: req.body,
-                            timeout_ms: req.timeout_ms,
-                        });
-                        let dart_future: DartFnFuture<NetResponseData> = Box::pin(async move {
-                            let res = fut.await;
-                            NetResponseData {
-                                status_code: res.status_code,
-                                headers: res.headers.into_iter().collect(),
-                                body: res.body,
-                                error: res.error,
-                            }
-                        });
-                        dart_future
-                    });
-
                 let prints_h = print_handler.clone();
                 let prints_rt = tokio_handle.clone();
-                let print_fn = Box::new(move |msg: String| {
+                let print = Box::new(move |msg: String| {
                     prints_rt.spawn(prints_h(msg));
                 });
 
                 let defaults_h = print_handler.clone();
                 let defaults_rt = tokio_handle.clone();
-                let defaults_fn = Box::new(move |msg: String| {
+                let defaults = Box::new(move |msg: String| {
                     defaults_rt.block_on(defaults_h(msg));
                 });
 
-                let jh = js_handler.clone();
-                let js_fn: crate::aidoku_wasm::host_js::JsHandler =
-                    Arc::new(move |req: AidokuJsRequest| {
-                        let h = jh.clone();
-                        h(req)
-                    });
-
-                let result = AidokuInterpreter::create(
-                    &wasm_bytes,
-                    source_key,
-                    handler,
-                    Some(print_fn),
-                    None,
-                    Some(js_fn),
-                    Some(defaults_fn),
-                    tokio_handle,
-                );
+                let handlers = Handlers {
+                    net: Arc::new(request_handler),
+                    js: Arc::new(js_handler),
+                    draw: Arc::new(draw_handler),
+                    print,
+                    defaults,
+                };
+                let result =
+                    AidokuInterpreter::create(&wasm_bytes, source_key, handlers, tokio_handle);
 
                 let mut interpreter = match result {
                     Ok(i) => {
@@ -147,7 +125,7 @@ impl AidokuSource {
     }
 
     pub async fn features(&self) -> AidokuSourceFeatures {
-        self.run(|i| (&i.features).into()).await.unwrap_or_default()
+        self.run(|i| i.features).await.unwrap_or_default()
     }
 
     pub async fn get_manga_list(
@@ -221,132 +199,35 @@ impl AidokuSource {
             .map_err(|e| e.to_string())
     }
 
-    pub async fn get_base_url(&self) -> Result<Option<String>, String> {
-        self.run(|i| i.get_base_url())
-            .await?
-            .map_err(|e| e.to_string())
-    }
-
-    pub async fn handle_deep_link(&self, url: String) -> Result<Option<AidokuDeepLink>, String> {
-        self.run(move |i| i.handle_deep_link(&url))
-            .await?
-            .map(|d| d.map(Into::into))
-            .map_err(|e| e.to_string())
-    }
-
-    pub async fn handle_basic_login(
-        &self,
-        key: String,
-        username: String,
-        password: String,
-    ) -> Result<bool, String> {
-        self.run(move |i| i.handle_basic_login(&key, &username, &password))
-            .await?
-            .map_err(|e| e.to_string())
-    }
-
-    pub async fn handle_web_login(
-        &self,
-        key: String,
-        cookies: Vec<(String, String)>,
-    ) -> Result<bool, String> {
-        self.run(move |i| i.handle_web_login(&key, &cookies))
-            .await?
-            .map_err(|e| e.to_string())
-    }
-
-    pub async fn handle_migration(
-        &self,
-        kind: i32,
-        manga_key: String,
-        chapter_key: Option<String>,
-    ) -> Result<String, String> {
-        self.run(move |i| i.handle_migration(kind, &manga_key, chapter_key.as_deref()))
-            .await?
-            .map_err(|e| e.to_string())
-    }
-
     pub async fn get_image_request(
         &self,
         url: String,
         context: Option<Vec<(String, String)>>,
-    ) -> Result<Option<AidokuImageRequest>, String> {
-        let ctx_map = context.map(|vec| vec.into_iter().collect::<std::collections::HashMap<String, String>>());
-        self.run(move |i| {
-            i.get_image_request(&url, ctx_map.as_ref())
-                .map(|opt| {
-                    opt.map(|r| AidokuImageRequest {
-                        url: r.url,
-                        headers: r.headers,
-                        body: r.body,
-                    })
-                })
-                .map_err(|e| e.to_string())
-        })
-        .await?
+    ) -> Result<Option<AidokuNetRequest>, String> {
+        self.run(move |i| i.get_image_request(&url, context.as_deref()))
+            .await?
+            .map_err(|e| e.to_string())
+    }
+
+    pub async fn process_page_image(
+        &self,
+        picture: AidokuPicture,
+        context: Option<Vec<(String, String)>>,
+    ) -> Result<Vec<u8>, String> {
+        self.run(move |i| i.process_page_image(picture, context.as_deref()))
+            .await?
+            .map_err(|e| e.to_string())
+    }
+
+    pub async fn process_cover_image(&self, picture: AidokuPicture) -> Result<Vec<u8>, String> {
+        self.run(move |i| i.process_cover_image(picture))
+            .await?
+            .map_err(|e| e.to_string())
     }
 
     pub async fn dispose(&self) {
         let _ = self.run(|i| i.dispose()).await;
         self.tx.lock().unwrap_or_else(|e| e.into_inner()).take();
-    }
-}
-
-#[derive(Debug, Clone)]
-pub struct AidokuImageRequest {
-    pub url: String,
-    pub headers: Vec<(String, String)>,
-    pub body: Option<Vec<u8>>,
-}
-
-#[derive(Debug, Clone)]
-pub struct AidokuNetRequest {
-    pub method: String,
-    pub url: String,
-    pub headers: Vec<(String, String)>,
-    pub body: Option<Vec<u8>>,
-    pub timeout_ms: u64,
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct AidokuNetResponse {
-    pub status_code: u16,
-    pub headers: Vec<(String, String)>,
-    pub body: Vec<u8>,
-    pub error: Option<String>,
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct AidokuSourceFeatures {
-    pub provides_listings: bool,
-    pub provides_home: bool,
-    pub dynamic_filters: bool,
-    pub dynamic_settings: bool,
-    pub dynamic_listings: bool,
-    pub processes_pages: bool,
-    pub provides_image_requests: bool,
-    pub provides_base_url: bool,
-    pub handles_deep_links: bool,
-    pub handles_basic_login: bool,
-    pub handles_web_login: bool,
-    pub handles_migration: bool,
-}
-impl From<&DetectedFeatures> for AidokuSourceFeatures {
-    fn from(f: &DetectedFeatures) -> Self {
-        Self {
-            provides_listings: f.provides_listings,
-            provides_home: f.provides_home,
-            dynamic_filters: f.dynamic_filters,
-            dynamic_settings: f.dynamic_settings,
-            dynamic_listings: f.dynamic_listings,
-            processes_pages: f.processes_pages,
-            provides_image_requests: f.provides_image_requests,
-            provides_base_url: f.provides_base_url,
-            handles_deep_links: f.handles_deep_links,
-            handles_basic_login: f.handles_basic_login,
-            handles_web_login: f.handles_web_login,
-            handles_migration: f.handles_migration,
-        }
     }
 }
 
@@ -494,7 +375,7 @@ impl From<Page> for AidokuPage {
                 context: context.unwrap_or_default(),
             },
             PageContent::Text(t) => AidokuPage::Text(t),
-            PageContent::Image { image_data, .. } => AidokuPage::Image { data: image_data },
+            PageContent::Image(data) => AidokuPage::Image { data },
             PageContent::ZipFile { url, file_path } => AidokuPage::ZipFile { url, file_path },
         }
     }
@@ -512,22 +393,6 @@ impl From<Listing> for AidokuListing {
             id: l.id,
             name: l.name,
             is_list: matches!(l.kind, ListingKind::List),
-        }
-    }
-}
-
-#[derive(Debug, Clone)]
-pub struct AidokuDeepLink {
-    pub manga_key: Option<String>,
-    pub chapter_key: Option<String>,
-    pub listing: Option<AidokuListing>,
-}
-impl From<DeepLinkResult> for AidokuDeepLink {
-    fn from(d: DeepLinkResult) -> Self {
-        Self {
-            manga_key: d.manga_key,
-            chapter_key: d.chapter_key,
-            listing: d.listing.map(Into::into),
         }
     }
 }
@@ -616,11 +481,10 @@ impl From<Filter> for AidokuFilter {
             ..Default::default()
         };
         match f.config {
-            FilterTypeConfig::Text { .. } => of("text"),
+            FilterTypeConfig::Text => of("text"),
             FilterTypeConfig::Sort {
                 options,
                 default_value,
-                ..
             } => Self {
                 options,
                 sort_index: default_value.as_ref().map(|d| d.index as i32),
@@ -655,7 +519,7 @@ impl From<Filter> for AidokuFilter {
                 text: Some(text),
                 ..of("note")
             },
-            FilterTypeConfig::Range { .. } => of("range"),
+            FilterTypeConfig::Range => of("range"),
         }
     }
 }

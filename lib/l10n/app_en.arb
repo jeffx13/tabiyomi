@@ -3359,8 +3359,6 @@
   "source_advice_site_down": "Try again later.",
   "source_advice_timed_out": "Try again, or open it in the web view to see whether the site is up.",
   "source_advice_extension": "Look for an update of the extension.",
-  "source_scrambles_pages": "{name} scrambles its page images and needs a step this app does not run",
-  "@source_scrambles_pages": {"placeholders": {"name": {"type": "String"}}},
   "source_pages_not_pictures": "{name} returns pages this app can't show yet ({kind, select, image{image data} zip{ZIP entry} other{text}})",
   "@source_pages_not_pictures": {"placeholders": {"name": {"type": "String"}, "kind": {"type": "String"}}},
   "extension_server_answered": "The extension server answered HTTP {status}",

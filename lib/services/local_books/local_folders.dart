@@ -191,7 +191,7 @@ Future<LocalFileProblem?> localFolderProblem(String archivePath) async {
   final at = await _locate(archivePath);
   return localFileProblem(
     folderSetUp: at.folder != null,
-    folderReachable: at.dir?.probe.exists ?? false,
+    folderReachable: at.dir?.exists ?? false,
     fileThere: true,
   );
 }
@@ -218,7 +218,7 @@ Future<LocalFileAccess> openLocalFile(
       ? p.basename(p.dirname(path))
       : normalizePath(archivePath).split('/').first;
   final setUp = outside || at.folder != null;
-  final reachable = outside || (at.dir?.probe.exists ?? false);
+  final reachable = outside || (at.dir?.exists ?? false);
   if (!setUp || !reachable) {
     return (
       path: path,

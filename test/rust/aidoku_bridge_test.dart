@@ -5,14 +5,17 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/eval/aidoku/engine.dart';
 import 'package:mangayomi/eval/aidoku/filters.dart';
 import 'package:mangayomi/eval/aidoku/service.dart';
-import 'package:mangayomi/eval/aidoku/src/interpreter/rust_runner.dart';
 import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/services/http/image_download.dart';
+import 'package:mangayomi/services/http/page_load_error.dart';
 import 'package:mangayomi/services/source_code_errors.dart';
-import 'package:mangayomi/src/rust/api/aidoku_wasm.dart' as rust;
+import 'package:mangayomi/src/rust/aidoku_wasm/host_net.dart';
 import 'package:mangayomi/src/rust/frb_generated.dart';
+import 'package:mangayomi/utils/downloaded_page_file.dart';
 
 const _source = r"""
 (module
@@ -48,6 +51,50 @@ const _asking = r"""
     (drop (call $url (local.get $r) (i32.const 32) (i32.const 18)))
     (drop (call $send (local.get $r)))
     (i32.const 8)))
+""";
+
+const _drawing = r"""
+(module
+  (import "net" "init" (func $init (param i32) (result i32)))
+  (import "net" "set_url" (func $url (param i32 i32 i32) (result i32)))
+  (import "net" "set_header"
+    (func $header (param i32 i32 i32 i32 i32) (result i32)))
+  (import "net" "set_body" (func $body (param i32 i32 i32) (result i32)))
+  (import "canvas" "new_context" (func $canvas (param f32 f32) (result i32)))
+  (import "canvas" "get_image" (func $image (param i32) (result i32)))
+  (memory (export "memory") 1)
+  (data (i32.const 32) "https://img.test/a")
+  (data (i32.const 64) "Referer")
+  (data (i32.const 80) "mine")
+  ;; One page: an address, what was said of it, and nothing more.
+  (data (i32.const 128)
+    "\15\00\00\00\00\00\00\00\01\00\01p\01\01\01k\01v\00\00\00")
+  (data (i32.const 256) "\09\00\00\00\00\00\00\00")
+  ;; A descriptor below 64 is written as its double.
+  (func $told (param $id i32) (result i32)
+    (i32.store8 (i32.const 264) (i32.shl (local.get $id) (i32.const 1)))
+    (i32.const 256))
+  (func (export "get_page_list") (param i32 i32) (result i32) (i32.const 128))
+  (func (export "get_image_request") (param i32 i32) (result i32) (local $r i32)
+    (local.set $r (call $init (i32.const 1)))
+    (drop (call $url (local.get $r) (i32.const 32) (i32.const 18)))
+    (drop (call $header (local.get $r)
+      (i32.const 64) (i32.const 7) (i32.const 80) (i32.const 4)))
+    (drop (call $body (local.get $r) (i32.const 80) (i32.const 4)))
+    (call $told (local.get $r)))
+  (func (export "process_page_image") (param i32 i32) (result i32)
+    (call $told (call $image
+      (call $canvas (f32.const 3) (f32.const 2)))))
+  (func (export "process_cover_image") (param i32) (result i32)
+    (call $told (call $image
+      (call $canvas (f32.const 2) (f32.const 3))))))
+""";
+
+const _failing = r"""
+(module
+  (memory (export "memory") 1)
+  (func (export "get_image_request") (param i32 i32) (result i32) unreachable)
+  (func (export "process_cover_image") (param i32) (result i32) unreachable))
 """;
 
 String _filtering(List<int> list) {
@@ -102,27 +149,28 @@ void main() {
 
   test("a source's defaults.set reaches the app", () async {
     final saved = <(String, Object?)>[];
-    final runner = await AidokuRustRunner.create(
-      bytes: utf8.encode(_source),
-      sourceKey: 'bridge.en',
-      requestHandler: (_) => throw StateError('no requests'),
+    final engine = await AidokuEngine.start(
+      utf8.encode(_source),
+      settingsKey: 'bridge.en',
+      answer: (_) => throw StateError('no requests'),
       onDefaultSet: (key, value) => saved.add((key, value)),
     );
     expect(saved, [('bridge.en.token', 'abc')]);
-    runner.dispose();
+    engine.dispose();
   }, skip: skip);
 
   test(
     'what a source asks the web for belongs to the call that asked',
     () async {
       final asked = <Object?>[];
-      final runner = await AidokuRustRunner.create(
-        bytes: utf8.encode(_asking),
-        sourceKey: 'asking.en',
-        requestHandler: (request) {
+      final engine = await AidokuEngine.start(
+        utf8.encode(_asking),
+        settingsKey: 'asking.en',
+        answer: (request) {
           asked.add((Zone.current[#who], request.url));
-          return rust.AidokuNetResponse(
+          return AidokuNetResponse(
             statusCode: 200,
+            url: request.url,
             headers: const [],
             body: Uint8List(0),
           );
@@ -130,13 +178,13 @@ void main() {
       );
       await Future.wait([
         for (final who in ['one', 'two'])
-          runZoned(runner.getListings, zoneValues: {#who: who}),
+          runZoned(engine.getListings, zoneValues: {#who: who}),
       ]);
       expect(asked, [
         ('one', 'https://site.test/'),
         ('two', 'https://site.test/'),
       ]);
-      runner.dispose();
+      engine.dispose();
     },
     skip: skip,
   );
@@ -145,8 +193,8 @@ void main() {
     'a filter a source builds sends its ids and starts as it says',
     () async {
       const none = 0, some = 1, on = 1;
-      final runner = await AidokuRustRunner.create(
-        bytes: utf8.encode(
+      final engine = await AidokuEngine.start(
+        utf8.encode(
           _filtering([
             3,
             some,
@@ -189,10 +237,10 @@ void main() {
             on,
           ]),
         ),
-        sourceKey: 'filtering.en',
-        requestHandler: (_) => throw StateError('no requests'),
+        settingsKey: 'filtering.en',
+        answer: (_) => throw StateError('no requests'),
       );
-      final filters = await runner.getSearchFilters();
+      final filters = await engine.getFilters();
       final [genres, done, by] = appFiltersOf(filters).filters;
       expect(
         [
@@ -205,10 +253,86 @@ void main() {
       expect(done.state, isTrue);
       expect((by as SortFilter).state.index, 1);
       expect(by.state.ascending, isTrue);
-      runner.dispose();
+      engine.dispose();
     },
     skip: skip,
   );
+
+  test('the picture of a page is asked for and made by its source', () async {
+    final service = AidokuExtensionService(
+      Source()
+        ..id = 6
+        ..name = 'Drawing'
+        ..sourceCodeLanguage = SourceCodeLanguage.aidoku
+        ..sourceCode = _package(_drawing),
+    );
+    final [page] = await service.getPageList('/title');
+    expect(page.url, 'p');
+    expect(page.forSource, {'k': 'v'});
+
+    final asked = <Object?>[];
+    FetchPicture answering(FutureOr<Uint8List> Function() answer) =>
+        (url, {method = 'GET', headers = const {}, body}) async {
+          asked.add((url, method, '$headers', utf8.decode(body!)));
+          return answer();
+        };
+    Future<Uint8List> pictureWhere(FutureOr<Uint8List> Function() answer) =>
+        service.getPicture(page, answering(answer));
+    Matcher picture(int width, int height) => isA<Uint8List>()
+        .having(isPngImage, 'a PNG', isTrue)
+        .having(
+          (png) => ByteData.sublistView(png, 16),
+          'its size',
+          isA<ByteData>()
+              .having((size) => size.getUint32(0), 'width', width)
+              .having((size) => size.getUint32(4), 'height', height),
+        );
+    expect(await pictureWhere(() => utf8.encode('mixed up')), picture(3, 2));
+    expect(asked, [('https://img.test/a', 'POST', '{Referer: mine}', 'mine')]);
+    expect(
+      await pictureWhere(
+        () => throw const PageLoadError(PageFailure.notFound, status: 404),
+      ),
+      picture(3, 2),
+    );
+    await expectLater(
+      pictureWhere(() => throw const PageLoadError(PageFailure.noConnection)),
+      throwsA(isA<PageLoadError>()),
+    );
+
+    asked.clear();
+    expect(
+      await service.getCover('c', answering(() => utf8.encode('{"at": 1}'))),
+      picture(2, 3),
+    );
+    expect(asked, [('https://img.test/a', 'POST', '{Referer: mine}', 'mine')]);
+    service.dispose();
+  }, skip: skip);
+
+  test('a cover shows without the code of its source', () async {
+    for (final wasm in [_failing, '(module']) {
+      final service = AidokuExtensionService(
+        Source()
+          ..id = 7
+          ..name = 'Failing'
+          ..sourceCodeLanguage = SourceCodeLanguage.aidoku
+          ..sourceCode = _package(wasm),
+      );
+      final asked = <String>[];
+      final cover = await service.getCover('c', (
+        url, {
+        method = 'GET',
+        headers = const {},
+        body,
+      }) async {
+        asked.add(url);
+        return utf8.encode('as it is');
+      });
+      expect(utf8.decode(cover), 'as it is');
+      expect(asked, ['c']);
+      service.dispose();
+    }
+  }, skip: skip);
 
   test('calls made together ask for the listings once', () async {
     final service = AidokuExtensionService(

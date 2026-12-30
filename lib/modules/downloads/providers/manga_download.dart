@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:io';
 
 import 'package:mangayomi/models/page.dart';
@@ -5,7 +6,10 @@ import 'package:mangayomi/modules/downloads/providers/chapter_download.dart';
 import 'package:mangayomi/modules/downloads/providers/convert_to_cbz.dart';
 import 'package:mangayomi/modules/title/providers/export_metadata.dart';
 import 'package:mangayomi/providers/downloads_state_provider.dart';
+import 'package:mangayomi/services/download_manager/download_gate.dart';
+import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
+import 'package:mangayomi/services/reader/page_picture.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/utils/headers.dart';
@@ -41,6 +45,7 @@ class MangaDownload extends ChapterDownload {
   Future<bool> fetch() async {
     final missing = <PageUrl>[];
     if (!await _packedBefore()) {
+      final own = <(String, PageUrl)>[];
       await keepOutOfGallery();
       final headers = ref.read(
         headersProvider(
@@ -57,14 +62,24 @@ class MangaDownload extends ChapterDownload {
         }
         if (existing != null) continue;
         final page = _pages[index];
+        // No extension yet, it is only known from the response
+        final fileName = p.join(_directory, padIndex(index));
+        if (page.forSource != null || page.url.startsWith('data:')) {
+          own.add((fileName, page));
+          continue;
+        }
         missing.add(
-          await requestOf(
-            page.url.trim(),
-            {...headers, ...?page.headers},
-            fileName: p.join(_directory, padIndex(index)),
-          ),
+          await requestOf(page.url.trim(), {
+            ...headers,
+            ...?page.headers,
+          }, fileName: fileName),
         );
       }
+      await _fetchHere(
+        own,
+        headers,
+        done: _pages.length - missing.length - own.length,
+      );
     }
     if (missing.isEmpty) {
       await finish();
@@ -72,6 +87,35 @@ class MangaDownload extends ChapterDownload {
       await fetchFiles(missing, kept: _pages.length - missing.length);
     }
     return true;
+  }
+
+  Future<void> _fetchHere(
+    List<(String, PageUrl)> pages,
+    Map<String, String> headers, {
+    required int done,
+  }) async {
+    final queue = Queue.of(pages);
+    Future<void> next() async {
+      try {
+        while (queue.isNotEmpty) {
+          if (shouldStop()) throw const DownloadCancelledException();
+          final (fileName, page) = queue.removeFirst();
+          final picture = pagePicture(
+            page,
+            manga,
+            headers: headers,
+            cache: false,
+          );
+          await savePageFile(fileName, (await picture.getNetworkImageData())!);
+          report(DownloadProgress(++done, _pages.length, manga.itemType));
+        }
+      } catch (_) {
+        queue.clear();
+        rethrow;
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < 3; i++) next()]);
   }
 
   Future<bool> _packedBefore() async {

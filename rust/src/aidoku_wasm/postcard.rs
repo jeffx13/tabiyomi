@@ -1,5 +1,3 @@
-//! Hand-written postcard-compatible binary (de)serializer.
-
 use std::string::FromUtf8Error;
 
 use flutter_rust_bridge::frb;
@@ -59,10 +57,6 @@ impl<'a> PostcardReader<'a> {
         Ok(b)
     }
 
-    pub fn read_i8(&mut self) -> PResult<i8> {
-        Ok(self.read_u8()? as i8)
-    }
-
     fn read_var_u64(&mut self) -> PResult<u64> {
         let mut result: u64 = 0;
         let mut shift = 0u32;
@@ -79,18 +73,6 @@ impl<'a> PostcardReader<'a> {
                 return Err(PostcardError::VarintOverflow);
             }
         }
-    }
-
-    pub fn read_u16(&mut self) -> PResult<u16> {
-        Ok((self.read_var_u64()? & 0xFFFF) as u16)
-    }
-
-    pub fn read_i16(&mut self) -> PResult<i16> {
-        Ok(zigzag_decode32(self.read_var_u64()? as u32) as i16)
-    }
-
-    pub fn read_u32(&mut self) -> PResult<u32> {
-        Ok((self.read_var_u64()? & 0xFFFF_FFFF) as u32)
     }
 
     pub fn read_i32(&mut self) -> PResult<i32> {
@@ -112,13 +94,6 @@ impl<'a> PostcardReader<'a> {
         Ok(f32::from_le_bytes(bytes))
     }
 
-    pub fn read_f64(&mut self) -> PResult<f64> {
-        self.need(8)?;
-        let bytes: [u8; 8] = self.data[self.offset..self.offset + 8].try_into().unwrap();
-        self.offset += 8;
-        Ok(f64::from_le_bytes(bytes))
-    }
-
     pub fn read_string(&mut self) -> PResult<String> {
         let len = self.read_u64()? as usize;
         if len == 0 {
@@ -128,17 +103,6 @@ impl<'a> PostcardReader<'a> {
         let slice = &self.data[self.offset..self.offset + len];
         self.offset += len;
         String::from_utf8(slice.to_vec()).map_err(PostcardError::Utf8)
-    }
-
-    pub fn read_bytes(&mut self) -> PResult<Vec<u8>> {
-        let len = self.read_u64()? as usize;
-        if len == 0 {
-            return Ok(Vec::new());
-        }
-        self.need(len)?;
-        let slice = self.data[self.offset..self.offset + len].to_vec();
-        self.offset += len;
-        Ok(slice)
     }
 
     pub fn read_option<T>(
@@ -197,10 +161,6 @@ impl PostcardWriter {
         self.buf.push(v);
     }
 
-    pub fn write_i8(&mut self, v: i8) {
-        self.buf.push(v as u8);
-    }
-
     fn write_var_u64(&mut self, mut v: u64) {
         while v >= 0x80 {
             self.buf.push(((v & 0x7F) | 0x80) as u8);
@@ -210,14 +170,6 @@ impl PostcardWriter {
     }
 
     pub fn write_u16(&mut self, v: u16) {
-        self.write_var_u64(v as u64);
-    }
-
-    pub fn write_i16(&mut self, v: i16) {
-        self.write_var_u64(zigzag_encode32(v as i32) as u64);
-    }
-
-    pub fn write_u32(&mut self, v: u32) {
         self.write_var_u64(v as u64);
     }
 
@@ -237,19 +189,10 @@ impl PostcardWriter {
         self.buf.extend_from_slice(&v.to_le_bytes());
     }
 
-    pub fn write_f64(&mut self, v: f64) {
-        self.buf.extend_from_slice(&v.to_le_bytes());
-    }
-
     pub fn write_string(&mut self, v: &str) {
         let bytes = v.as_bytes();
         self.write_u64(bytes.len() as u64);
         self.buf.extend_from_slice(bytes);
-    }
-
-    pub fn write_bytes(&mut self, v: &[u8]) {
-        self.write_u64(v.len() as u64);
-        self.buf.extend_from_slice(v);
     }
 
     pub fn write_option<T>(&mut self, v: &Option<T>, mut f: impl FnMut(&mut Self, &T)) {

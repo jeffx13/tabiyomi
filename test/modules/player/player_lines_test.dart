@@ -11,6 +11,7 @@ import 'package:mangayomi/modules/player/utils/subtitle_auto.dart';
 import 'package:media_kit/media_kit.dart';
 
 import '../../support/player_page.dart';
+import '../../support/test_paths.dart';
 
 class _Mpv implements LinesMpv {
   _Mpv(this.tracks);
@@ -125,8 +126,7 @@ void main() {
   test(
     'another file for the second line takes the place of the first',
     () async {
-      final folder = Directory.systemTemp.createTempSync('second_line');
-      addTearDown(() => folder.deleteSync(recursive: true));
+      final folder = testFolder();
       await SeriesPicks.load(File('${folder.path}/picks.json'));
       final mpv = _Mpv([track(1, 'eng')]);
       final own = lines(mpv, picks: SeriesPicks.of(1));

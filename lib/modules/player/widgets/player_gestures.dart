@@ -235,10 +235,8 @@ class _PlayerGesturesState extends State<PlayerGestures> {
                 if (!widget.swipe.shown) widget.onSwipeStart();
                 widget.swipe.drag(details.localPosition);
               },
-              onHorizontalDragEnd: (details) {
-                if (widget.locked.value || _pinching) return;
-                _endSwipe();
-              },
+              onHorizontalDragEnd: (_) =>
+                  _endSwipe(seek: !widget.locked.value && !_pinching),
               onHorizontalDragCancel: () => _endSwipe(seek: false),
               onVerticalDragDown: (d) => widget.levels.dragDown(
                 onVolume: _onRightHalf(d.localPosition),

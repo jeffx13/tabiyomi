@@ -346,7 +346,9 @@ class _TvPlayerSettingsPanelState extends ConsumerState<TvPlayerSettingsPanel> {
                   accent: accent,
                   autofocus: i == 0,
                   label: sh.$1,
-                  selected: current == sh.$1,
+                  selected: sh.$2 == 'clear_anime'
+                      ? current.isEmpty
+                      : current == sh.$1,
                   onTap: () => _native.command(['script-message', sh.$2]),
                 ),
             ],

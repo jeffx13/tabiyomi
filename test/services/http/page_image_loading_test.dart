@@ -134,6 +134,50 @@ void main() {
     expect(requests, 2);
   });
 
+  test('a picture only the source can get is asked of it once', () async {
+    answers.add(_body(_png.sublist(0, 60)));
+    var asked = 0;
+    CustomExtendedNetworkImageProvider page() =>
+        CustomExtendedNetworkImageProvider(
+          url,
+          isPage: true,
+          imageCacheFolderName: 'pages',
+          headers: const {'Referer': 'site', 'X-App': 'kept'},
+          fromSource: (fetch) async {
+            asked++;
+            final half = await fetch(
+              'https://images.test/half',
+              method: 'POST',
+              headers: const {'referer': 'own'},
+            );
+            return Uint8List.fromList([...half, ..._png.sublist(60)]);
+          },
+        );
+    expect(await withoutWaits(page().getNetworkImageData), _png);
+    expect((sent['Referer'], sent['X-App']), ('own', 'kept'));
+    expect(await withoutWaits(page().getNetworkImageData), _png);
+    expect(asked, 1);
+    expect(
+      await CustomExtendedNetworkImageProvider(
+        'inline',
+        cache: false,
+        isPage: true,
+        fromSource: (fetch) =>
+            fetch('data:image/png;base64,${base64Encode(_png)}'),
+      ).getNetworkImageData(),
+      _png,
+    );
+    await expectLater(
+      CustomExtendedNetworkImageProvider(
+        'broken',
+        cache: false,
+        isPage: true,
+        fromSource: (_) => throw StateError('no key'),
+      ).getNetworkImageData(),
+      throwsA(failedAs(PageFailure.other, null)),
+    );
+  });
+
   test('a server that stays busy is given up on, and said to be', () async {
     answers.add(_status(502));
 

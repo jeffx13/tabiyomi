@@ -69,7 +69,7 @@ class FakePage extends PlatformInAppWebViewController {
   Function? _app;
 
   final calls = <(String, List<dynamic>)>[];
-  var reloads = 0;
+  final loads = <WebUri?>[];
 
   Object get _controller => view.controllerFromPlatform!(this) as Object;
 
@@ -130,7 +130,11 @@ class FakePage extends PlatformInAppWebViewController {
   }) async => picture;
 
   @override
-  Future<void> reload() async => reloads++;
+  Future<void> loadUrl({
+    required URLRequest urlRequest,
+    WebUri? allowingReadAccessTo,
+    @Deprecated('') Uri? iosAllowingReadAccessTo,
+  }) async => loads.add(urlRequest.url);
 
   @override
   void dispose({bool isKeepAlive = false}) {}

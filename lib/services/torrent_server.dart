@@ -220,35 +220,28 @@ class MTorrentServer {
     List<String> sources = const [],
     List<String> webseeds = const [],
   }) async {
-    try {
-      final Uint8List torrentByte;
-      if (isFilePath) {
-        torrentByte = File(url).readAsBytesSync();
-      } else {
-        final res = await http.get(Uri.parse(url));
-        requireOkReply(res.statusCode, res.body);
-        torrentByte = res.bodyBytes;
-      }
-      var request = MultipartRequest(
-        'POST',
-        Uri.parse('$_baseUrl/torrent/add'),
-      );
-
-      request.files.add(
-        MultipartFile.fromBytes('file', torrentByte, filename: 'file.torrent'),
-      );
-      request.fields.addAll({
-        for (final source in sources) 'source': source,
-        for (final webseed in webseeds) 'webseed': webseed,
-      });
-      final response = await http.send(request);
-      return parseInfohash(
-        response.statusCode,
-        await response.stream.bytesToString(),
-      );
-    } catch (e) {
-      rethrow;
+    final Uint8List torrentByte;
+    if (isFilePath) {
+      torrentByte = File(url).readAsBytesSync();
+    } else {
+      final res = await http.get(Uri.parse(url));
+      requireOkReply(res.statusCode, res.body);
+      torrentByte = res.bodyBytes;
     }
+    var request = MultipartRequest('POST', Uri.parse('$_baseUrl/torrent/add'));
+
+    request.files.add(
+      MultipartFile.fromBytes('file', torrentByte, filename: 'file.torrent'),
+    );
+    request.fields.addAll({
+      for (final source in sources) 'source': source,
+      for (final webseed in webseeds) 'webseed': webseed,
+    });
+    final response = await http.send(request);
+    return parseInfohash(
+      response.statusCode,
+      await response.stream.bytesToString(),
+    );
   }
 
   static Future<void>? _starting;

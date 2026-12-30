@@ -42,7 +42,7 @@ final class DefaultSubtitleLangStateProvider
 }
 
 String _$defaultSubtitleLangStateHash() =>
-    r'b6f8e267f06a7c950616a844997e540e48427262';
+    r'1640ade69fecaaa1e63c2ea4ba1a3f0388d22579';
 
 abstract class _$DefaultSubtitleLangState extends $Notifier<Locale> {
   Locale build();

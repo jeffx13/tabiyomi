@@ -5,10 +5,14 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.OpenableColumns
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.FileInputStream
+import java.nio.ByteBuffer
 import java.util.UUID
 import kotlin.concurrent.thread
 
@@ -39,7 +43,11 @@ object OpenedFiles {
 
     private val waiting = mutableListOf<Map<String, String>>()
 
-    fun connect(messenger: BinaryMessenger, pickVideos: (MethodChannel.Result) -> Unit) {
+    fun connect(
+        context: Context,
+        messenger: BinaryMessenger,
+        pickVideos: (MethodChannel.Result) -> Unit
+    ) {
         channel = MethodChannel(messenger, "com.kodjodevf.mangayomi.opened_files").also {
             it.setMethodCallHandler { call, result ->
                 if (call.method == "take") {
@@ -47,6 +55,14 @@ object OpenedFiles {
                     waiting.clear()
                 } else if (call.method == "pick") {
                     pickVideos(result)
+                } else if (call.method == "read") {
+                    val uri = Uri.parse(call.argument<String>("address"))
+                    val start = call.argument<Number>("start")!!.toLong()
+                    val most = call.argument<Int>("most")!!
+                    thread {
+                        val part = read(context, uri, start, most)
+                        Handler(Looper.getMainLooper()).post { result.success(part) }
+                    }
                 } else {
                     result.notImplemented()
                 }
@@ -92,6 +108,24 @@ object OpenedFiles {
         if (File(name).extension.isEmpty()) name = "$name.mp4"
         return mapOf("name" to name, "path" to uri.toString(), "size" to size.toString())
     }
+
+    private fun read(context: Context, uri: Uri, start: Long, most: Int): Map<String, Any>? =
+        try {
+            context.contentResolver.openFileDescriptor(uri, "r")!!.use { film ->
+                if (film.statSize < 0) return null
+                val bytes = ByteBuffer.allocate(most)
+                FileInputStream(film.fileDescriptor).channel.use {
+                    while (bytes.hasRemaining() && it.read(bytes, start + bytes.position()) > 0) {
+                    }
+                }
+                mapOf(
+                    "size" to film.statSize,
+                    "bytes" to bytes.array().copyOf(bytes.position())
+                )
+            }
+        } catch (e: Exception) {
+            null
+        }
 
     private fun copy(context: Context, uri: Uri): Map<String, String> {
         var name = uri.lastPathSegment ?: "file"

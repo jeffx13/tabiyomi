@@ -107,6 +107,12 @@ void main() {
         events.join("|");
       ''').stringResult;
       expect(result, 'a & b|It\u2019s <ok>\u00a0A');
+      expect(
+        runtime.evaluate(r'''
+          decodeHtmlEntities('Caf&eacute; &Eacute;t&eacute; &frac12; &nope;')
+        ''').stringResult,
+        'Café Été ½ &nope;',
+      );
 
       runtime.dispose();
     });
@@ -1102,6 +1108,23 @@ void main() {
       expect((await service.search('x', 1, [])).list, isEmpty);
       expect((await service.getDetail('/n')).link, '/n');
       service.dispose();
+    });
+
+    test('a JavaScript source begun here says its name as given', () {
+      final runtime = newJsRuntime();
+      final source = Source()
+        ..name = r'Say "hi" \n'
+        ..notes = 'two\nlines';
+      expect(
+        runtime.evaluate('''
+          class MProvider {}
+          ${jsExtensionTemplate(source)}
+          const [{name, notes, apiUrl}] = mangayomiSources;
+          JSON.stringify([name, notes, apiUrl]);
+        ''').stringResult,
+        jsonEncode([source.name, source.notes, '']),
+      );
+      runtime.dispose();
     });
 
     test('a chapter without a release time keeps no date', () async {

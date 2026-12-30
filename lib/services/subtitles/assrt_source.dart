@@ -53,10 +53,13 @@ class AssrtSource extends SubtitleSource {
             if (subtitleFileName.hasMatch('${f['f']}'))
               SubtitleHit(
                 source: id,
-                language: languageOfLabel(
-                  '',
-                  '${f['f']} ${sub['lang']?['desc']}',
-                ),
+                language: switch (languageOfLabel('', '${f['f']}')) {
+                  unknownLanguage => languageOfLabel(
+                    '',
+                    '${sub['lang']?['desc']}',
+                  ),
+                  final own => own,
+                },
                 name: '${f['f']}',
                 url: Uri.parse('${f['url']}'),
                 downloads: sub['down_count'] as int?,

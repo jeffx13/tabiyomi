@@ -10745,11 +10745,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get source_advice_extension => 'ابحث عن تحديث للإضافة.';
 
   @override
-  String source_scrambles_pages(String name) {
-    return '$name يبعثر صور صفحاته ويحتاج إلى خطوة لا ينفذها هذا التطبيق';
-  }
-
-  @override
   String source_pages_not_pictures(String name, String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'image': 'بيانات صور',

@@ -4,12 +4,13 @@ import 'package:archive/archive_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.dart';
 
+import '../../../support/test_paths.dart';
+
 void main() {
   late Directory folder;
 
   setUp(() {
-    folder = Directory.systemTemp.createTempSync('opened');
-    addTearDown(() => folder.deleteSync(recursive: true));
+    folder = testFolder();
   });
 
   String zip(String name, List<String> entries) {

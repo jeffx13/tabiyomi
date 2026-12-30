@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
-import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
+import 'package:mangayomi/services/cover_picture.dart';
 import 'package:mangayomi/utils/app_identity.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
@@ -148,13 +148,9 @@ abstract final class NowPlaying {
   }) async {
     final custom = manga.customCoverImage;
     if (custom != null && custom.isNotEmpty) return Uint8List.fromList(custom);
-    final url = manga.coverUrl;
-    if (url.isEmpty) return null;
+    if (manga.coverUrl.isEmpty) return null;
     try {
-      return await CustomExtendedNetworkImageProvider(
-        url,
-        headers: headers,
-      ).getNetworkImageData();
+      return await fullCover(manga, headers: headers).getNetworkImageData();
     } catch (_) {
       return null;
     }

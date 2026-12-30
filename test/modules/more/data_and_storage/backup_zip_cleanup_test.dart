@@ -34,7 +34,7 @@ class _FakeZipFileEncoder implements ZipFileEncoder {
   Map<String, dynamic>? addedJson;
 
   @override
-  void create(String zipPath, {int? level, DateTime? modified}) {
+  void create(String zipPath, {int? level, DateTime? modified, int? partSize}) {
     createCalls++;
     if (failOnCreate) {
       throw const FileSystemException('create failed');

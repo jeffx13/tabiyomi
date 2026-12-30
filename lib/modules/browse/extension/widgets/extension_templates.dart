@@ -296,17 +296,17 @@ TestSource main(MSource source) {
 String jsExtensionTemplate(Source source) =>
     '''
 const mangayomiSources = [{
-    "name": "${source.name}",
-    "lang": "${source.lang}",
-    "baseUrl": "${source.baseUrl}",
-    "apiUrl": "${source.apiUrl}",
-    "iconUrl": "${source.iconUrl}",
-    "typeSource": "${source.typeSource}",
+    "name": ${jsonEncode(source.name ?? '')},
+    "lang": ${jsonEncode(source.lang ?? '')},
+    "baseUrl": ${jsonEncode(source.baseUrl ?? '')},
+    "apiUrl": ${jsonEncode(source.apiUrl ?? '')},
+    "iconUrl": ${jsonEncode(source.iconUrl ?? '')},
+    "typeSource": ${jsonEncode(source.typeSource ?? '')},
     "itemType": ${source.itemType.index},
     "isNsfw": ${source.isNsfw},
-    "version": "${source.version}",
+    "version": ${jsonEncode(source.version ?? '')},
     "pkgPath": "",
-    "notes": "${source.notes}"
+    "notes": ${jsonEncode(source.notes ?? '')}
 }];
 
 // Every method returns plain data (objects, arrays, strings, numbers and

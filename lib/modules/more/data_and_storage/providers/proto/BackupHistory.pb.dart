@@ -8,7 +8,7 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: curly_braces_in_flow_control_structures
 // ignore_for_file: deprecated_member_use_from_same_package, library_prefixes
-// ignore_for_file: non_constant_identifier_names
+// ignore_for_file: non_constant_identifier_names, prefer_relative_imports
 
 import 'dart:core' as $core;
 
@@ -23,7 +23,7 @@ class BackupHistory extends $pb.GeneratedMessage {
     $fixnum.Int64? lastRead,
     $fixnum.Int64? readDuration,
   }) {
-    final result = create();
+    final result = BackupHistory._();
     if (url != null) result.url = url;
     if (lastRead != null) result.lastRead = lastRead;
     if (readDuration != null) result.readDuration = readDuration;
@@ -34,14 +34,14 @@ class BackupHistory extends $pb.GeneratedMessage {
 
   factory BackupHistory.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
+      BackupHistory()..mergeFromBuffer(data, registry);
   factory BackupHistory.fromJson($core.String json,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
+      BackupHistory()..mergeFromJson(json, registry);
 
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'BackupHistory',
-      createEmptyInstance: create)
+      createEmptyInstance: BackupHistory.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'url')
     ..aInt64(2, _omitFieldNames ? '' : 'lastRead', protoName: 'lastRead')
     ..aInt64(3, _omitFieldNames ? '' : 'readDuration',
@@ -59,14 +59,15 @@ class BackupHistory extends $pb.GeneratedMessage {
   $pb.BuilderInfo get info_ => _i;
 
   @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use BackupHistory() / BackupHistory.new instead')
   static BackupHistory create() => BackupHistory._();
+  static $pb.GeneratedMessage $_createMessage() => BackupHistory._();
   @$core.override
-  BackupHistory createEmptyInstance() => create();
-  static $pb.PbList<BackupHistory> createRepeated() =>
-      $pb.PbList<BackupHistory>();
+  BackupHistory createEmptyInstance() => BackupHistory._();
   @$core.pragma('dart2js:noInline')
-  static BackupHistory getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<BackupHistory>(create);
+  static BackupHistory getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<BackupHistory>(
+          BackupHistory.$_createMessage);
   static BackupHistory? _defaultInstance;
 
   @$pb.TagNumber(1)

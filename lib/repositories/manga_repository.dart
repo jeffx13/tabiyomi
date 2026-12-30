@@ -559,6 +559,15 @@ class MangaRepository {
 
   void Function(int id)? onDeleted;
 
+  void tellDeleted(Manga title) => scheduleMicrotask(() {
+    final now = findById(title.id!);
+    if (now == null ||
+        now.itemType != title.itemType ||
+        (now.link ?? now.name) != (title.link ?? title.name)) {
+      onDeleted?.call(title.id!);
+    }
+  });
+
   Future<void> wipeMangas(List<Manga> mangas) => dbWriteQueue.run(() {
     isar.writeTxnSync(() => mangas.forEach(wipeManga));
   });
@@ -595,7 +604,7 @@ class MangaRepository {
   }
 
   void deleteWithChildrenSync(int id) {
-    onDeleted?.call(id);
+    if (findById(id) case final title?) tellDeleted(title);
     isar.historys.where().mangaIdEqualTo(id).deleteAllSync();
     isar.updates.where().mangaIdEqualTo(id).deleteAllSync();
     isar.tracks.where().mangaIdEqualToAnyItemType(id).deleteAllSync();

@@ -2702,7 +2702,6 @@
   "source_advice_site_down": "Daha sonra yeniden deneyin.",
   "source_advice_timed_out": "Yeniden deneyin veya sitenin açık olup olmadığını görmek için web görünümünde açın.",
   "source_advice_extension": "Uzantının güncellemesine bakın.",
-  "source_scrambles_pages": "{name} sayfa görsellerini karıştırıyor ve bu uygulamanın çalıştırmadığı bir adım gerektiriyor",
   "source_pages_not_pictures": "{name} bu uygulamanın henüz gösteremediği sayfalar döndürüyor ({kind, select, image{görüntü verisi} zip{ZIP girdisi} other{metin}})",
   "extension_server_answered": "Uzantı sunucusu HTTP {status} yanıtını verdi",
   "extension_server_silent": "Uzantı sunucusu hiçbir şey göndermedi (HTTP {status}). Ayarlar > Kaynaklar > Uzantı sunucusu altından çalıştığını kontrol edin.",

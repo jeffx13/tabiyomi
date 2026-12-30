@@ -5,17 +5,21 @@ class PageUrl {
   String? fileName;
   Map<String, String>? headers;
 
-  PageUrl(this.url, {this.fileName, this.headers});
+  Map<String, String>? forSource;
+
+  PageUrl(this.url, {this.fileName, this.headers, this.forSource});
   factory PageUrl.fromJson(Map<String, dynamic> json) {
     return PageUrl(
       json['url']?.toString().trim() ?? '',
       headers: (json['headers'] as Map?)?.toMapStringString,
+      forSource: (json['forSource'] as Map?)?.toMapStringString,
     );
   }
   Map<String, dynamic> toJson() => {
     'url': url,
-    'headers': headers,
-    'fileName': fileName,
+    'headers': ?headers,
+    'fileName': ?fileName,
+    'forSource': ?forSource,
   };
 
   @override

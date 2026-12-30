@@ -2702,7 +2702,6 @@
   "source_advice_site_down": "Versuche es später erneut.",
   "source_advice_timed_out": "Versuche es erneut oder prüfe in der Webansicht, ob die Website läuft.",
   "source_advice_extension": "Suche nach einem Update der Erweiterung.",
-  "source_scrambles_pages": "{name} verwürfelt seine Seitenbilder und braucht einen Schritt, den diese App nicht ausführt",
   "source_pages_not_pictures": "{name} liefert Seiten, die diese App noch nicht anzeigen kann ({kind, select, image{Bilddaten} zip{ZIP-Eintrag} other{Text}})",
   "extension_server_answered": "Der Erweiterungsserver hat mit HTTP {status} geantwortet",
   "extension_server_silent": "Der Erweiterungsserver hat nichts gesendet (HTTP {status}). Prüfe unter Einstellungen > Quellen > Erweiterungsserver, ob er läuft.",

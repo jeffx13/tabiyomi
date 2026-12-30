@@ -28,6 +28,19 @@ import 'package:mangayomi_sync/mangayomi_sync.dart';
 
 import '../../support/sync_device.dart';
 
+class _WatchedEngine extends SyncEngine {
+  _WatchedEngine(super.store, this.onRequest);
+
+  final void Function(int number) onRequest;
+  var _requests = 0;
+
+  @override
+  Map<String, dynamic> handle(Object? request) {
+    onRequest(++_requests);
+    return super.handle(request);
+  }
+}
+
 void main() {
   late SyncEngine host;
   var hostDown = false;
@@ -436,6 +449,58 @@ void main() {
       }
     }
   });
+
+  test(
+    'what is deleted while a sync takes the library stays deleted',
+    () async {
+      final store = MemorySyncStore();
+      host = SyncEngine(store);
+      final phone = await devices.add(settingsAt: 100);
+      for (final link in ['/a', '/b', '/c', '/d']) {
+        phone.add(link, at: 100, favorite: true);
+      }
+      await phone.sync();
+
+      for (final (link, download, upload) in [
+        ('/a', true, false),
+        ('/b', false, true),
+        ('/c', false, false),
+      ]) {
+        final tablet = await devices.add(settingsAt: 100);
+        await tablet.sync();
+        Future<void> undone() async {
+          final title = tablet.db.mangas.filter().linkEqualTo('/d');
+          final manga = title.findFirstSync()!;
+          await mangaRepository.delete(manga.id!);
+          tablet.db.writeTxnSync(() => tablet.db.mangas.putSync(manga));
+        }
+
+        var last = 0;
+        host = _WatchedEngine(store, (number) => last = number);
+        tablet.container.invalidate(syncHostEngineProvider);
+        await undone();
+        await tablet.sync(download: download, upload: upload);
+        final requests = last;
+
+        Future<void>? deleting;
+        host = _WatchedEngine(store, (number) {
+          if (number < requests) return;
+          deleting ??= mangaRepository.delete(
+            tablet.db.mangas.filter().linkEqualTo(link).findFirstSync()!.id!,
+          );
+        });
+        tablet.container.invalidate(syncHostEngineProvider);
+        await undone();
+        expect(await tablet.sync(download: download, upload: upload), isTrue);
+        await deleting;
+        expect(tablet.library().keys, isNot(contains(link)), reason: link);
+
+        await tablet.sync();
+        await phone.sync();
+        expect(phone.library().keys, isNot(contains(link)), reason: link);
+      }
+    },
+  );
 
   test('"Upload only" keeps what is here, in a library of any size', () async {
     final phone = await devices.add(settingsAt: 100);

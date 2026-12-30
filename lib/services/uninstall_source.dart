@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/eval/aidoku/aidoku_ext_dart.dart' show SettingsStore;
 import 'package:mangayomi/eval/aidoku/package.dart';
+import 'package:mangayomi/eval/aidoku/settings_store.dart';
 import 'package:mangayomi/eval/lib.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/source_repository.dart';

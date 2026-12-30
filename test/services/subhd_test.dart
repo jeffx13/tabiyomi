@@ -13,6 +13,7 @@ import 'package:mangayomi/services/subtitles/subtitle_search.dart';
 import 'package:mangayomi/services/subtitles/subtitle_source.dart';
 
 import '../support/series_memory.dart';
+import '../support/test_paths.dart';
 
 String _row(String id, String show, String name, List<String> tags) =>
     '''
@@ -42,11 +43,10 @@ void main() {
   final memory = <String, Map<String, dynamic>>{};
 
   setUp(() {
-    cache = Directory.systemTemp.createTempSync('subhd_test');
+    cache = testFolder();
     asked = [];
     useSeriesMemory(memory);
   });
-  tearDown(() => cache.deleteSync(recursive: true));
 
   final pack = ZipEncoder().encode(
     Archive()

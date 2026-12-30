@@ -6,12 +6,12 @@ import 'package:http/testing.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/services/title_score.dart';
 
+import '../support/test_paths.dart';
 import '../support/titles.dart';
 
 void main() {
   test("a linked entry's score is asked once and kept", () async {
-    final folder = await Directory.systemTemp.createTemp('scores');
-    addTearDown(() => folder.delete(recursive: true));
+    final folder = testFolder();
     final manga = testManga(id: 1, name: 'Show');
     Track mal(int id) => Track(
       mediaId: id,
@@ -42,8 +42,7 @@ void main() {
   });
 
   test('an answer that failed is asked for again', () async {
-    final folder = await Directory.systemTemp.createTemp('scores');
-    addTearDown(() => folder.delete(recursive: true));
+    final folder = testFolder();
     final status = [500, 200];
     Future<double?> ask() => runWithClient(
       () => TitleScores(directory: () async => folder)
@@ -69,8 +68,7 @@ void main() {
   test(
     "a score found by name is not another title's with the same id",
     () async {
-      final folder = await Directory.systemTemp.createTemp('scores');
-      addTearDown(() => folder.delete(recursive: true));
+      final folder = testFolder();
       final at = DateTime.now().millisecondsSinceEpoch;
       await File('${folder.path}/title_scores.json')
           .writeAsString('{"1":{"by":"name:Show","at":$at,"score":8.0}}');

@@ -1,152 +1,126 @@
-import 'package:mangayomi/eval/aidoku/aidoku_ext_dart.dart' as aidoku;
+import 'package:mangayomi/eval/aidoku/setting.dart' show textsOf;
 import 'package:mangayomi/eval/model/filter.dart' as m_filter;
+import 'package:mangayomi/src/rust/api/aidoku_wasm.dart';
 
-m_filter.FilterList appFiltersOf(List<aidoku.Filter> filters) {
-  final list = <dynamic>[];
-
-  for (final f in filters) {
-    final config = f.config;
-    final filterId = f.id;
-    final filterTitle = f.title?.isNotEmpty == true ? f.title! : filterId;
-
-    if (config is aidoku.FilterTypeSelect) {
-      final options = config.filter.options;
-      final ids = config.filter.ids;
-      final defVal = config.filter.defaultValue;
-      int defIndex = 0;
-      if (defVal != null) {
-        if (ids != null && ids.contains(defVal)) {
-          defIndex = ids.indexOf(defVal);
-        } else if (options.contains(defVal)) {
-          defIndex = options.indexOf(defVal);
-        } else if (int.tryParse(defVal) != null) {
-          defIndex = int.parse(defVal);
-        }
-      }
-      final optionItems = <m_filter.SelectFilterOption>[];
-      for (int i = 0; i < options.length; i++) {
-        final optName = options[i];
-        final optVal = (ids != null && i < ids.length) ? ids[i] : optName;
-        optionItems.add(
-          m_filter.SelectFilterOption(optName, optVal, 'SelectOption'),
-        );
-      }
-      list.add(
-        m_filter.SelectFilter(
-          filterId,
-          filterTitle,
-          defIndex.clamp(
-            0,
-            optionItems.isNotEmpty ? optionItems.length - 1 : 0,
-          ),
-          optionItems,
-          'SelectFilter',
-        ),
-      );
-    } else if (config is aidoku.FilterTypeMultiSelect) {
-      final options = config.filter.options;
-      final ids = config.filter.ids;
-      final defaultIncluded = config.filter.defaultIncluded ?? [];
-      final defaultExcluded = config.filter.defaultExcluded ?? [];
-      final canExclude = config.filter.canExclude;
-
-      final groupItems = <dynamic>[];
-      for (int i = 0; i < options.length; i++) {
-        final optName = options[i];
-        final optVal = (ids != null && i < ids.length) ? ids[i] : optName;
-        if (canExclude) {
-          int state = 0;
-          if (defaultIncluded.contains(optVal) ||
-              defaultIncluded.contains(optName)) {
-            state = 1;
-          } else if (defaultExcluded.contains(optVal) ||
-              defaultExcluded.contains(optName)) {
-            state = 2;
-          }
-          groupItems.add(
-            m_filter.TriStateFilter(
-              filterId,
-              optName,
-              optVal,
-              'TriState',
-              state: state,
-            ),
-          );
-        } else {
-          final isChecked =
-              defaultIncluded.contains(optVal) ||
-              defaultIncluded.contains(optName);
-          groupItems.add(
-            m_filter.CheckBoxFilter(
-              filterId,
-              optName,
-              optVal,
-              'CheckBox',
-              state: isChecked,
-            ),
-          );
-        }
-      }
-      list.add(
-        m_filter.GroupFilter(filterId, filterTitle, groupItems, 'GroupFilter'),
-      );
-    } else if (config is aidoku.FilterTypeCheck) {
-      final canExclude = config.canExclude;
-      final name = config.name?.isNotEmpty == true ? config.name! : filterTitle;
-      if (canExclude) {
-        list.add(
-          m_filter.TriStateFilter(
-            filterId,
-            name,
-            filterId,
-            'TriState',
-            state: config.defaultValue == true ? 1 : 0,
-          ),
-        );
-      } else {
-        list.add(
-          m_filter.CheckBoxFilter(
-            filterId,
-            name,
-            filterId,
-            'CheckBoxFilter',
-            state: config.defaultValue ?? false,
-          ),
-        );
-      }
-    } else if (config is aidoku.FilterTypeSort) {
-      final options = config.options;
-      final optionItems = options
-          .map((opt) => m_filter.SelectFilterOption(opt, opt, 'SelectOption'))
-          .toList();
-      list.add(
-        m_filter.SortFilter(
-          filterId,
-          filterTitle,
-          m_filter.SortState(
-            config.defaultValue?.index ?? 0,
-            config.defaultValue?.ascending ?? false,
-            'SortState',
-          ),
-          optionItems,
-          'SortFilter',
-        ),
-      );
-    } else if (config is aidoku.FilterTypeText) {
-      list.add(
-        m_filter.TextFilter(filterId, filterTitle, 'TextFilter', state: ''),
-      );
-    } else if (config is aidoku.FilterTypeNote) {
-      list.add(
-        m_filter.HeaderFilter(config.text, 'HeaderFilter', type: filterId),
-      );
-    }
-  }
-
-  return m_filter.FilterList(list);
+AidokuFilter aidokuFilterOf(Map<String, dynamic> json) {
+  final kind = json['type'] as String? ?? 'text';
+  final title = json['title'] as String?;
+  final fallback = json['default'];
+  return AidokuFilter(
+    id: json['id'] as String? ?? title ?? kind,
+    title: title,
+    kind: kind,
+    text: json[kind == 'check' ? 'name' : 'text'] as String?,
+    options: textsOf(json['options']) ?? const [],
+    ids: textsOf(json['ids']),
+    canExclude: json['canExclude'] as bool? ?? false,
+    selected: kind == 'select' ? fallback?.toString() : null,
+    included: fallback is List ? textsOf(fallback) : null,
+    sortIndex: fallback is Map ? (fallback['index'] as num?)?.toInt() : null,
+    sortAscending: fallback is Map && fallback['ascending'] == true,
+    checked: fallback is bool ? fallback : null,
+  );
 }
 
-String _filterId(dynamic f, List<aidoku.Filter>? declared) {
+m_filter.FilterList appFiltersOf(List<AidokuFilter> filters) =>
+    m_filter.FilterList([for (final filter in filters) ?_appFilterOf(filter)]);
+
+Object? _appFilterOf(AidokuFilter filter) {
+  final AidokuFilter(:id, :options, :canExclude) = filter;
+  final title = filter.title?.isNotEmpty == true ? filter.title! : id;
+  final ids = filter.ids ?? const [];
+  String idAt(int i) => i < ids.length ? ids[i] : options[i];
+
+  switch (filter.kind) {
+    case 'select':
+      final at = switch (filter.selected) {
+        null => 0,
+        final id when ids.contains(id) => ids.indexOf(id),
+        final name when options.contains(name) => options.indexOf(name),
+        final number => int.tryParse(number) ?? 0,
+      };
+      return m_filter.SelectFilter(
+        id,
+        title,
+        at.clamp(0, options.isEmpty ? 0 : options.length - 1),
+        [
+          for (var i = 0; i < options.length; i++)
+            m_filter.SelectFilterOption(options[i], idAt(i), 'SelectOption'),
+        ],
+        'SelectFilter',
+      );
+    case 'multi-select':
+      bool among(List<String>? all, int i) =>
+          all != null && (all.contains(idAt(i)) || all.contains(options[i]));
+      return m_filter.GroupFilter(id, title, [
+        for (var i = 0; i < options.length; i++)
+          canExclude
+              ? m_filter.TriStateFilter(
+                  id,
+                  options[i],
+                  idAt(i),
+                  'TriState',
+                  state: among(filter.included, i)
+                      ? 1
+                      : among(filter.excluded, i)
+                      ? 2
+                      : 0,
+                )
+              : m_filter.CheckBoxFilter(
+                  id,
+                  options[i],
+                  idAt(i),
+                  'CheckBox',
+                  state: among(filter.included, i),
+                ),
+      ], 'GroupFilter');
+    case 'check':
+      final name = filter.text?.isNotEmpty == true ? filter.text! : title;
+      final checked = filter.checked ?? false;
+      return canExclude
+          ? m_filter.TriStateFilter(
+              id,
+              name,
+              id,
+              'TriState',
+              state: checked ? 1 : 0,
+            )
+          : m_filter.CheckBoxFilter(
+              id,
+              name,
+              id,
+              'CheckBoxFilter',
+              state: checked,
+            );
+    case 'sort':
+      return m_filter.SortFilter(
+        id,
+        title,
+        m_filter.SortState(
+          filter.sortIndex ?? 0,
+          filter.sortAscending,
+          'SortState',
+        ),
+        [
+          for (final option in options)
+            m_filter.SelectFilterOption(option, option, 'SelectOption'),
+        ],
+        'SortFilter',
+      );
+    case 'note':
+      return m_filter.HeaderFilter(
+        filter.text ?? filter.title ?? '',
+        'HeaderFilter',
+        type: id,
+      );
+    case 'range':
+      return null;
+    default:
+      return m_filter.TextFilter(id, title, 'TextFilter', state: '');
+  }
+}
+
+String _filterId(dynamic f, List<AidokuFilter> declared) {
   final type = f.type as String?;
   final name = (f.name as String?) ?? '';
   const ignoredTypes = {
@@ -164,28 +138,24 @@ String _filterId(dynamic f, List<aidoku.Filter>? declared) {
   if (type != null && type.isNotEmpty && !ignoredTypes.contains(type)) {
     return type;
   }
-  if (declared != null) {
-    for (final cf in declared) {
-      if (cf.title == name ||
-          cf.id == name ||
-          cf.title?.toLowerCase() == name.toLowerCase() ||
-          cf.id.toLowerCase() == name.toLowerCase()) {
-        return cf.id;
-      }
+  final lower = name.toLowerCase();
+  for (final filter in declared) {
+    if (filter.title?.toLowerCase() == lower ||
+        filter.id.toLowerCase() == lower) {
+      return filter.id;
     }
   }
-  final lower = name.toLowerCase();
   if (lower == 'author/artist' || lower == 'author') return 'author';
   if (lower == 'artist') return 'artist';
   if (lower == 'sort') return 'sort';
   return lower;
 }
 
-List<aidoku.FilterValue> aidokuValuesOf(
+List<AidokuFilterValue> aidokuValuesOf(
   List<dynamic> filters,
-  List<aidoku.Filter>? declared,
+  List<AidokuFilter> declared,
 ) {
-  final result = <aidoku.FilterValue>[];
+  final result = <AidokuFilterValue>[];
   for (final f in filters) {
     if (f is m_filter.SelectFilter) {
       final filterId = _filterId(f, declared);
@@ -201,7 +171,7 @@ List<aidoku.FilterValue> aidokuValuesOf(
         }
       }
       if (val.isNotEmpty) {
-        result.add(aidoku.FilterValueSelect(id: filterId, value: val));
+        result.add(AidokuFilterValue.select(id: filterId, value: val));
       }
     } else if (f is m_filter.GroupFilter) {
       final filterId = _filterId(f, declared);
@@ -232,7 +202,7 @@ List<aidoku.FilterValue> aidokuValuesOf(
       }
       if (included.isNotEmpty || excluded.isNotEmpty) {
         result.add(
-          aidoku.FilterValueMultiSelect(
+          AidokuFilterValue.multiSelect(
             id: filterId,
             included: included,
             excluded: excluded,
@@ -241,29 +211,27 @@ List<aidoku.FilterValue> aidokuValuesOf(
       }
     } else if (f is m_filter.CheckBoxFilter) {
       final filterId = _filterId(f, declared);
-      result.add(aidoku.FilterValueCheck(id: filterId, value: f.state ? 1 : 0));
+      result.add(AidokuFilterValue.check(id: filterId, value: f.state ? 1 : 0));
     } else if (f is m_filter.TriStateFilter) {
       final filterId = _filterId(f, declared);
       if (f.state != 0) {
         result.add(
-          aidoku.FilterValueCheck(id: filterId, value: f.state == 1 ? 1 : -1),
+          AidokuFilterValue.check(id: filterId, value: f.state == 1 ? 1 : -1),
         );
       }
     } else if (f is m_filter.SortFilter) {
       final filterId = _filterId(f, declared);
       result.add(
-        aidoku.FilterValueSort(
-          aidoku.SortFilterValue(
-            id: filterId,
-            index: f.state.index,
-            ascending: f.state.ascending,
-          ),
+        AidokuFilterValue.sort(
+          id: filterId,
+          index: f.state.index,
+          ascending: f.state.ascending,
         ),
       );
     } else if (f is m_filter.TextFilter) {
       final filterId = _filterId(f, declared);
       if (f.state.trim().isNotEmpty) {
-        result.add(aidoku.FilterValueText(id: filterId, value: f.state.trim()));
+        result.add(AidokuFilterValue.text(id: filterId, value: f.state.trim()));
       }
     }
   }

@@ -158,6 +158,22 @@ void main() {
     },
   );
 
+  test('a subtitle found meanwhile leaves the TV as it was', () async {
+    await cast.start(tv.device);
+    await cast.reloadTracks();
+    expect((cast.playing, tv.said('LOAD').last['autoplay']), (true, true));
+
+    cast.pause();
+    await waitUntil(
+      () => tv.media!['playerState'] == 'PAUSED' && !cast.playing,
+    );
+    awake.clear();
+    await cast.reloadTracks();
+    expect((cast.playing, tv.said('LOAD').last['autoplay']), (false, false));
+    expect(cast.position.inSeconds, 30);
+    expect(awake.last, isFalse);
+  });
+
   test('the times of the video before are not shown for the next', () async {
     await cast.start(tv.device);
     cast.changing(to: Duration.zero);

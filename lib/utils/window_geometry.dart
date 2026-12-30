@@ -4,12 +4,11 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
+import 'package:mangayomi/utils/desktop_window.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:screen_retriever/screen_retriever.dart';
-import 'package:window_manager/window_manager.dart';
 
 @immutable
 class WindowGeometry {
@@ -101,20 +100,6 @@ class WindowGeometryStore {
       .displays
       .map((display) => display.size / display.devicePixelRatio);
 
-  @visibleForTesting
-  static Future<Iterable<Rect>> Function() displays = () async {
-    try {
-      return [
-        for (final display in await screenRetriever.getAllDisplays())
-          if (display.visiblePosition != null && display.visibleSize != null)
-            display.visiblePosition! & display.visibleSize!,
-      ];
-    } catch (error, stack) {
-      recordError(error, stack: stack, source: 'window_geometry');
-      return const [];
-    }
-  };
-
   static Future<WindowGeometry?> read() async {
     final saved = await file();
     if (!await saved.exists()) return null;
@@ -135,16 +120,17 @@ class WindowGeometryStore {
     try {
       final geometry = await read();
       if (geometry == null) return;
+      final window = DesktopWindow.app;
       if (geometry.coversAScreen(screens())) {
-        if (geometry.isMaximized) await windowManager.maximize();
+        if (geometry.isMaximized) window.maximize();
         return;
       }
-      await windowManager.setSize(geometry.size);
+      window.size = geometry.size;
       final position = geometry.position;
-      if (position != null && geometry.isOnADisplay(await displays())) {
-        await windowManager.setPosition(position);
+      if (position != null && geometry.isOnADisplay(window.displays)) {
+        window.position = position;
       }
-      if (geometry.isMaximized) await windowManager.maximize();
+      if (geometry.isMaximized) window.maximize();
     } catch (error, stack) {
       recordError(error, stack: stack, source: 'window_geometry');
     }
@@ -159,14 +145,15 @@ class WindowGeometryStore {
     _pending?.cancel();
     _pending = null;
     try {
-      if (await windowManager.isFullScreen()) return;
-      if (await windowManager.isMinimized()) return;
-      final bounds = await windowManager.getBounds();
+      final window = DesktopWindow.app;
+      if (window.isFullScreen || window.isMinimized) return;
+      final bounds = window.bounds;
+      if (bounds == null) return;
       var geometry = WindowGeometry(
         size: bounds.size,
         position: bounds.topLeft,
       );
-      if (await windowManager.isMaximized()) {
+      if (window.isMaximized) {
         final previous = await read();
         geometry = WindowGeometry(
           size: previous?.size ?? geometry.size,

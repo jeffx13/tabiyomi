@@ -5,7 +5,10 @@ import 'package:extended_image_library/extended_image_library.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
+import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/services/cover_picture.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/headers.dart';
@@ -18,12 +21,14 @@ const lineCoverDecodeWidth = 160;
 ImageProvider coverProvider(
   String url, {
   Map<String, String>? headers,
+  GetPicture? fromSource,
   Duration? cacheMaxAge,
   bool line = false,
 }) => ExtendedResizeImage(
   CustomExtendedNetworkImageProvider(
     url,
     headers: headers,
+    fromSource: fromSource,
     cacheMaxAge: cacheMaxAge,
     timeLimit: _imageTimeLimit,
   ),
@@ -35,35 +40,71 @@ ImageProvider coverProvider(
 ImageProvider resolveCoverImage(
   Manga entry,
   WidgetRef ref, {
+  Duration? cacheMaxAge,
   bool line = false,
 }) {
   if (entry.customCoverImage != null) {
     return customCoverThumbnail(entry, line: line);
   }
-  final hasSource =
-      !(entry.isLocalArchive ?? false) &&
-      entry.source != null &&
-      entry.lang != null;
   return coverProvider(
     toImgUrl(entry.coverUrl),
-    headers: hasSource
-        ? ref.watch(
-            headersProvider(
-              source: entry.source!,
-              lang: entry.lang!,
-              sourceId: entry.sourceId,
-            ),
-          )
-        : null,
+    headers: _headersOf(entry, ref),
+    fromSource: coverOfTitle(entry),
+    cacheMaxAge: cacheMaxAge,
     line: line,
   );
 }
 
-ImageProvider coverColors(ImageProvider cover) => ResizeImage(switch (cover) {
+ImageProvider sourcePicture(String url, Manga manga, WidgetRef ref) =>
+    coverProvider(
+      toImgUrl(url),
+      headers: _headersOf(manga, ref),
+      fromSource: pictureOfTitle(url, manga),
+    );
+
+Map<String, String>? _headersOf(Manga manga, WidgetRef ref) => switch (manga) {
+  Manga(isLocalArchive: true) => null,
+  Manga(:final source?, :final lang?) => ref.watch(
+    headersProvider(source: source, lang: lang, sourceId: manga.sourceId),
+  ),
+  _ => null,
+};
+
+ImageProvider listedCover(
+  MManga title,
+  Source source,
+  WidgetRef ref, {
+  Duration? cacheMaxAge,
+}) {
+  final url = title.imageUrl ?? '';
+  return coverProvider(
+    toImgUrl(url),
+    headers: ref.watch(
+      headersProvider(
+        source: source.name!,
+        lang: source.lang!,
+        sourceId: source.id,
+      ),
+    ),
+    fromSource: coverFromSource(
+      url,
+      source: source.name!,
+      lang: source.lang!,
+      sourceId: source.id,
+    ),
+    cacheMaxAge: cacheMaxAge,
+  );
+}
+
+ImageProvider unresized(ImageProvider cover) => switch (cover) {
   ExtendedResizeImage(:final imageProvider) ||
   ResizeImage(:final imageProvider) => imageProvider,
   _ => cover,
-}, width: 6);
+};
+
+/// A resizing provider can't be resized again
+ImageProvider coverColors(ImageProvider cover) =>
+    ResizeImage(unresized(cover), width: 6);
 
 /// Each read returns new bytes, which would be decoded again
 final _customCovers = <(int, int), (int, ImageProvider)>{};
@@ -106,14 +147,13 @@ class MissingCover extends StatelessWidget {
 const _imageTimeLimit = Duration(seconds: 20);
 
 Widget cachedNetworkImage({
-  Map<String, String>? headers,
   required String imageUrl,
   required double? width,
   required double? height,
   required BoxFit fit,
   Widget errorWidget = const MissingCover(),
 }) => RetriedCover(
-  coverProvider(imageUrl, headers: headers),
+  coverProvider(imageUrl),
   width: width,
   height: height,
   fit: fit,

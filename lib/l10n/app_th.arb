@@ -2702,7 +2702,6 @@
   "source_advice_site_down": "ลองใหม่ภายหลัง",
   "source_advice_timed_out": "ลองอีกครั้ง หรือเปิดในเว็บวิวเพื่อดูว่าเว็บไซต์ยังใช้ได้ไหม",
   "source_advice_extension": "ลองหาการอัปเดตของส่วนขยาย",
-  "source_scrambles_pages": "{name} สลับภาพหน้าของตนและต้องมีขั้นตอนที่แอปนี้ไม่ได้ทำ",
   "source_pages_not_pictures": "{name} ส่งหน้าที่แอปนี้ยังแสดงไม่ได้ ({kind, select, image{ข้อมูลรูปภาพ} zip{ไฟล์ใน ZIP} other{ข้อความ}})",
   "extension_server_answered": "เซิร์ฟเวอร์ส่วนขยายตอบกลับ HTTP {status}",
   "extension_server_silent": "เซิร์ฟเวอร์ส่วนขยายไม่ได้ส่งอะไรกลับมา (HTTP {status}) ตรวจสอบว่าทำงานอยู่ที่ การตั้งค่า > แหล่งที่มา > เซิร์ฟเวอร์ส่วนขยาย",

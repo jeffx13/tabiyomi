@@ -106,11 +106,10 @@ class SubhdSource extends SubtitleSource {
       for (final words in asked)
         _search(words, ask).then<Object>((v) => v, onError: (Object e) => e),
     ]);
-    final found = all.whereType<List<SubtitleHit>>().toList();
-    if (found.isEmpty) throw all.first;
-    return {for (final hit in found.expand((hits) => hits)) hit.url.path: hit}
-        .values
-        .toList();
+    final hits = all.whereType<List<SubtitleHit>>().expand((found) => found);
+    final failed = all.where((found) => found is! List).firstOrNull;
+    if (hits.isEmpty && failed != null) throw failed;
+    return {for (final hit in hits) hit.url.path: hit}.values.toList();
   }
 
   static const script = r'''

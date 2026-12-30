@@ -10375,11 +10375,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get source_advice_extension => 'Cari pembaruan ekstensinya.';
 
   @override
-  String source_scrambles_pages(String name) {
-    return '$name mengacak gambar halamannya dan memerlukan langkah yang tidak dijalankan aplikasi ini';
-  }
-
-  @override
   String source_pages_not_pictures(String name, String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'image': 'data gambar',

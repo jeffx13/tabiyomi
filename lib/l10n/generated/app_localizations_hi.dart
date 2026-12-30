@@ -10370,11 +10370,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get source_advice_extension => 'एक्सटेंशन का अपडेट देखें।';
 
   @override
-  String source_scrambles_pages(String name) {
-    return '$name अपने पेज की तस्वीरें उलट-पलट देता है और इसके लिए एक ऐसा चरण चाहिए जो यह ऐप नहीं चलाता';
-  }
-
-  @override
   String source_pages_not_pictures(String name, String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'image': 'इमेज डेटा',

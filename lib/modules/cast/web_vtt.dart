@@ -1,24 +1,32 @@
 import 'dart:convert';
 
+import 'package:mangayomi/services/subtitles/subtitle_lines.dart';
+
 String toWebVtt(String text) {
   var plain = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
   if (plain.startsWith('\uFEFF')) plain = plain.substring(1);
   if (plain.startsWith('WEBVTT')) return plain;
   if (plain.contains('[Events]')) return _fromAss(plain);
-  final body = plain
-      .replaceAllMapped(
-        RegExp(r'(\d\d:\d\d:\d\d),(\d{3})'),
-        (m) => '${m[1]}.${m[2]}',
-      )
+  final body = [for (final line in plain.split('\n')) _cueTimes(line) ?? line]
+      .join('\n')
       .replaceAll(RegExp(r'\{\\[^}]*\}'), '');
   return 'WEBVTT\n\n$body';
+}
+
+String? _cueTimes(String line) {
+  final [first, ...rest] = line.split('-->');
+  if (rest.length != 1) return null;
+  final start = subtitleTimeOf(first), end = subtitleTimeOf(rest.single);
+  return start == null || end == null
+      ? null
+      : '${_vttTime(start)} --> ${_vttTime(end)}';
 }
 
 String _fromAss(String script) {
   var fields = const ['layer', 'start', 'end', 'style', 'name'];
   var count = 10;
   var events = false;
-  final cues = <(int, int, String)>[];
+  final cues = <(Duration, Duration, String)>[];
   for (final line in const LineSplitter().convert(script)) {
     if (line.startsWith('[')) {
       events = line.trim() == '[Events]';
@@ -30,8 +38,8 @@ String _fromAss(String script) {
     } else if (events && line.startsWith('Dialogue:')) {
       final parts = line.substring(9).split(',');
       if (parts.length < count) continue;
-      final start = _assTime(parts[fields.indexOf('start')]);
-      final end = _assTime(parts[fields.indexOf('end')]);
+      final start = subtitleTimeOf(parts[fields.indexOf('start')]);
+      final end = subtitleTimeOf(parts[fields.indexOf('end')]);
       final raw = parts.sublist(count - 1).join(',');
       if (start == null || end == null || RegExp(r'\\p[1-9]').hasMatch(raw)) {
         continue;
@@ -50,7 +58,9 @@ String _fromAss(String script) {
       if (words.isNotEmpty) cues.add((start, end, words));
     }
   }
-  cues.sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2);
+  cues.sort(
+    (a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2),
+  );
   return [
     'WEBVTT',
     '',
@@ -62,16 +72,8 @@ String _fromAss(String script) {
   ].join('\n');
 }
 
-int? _assTime(String text) {
-  final m = RegExp(r'^\s*(\d+):(\d\d):(\d\d)\.(\d\d)').firstMatch(text);
-  if (m == null) return null;
-  return int.parse(m[1]!) * 3600000 +
-      int.parse(m[2]!) * 60000 +
-      int.parse(m[3]!) * 1000 +
-      int.parse(m[4]!) * 10;
-}
-
-String _vttTime(int ms) {
+String _vttTime(Duration time) {
+  final ms = time.inMilliseconds;
   String pad(int value, [int width = 2]) =>
       value.toString().padLeft(width, '0');
   return '${pad(ms ~/ 3600000)}:${pad(ms ~/ 60000 % 60)}:'

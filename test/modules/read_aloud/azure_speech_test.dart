@@ -30,6 +30,8 @@ class FakeAzure {
     server.listen(_handle);
   }
 
+  final answer = Completer<void>(), closed = Completer<void>();
+
   Future<void> _handle(HttpRequest req) async {
     final res = req.response;
     if (req.headers.value('Ocp-Apim-Subscription-Key') != 'good') {
@@ -69,7 +71,9 @@ class FakeAzure {
         res.statusCode = 429;
         return res.close();
       }
+      if (wsMode == 'late') await answer.future;
       final ws = await WebSocketTransformer.upgrade(req);
+      if (wsMode == 'late') return closed.complete(ws.drain<void>());
       if (wsMode == 'broken') return ws.close(1011, 'boom');
       if (wsMode == 'stall') return;
       ws.listen((m) {
@@ -203,9 +207,6 @@ class FakePlayer implements AzureAudioPlayer {
     stops++;
     if (_done != null && !_done!.isCompleted) _done!.complete(false);
   }
-
-  @override
-  Future<void> dispose() async {}
 }
 
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 30));
@@ -235,13 +236,14 @@ void main() {
     String key = 'good',
     AzureUsage? usage,
     List<Duration> retryAfter = const [],
+    Duration connectTimeout = const Duration(seconds: 2),
   }) => AzureSpeechClient(
     key: key,
     region: 'test',
     base: fake.base,
     usage: usage,
     retryAfter: retryAfter,
-    connectTimeout: const Duration(seconds: 2),
+    connectTimeout: connectTimeout,
     idleTimeout: const Duration(milliseconds: 400),
     totalTimeout: const Duration(seconds: 5),
   );
@@ -345,14 +347,21 @@ void main() {
     });
 
     test('a busy service is asked again', () async {
-      fake
-        ..wsMode = 'quota'
-        ..restStatus = 429;
+      fake.wsMode = 'quota';
       final f = client(retryAfter: const [Duration(milliseconds: 200)])
-          .synthesize(['Hello world'], voice: 'en-US-AvaNeural');
-      await waitUntil(() => fake.restCalls == 1);
+          .synthesize(['Hello', 'world'], voice: 'en-US-AvaNeural');
+      await waitUntil(() => fake.wsAttempts == 1);
       fake.wsMode = 'ok';
       expect((await f).words, isNotNull);
+      expect(fake.restCalls, 0);
+    });
+
+    test('a socket that opens too late is closed again', () async {
+      fake.wsMode = 'late';
+      final c = client(connectTimeout: const Duration(milliseconds: 100));
+      await c.synthesize(['Hi'], voice: 'en-US-AvaNeural');
+      fake.answer.complete();
+      await fake.closed.future.timeout(const Duration(seconds: 2));
     });
 
     test('a silent socket times out, then REST answers', () async {

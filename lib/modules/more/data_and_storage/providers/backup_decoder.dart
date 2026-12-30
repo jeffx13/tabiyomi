@@ -107,22 +107,17 @@ Future<Map<String, dynamic>> _readOffTheUi(
   final zipPassword = password == null ? null : zipPasswordFor(password, lock);
   final stream = InputFileStream(path);
   try {
-    final decoder = ZipDecoder();
-    final archive = decoder.decodeStream(stream, password: zipPassword);
+    // CRC, AES MAC and wrong password only throw once the content is read
+    final archive = ZipDecoder().decodeStream(
+      stream,
+      password: zipPassword,
+      verify: true,
+    );
     final jsonFile = archive.files.where((f) => f.isFile).firstOrNull;
     if (jsonFile == null) {
       throw const FormatException('Empty backup archive');
     }
     final bytes = jsonFile.content as List<int>;
-    if (!backupEntryIsWhole(
-      decoder.directory.fileHeaders.first,
-      jsonFile,
-      bytes,
-      zipPassword: zipPassword,
-      authenticate: lock != null,
-    )) {
-      throw const FormatException('The backup is not as it was written');
-    }
     return jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
   } finally {
     stream.closeSync();
@@ -135,9 +130,7 @@ bool isBackupPasswordError(
   bool aes = false,
 }) {
   if (error is FileSystemException) return false;
-  if (error is ArchiveException && error.message.contains('password')) {
-    return true;
-  }
+  if (error is ArchivePasswordException) return true;
   // ZipCrypto accepts 1 in 256 wrong passwords, then looks damaged
   return triedPassword && !aes;
 }

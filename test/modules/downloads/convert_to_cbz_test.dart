@@ -5,10 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/downloads/providers/convert_to_cbz.dart';
 
+import '../../support/test_paths.dart';
+
 void main() {
   test('pages are stored uncompressed beside ComicInfo.xml', () async {
-    final root = Directory.systemTemp.createTempSync('cbz');
-    addTearDown(() => root.deleteSync(recursive: true));
+    final root = testFolder();
     final chapter = Directory('${root.path}/chapter')..createSync();
     final pages = <String>[];
     for (var i = 1; i <= 3; i++) {

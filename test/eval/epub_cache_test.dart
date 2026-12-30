@@ -6,10 +6,11 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mangayomi/eval/javascript/epub_cache.dart';
 
+import '../support/test_paths.dart';
+
 void main() {
   late Directory dir;
-  setUp(() => dir = Directory.systemTemp.createTempSync('epub_cache_'));
-  tearDown(() => dir.deleteSync(recursive: true));
+  setUp(() => dir = testFolder());
 
   Future<String> asText(Uint8List bytes) async {
     final text = String.fromCharCodes(bytes);

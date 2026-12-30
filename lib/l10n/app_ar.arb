@@ -2702,7 +2702,6 @@
   "source_advice_site_down": "حاول لاحقًا.",
   "source_advice_timed_out": "أعد المحاولة، أو افتحه في عرض الويب لمعرفة ما إذا كان الموقع يعمل.",
   "source_advice_extension": "ابحث عن تحديث للإضافة.",
-  "source_scrambles_pages": "{name} يبعثر صور صفحاته ويحتاج إلى خطوة لا ينفذها هذا التطبيق",
   "source_pages_not_pictures": "يعيد {name} صفحات لا يستطيع هذا التطبيق عرضها بعد ({kind, select, image{بيانات صور} zip{ملف داخل ZIP} other{نص}})",
   "extension_server_answered": "رد خادم الإضافات بـ HTTP {status}",
   "extension_server_silent": "لم يرسل خادم الإضافات أي شيء (HTTP {status}). تأكد من أنه يعمل، في الإعدادات > المصادر > خادم الإضافات.",

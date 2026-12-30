@@ -2702,7 +2702,6 @@
   "source_advice_site_down": "Coba lagi nanti.",
   "source_advice_timed_out": "Coba lagi, atau buka di tampilan web untuk melihat apakah situsnya aktif.",
   "source_advice_extension": "Cari pembaruan ekstensinya.",
-  "source_scrambles_pages": "{name} mengacak gambar halamannya dan memerlukan langkah yang tidak dijalankan aplikasi ini",
   "source_pages_not_pictures": "{name} mengembalikan halaman yang belum bisa ditampilkan aplikasi ini ({kind, select, image{data gambar} zip{entri ZIP} other{teks}})",
   "extension_server_answered": "Server ekstensi menjawab HTTP {status}",
   "extension_server_silent": "Server ekstensi tidak mengirim apa pun (HTTP {status}). Pastikan server berjalan di Pengaturan > Sumber > Server ekstensi.",

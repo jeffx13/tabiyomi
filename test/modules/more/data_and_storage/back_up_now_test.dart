@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -16,8 +14,7 @@ void main() {
   testWidgets('Back up now writes a backup at once, asking nothing', (
     tester,
   ) async {
-    final folder = Directory.systemTemp.createTempSync('back_up_now');
-    addTearDown(() => folder.deleteSync(recursive: true));
+    final folder = testFolder();
     useTestFolders();
     await tester.runAsync(() async {
       await openTestDb();

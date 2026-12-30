@@ -377,12 +377,17 @@ class _SettingsDrilldownState extends State<SettingsDrilldown> {
                   return Stack(
                     alignment: Alignment.topCenter,
                     clipBehavior: Clip.hardEdge,
-                    children: <Widget>[
-                      ...previousChildren.map(
-                        (child) =>
-                            Positioned(top: 0, left: 0, right: 0, child: child),
-                      ),
-                      ?currentChild,
+                    children: [
+                      for (final child in previousChildren)
+                        Positioned(
+                          key: child.key,
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          child: child,
+                        ),
+                      if (currentChild != null)
+                        Positioned(key: currentChild.key, child: currentChild),
                     ],
                   );
                 },

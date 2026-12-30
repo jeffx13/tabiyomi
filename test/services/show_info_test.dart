@@ -10,6 +10,7 @@ import 'package:mangayomi/services/episode_match.dart';
 import 'package:mangayomi/services/releases/airing_store.dart';
 import 'package:mangayomi/services/show_info.dart';
 
+import '../support/test_paths.dart';
 import '../support/titles.dart';
 
 Manga _title(String name) =>
@@ -61,13 +62,12 @@ void main() {
   var offline = false;
 
   setUp(() async {
-    dir = await Directory.systemTemp.createTemp('show-info-');
+    dir = testFolder();
     shows = _Shows()..show = _show(100);
     now = DateTime.utc(2026, 4, 3);
     asked.clear();
     offline = false;
   });
-  tearDown(() => dir.delete(recursive: true));
 
   final title = _title('A Show');
   Future<ShowInfo?> refresh(ShowInfoStore store) => http.runWithClient(

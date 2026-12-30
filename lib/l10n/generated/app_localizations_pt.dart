@@ -10501,11 +10501,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get source_advice_extension => 'Procure uma atualização da extensão.';
 
   @override
-  String source_scrambles_pages(String name) {
-    return '$name baralha as imagens das páginas e precisa de um passo que esta aplicação não executa';
-  }
-
-  @override
   String source_pages_not_pictures(String name, String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'image': 'dados de imagem',
@@ -22257,11 +22252,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get source_advice_extension => 'Procure uma atualização da extensão.';
-
-  @override
-  String source_scrambles_pages(String name) {
-    return '$name embaralha as imagens das páginas e precisa de uma etapa que este aplicativo não executa';
-  }
 
   @override
   String source_pages_not_pictures(String name, String kind) {

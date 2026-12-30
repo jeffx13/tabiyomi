@@ -8,6 +8,7 @@ use tokio_util::sync::CancellationToken;
 
 pub struct HttpResponse {
     pub status_code: u16,
+    pub url: String,
     pub headers: Vec<(String, String)>,
 }
 
@@ -55,6 +56,7 @@ pub async fn send_request(
     };
     on_response(HttpResponse {
         status_code: response.status().as_u16(),
+        url: response.url().to_string(),
         headers: response
             .headers()
             .iter()

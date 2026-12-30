@@ -182,11 +182,6 @@ Future<void> updateSource(
     try {
       headers = service.getHeaders();
       filterList = await service.fetchFilterList();
-      if (service.processesPages) {
-        throw localizedMessage(
-          (l10n) => l10n.source_scrambles_pages(source.name ?? ''),
-        );
-      }
       supportLatest = service.supportsLatest;
     } finally {
       service.dispose();

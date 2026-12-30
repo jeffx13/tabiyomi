@@ -16,6 +16,7 @@ import 'package:mangayomi/services/show_issue.dart';
 import 'package:mangayomi/services/show_kind.dart';
 
 import '../support/series_memory.dart';
+import '../support/test_paths.dart';
 
 class _Site extends DanmakuPlatform {
   _Site(this.site, {this.title = '庆余年 第二季'}) : super(ServiceNet());
@@ -720,8 +721,7 @@ void main() {
   });
 
   test('anime names are fetched once, and a cut file again', () async {
-    final folder = Directory.systemTemp.createTempSync('bangumi_test');
-    addTearDown(() => folder.deleteSync(recursive: true));
+    final folder = testFolder();
     File('${folder.path}/bangumi_names.json').writeAsStringSync('[{"zh":"');
     var asked = 0;
     final net = ServiceNet(

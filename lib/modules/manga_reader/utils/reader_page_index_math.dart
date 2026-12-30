@@ -20,8 +20,6 @@ class DoublePageSpread {
 
   const DoublePageSpread(this.firstIndex, [this.secondIndex]);
 
-  bool get isSingle => secondIndex == null;
-
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

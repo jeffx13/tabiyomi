@@ -45,9 +45,7 @@ void main() {
 
       expect(spreads[0], const DoublePageSpread(0, 1));
       expect(spreads[1], const DoublePageSpread(2));
-      expect(spreads[1].isSingle, isTrue);
       expect(spreads[2], const DoublePageSpread(3));
-      expect(spreads[2].isSingle, isTrue);
       expect(spreads[3], const DoublePageSpread(4, 5));
     });
 
@@ -133,11 +131,8 @@ void main() {
       final spreads = ReaderPageIndexMath.buildSpreads(pages);
       expect(spreads.length, 3);
       expect(spreads[0], const DoublePageSpread(0));
-      expect(spreads[0].isSingle, isTrue);
       expect(spreads[1], const DoublePageSpread(1));
-      expect(spreads[1].isSingle, isTrue);
       expect(spreads[2], const DoublePageSpread(2, 3));
-      expect(spreads[2].isSingle, isFalse);
 
       final math = ReaderPageIndexMath(
         isDoublePageActive: true,

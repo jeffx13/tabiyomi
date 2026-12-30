@@ -21,6 +21,7 @@ import 'package:shiori/shiori.dart';
 import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
+import '../../support/test_paths.dart';
 import '../../support/titles.dart';
 
 void main() {
@@ -28,8 +29,7 @@ void main() {
   late Directory directory;
   setUp(() async {
     db = await openTestDb();
-    directory = Directory.systemTemp.createTempSync('picks');
-    addTearDown(() => directory.deleteSync(recursive: true));
+    directory = testFolder();
     await SeriesPicks.load(File('${directory.path}/picks.json'));
   });
 

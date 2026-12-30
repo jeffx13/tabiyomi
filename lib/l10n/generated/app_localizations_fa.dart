@@ -10369,11 +10369,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get source_advice_extension => 'دنبال به‌روزرسانی افزونه بگردید.';
 
   @override
-  String source_scrambles_pages(String name) {
-    return '$name تصاویر صفحه‌هایش را به‌هم می‌ریزد و به مرحله‌ای نیاز دارد که این برنامه اجرا نمی‌کند';
-  }
-
-  @override
   String source_pages_not_pictures(String name, String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'image': 'دادهٔ تصویر',

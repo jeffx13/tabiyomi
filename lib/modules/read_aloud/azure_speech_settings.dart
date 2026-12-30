@@ -154,13 +154,6 @@ class MediaKitAzurePlayer implements AzureAudioPlayer {
     _end(false);
     await _player.stop();
   }
-
-  @override
-  Future<void> dispose() async {
-    _end(false);
-    await _position.close();
-    await _player.dispose();
-  }
 }
 
 AzureSpeechClient? _client;

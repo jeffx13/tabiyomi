@@ -433,6 +433,63 @@ void main() {
     expect(waiting[false], (null, null));
   });
 
+  testWidgets('rolling back sends nothing again that has gone since', (
+    tester,
+  ) async {
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
+    final back = <String, (bool, List<TrackField>)>{};
+    await tester.runAsync(() async {
+      final mangaId = isar.mangas.where().findFirstSync()!.id;
+      Future<int> store(int read, List<TrackField>? waiting, int at) async {
+        await isar.writeTxn(isar.tracks.clear);
+        return isar.writeTxn(
+          () => isar.tracks.put(
+            Track(
+                status: TrackStatus.reading,
+                syncId: 2,
+                mediaId: 30,
+                mangaId: mangaId,
+                lastChapterRead: read,
+                updatedAt: at,
+              )
+              ..pendingSync = waiting != null
+              ..changedByHand = waiting,
+          ),
+        );
+      }
+
+      await store(3, [TrackField.progress, TrackField.score], 1000);
+      final path = await writeMangayomiBackupZip(
+        directory: directory.path,
+        encrypt: false,
+        safetyCopy: true,
+      );
+      for (final (name, waiting, at) in [
+        ('sent', null, 2000),
+        ('progress sent', [TrackField.score, TrackField.status], 2000),
+        ('replaced by an older one', null, 500),
+      ]) {
+        await store(50, waiting, at);
+        await ref.read(doRestoreProvider(path: path, context: ctx).future);
+        final link = isar.tracks.where().findAllSync().single;
+        expect(link.lastChapterRead, 3);
+        back[name] = (link.pendingSync ?? false, [...?link.changedByHand]);
+      }
+      await isar.writeTxn(isar.tracks.clear);
+      await ref.read(doRestoreProvider(path: path, context: ctx).future);
+      final link = isar.tracks.where().findAllSync().single;
+      back['deleted'] = (link.pendingSync!, [...?link.changedByHand]);
+    });
+    expect(back['sent']!.$1, isFalse);
+    expect(back['sent']!.$2, isEmpty);
+    expect(back['progress sent']!.$1, isTrue);
+    expect(back['progress sent']!.$2, [TrackField.score]);
+    for (final name in ['replaced by an older one', 'deleted']) {
+      expect(back[name]!.$1, isTrue);
+      expect(back[name]!.$2, [TrackField.progress, TrackField.score]);
+    }
+  });
+
   testWidgets('saved words come back once, whichever way they are restored', (
     tester,
   ) async {

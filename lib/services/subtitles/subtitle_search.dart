@@ -260,7 +260,10 @@ class SubtitleSearch extends ChangeNotifier {
     _drop(id, SubtitleSourceState.off);
   }
 
+  final _runs = <SubtitleSourceId, Object>{};
+
   void _drop(SubtitleSourceId id, SubtitleSourceState state) {
+    _runs.remove(id);
     hits.removeWhere((hit) => hit.source == id);
     _keys.removeWhere((key) => key.startsWith('${id.name} '));
     for (final status in sources) {
@@ -295,15 +298,17 @@ class SubtitleSearch extends ChangeNotifier {
 
   Future<void> _from(SubtitleSource source, SubtitleAsk ask) async {
     final status = sources.firstWhere((s) => s.source == source.id);
+    final run = _runs[source.id] = Object();
+    bool late() => !identical(ask, _asked) || !identical(run, _runs[source.id]);
     try {
       final found = await _within(source, ask);
-      if (!identical(ask, _asked)) return;
+      if (late()) return;
       final before = _taken(_memory);
       final fresh = <SubtitleHit>[];
       for (final hit in found) {
         if (!rankSubtitle(hit, ask, before: before)) continue;
         final key =
-            '${hit.source.name} ${hit.language} '
+            '${hit.source.name} ${hit.language} ${hit.hearingImpaired} '
             '${squashed(hit.name.replaceAll(RegExp(r' \(\d+\)'), ''))}';
         if (_keys.add(key)) fresh.add(hit);
       }
@@ -318,7 +323,7 @@ class SubtitleSearch extends ChangeNotifier {
           ..sort(_best);
       }
     } catch (error) {
-      if (!identical(ask, _asked)) return;
+      if (late()) return;
       final failure = ServiceFailure.of(error);
       AppLogger.log('[subtitles] ${source.id.label}: $failure');
       status
@@ -395,17 +400,20 @@ class SubtitleSearch extends ChangeNotifier {
         return _spoiled(hit, SubtitleProblem.fragment);
       }
       usable = true;
-      final said = languageOfText(
+      final said = languagesOfText(
         [for (final l in lines) '${l.text}\n${l.second ?? ''}'].join('\n'),
       );
-      if (said != null && said != hit.language) {
+      if (said.isNotEmpty && !said.contains(hit.language)) {
         String base(String code) => code.split('-').first;
-        final wanted = languages.contains(said);
+        final same = said
+            .where((s) => base(s) == base(hit.language))
+            .firstOrNull;
+        final wanted = said.where(languages.contains).firstOrNull;
+        hit.language = same ?? wanted ?? said.first;
         final two =
-            base(said) == 'zh' && lines.any((l) => l.second != null) && wanted;
-        final same = base(said) == base(hit.language);
-        hit.language = said;
-        if (!wanted && !same || wanted && !same && !two) {
+            said.length > 1 ||
+            base(said.first) == 'zh' && lines.any((l) => l.second != null);
+        if (same == null && !(two && wanted != null)) {
           return _spoiled(hit, SubtitleProblem.otherLanguage);
         }
       }
@@ -570,7 +578,6 @@ class SubtitleSearch extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _asked = null;
     super.dispose();
   }
 }

@@ -56,12 +56,13 @@ class RhttpClient extends BaseClient {
       );
       final answer = await head.future;
       final headers = joinHeaders(answer.headers);
-      return StreamedResponse(
+      return _Answer(
         () async* {
           yield* bytes;
           if (brokenOff case final error?) throw _told(error, url);
         }(),
         answer.statusCode,
+        url: Uri.parse(answer.url),
         contentLength: int.tryParse(headers['content-length'] ?? ''),
         request: request,
         headers: headers,
@@ -83,6 +84,21 @@ class RhttpClient extends BaseClient {
     }
     _clients.clear();
   }
+}
+
+class _Answer extends StreamedResponse implements BaseResponseWithUrl {
+  _Answer(
+    super.stream,
+    super.statusCode, {
+    required this.url,
+    super.contentLength,
+    super.request,
+    super.headers,
+    super.isRedirect,
+  });
+
+  @override
+  final Uri url;
 }
 
 ClientException _told(Object error, Uri url) => switch (error) {

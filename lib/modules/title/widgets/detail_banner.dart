@@ -3,9 +3,7 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
-import 'package:mangayomi/utils/headers.dart';
 
 class DetailBanner extends ConsumerWidget {
   final Manga manga;
@@ -24,29 +22,12 @@ class DetailBanner extends ConsumerWidget {
       child: ref.watch(offsetProvider.select((val) => val == 0.0))
           ? Stack(
               children: [
-                manga.customCoverImage != null
-                    ? Image(
-                        image: customCoverThumbnail(manga),
-                        width: context.width(1),
-                        height: 300,
-                        fit: BoxFit.cover,
-                      )
-                    : cachedNetworkImage(
-                        headers: manga.isLocalArchive!
-                            ? null
-                            : ref.watch(
-                                headersProvider(
-                                  source: manga.source!,
-                                  lang: manga.lang!,
-                                  sourceId: manga.sourceId,
-                                ),
-                              ),
-                        imageUrl: toImgUrl(manga.coverUrl),
-                        width: context.width(1),
-                        height: 300,
-                        fit: BoxFit.cover,
-                        errorWidget: const SizedBox.shrink(),
-                      ),
+                RetriedCover(
+                  resolveCoverImage(manga, ref),
+                  width: context.width(1),
+                  height: 300,
+                  keepsLast: false,
+                ),
                 Stack(
                   children: [
                     Column(

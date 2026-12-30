@@ -24,8 +24,6 @@ abstract interface class AzureAudioPlayer {
   Future<void> resume();
 
   Future<void> stop();
-
-  Future<void> dispose();
 }
 
 typedef AzureSynthesizer = Future<AzureAudio> Function(
@@ -132,8 +130,7 @@ class AzureSpeechEngine implements SpeechEngine {
           final name = e.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
           if (!keep.contains(name)) await e.delete(recursive: true);
         }
-      } on FileSystemException {
-      }
+      } on FileSystemException catch (_) {}
     }());
   }
 
@@ -492,13 +489,5 @@ class AzureSpeechEngine implements SpeechEngine {
     _call = null;
     _paused = false;
     if (_playing != null) await _silence();
-  }
-
-  Future<void> dispose() async {
-    await stop();
-    for (final f in {..._fetches.values}) {
-      _cancel(f);
-    }
-    await player.dispose();
   }
 }

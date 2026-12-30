@@ -4,10 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/book_reader/paragraph_translations.dart';
 import 'package:mangayomi/utils/whole_file.dart';
 
+import '../support/test_paths.dart';
+
 void main() {
   late Directory folder;
-  setUp(() => folder = Directory.systemTemp.createTempSync('whole_file'));
-  tearDown(() => folder.deleteSync(recursive: true));
+  setUp(() => folder = testFolder());
 
   test('the last of many writes at once is what stays', () async {
     final file = File('${folder.path}/new/state.json');

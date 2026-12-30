@@ -21,18 +21,21 @@ test('a book opened twice at once opens once', async (page, assert) => {
 
 test('a book laid out fixed shows two pages, or one, as it is told', async (page, assert) => {
     const r = await page.evaluate(async () => {
-        const shown = async spread => {
+        const pages = async count => {
+            await t.until(() => t.contents().length === count, `${count} of its pages`)
+            await t.sleep(300)
+            return t.contents().length
+        }
+        const shown = async (spread, count) => {
             await reader.open({ url: '/book/fixed.epub', options: { spread } })
             await reader.goToFraction?.(1)
-            await t.sleep(300)
-            return t.view().renderer.getContents().length
+            return pages(count)
         }
-        const told = async spread => {
+        const told = (spread, count) => {
             reader.setOptions({ spread })
-            await t.sleep(300)
-            return t.view().renderer.getContents().length
+            return pages(count)
         }
-        return [await shown('off'), await shown('auto'), await told('off'), await told('auto')]
+        return [await shown('off', 1), await shown('auto', 2), await told('off', 1), await told('auto', 2)]
     })
     assert.deepEqual(r, [1, 2, 1, 2])
 })

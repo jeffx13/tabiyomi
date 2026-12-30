@@ -4,20 +4,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/services/local_books/place_file.dart';
 import 'package:path/path.dart' as p;
 
+import '../../support/test_paths.dart';
+
 void main() {
   late Directory root;
   late String source;
   late String dir;
 
   setUp(() async {
-    root = await Directory.systemTemp.createTemp('place_file');
+    root = testFolder();
     dir = p.join(root.path, 'books');
     await Directory(dir).create();
     source = p.join(root.path, 'picked', 'Book.epub');
     await Directory(p.dirname(source)).create();
     await File(source).writeAsString('hello');
   });
-  tearDown(() => root.delete(recursive: true));
 
   Future<({String path, bool existed})> place({
     bool temporary = true,
@@ -41,6 +42,15 @@ void main() {
     await place(temporary: false);
     expect(File(source).existsSync(), isTrue);
     expect(File(p.join(dir, 'Book.epub')).existsSync(), isTrue);
+  });
+
+  test('a copy that breaks off leaves no half book to be read', () async {
+    await Directory(p.join(dir, 'Book.epub.part')).create();
+    await expectLater(
+      place(temporary: false),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(File(p.join(dir, 'Book.epub')).existsSync(), isFalse);
   });
 
   test('the same name and bytes is the same book: nothing is added', () async {

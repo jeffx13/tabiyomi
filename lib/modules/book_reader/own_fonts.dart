@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:collection/collection.dart';
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -64,7 +65,7 @@ abstract final class OwnFonts {
     await dir.create(recursive: true);
     // The page server rejects ".." in names
     final file = p.basename(name).replaceAll(RegExp(r'\.{2,}'), '.');
-    await File(p.join(dir.path, file)).writeAsBytes(bytes);
+    await File(p.join(dir.path, file)).writeWhole(bytes);
     await load();
     return file;
   }

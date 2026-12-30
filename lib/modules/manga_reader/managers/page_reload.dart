@@ -10,6 +10,7 @@ import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/services/archive_reader/providers/archive_reader_providers.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
+import 'package:mangayomi/services/reader/page_picture.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/services/source_workers.dart';
 import 'package:mangayomi/utils/headers.dart';
@@ -52,21 +53,17 @@ Future<void> _fetchInto(WidgetRef ref, UChapDataPreload page, File file) async {
     throw StateError('The source has ${links.length} pages, not $count');
   }
   final link = links[page.index!];
-  final bytes = await CustomExtendedNetworkImageProvider(
-    link.url.trim(),
+  final bytes = await pagePicture(
+    link,
+    manga,
     cache: false,
-    isPage: true,
-    stallLimit: const Duration(seconds: 30),
-    headers: {
-      ...ref.read(
-        headersProvider(
-          source: manga.source!,
-          lang: manga.lang!,
-          sourceId: manga.sourceId,
-        ),
+    headers: ref.read(
+      headersProvider(
+        source: manga.source!,
+        lang: manga.lang!,
+        sourceId: manga.sourceId,
       ),
-      ...?link.headers,
-    },
+    ),
   ).getNetworkImageData();
   final codec = await ui.instantiateImageCodec(bytes!);
   (await codec.getNextFrame()).image.dispose();

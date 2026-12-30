@@ -34,6 +34,7 @@ class TvPlayerControls extends StatefulWidget {
     required this.speedListenable,
     required this.onSetSpeed,
     required this.onPickSubtitle,
+    required this.isSubtitleOn,
     this.shown,
     this.sound = false,
     this.onTitle,
@@ -62,6 +63,7 @@ class TvPlayerControls extends StatefulWidget {
   final ValueListenable<double> speedListenable;
   final ValueChanged<double> onSetSpeed;
   final ValueChanged<SubtitleTrack> onPickSubtitle;
+  final bool Function(SubtitleTrack track) isSubtitleOn;
 
   @override
   State<TvPlayerControls> createState() => _TvPlayerControlsState();
@@ -411,6 +413,7 @@ class _TvPlayerControlsState extends State<TvPlayerControls> {
                                       speedListenable: widget.speedListenable,
                                       onSetSpeed: widget.onSetSpeed,
                                       onPickSubtitle: widget.onPickSubtitle,
+                                      isSubtitleOn: widget.isSubtitleOn,
                                     ),
                                   ),
                                 ),

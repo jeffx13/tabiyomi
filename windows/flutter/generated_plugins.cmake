@@ -16,12 +16,10 @@ list(APPEND FLUTTER_PLUGIN_LIST
   m_extension_server
   media_kit_libs_windows_video
   permission_handler_windows
-  screen_retriever_windows
   url_launcher_windows
   share_plus
   volume_controller
   media_kit_video
-  window_manager
   window_to_front
 )
 

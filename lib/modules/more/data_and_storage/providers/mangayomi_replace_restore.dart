@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/lnreader/preferences.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -159,6 +161,13 @@ void replaceWithBackupRows(
   }
 
   if (ownTracks != null) {
+    final waiting = ownTracks.where((t) => t.pendingSync ?? false).toList();
+    if (waiting.isNotEmpty) {
+      final here = trackRepository.getAll();
+      for (final t in waiting) {
+        t.keepUnsent(here);
+      }
+    }
     trackRepository.clearSync();
     final mangaIds = {for (final m in mangaRepository.getAll()) m.id};
     trackRepository.putAllSync([
@@ -172,14 +181,18 @@ void replaceWithBackupRows(
       for (final m in manga)
         if (previousTitles[m.id] == _titleKey(m)) m.id,
     };
-    SeriesPicks.keepOnly(
-      title: sameTitles.contains,
-      episode: (id) =>
-          previousEpisodes[id] == chapterRepository.findByIdSync(id)?.url,
+    previous.forEach(mangaRepository.tellDeleted);
+    // Player choices live outside the DB, drop them after the restore
+    scheduleMicrotask(
+      () => SeriesPicks.keepOnly(
+        title: (id) => switch (mangaRepository.findById(id)) {
+          final now? => previousTitles[id] == _titleKey(now),
+          null => false,
+        },
+        episode: (id) =>
+            previousEpisodes[id] == chapterRepository.findByIdSync(id)?.url,
+      ),
     );
-    for (final id in previousTitles.keys) {
-      if (!sameTitles.contains(id)) mangaRepository.onDeleted?.call(id);
-    }
     if (ownChapters == null) {
       for (final c in chapterRepository.getAll()) {
         if (!sameTitles.contains(c.mangaId)) {

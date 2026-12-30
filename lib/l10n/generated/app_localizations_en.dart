@@ -10420,11 +10420,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get source_advice_extension => 'Look for an update of the extension.';
 
   @override
-  String source_scrambles_pages(String name) {
-    return '$name scrambles its page images and needs a step this app does not run';
-  }
-
-  @override
   String source_pages_not_pictures(String name, String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'image': 'image data',

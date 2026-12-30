@@ -8,6 +8,7 @@ import 'package:mangayomi/services/download_manager/video_choice.dart'
     show isHlsUrl;
 import 'package:mangayomi/services/http/hls_playlist.dart';
 import 'package:mangayomi/services/http/hls_proxy.dart';
+import 'package:mangayomi/services/local_books/readable_file.dart';
 import 'package:mangayomi/services/subtitles/subtitle_file.dart';
 import 'package:mangayomi/utils/text_decoder.dart';
 
@@ -207,9 +208,7 @@ class CastServing {
       inPlaylist =
           renditions.isNotEmpty && castSubtitles(source, kind).isNotEmpty;
       if (source.isLocal) {
-        final file = File(
-          url.startsWith('file:') ? Uri.parse(url).toFilePath() : url,
-        );
+        final file = ReadableFile(url);
         if (format == CastFormat.ts) {
           // Neither TV type can seek in a bare transport stream
           url = await _tsPlaylist(file, source.duration ?? Duration.zero);
@@ -288,7 +287,7 @@ class CastServing {
     }
   }
 
-  Future<String> _tsPlaylist(File file, Duration total) async {
+  Future<String> _tsPlaylist(ReadableFile file, Duration total) async {
     final media = await _server.createFileUrl(
       file,
       ContentType('video', 'mp2t'),

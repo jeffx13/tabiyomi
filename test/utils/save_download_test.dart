@@ -3,10 +3,11 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/utils/save_download.dart';
 
+import '../support/test_paths.dart';
+
 void main() {
   late Directory folder;
-  setUp(() async => folder = await Directory.systemTemp.createTemp('save'));
-  tearDown(() => folder.delete(recursive: true));
+  setUp(() async => folder = testFolder());
 
   test('is in place only once it is whole', () async {
     final file = File('${folder.path}/app.apk');

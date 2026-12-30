@@ -47,6 +47,28 @@ class SourceRepository {
         .findFirstSync();
   }
 
+  SourceCodeLanguage? languageOf(String lang, String name, int? id) {
+    final byId = id == null
+        ? null
+        : isar.sources
+              .where()
+              .idEqualTo(id)
+              .filter()
+              .sourceCodeIsNotNull()
+              .isAddedEqualTo(true)
+              .sourceCodeLanguageProperty()
+              .findFirstSync();
+    return byId ??
+        isar.sources
+            .filter()
+            .nameEqualTo(name, caseSensitive: false)
+            .langEqualTo(lang)
+            .sourceCodeIsNotNull()
+            .isAddedEqualTo(true)
+            .sourceCodeLanguageProperty()
+            .findFirstSync();
+  }
+
   List<Source> getAll() => isar.sources.filter().idIsNotNull().findAllSync();
 
   Future<Source?> findByIdAsync(int id) => isar.sources.get(id);

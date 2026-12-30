@@ -10,9 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
-import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/title/audio_length.dart';
@@ -176,7 +174,9 @@ class ChapterListTileWidget extends ConsumerWidget {
                       if (picture != null)
                         _thumbnailPreview(
                           context,
-                          picture,
+                          wide
+                              ? coverProvider(picture)
+                              : sourcePicture(picture, manga, ref),
                           wide: wide,
                           blurred: spoiler && !isRead,
                           openable: !isLongPressed && !(spoiler && !isRead),
@@ -501,20 +501,16 @@ class ChapterListTileWidget extends ConsumerWidget {
 
   Widget _thumbnailPreview(
     BuildContext context,
-    String imageUrl, {
+    ImageProvider thumbnail, {
     required bool wide,
     required bool blurred,
     required bool openable,
   }) {
-    final imageProvider = CustomExtendedNetworkImageProvider(
-      toImgUrl(imageUrl),
-    );
-    final thumbnailProvider = coverProvider(toImgUrl(imageUrl));
     final picture = Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(ShioriShape.cover),
         image: DecorationImage(
-          image: thumbnailProvider,
+          image: thumbnail,
           fit: BoxFit.cover,
           onError: (_, _) {},
         ),
@@ -530,7 +526,9 @@ class ChapterListTileWidget extends ConsumerWidget {
         button: openable,
         label: openable ? context.l10n.picture_enlarge : null,
         child: GestureDetector(
-          onTap: openable ? () => _openImage(context, imageProvider) : null,
+          onTap: openable
+              ? () => _openImage(context, unresized(thumbnail))
+              : null,
           child: SizedBox(
             width: wide ? 96 : 50,
             height: wide ? 54 : 65,

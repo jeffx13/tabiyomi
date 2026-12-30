@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/services/download_manager/m3u8/m3u8_downloader.dart';
 import 'package:mangayomi/services/download_manager/m3u8/m3u8_playlist.dart';
 
+import '../../support/test_paths.dart';
 import '../../support/titles.dart';
 
 Future<M3u8Downloader Function(String address, {bool Function()? shouldStop})>
@@ -73,8 +74,7 @@ void main() {
   });
 
   test('a new address for the same stream goes on where it was', () async {
-    final dir = await Directory.systemTemp.createTemp('hls_test');
-    addTearDown(() => dir.delete(recursive: true));
+    final dir = testFolder();
     final files = <String, List<int>>{
       '/a.m3u8': _playlist([
         '#EXTINF:4,',
@@ -101,8 +101,7 @@ void main() {
   });
 
   test('segments of another quality cut alike are not mixed in', () async {
-    final dir = await Directory.systemTemp.createTemp('hls_test');
-    addTearDown(() => dir.delete(recursive: true));
+    final dir = testFolder();
     List<int> variant(String q) =>
         _playlist(['#EXTINF:4,', '${q}1.ts', '#EXTINF:4,', '${q}2.ts']);
     final files = <String, List<int>>{
@@ -122,8 +121,7 @@ void main() {
   });
 
   test('a stop while the saved part is checked ends the download', () async {
-    final dir = await Directory.systemTemp.createTemp('hls_test');
-    addTearDown(() => dir.delete(recursive: true));
+    final dir = testFolder();
     final files = <String, List<int>>{
       '/a.m3u8': _playlist(['#EXTINF:4,', '1.ts', '#EXTINF:4,', '2.ts']),
       '/1.ts': [1],
@@ -157,8 +155,7 @@ void main() {
   });
 
   test('a chapter finds its segment folders whatever URL named them', () async {
-    final dir = await Directory.systemTemp.createTemp('hls_test');
-    addTearDown(() => dir.delete(recursive: true));
+    final dir = testFolder();
     final names = [
       m3u8TempDirectoryName(7, 'https://a/1.m3u8'),
       m3u8TempDirectoryName(7, 'https://a/1.m3u8?sig=2'),
@@ -202,8 +199,7 @@ void main() {
   });
 
   test('merge uses playlist order and ignores leftover files', () async {
-    final dir = await Directory.systemTemp.createTemp('hls_test');
-    addTearDown(() => dir.delete(recursive: true));
+    final dir = testFolder();
     await File('${dir.path}/TS_2.ts').writeAsBytes([2]);
     await File('${dir.path}/TS_1.ts').writeAsBytes([1]);
     await File('${dir.path}/TS_3.ts').writeAsBytes([99]);
@@ -213,8 +209,7 @@ void main() {
   });
 
   test('failed merge preserves output and removes partial output', () async {
-    final dir = await Directory.systemTemp.createTemp('hls_test');
-    addTearDown(() => dir.delete(recursive: true));
+    final dir = testFolder();
     await File('${dir.path}/TS_1.ts').writeAsBytes([1]);
     final output = '${dir.path}/video.mp4';
     await File(output).writeAsBytes([42]);
@@ -319,8 +314,7 @@ void main() {
   });
 
   test('each segment is opened with the key of its own block', () async {
-    final dir = await Directory.systemTemp.createTemp('hls_test');
-    addTearDown(() => dir.delete(recursive: true));
+    final dir = testFolder();
     final keys = [
       for (final n in [1, 2]) List.filled(16, n),
     ];
@@ -362,8 +356,7 @@ void main() {
   });
 
   test('a fragmented MP4 stream is saved behind its init section', () async {
-    final dir = await Directory.systemTemp.createTemp('hls_test');
-    addTearDown(() => dir.delete(recursive: true));
+    final dir = testFolder();
     final asked = <String>[];
     final download = await _streamServer(dir, {
       '/a.m3u8': _playlist([
@@ -384,8 +377,7 @@ void main() {
   });
 
   test('byte ranges are asked for and joined', () async {
-    final dir = await Directory.systemTemp.createTemp('hls_test');
-    addTearDown(() => dir.delete(recursive: true));
+    final dir = testFolder();
     final asked = <String>[];
     final download = await _streamServer(dir, {
       '/a.m3u8': _playlist([
@@ -416,8 +408,7 @@ void main() {
   test(
     'a stop asked for during the playlist fetch ends the download',
     () async {
-      final dir = await Directory.systemTemp.createTemp('hls_test');
-      addTearDown(() => dir.delete(recursive: true));
+      final dir = testFolder();
       final original = M3u8Downloader.httpClient;
       addTearDown(() => M3u8Downloader.httpClient = original);
       var stop = false;

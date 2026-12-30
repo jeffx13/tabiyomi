@@ -317,6 +317,36 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
+  testWidgets('locked under a swipe, it seeks nowhere and leaves nothing', (
+    tester,
+  ) async {
+    final isLocked = ValueNotifier(false);
+    addTearDown(isLocked.dispose);
+    await show(tester, isLocked: isLocked);
+    player.state = player.state.copyWith(position: const Duration(seconds: 60));
+    final finger = await tester.startGesture(const Offset(300, 200));
+    for (var i = 0; i < 4; i++) {
+      await finger.moveBy(const Offset(40, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final way = find.ancestor(
+      of: find.textContaining('  +', findRichText: true),
+      matching: find.byType(AnimatedOpacity),
+    );
+    double shown() => tester.widget<AnimatedOpacity>(way.first).opacity;
+    expect(shown(), 1);
+
+    isLocked.value = true;
+    await tester.pump();
+    await finger.up();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(player.sought, isEmpty);
+    isLocked.value = false;
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(shown(), 0);
+    await tester.pump(const Duration(seconds: 4));
+  });
+
   testWidgets(
     'a swipe lands where it showed, however long the finger is held',
     (tester) async {

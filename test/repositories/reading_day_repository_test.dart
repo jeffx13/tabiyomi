@@ -36,4 +36,23 @@ void main() {
       [('Show', 'Demo'), ('Another', 'torrent')],
     );
   });
+
+  test('time over midnight belongs to both days', () async {
+    final manga = testManga(id: 1, name: 'Book', itemType: ItemType.novel);
+    final after = DateTime(2026, 12, 30, 0, 10);
+    await readingDayRepository.add(
+      manga,
+      seconds: 3600,
+      characters: 600,
+      now: after,
+    );
+    await readingDayRepository.add(manga, seconds: 60, now: after);
+    expect(
+      [
+        for (final d in readingDayRepository.getAll())
+          (d.day, d.seconds, d.characters),
+      ],
+      [(20261229, 3000, 500), (20261230, 660, 100)],
+    );
+  });
 }

@@ -52,7 +52,8 @@ final _episodeMarks = [
   RegExp(r'#(\d{1,4})\b'),
   RegExp(
     r'(?<=^|[ _.])(\d{1,4})(?:v\d)?'
-    r'(?=(?:[ _.]*(?:\[[^\]]*\]|\([^)]*\)))*(?:\.[a-z-]{2,8})+$)',
+    r'(?=(?:[ _.]*(?:\[[^\]]*\]|\([^)]*\)))*'
+    r'(?:\.[a-z-]{2,8}(?:[&_+][a-z-]{2,8})*)+$)',
     caseSensitive: false,
   ),
   RegExp(r'(?<=[一-鿿぀-ヿ])(\d{2,4})(?=\.[a-z]{3}$)'),
@@ -129,7 +130,9 @@ const _labels = {
   'spa': 'es',
   'spl': 'es',
   'fre': 'fr',
+  'fra': 'fr',
   'ger': 'de',
+  'deu': 'de',
   'por': 'pt',
   'pob': 'pt',
   'ita': 'it',
@@ -141,8 +144,12 @@ const _labels = {
   'tur': 'tr',
   'hin': 'hi',
   'per': 'fa',
+  'fas': 'fa',
   'pol': 'pl',
   'dut': 'nl',
+  'nld': 'nl',
+  'und': unknownLanguage,
+  'mul': unknownLanguage,
 };
 
 const unknownLanguage = '?';
@@ -156,7 +163,7 @@ String languageOfLabel(String label, [String name = '']) {
     return RegExp('cht|繁').hasMatch(n) ? 'zh-Hant' : 'zh-Hans';
   }
   if (_labels[l] case final known?) return known;
-  if (RegExp(r'^[a-z]{2}$').hasMatch(l)) return l;
+  if (RegExp(r'^[a-z]{2,3}$').hasMatch(l)) return l;
   if (RegExp(r'cht|繁|zh[-_]?(tw|hk|hant)|\.tc[.\]]').hasMatch(n)) {
     return 'zh-Hant';
   }

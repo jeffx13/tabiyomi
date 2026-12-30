@@ -226,7 +226,16 @@ class CastController extends ChangeNotifier implements RemotePlayback {
     _events = target.events.listen(_onEvent);
   }
 
-  Future<void> reload(Duration at) async {
+  Future<void> reloadTracks() => reload(
+    position,
+    play:
+        _phase != CastPhase.casting ||
+        _loading ||
+        _status.playing ||
+        _finishedAt != null,
+  );
+
+  Future<void> reload(Duration at, {bool play = true}) async {
     if (!active) return;
     changing();
     final cast = _cast;
@@ -236,7 +245,7 @@ class CastController extends ChangeNotifier implements RemotePlayback {
     if (castBlocker(source, _kind!) case final blocker?) {
       final name = _name;
       unawaited(_teardown());
-      host.castReturned(at, play: true);
+      host.castReturned(at, play: play);
       host.castProblem(CastProblem(CastProblemKind.blocked, name, blocker));
       return;
     }
@@ -244,7 +253,7 @@ class CastController extends ChangeNotifier implements RemotePlayback {
     _track = source.subtitle;
     _status = CastStatus(position: at, duration: source.duration);
     _changing = false;
-    if (_target != null) await _load(at, play: true);
+    if (_target != null) await _load(at, play: play);
   }
 
   void unchanged() {
@@ -308,6 +317,7 @@ class CastController extends ChangeNotifier implements RemotePlayback {
         playing: play,
       );
       _statusAt = DateTime.now();
+      _keepAwake();
       notifyListeners();
     } on CastNoScreen {
       if (!stale()) _fail(CastProblemKind.soundOnly, at, play: play);
@@ -404,8 +414,7 @@ class CastController extends ChangeNotifier implements RemotePlayback {
           _onEvent(const CastFinished());
         }
         return;
-      } on CastException {
-      }
+      } on CastException catch (_) {}
     }
     if (cast == _cast) _over(CastProblemKind.lost);
   }

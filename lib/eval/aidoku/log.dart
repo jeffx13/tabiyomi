@@ -1,6 +1,6 @@
 import 'package:mangayomi/utils/log/log.dart';
 
-abstract final class AidokuLogger {
+abstract final class AidokuLog {
   static void printed(String line) =>
       Logger.add(LoggerLevel.warning, '[Aidoku] $line');
 

@@ -2702,7 +2702,6 @@
   "source_advice_site_down": "পিছত পুনৰ চেষ্টা কৰক।",
   "source_advice_timed_out": "পুনৰ চেষ্টা কৰক, বা ছাইটটো চলি আছেনে চাবলৈ ৱেব ভিউত খোলক।",
   "source_advice_extension": "এক্সটেনশনৰ আপডেট বিচাৰক।",
-  "source_scrambles_pages": "{name} এ নিজৰ পৃষ্ঠাৰ ছবিবোৰ খেলিমেলি কৰে আৰু ইয়াৰ বাবে এনে এটা পদক্ষেপ লাগে যিটো এই এপে নচলায়",
   "source_pages_not_pictures": "{name} এ এনে পৃষ্ঠা দিয়ে যিবোৰ এই এপে এতিয়াও দেখুৱাব নোৱাৰে ({kind, select, image{ছবিৰ ডেটা} zip{ZIP-ৰ ভিতৰৰ ফাইল} other{পাঠ}})",
   "extension_server_answered": "এক্সটেনশন চাৰ্ভাৰে HTTP {status} উত্তৰ দিলে",
   "extension_server_silent": "এক্সটেনশন চাৰ্ভাৰে একো নপঠালে (HTTP {status})। ছেটিং > উৎস > এক্সটেনশন চাৰ্ভাৰত ই চলি আছে নেকি চাওক।",

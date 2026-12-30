@@ -8,11 +8,12 @@ import 'package:mangayomi/modules/settings/browse/extension_server/extension_ser
 import 'package:mangayomi/modules/settings/browse/extension_server/extension_server_release_service.dart';
 import 'package:path/path.dart' as path;
 
+import '../../support/test_paths.dart';
+
 void main() {
   late Directory chosen;
 
-  setUp(() => chosen = Directory.systemTemp.createTempSync('ext-server-'));
-  tearDown(() => chosen.deleteSync(recursive: true));
+  setUp(() => chosen = testFolder());
 
   File file(String name) => File(path.join(chosen.path, name));
 

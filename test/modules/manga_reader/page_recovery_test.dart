@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/page.dart';
+import 'package:mangayomi/modules/manga_reader/utils/page_image.dart';
 import 'package:mangayomi/modules/manga_reader/utils/page_recovery.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
 import 'package:mangayomi/services/http/page_load_error.dart';
@@ -126,5 +129,18 @@ void main() {
       ],
       [1, 1, 0],
     );
+  });
+
+  test('a page on screen can be saved after its address changed', () async {
+    final folder = useTestFolders();
+    final file = File('${folder.path}/shown')..writeAsBytesSync([1, 2]);
+    final page = pages.first..resolvedFilePath = file.path;
+    page.pageUrl = PageUrl('https://new.test/1/0');
+    expect(await page.getImageBytes, [1, 2]);
+
+    page
+      ..resolvedFilePath = null
+      ..pageUrl = PageUrl('data:image/png;base64,AwQ=');
+    expect(await page.getImageBytes, [3, 4]);
   });
 }

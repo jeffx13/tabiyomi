@@ -28,6 +28,7 @@ import 'package:mangayomi/services/subtitles/subtitle_search.dart';
 import 'package:mangayomi/services/subtitles/subtitle_source.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/toast.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:path/path.dart' as path;
@@ -78,8 +79,7 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
   int _request = 0;
   VoidCallback? _again;
 
-  SubtitleHit? _tapped;
-  int _line = 1;
+  final _tapped = <int, SubtitleHit>{};
 
   List<LineTrack> _tracks = const [];
   StreamSubscription<Track>? _trackChanges;
@@ -277,14 +277,11 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
     final search = _search!;
     if (line == 1 && _onFirst(hit)) return widget.onFirst(SubtitleTrack.no());
     if (line == 2 && _onSecond(hit)) return widget.lines.pickSecond(null);
-    setState(() {
-      _tapped = hit;
-      _line = line;
-    });
+    setState(() => _tapped[line] = hit);
     final FindSubtitlesPanel(:lines, :onFirst) = widget;
     final file = await search.take(hit, second: line == 2);
-    if (_tapped != hit || _line != line) return;
-    if (mounted) setState(() => _tapped = null);
+    if (_tapped[line] != hit) return;
+    if (mounted) setState(() => _tapped.remove(line));
     if (file == null || lines.episode != widget.episode.id) return;
     lines.files[file.path] = file.lines;
     final track = SubtitleTrack.uri(
@@ -318,8 +315,7 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
       for (var n = 2; await target.exists(); n++) {
         target = File(path.join(directory, '$name $n$extension'));
       }
-      await target.parent.create(recursive: true);
-      await File(file.path).copy(target.path);
+      await target.copyWhole(File(file.path));
       if (mounted) {
         botToast(context.l10n.subtitle_saved(path.basename(target.path)));
       }
@@ -863,7 +859,7 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
         backgroundColor: on ? tokens.color.accent : tokens.color.ink3,
         foregroundColor: on ? tokens.color.onAccent : tokens.color.fg,
       ),
-      icon: _tapped == hit && _line == n
+      icon: _tapped[n] == hit
           ? const SizedBox.square(
               dimension: ShioriSpace.s16,
               child: CircularProgressIndicator(strokeWidth: 2),

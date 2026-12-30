@@ -2702,7 +2702,6 @@
   "source_advice_site_down": "나중에 다시 시도하세요.",
   "source_advice_timed_out": "다시 시도하거나 웹뷰에서 열어 사이트가 정상인지 확인하세요.",
   "source_advice_extension": "확장 프로그램 업데이트를 확인하세요.",
-  "source_scrambles_pages": "{name}은(는) 페이지 이미지를 뒤섞어 제공하며, 이 앱이 실행하지 않는 단계가 필요합니다",
   "source_pages_not_pictures": "{name}이(가) 반환한 페이지는 이 앱에서 아직 표시할 수 없습니다 ({kind, select, image{이미지 데이터} zip{ZIP 항목} other{텍스트}})",
   "extension_server_answered": "확장 프로그램 서버가 HTTP {status}(으)로 응답했습니다",
   "extension_server_silent": "확장 프로그램 서버가 아무것도 보내지 않았습니다(HTTP {status}). 설정 > 소스 > 확장 프로그램 서버에서 실행 중인지 확인하세요.",

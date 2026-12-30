@@ -50,9 +50,12 @@ Future<List<SubtitleBytes>> subtitleFilesIn(
   return [(name: name, bytes: bytes)];
 }
 
-String? languageOfText(String text) {
+final _kana = RegExp(r'[ぁ-ヺ]');
+final _han = RegExp(r'[一-鿿]');
+
+List<String> languagesOfText(String text) {
   var kana = 0, hangul = 0, han = 0, latin = 0, cyrillic = 0, arabic = 0;
-  var thai = 0;
+  var persian = 0, thai = 0;
   for (final r in text.runes) {
     if (r >= 0x3041 && r <= 0x30FA) {
       kana++;
@@ -66,19 +69,26 @@ String? languageOfText(String text) {
       cyrillic++;
     } else if (r >= 0x620 && r <= 0x6FF) {
       arabic++;
+      if ('پچژگ'.contains(String.fromCharCode(r))) persian++;
     } else if (r >= 0xE01 && r <= 0xE5B) {
       thai++;
     }
   }
-  if (kana > 50 && kana * 5 > han) return 'ja';
-  if (hangul > 100) return 'ko';
-  if (han > 100) {
-    final scripts = scriptsIn(text);
+  String chinese(String words) {
+    final scripts = scriptsIn(words);
     return scripts.traditional > scripts.simplified ? 'zh-Hant' : 'zh-Hans';
   }
-  if (cyrillic > 200) return 'ru';
-  if (arabic > 200) return 'ar';
-  if (thai > 200) return 'th';
+
+  if (kana > 50 && kana * 5 > han) {
+    final rows = text.split('\n').where(_han.hasMatch);
+    final plain = [...rows.where((row) => !_kana.hasMatch(row))];
+    return [if (plain.length * 3 > rows.length) chinese(plain.join()), 'ja'];
+  }
+  if (hangul > 100) return const ['ko'];
+  if (han > 100) return [chinese(text)];
+  if (cyrillic > 200) return const ['ru'];
+  if (arabic > 200) return [persian * 100 > arabic ? 'fa' : 'ar'];
+  if (thai > 200) return const ['th'];
   if (latin > 500) {
     final words = RegExp(r"[a-z']+")
         .allMatches(text.toLowerCase())
@@ -96,7 +106,7 @@ String? languageOfText(String text) {
       "i'm",
     };
     final hits = words.where(english.contains).length;
-    if (hits * 12 > words.length) return 'en';
+    if (hits * 12 > words.length) return const ['en'];
   }
-  return null;
+  return const [];
 }

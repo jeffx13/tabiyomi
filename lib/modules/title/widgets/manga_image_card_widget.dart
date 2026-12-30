@@ -22,8 +22,6 @@ import 'package:mangayomi/modules/title/manga_detail_main.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/router/router.dart';
-import 'package:mangayomi/utils/constant.dart';
-import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/modules/widgets/bottom_text_widget.dart';
 import 'package:mangayomi/modules/widgets/cover_view_widget.dart';
 import 'package:mangayomi/services/library_removal.dart';
@@ -51,21 +49,10 @@ class MangaImageCardWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hasData = libraryManga != null;
-    final image = hasData && libraryManga!.customCoverImage != null
-        ? customCoverThumbnail(libraryManga!)
-        : coverProvider(
-            toImgUrl(
-              hasData ? libraryManga!.coverUrl : getMangaDetail!.imageUrl ?? "",
-            ),
-            headers: ref.watch(
-              headersProvider(
-                source: source.name!,
-                lang: source.lang!,
-                sourceId: source.id,
-              ),
-            ),
-            cacheMaxAge: const Duration(days: 7),
-          );
+    const fresh = Duration(days: 7);
+    final image = hasData
+        ? resolveCoverImage(libraryManga!, ref, cacheMaxAge: fresh)
+        : listedCover(getMangaDetail!, source, ref, cacheMaxAge: fresh);
     return CoverFlight(
       of: getMangaDetail!.link ?? getMangaDetail!.name,
       image: image,
@@ -142,20 +129,9 @@ class MangaImageCardListTileWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hasData = libraryManga != null;
-    final image = hasData && libraryManga!.customCoverImage != null
-        ? customCoverThumbnail(libraryManga!)
-        : coverProvider(
-            toImgUrl(
-              hasData ? libraryManga!.coverUrl : getMangaDetail!.imageUrl ?? "",
-            ),
-            headers: ref.watch(
-              headersProvider(
-                source: source.name!,
-                lang: source.lang!,
-                sourceId: source.id,
-              ),
-            ),
-          );
+    final image = hasData
+        ? resolveCoverImage(libraryManga!, ref)
+        : listedCover(getMangaDetail!, source, ref);
     return CoverFlight(
       of: getMangaDetail!.link ?? getMangaDetail!.name,
       image: image,

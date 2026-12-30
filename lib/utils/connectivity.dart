@@ -14,7 +14,9 @@ Future<bool> isOffline() async {
 Future<bool> onMobileData() async {
   try {
     final links = await Connectivity().checkConnectivity();
-    return links.contains(ConnectivityResult.mobile) && !isUnmetered(links);
+    return !isUnmetered(links) &&
+        (links.contains(ConnectivityResult.mobile) ||
+            links.contains(ConnectivityResult.satellite));
   } catch (_) {
     return false;
   }

@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/eval/lib.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/browse/extension/widgets/extension_templates.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
+import 'package:mangayomi/utils/headers.dart';
 import 'package:shiori/shiori.dart';
 
 class CreateExtension extends StatefulWidget {
@@ -203,6 +205,8 @@ class _CreateExtensionState extends State<CreateExtension> {
                                     _sourceTypeValues[_sourceTypeIndex];
                               final source = widget.editSource!;
                               sourceRepository.change([source], edited);
+                              forgetSourceHeaders(source.id);
+                              forgetExtensionService(source.id);
                               Navigator.pop(context, edited(source));
                               botToast(l10n.source_updated_successfully);
                               return;

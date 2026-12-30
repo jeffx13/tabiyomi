@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:mangayomi/utils/avif.dart';
 import 'package:mangayomi/utils/reg_exp_matcher.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 
 const List<String> knownPageImageExtensions = [
@@ -31,6 +32,9 @@ String detectImageExtension(Uint8List bytes) {
   if (isAvifImage(bytes)) return knownPageImageExtensions[4];
   return knownPageImageExtensions[0];
 }
+
+Future<void> savePageFile(String name, Uint8List bytes) =>
+    File(p.setExtension(name, detectImageExtension(bytes))).writeWhole(bytes);
 
 String imageMimeType(Uint8List bytes) => switch (detectImageExtension(bytes)) {
   '.png' => 'image/png',

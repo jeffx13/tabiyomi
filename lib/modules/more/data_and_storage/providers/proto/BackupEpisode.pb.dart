@@ -8,7 +8,7 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: curly_braces_in_flow_control_structures
 // ignore_for_file: deprecated_member_use_from_same_package, library_prefixes
-// ignore_for_file: non_constant_identifier_names
+// ignore_for_file: non_constant_identifier_names, prefer_relative_imports
 
 import 'dart:core' as $core;
 
@@ -36,7 +36,7 @@ class BackupEpisode extends $pb.GeneratedMessage {
     $core.String? summary,
     $core.String? previewUrl,
   }) {
-    final result = create();
+    final result = BackupEpisode._();
     if (url != null) result.url = url;
     if (name != null) result.name = name;
     if (scanlator != null) result.scanlator = scanlator;
@@ -60,14 +60,14 @@ class BackupEpisode extends $pb.GeneratedMessage {
 
   factory BackupEpisode.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
+      BackupEpisode()..mergeFromBuffer(data, registry);
   factory BackupEpisode.fromJson($core.String json,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
+      BackupEpisode()..mergeFromJson(json, registry);
 
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'BackupEpisode',
-      createEmptyInstance: create)
+      createEmptyInstance: BackupEpisode.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'url')
     ..aOS(2, _omitFieldNames ? '' : 'name')
     ..aOS(3, _omitFieldNames ? '' : 'scanlator')
@@ -101,14 +101,15 @@ class BackupEpisode extends $pb.GeneratedMessage {
   $pb.BuilderInfo get info_ => _i;
 
   @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use BackupEpisode() / BackupEpisode.new instead')
   static BackupEpisode create() => BackupEpisode._();
+  static $pb.GeneratedMessage $_createMessage() => BackupEpisode._();
   @$core.override
-  BackupEpisode createEmptyInstance() => create();
-  static $pb.PbList<BackupEpisode> createRepeated() =>
-      $pb.PbList<BackupEpisode>();
+  BackupEpisode createEmptyInstance() => BackupEpisode._();
   @$core.pragma('dart2js:noInline')
-  static BackupEpisode getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<BackupEpisode>(create);
+  static BackupEpisode getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<BackupEpisode>(
+          BackupEpisode.$_createMessage);
   static BackupEpisode? _defaultInstance;
 
   @$pb.TagNumber(1)

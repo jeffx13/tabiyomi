@@ -52,6 +52,10 @@ void main() {
     (tester) => _runDownloadTest(tester, 1),
   );
   testWidgets(
+    'a page whose address holds its picture is saved with the others',
+    (tester) => _runDownloadTest(tester, 0, inline: true),
+  );
+  testWidgets(
     'an entirely cached chapter packs every page without image HTTP',
     (tester) => _runDownloadTest(tester, 2),
   );
@@ -102,6 +106,7 @@ Future<void> _runDownloadTest(
   bool goesOffline = false,
   bool pausedBriefly = false,
   bool pausedLate = false,
+  bool inline = false,
 }) async {
   await tester.pumpWidget(
     MaterialApp(builder: MessageHost.over, home: const SizedBox()),
@@ -117,6 +122,7 @@ Future<void> _runDownloadTest(
         goesOffline: goesOffline,
         pausedBriefly: pausedBriefly,
         pausedLate: pausedLate,
+        inline: inline,
       ),
     );
   } finally {
@@ -133,6 +139,7 @@ Future<void> _checkDownload(
   bool goesOffline = false,
   bool pausedBriefly = false,
   bool pausedLate = false,
+  bool inline = false,
 }) async {
   final directory = useTestFolders();
   ChapterCache().customCacheDir = Directory(p.join(directory.path, 'cache'));
@@ -256,7 +263,11 @@ Future<void> _checkDownload(
           path: pagesDirectory,
           pageUrls: [
             for (var i = 0; i < 2; i++)
-              PageUrl('http://127.0.0.1:${server.port}/page/$i'),
+              PageUrl(
+                inline && i == 0
+                    ? 'data:image/png;base64,${base64Encode(image)}'
+                    : 'http://127.0.0.1:${server.port}/page/$i',
+              ),
           ],
           isLocaleList: [false, false],
           uChapDataPreload: [],
@@ -338,7 +349,10 @@ Future<void> _checkDownload(
       image,
     );
   } else {
-    expect(imageRequests, pausedBriefly ? 2 : 2 - cachedPages);
+    expect(
+      imageRequests,
+      pausedBriefly ? 2 : 2 - cachedPages - (inline ? 1 : 0),
+    );
   }
   if (!holdPacking && !failPages) {
     final archive = ZipDecoder().decodeBytes(

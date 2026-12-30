@@ -61,7 +61,9 @@ class PlayerLevels {
           : null;
       if (remembered != null) {
         _brightnessHeld = true;
-        await ScreenBrightness.set(remembered.clamp(0.0, 1.0));
+        // Set before the await, or closing saves the wrong brightness
+        brightness.value = remembered.clamp(0.0, 1.0);
+        await ScreenBrightness.set(brightness.value);
       }
       await _readBrightness();
     });

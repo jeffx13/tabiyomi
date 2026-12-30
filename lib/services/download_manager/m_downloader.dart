@@ -66,6 +66,7 @@ class MDownloader {
           headers: headers,
         ),
         _log,
+        wanted: () => downloadRepository.getById(chapter.id!) != null,
       );
       if (!subtitled) {
         await downloadRepository.change(

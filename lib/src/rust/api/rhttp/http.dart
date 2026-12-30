@@ -42,12 +42,17 @@ abstract class CancellationToken implements RustOpaqueInterface {}
 
 class HttpResponse {
   final int statusCode;
+  final String url;
   final List<(String, String)> headers;
 
-  const HttpResponse({required this.statusCode, required this.headers});
+  const HttpResponse({
+    required this.statusCode,
+    required this.url,
+    required this.headers,
+  });
 
   @override
-  int get hashCode => statusCode.hashCode ^ headers.hashCode;
+  int get hashCode => statusCode.hashCode ^ url.hashCode ^ headers.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -55,5 +60,6 @@ class HttpResponse {
       other is HttpResponse &&
           runtimeType == other.runtimeType &&
           statusCode == other.statusCode &&
+          url == other.url &&
           headers == other.headers;
 }

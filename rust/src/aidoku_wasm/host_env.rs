@@ -11,9 +11,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
     linker.func_wrap(
         "env",
         "send_partial_result",
-        |caller: Caller<'_, HostState>, value_ptr: i32| {
-            host_std::send_partial_result(&caller, value_ptr);
-        },
+        |_: Caller<'_, HostState>, _value: i32| {},
     )?;
 
     Ok(())

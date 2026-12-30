@@ -26,6 +26,7 @@ import 'package:media_kit/media_kit.dart' hide Track;
 
 import '../../support/pump_until.dart';
 import '../../support/test_db.dart';
+import '../../support/test_paths.dart';
 
 void main() {
   setUp(openTestDb);
@@ -35,8 +36,7 @@ void main() {
     Settings settings, {
     List<String> genre = const [],
   }) async {
-    final directory = Directory.systemTemp.createTempSync('skip_lookup');
-    addTearDown(() => directory.deleteSync(recursive: true));
+    final directory = testFolder();
     const channel = MethodChannel('plugins.flutter.io/path_provider');
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(channel, (_) async => directory.path);

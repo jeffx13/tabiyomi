@@ -10495,11 +10495,6 @@ class AppLocalizationsIt extends AppLocalizations {
       'Cerca un aggiornamento dell\'estensione.';
 
   @override
-  String source_scrambles_pages(String name) {
-    return '$name rimescola le immagini delle pagine e richiede un passaggio che questa app non esegue';
-  }
-
-  @override
   String source_pages_not_pictures(String name, String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'image': 'dati immagine',

@@ -10,6 +10,13 @@ import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/page_load_error.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 
+typedef FetchPicture = Future<Uint8List> Function(
+  String url, {
+  String method,
+  Map<String, String> headers,
+  Uint8List? body,
+});
+
 class ImageDownload {
   const ImageDownload({
     required this.url,
@@ -21,9 +28,13 @@ class ImageDownload {
     required this.stallLimit,
     required this.cancelToken,
     required this.showCloudFlareError,
+    this.method = 'GET',
+    this.body,
   });
 
   final String url;
+  final String method;
+  final Uint8List? body;
   final bool isPage;
   final Map<String, String>? headers;
   final int retries;
@@ -162,24 +173,27 @@ class ImageDownload {
       'Connection': 'keep-alive',
     };
 
-    var request = Request('GET', resolved);
-    request.headers.addAll(optimizedHeaders);
+    Request request() {
+      final request = Request(method, resolved)
+        ..headers.addAll(optimizedHeaders);
+      if (body case final body?) request.bodyBytes = body;
+      return request;
+    }
+
     final limits = isPage ? {'timeout': _pageRequestLimit.inSeconds} : null;
     StreamedResponse response = await MClient.init(
       reqcopyWith: limits,
       showCloudFlareError: showCloudFlareError,
-    ).send(request);
+    ).send(request());
 
     // Only 403 and 503 point at the TLS fingerprint
     if (response.statusCode == HttpStatus.forbidden ||
         response.statusCode == HttpStatus.serviceUnavailable) {
       unawaited(response.stream.listen(null).cancel());
-      final retryRequest = Request('GET', resolved);
-      retryRequest.headers.addAll(optimizedHeaders);
       final res = await MClient.init(
         reqcopyWith: {'useDartHttpClient': true, ...?limits},
         showCloudFlareError: showCloudFlareError,
-      ).send(retryRequest);
+      ).send(request());
       return res;
     }
 

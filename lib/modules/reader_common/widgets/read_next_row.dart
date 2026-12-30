@@ -26,7 +26,6 @@ class ReadNextRow extends ConsumerStatefulWidget {
     required this.after,
     this.onOpen,
     this.frame,
-    this.maxWidth = 432,
     this.margin = ShioriSpace.s24,
   });
 
@@ -35,8 +34,6 @@ class ReadNextRow extends ConsumerStatefulWidget {
   final ValueChanged<Chapter>? onOpen;
 
   final Widget Function(Widget content)? frame;
-
-  final double maxWidth;
 
   final double margin;
 
@@ -88,7 +85,7 @@ class _ReadNextRowState extends ConsumerState<ReadNextRow> {
     final anime = widget.after.itemType == ItemType.anime;
     const gap = ShioriSpace.s12;
     final width = math.min(
-      widget.maxWidth,
+      432.0,
       MediaQuery.sizeOf(context).width - widget.margin * 2,
     );
     final least =

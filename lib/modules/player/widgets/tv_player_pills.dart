@@ -21,6 +21,7 @@ class TvPlayerPillBar extends StatelessWidget {
     required this.speedListenable,
     required this.onSetSpeed,
     required this.onPickSubtitle,
+    required this.isSubtitleOn,
   });
 
   final Player player;
@@ -32,6 +33,8 @@ class TvPlayerPillBar extends StatelessWidget {
   final ValueChanged<double> onSetSpeed;
 
   final ValueChanged<SubtitleTrack> onPickSubtitle;
+
+  final bool Function(SubtitleTrack track) isSubtitleOn;
 
   @override
   Widget build(BuildContext context) {
@@ -47,8 +50,7 @@ class TvPlayerPillBar extends StatelessWidget {
             return StreamBuilder<Track>(
               stream: player.stream.track,
               initialData: player.state.track,
-              builder: (context, trackSnap) {
-                final current = trackSnap.data ?? player.state.track;
+              builder: (context, _) {
                 final subs = tracks.subtitle
                     .where((t) => t.id != 'auto' && t.id != 'no')
                     .toList();
@@ -78,9 +80,9 @@ class TvPlayerPillBar extends StatelessWidget {
                         accent: accent,
                         icon: Symbols.closed_caption_rounded,
                         label: _trackLabel(s.title, s.language, s.id),
-                        selected: s.id == current.subtitle.id,
+                        selected: isSubtitleOn(s),
                         onTap: () => onPickSubtitle(
-                          s.id == current.subtitle.id ? SubtitleTrack.no() : s,
+                          isSubtitleOn(s) ? SubtitleTrack.no() : s,
                         ),
                       ),
                   ]);

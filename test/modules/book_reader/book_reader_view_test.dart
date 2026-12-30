@@ -198,7 +198,9 @@ void main() {
     page.die();
     await tester.pump(const Duration(minutes: 5));
     final failure = find.text('Retry');
-    expect((page.reloads, failure.evaluate().length), (1, 0));
+    // A reload does nothing before the page has arrived, so load by address
+    expect(page.loads, [page.view.initialUrlRequest!.url]);
+    expect(failure, findsNothing);
     app
       ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
       ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)

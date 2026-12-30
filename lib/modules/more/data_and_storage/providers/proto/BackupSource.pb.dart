@@ -8,7 +8,7 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: curly_braces_in_flow_control_structures
 // ignore_for_file: deprecated_member_use_from_same_package, library_prefixes
-// ignore_for_file: non_constant_identifier_names
+// ignore_for_file: non_constant_identifier_names, prefer_relative_imports
 
 import 'dart:core' as $core;
 
@@ -22,7 +22,7 @@ class BackupSource extends $pb.GeneratedMessage {
     $core.String? name,
     $fixnum.Int64? sourceId,
   }) {
-    final result = create();
+    final result = BackupSource._();
     if (name != null) result.name = name;
     if (sourceId != null) result.sourceId = sourceId;
     return result;
@@ -32,14 +32,14 @@ class BackupSource extends $pb.GeneratedMessage {
 
   factory BackupSource.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
+      BackupSource()..mergeFromBuffer(data, registry);
   factory BackupSource.fromJson($core.String json,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
+      BackupSource()..mergeFromJson(json, registry);
 
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'BackupSource',
-      createEmptyInstance: create)
+      createEmptyInstance: BackupSource.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'name')
     ..aInt64(2, _omitFieldNames ? '' : 'sourceId', protoName: 'sourceId')
     ..hasRequiredFields = false;
@@ -55,14 +55,15 @@ class BackupSource extends $pb.GeneratedMessage {
   $pb.BuilderInfo get info_ => _i;
 
   @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use BackupSource() / BackupSource.new instead')
   static BackupSource create() => BackupSource._();
+  static $pb.GeneratedMessage $_createMessage() => BackupSource._();
   @$core.override
-  BackupSource createEmptyInstance() => create();
-  static $pb.PbList<BackupSource> createRepeated() =>
-      $pb.PbList<BackupSource>();
+  BackupSource createEmptyInstance() => BackupSource._();
   @$core.pragma('dart2js:noInline')
-  static BackupSource getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<BackupSource>(create);
+  static BackupSource getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<BackupSource>(
+          BackupSource.$_createMessage);
   static BackupSource? _defaultInstance;
 
   @$pb.TagNumber(1)

@@ -5,10 +5,11 @@ import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/services/epub_images.dart';
 
+import '../support/test_paths.dart';
+
 void main() {
   test('reads only the images a section points to', () {
-    final dir = Directory.systemTemp.createTempSync('epub-images-');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = testFolder();
     final archive = Archive()
       ..addFile(
         ArchiveFile.bytes('OEBPS/images/a.png', Uint8List.fromList([1])),

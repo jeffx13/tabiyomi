@@ -1,19 +1,24 @@
 import 'dart:async';
 
-import 'package:mangayomi/eval/aidoku/aidoku_ext_dart.dart' as aidoku;
+import 'package:mangayomi/eval/aidoku/log.dart';
+import 'package:mangayomi/eval/aidoku/setting.dart';
+import 'package:mangayomi/eval/aidoku/settings_store.dart';
 import 'package:mangayomi/eval/kept_value.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/source_preference_repository.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
 
 class AidokuDefaults {
   final Source source;
   const AidokuDefaults(this.source);
 
-  void keep(String sourceKey, String key, Object? value) {
-    aidoku.SettingsStore.shared.setValue(key, value);
+  void keep(String settingsKey, String key, Object? value) {
     final id = source.id;
-    if (id == null || !key.startsWith('$sourceKey.')) return;
-    final name = key.substring(sourceKey.length + 1);
+    // Don't save sign-ins for a source uninstalled while the call ran
+    if (id == null || sourceRepository.getById(id)?.isAdded != true) return;
+    SettingsStore.shared.setValue(key, value);
+    if (!key.startsWith('$settingsKey.')) return;
+    final name = key.substring(settingsKey.length + 1);
     unawaited(
       value == null
           ? sourcePreferenceRepository.deleteStringValueByKey(id, name)
@@ -25,10 +30,12 @@ class AidokuDefaults {
     );
   }
 
-  void restore(String sourceKey) {
+  /// The engine needs all of these before the source starts
+  void restore(String settingsKey, List<AidokuSetting> settings) {
+    _fill(settingsKey, settings);
     void put(String? key, Object? value) {
       if (key == null || key.isEmpty || value == null) return;
-      aidoku.SettingsStore.shared.setValue('$sourceKey.$key', value);
+      SettingsStore.shared.setValue('$settingsKey.$key', value);
     }
 
     try {
@@ -55,7 +62,48 @@ class AidokuDefaults {
         put(kept.key, decodeKept(kept.value!));
       }
     } catch (e, st) {
-      aidoku.AidokuLogger.error('AidokuService', 'restoring settings', e, st);
+      AidokuLog.error('AidokuService', 'restoring settings', e, st);
+    }
+  }
+
+  static void _fill(String settingsKey, List<AidokuSetting> settings) {
+    final store = SettingsStore.shared;
+    for (final AidokuSetting(:key, :kind) in settings) {
+      final name = '$settingsKey.$key';
+      final Object? fallback;
+      switch (kind) {
+        case GroupSetting(:final items):
+          _fill(settingsKey, items);
+          continue;
+        case SelectSetting(:final values, :final defaultValue):
+          fallback = defaultValue ?? values.firstOrNull;
+        case MultiSelectSetting(:final defaultValue):
+          fallback = defaultValue;
+        case ToggleSetting(:final defaultValue):
+          fallback = defaultValue;
+        case StepperSetting(:final defaultValue, :final minimumValue):
+          store.readWith(name, double.tryParse);
+          fallback = defaultValue ?? minimumValue;
+        case SegmentSetting(:final defaultValue):
+          store.readWith(name, int.tryParse);
+          fallback = defaultValue ?? 0;
+        case TextSetting(:final defaultValue):
+          fallback = defaultValue;
+        case EditableListSetting(:final defaultValue):
+          store.readWith(
+            name,
+            (text) => [
+              for (final entry in text.split(','))
+                if (entry.trim() case final entry when entry.isNotEmpty) entry,
+            ],
+          );
+          fallback = defaultValue;
+        case UnshownSetting():
+          continue;
+      }
+      if (key.isNotEmpty && fallback != null && store.object(name) == null) {
+        store.setValue(name, fallback);
+      }
     }
   }
 }

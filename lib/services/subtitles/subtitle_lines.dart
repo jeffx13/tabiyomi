@@ -11,7 +11,7 @@ typedef SubtitleLine = ({
 
 final _time = RegExp(r'(?:(\d+):)?(\d{1,2}):(\d{1,2})[,.](\d{1,3})');
 
-Duration? _timeOf(String text) {
+Duration? subtitleTimeOf(String text) {
   final m = _time.firstMatch(text);
   if (m == null) return null;
   return Duration(
@@ -117,7 +117,8 @@ List<SubtitleLine> parseSubtitleLines(String file) {
       } else if (row.startsWith('Dialogue:') && start >= 0 && end >= 0) {
         final fields = row.substring(9).split(',');
         if (fields.length < count) continue;
-        final from = _timeOf(fields[start]), to = _timeOf(fields[end]);
+        final from = subtitleTimeOf(fields[start]),
+            to = subtitleTimeOf(fields[end]);
         if (from == null || to == null) continue;
         final text = [
           for (final part
@@ -134,8 +135,8 @@ List<SubtitleLine> parseSubtitleLines(String file) {
     for (var i = 0; i < rows.length; i++) {
       final arrow = rows[i].indexOf('-->');
       if (arrow < 0) continue;
-      final from = _timeOf(rows[i].substring(0, arrow));
-      final to = _timeOf(rows[i].substring(arrow + 3));
+      final from = subtitleTimeOf(rows[i].substring(0, arrow));
+      final to = subtitleTimeOf(rows[i].substring(arrow + 3));
       if (from == null || to == null) continue;
       final text = <String>[];
       while (i + 1 < rows.length && rows[i + 1].trim().isNotEmpty) {

@@ -5,6 +5,9 @@ import 'package:mangayomi/utils/error_toast.dart';
 
 typedef OpenedFile = ({String name, String? path, String? error, int? size});
 
+/// A content: film has one file position, so only one player opens it
+bool isLentFilm(String resource) => resource.startsWith('content:');
+
 abstract final class OpenedFiles {
   static const _channel = MethodChannel('com.kodjodevf.mangayomi.opened_files');
 
@@ -27,6 +30,21 @@ abstract final class OpenedFiles {
       'inPlace': inPlace,
     }),
   );
+
+  static Future<({int size, Uint8List bytes})?> readLent(
+    String address,
+    int start,
+    int most,
+  ) async {
+    final part = await _channel.invokeMapMethod<String, Object>('read', {
+      'address': address,
+      'start': start,
+      'most': most,
+    });
+    return part == null
+        ? null
+        : (size: part['size']! as int, bytes: part['bytes']! as Uint8List);
+  }
 
   static void listen(void Function(List<OpenedFile> files) onFiles) {
     if (!Platform.isIOS && !Platform.isAndroid && !Platform.isMacOS) return;

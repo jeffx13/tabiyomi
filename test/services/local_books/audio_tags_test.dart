@@ -6,13 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/services/local_books/audio_tags.dart';
 import 'package:path/path.dart' as p;
 
+import '../../support/test_paths.dart';
 import 'audio_files.dart';
 
 void main() {
   late Directory dir;
 
-  setUp(() => dir = Directory.systemTemp.createTempSync('audio_tags'));
-  tearDown(() => dir.deleteSync(recursive: true));
+  setUp(() => dir = testFolder());
 
   Future<AudioTags> read(
     String name,

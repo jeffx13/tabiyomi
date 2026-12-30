@@ -10506,11 +10506,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Suche nach einem Update der Erweiterung.';
 
   @override
-  String source_scrambles_pages(String name) {
-    return '$name verwürfelt seine Seitenbilder und braucht einen Schritt, den diese App nicht ausführt';
-  }
-
-  @override
   String source_pages_not_pictures(String name, String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'image': 'Bilddaten',

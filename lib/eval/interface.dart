@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/video.dart';
+import 'package:mangayomi/services/http/image_download.dart';
 
 import 'model/filter.dart';
 import 'model/m_manga.dart';
@@ -41,4 +44,10 @@ abstract interface class ExtensionService {
   FilterList getFilterList();
 
   List<SourcePreference> getSourcePreferences();
+}
+
+abstract interface class PictureSource {
+  Future<Uint8List> getPicture(PageUrl page, FetchPicture fetch);
+
+  Future<Uint8List> getCover(String url, FetchPicture fetch);
 }

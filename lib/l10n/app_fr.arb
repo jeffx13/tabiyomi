@@ -2702,7 +2702,6 @@
   "source_advice_site_down": "Réessayez plus tard.",
   "source_advice_timed_out": "Réessayez, ou ouvrez-la dans la vue Web pour voir si le site est en ligne.",
   "source_advice_extension": "Cherchez une mise à jour de l'extension.",
-  "source_scrambles_pages": "{name} mélange les images de ses pages et demande une étape que cette application n'exécute pas",
   "source_pages_not_pictures": "{name} renvoie des pages que cette application ne sait pas encore afficher ({kind, select, image{données d'image} zip{entrée ZIP} other{texte}})",
   "extension_server_answered": "Le serveur d'extensions a répondu HTTP {status}",
   "extension_server_silent": "Le serveur d’extensions n’a rien envoyé (HTTP {status}). Vérifiez qu’il fonctionne dans Paramètres > Sources > Serveur d’extensions.",

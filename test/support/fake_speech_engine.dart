@@ -13,6 +13,8 @@ class FakeEngine implements SpeechEngine {
   Completer<bool>? _live;
   void Function(int, int)? _word;
 
+  bool held = false;
+
   bool get speaking => _live != null;
 
   void hear(String word, [int after = 0]) {
@@ -51,11 +53,19 @@ class FakeEngine implements SpeechEngine {
   }
 
   @override
-  Future<bool> pause() async => holds && speaking;
+  Future<bool> pause() async => held = holds && speaking;
   @override
-  Future<bool> resume() async => holds && speaking;
+  Future<bool> resume() async {
+    held = false;
+    return holds && speaking;
+  }
+
   @override
-  Future<void> stop() async => end(whole: false);
+  Future<void> stop() async {
+    held = false;
+    end(whole: false);
+  }
+
   @override
   void prepare(
     Iterable<SpeechText> upcoming, {

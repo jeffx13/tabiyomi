@@ -257,10 +257,6 @@ class CustomSeekBarState extends State<CustomSeekBar> {
                         child: Slider(
                           max: maxValue,
                           value: clampedValue,
-                          secondaryTrackValue: max(
-                            buffer.inMilliseconds.toDouble(),
-                            0,
-                          ),
                           onChangeStart: (value) {
                             setState(() => _dragging = true);
                           },

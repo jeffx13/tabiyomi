@@ -145,7 +145,10 @@ class _OtherSourcesState extends ConsumerState<OtherSources> {
       final episode = _episodeIn(
         Listing.of(title, await chaptersNow(ref, title.id!)),
       );
-      if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+      if (!mounted) return;
+      if (!(ModalRoute.of(context)?.isCurrent ?? false)) {
+        return setState(() => _opening = null);
+      }
       final keep = from != null && (episode != null || !_plays(from));
       if (keep) await SeriesPicks.standIn(title.id!, _home.id);
       if (!mounted) return;

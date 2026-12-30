@@ -6,10 +6,11 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
 
+import '../../support/test_paths.dart';
+
 void main() {
   test('a video cut off mid-body continues with a Range request', () async {
-    final dir = await Directory.systemTemp.createTemp('video_resume');
-    addTearDown(() => dir.delete(recursive: true));
+    final dir = testFolder();
     final content = List.generate(1000, (i) => i % 251);
     final ranges = <String?>[];
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -63,8 +64,7 @@ void main() {
   });
 
   test('a web page answered with 200 is not saved as the episode', () async {
-    final dir = await Directory.systemTemp.createTemp('video_page');
-    addTearDown(() => dir.delete(recursive: true));
+    final dir = testFolder();
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
     server.listen((request) async {
@@ -97,8 +97,7 @@ void main() {
   });
 
   test('a long percent still says what has come, for the speed', () async {
-    final dir = await Directory.systemTemp.createTemp('video_slow');
-    addTearDown(() => dir.delete(recursive: true));
+    final dir = testFolder();
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
     server.listen((request) async {

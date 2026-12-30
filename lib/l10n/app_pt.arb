@@ -2702,7 +2702,6 @@
   "source_advice_site_down": "Tente mais tarde.",
   "source_advice_timed_out": "Tente novamente ou abra na vista Web para ver se o site está disponível.",
   "source_advice_extension": "Procure uma atualização da extensão.",
-  "source_scrambles_pages": "{name} baralha as imagens das páginas e precisa de um passo que esta aplicação não executa",
   "source_pages_not_pictures": "{name} devolve páginas que esta aplicação ainda não consegue mostrar ({kind, select, image{dados de imagem} zip{entrada ZIP} other{texto}})",
   "extension_server_answered": "O servidor de extensões respondeu HTTP {status}",
   "extension_server_silent": "O servidor de extensões não enviou nada (HTTP {status}). Verifique se está a funcionar em Definições > Fontes > Servidor de extensões.",

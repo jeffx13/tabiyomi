@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:collection';
-import 'dart:io';
 
 import 'package:desktop_webview_window/desktop_webview_window.dart';
 import 'package:flutter/foundation.dart';
@@ -56,7 +55,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
     if (isWindows && !hasWebView) {
       unawaited(ExternalBrowser.open(widget.url));
       WidgetsBinding.instance.addPostFrameCallback((_) => _popWebviewRoute());
-    } else if (Platform.isLinux || Platform.isWindows) {
+    } else if (isLinux || isWindows) {
       _runWebViewDesktop();
     } else {
       setState(() {
@@ -67,7 +66,8 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
 
   @override
   void dispose() {
-    if (Platform.isLinux) {
+    // Also close the window and cookie poll on router and back pops
+    if (isLinux) {
       _linux.close();
     } else {
       _closeBrowser();
@@ -98,7 +98,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
   }
 
   void _given(String value) {
-    if (Platform.isLinux) {
+    if (isLinux) {
       _linux.close();
     } else {
       _closeBrowser();
@@ -155,7 +155,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
     if (!widget.check || _routePopped || await siteStillAsks(widget.url)) {
       return;
     }
-    if (Platform.isWindows) _closeBrowser();
+    if (isWindows) _closeBrowser();
     _popWebviewRoute(true);
   }
 
@@ -164,7 +164,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
     if (ua == defaultUserAgent) {
       ua = null;
     }
-    if (Platform.isLinux) {
+    if (isLinux) {
       await _linux.open(
         widget.url,
         title: widget.title,
@@ -222,13 +222,25 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
   bool _opened = false;
 
   void _reload() {
-    if (Platform.isLinux) {
+    if (isLinux) {
       _linux.reload();
-    } else if (_failure == null) {
+    } else if (_opened) {
       _webViewController?.reload();
     } else {
       _webViewController?.loadUrl(urlRequest: URLRequest(url: WebUri(_url)));
     }
+  }
+
+  final _ends = PageEnds();
+
+  void _pageGone() {
+    if (!mounted) return;
+    if (_ends.tryAgain()) return _reload();
+    setState(() {
+      _opened = false;
+      _failure = l10nLocalizations(context)!.cannot_open_title;
+      _progress = 1;
+    });
   }
 
   @override
@@ -275,12 +287,12 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                           tooltip: MaterialLocalizations.of(context)
                               .closeButtonTooltip,
                           onPressed: () async {
-                            if (Platform.isLinux) {
+                            if (isLinux) {
                               _linux.close();
                               _popWebviewRoute();
                               return;
                             }
-                            if (Platform.isWindows) {
+                            if (isWindows) {
                               await _keepSignIn();
                               _closeBrowser();
                             }
@@ -304,7 +316,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                       ),
                       onPressed: _canGoback
                           ? () {
-                              if (Platform.isLinux) {
+                              if (isLinux) {
                                 _linux.back();
                               } else {
                                 _webViewController?.goBack();
@@ -325,7 +337,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                       ),
                       onPressed: _canGoForward
                           ? () {
-                              if (Platform.isLinux) {
+                              if (isLinux) {
                                 _linux.forward();
                               } else {
                                 _webViewController?.goForward();
@@ -360,7 +372,8 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                         ShioriMenuItem(
                           label: l10n.open_in_browser,
                           icon: Symbols.open_in_browser_rounded,
-                          onSelected: () => Platform.isLinux
+                          // flutter_inappwebview has no Linux support
+                          onSelected: () => isLinux
                               ? ExternalBrowser.open(_url)
                               : InAppBrowser.openWithSystemBrowser(
                                   url: WebUri(_url),
@@ -372,7 +385,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                           icon: Symbols.cookie_rounded,
                           destructive: true,
                           onSelected: () async {
-                            if (Platform.isLinux) {
+                            if (isLinux) {
                               await WebviewWindow.clearAll();
                             }
                             await SiteCookies.forget(_url);
@@ -386,7 +399,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
               ),
               _progress < 1.0
                   ? ShioriProgressBar(
-                      value: Platform.isLinux ? null : _progress,
+                      value: isLinux ? null : _progress,
                       height: 2,
                     )
                   : Container(),
@@ -426,6 +439,8 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                             navigationAction,
                           ) => navigationPolicy(navigationAction),
                           onPageCommitVisible: (_, _) => _opened = true,
+                          onWebContentProcessDidTerminate: (_) => _pageGone(),
+                          onRenderProcessGone: (_, _) => _pageGone(),
                           onLoadStop: (controller, url) async {
                             await keepSignIn(controller, url.toString());
                             unawaited(_closeOncePassed());

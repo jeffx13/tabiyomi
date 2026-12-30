@@ -147,8 +147,8 @@ void main() {
     subscription.close();
     await container.pump();
 
-    expect(container.exists(_screen), isFalse);
-    expect(container.exists(trackerSyncProvider), isTrue);
+    expect(container.read(_screen.exists), isFalse);
+    expect(container.read(trackerSyncProvider.exists), isTrue);
     expect(
       identical(container.read(trackerSyncProvider.notifier), sync),
       isTrue,

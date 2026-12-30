@@ -15,6 +15,7 @@ import 'package:mangayomi/services/http/hls_playlist.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/part_headers.dart';
 import 'package:mangayomi/services/http/response_url.dart';
+import 'package:mangayomi/services/local_books/readable_file.dart';
 
 class HlsProxyService {
   HlsProxyService.at(this._address);
@@ -159,7 +160,7 @@ class HlsProxyService {
     );
   }
 
-  Future<String> createFileUrl(File file, ContentType contentType) =>
+  Future<String> createFileUrl(ReadableFile file, ContentType contentType) =>
       _createLocalUrl(
         // Some players go by the file extension
         'file.${switch (contentType.subType) {
@@ -221,15 +222,15 @@ class HlsProxyService {
 
   static Future<void> _sendFile(
     HttpRequest request,
-    File file,
+    ReadableFile file,
     ContentType contentType,
   ) async {
     final response = request.response;
-    if (!await file.exists()) {
+    final length = await file.length();
+    if (length == null) {
       response.statusCode = HttpStatus.notFound;
       return response.close();
     }
-    final length = await file.length();
     var start = 0, end = length - 1;
     final range = RegExp(r'^bytes=(\d*)-(\d*)$')
         .firstMatch(request.headers.value(HttpHeaders.rangeHeader) ?? '');

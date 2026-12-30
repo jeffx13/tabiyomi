@@ -74,6 +74,7 @@ void main() {
         rules.allows(
           manga,
           chapters: (all: chapters, read: read),
+          started: () => read > 0,
           ended: () => true,
           now: now,
         ),
@@ -108,6 +109,33 @@ void main() {
       () => db.settings.putSync(
         db.settings.getSync(227)!..filterScanlatorList = [],
       ),
+    );
+    expect(filterForUpdate([manga]), isEmpty);
+  });
+
+  test('what was read in a hidden group is a title started', () async {
+    final db = await openTestDb();
+    final manga = _manga()..id = 1;
+    db.writeTxnSync(() {
+      db.settings.putSync(
+        db.settings.getSync(227)!
+          ..libraryUpdateSkipNotStarted = true
+          ..filterScanlatorList = [
+            FilterScanlator(mangaId: 1, scanlators: ['Slow']),
+          ],
+      );
+      db.mangas.putSync(manga);
+      for (final (id, group) in [(1, 'Quick'), (2, 'Slow')]) {
+        db.chapters.putSync(
+          Chapter(id: id, mangaId: 1, name: 'Chapter $id', scanlator: group)
+            ..isRead = id == 2
+            ..manga.value = manga,
+        );
+      }
+    });
+    expect(filterForUpdate([manga]), [manga]);
+    db.writeTxnSync(
+      () => db.chapters.putSync(db.chapters.getSync(2)!..isRead = false),
     );
     expect(filterForUpdate([manga]), isEmpty);
   });

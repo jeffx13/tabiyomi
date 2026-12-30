@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/services/download_manager/subtitle_download.dart';
 
+import '../../support/test_paths.dart';
+
 void main() {
   test('names are safe, keep the extension and stay apart', () {
     expect(
@@ -27,8 +29,7 @@ void main() {
   test(
     'a failing track does not stop the others and no folder is nested',
     () async {
-      final dir = await Directory.systemTemp.createTemp('subs');
-      addTearDown(() => dir.delete(recursive: true));
+      final dir = testFolder();
       final logs = <String>[];
       final all = await downloadSubtitles(
         [Track(label: 'a/b', file: 'bad'), Track(label: 'good', file: 'ok')],
@@ -38,10 +39,33 @@ void main() {
           return [1, 2, 3];
         },
         logs.add,
+        wanted: () => true,
       );
       expect(dir.listSync().map((e) => e.uri.pathSegments.last), ['good.srt']);
       expect(logs, hasLength(2));
       expect(all, isFalse);
     },
   );
+
+  test('nothing is written once the download was deleted', () async {
+    final dir = testFolder();
+    var wanted = true;
+    final all = await downloadSubtitles(
+      [Track(label: 'one', file: '1'), Track(label: 'two', file: '2')],
+      '${dir.path}/film_subtitles',
+      (file) async {
+        wanted = file == '1';
+        return [1, 2, 3];
+      },
+      (_) {},
+      wanted: () => wanted,
+    );
+    expect(all, isFalse);
+    expect(
+      Directory('${dir.path}/film_subtitles')
+          .listSync()
+          .map((e) => e.uri.pathSegments.last),
+      ['one.srt'],
+    );
+  });
 }

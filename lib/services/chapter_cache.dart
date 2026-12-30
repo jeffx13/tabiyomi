@@ -88,16 +88,10 @@ class ChapterCache {
       final pagesRaw = decoded['pages'] as List?;
       if (pagesRaw == null || pagesRaw.isEmpty) return null;
 
-      final pageUrls = <PageUrl>[];
-      for (final item in pagesRaw) {
-        if (item is Map<String, dynamic>) {
-          final url = item['url'] as String? ?? '';
-          final headers = (item['headers'] as Map?)?.cast<String, String>();
-          pageUrls.add(PageUrl(url, headers: headers));
-        } else if (item is String) {
-          pageUrls.add(PageUrl(item));
-        }
-      }
+      final pageUrls = [
+        for (final page in pagesRaw)
+          PageUrl.fromJson(page as Map<String, dynamic>),
+      ];
 
       if (pageUrls.any((p) => _isLoopbackProxyUrl(p.url))) {
         try {
@@ -108,7 +102,7 @@ class ChapterCache {
         return null;
       }
 
-      return pageUrls.isNotEmpty ? pageUrls : null;
+      return pageUrls;
     } catch (error, stackTrace) {
       recordError(
         error,
@@ -144,14 +138,7 @@ class ChapterCache {
       final data = {
         'timestamp': now().millisecondsSinceEpoch,
         'chapterUrl': chapter.url,
-        'pages': pages
-            .map(
-              (p) => {
-                'url': p.url,
-                if (p.headers != null) 'headers': p.headers,
-              },
-            )
-            .toList(),
+        'pages': pages,
       };
 
       await file.writeWholeString(jsonEncode(data));

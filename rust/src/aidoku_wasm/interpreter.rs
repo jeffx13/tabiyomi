@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use flutter_rust_bridge::frb;
 use wasmi::{
     Config, Engine, Func, Instance, Linker, Memory, Module, Store, StoreLimits, StoreLimitsBuilder,
@@ -7,7 +5,7 @@ use wasmi::{
 };
 
 use super::host_defaults;
-use super::host_net::{self, RequestHandler};
+use super::host_net::{self, AidokuNetRequest, NetHandler};
 use super::models::*;
 use super::postcard::{PostcardReader, PostcardWriter};
 use super::store::{GlobalStore, StoredValue};
@@ -28,58 +26,29 @@ pub(crate) struct HostState {
     pub store: GlobalStore,
     pub memory: Option<Memory>,
     pub source_key: String,
-    pub print_handler: Option<Box<dyn Fn(String) + Send + Sync>>,
-    pub partial_result_handler: Option<Box<dyn Fn(Vec<u8>) + Send + Sync>>,
-    pub defaults_handler: Option<Box<dyn Fn(String) + Send + Sync>>,
-    pub request_handler: RequestHandler,
-    pub js_handler: Option<host_js::JsHandler>,
+    pub handlers: Handlers,
     pub tokio_handle: tokio::runtime::Handle,
     pub last_error: Option<String>,
     pub last_print: Option<String>,
     pub rate_limit: Option<host_net::RateLimit>,
 }
 
+pub(crate) struct Handlers {
+    pub net: NetHandler,
+    pub js: host_js::JsHandler,
+    pub draw: host_canvas::DrawHandler,
+    pub print: Box<dyn Fn(String) + Send + Sync>,
+    pub defaults: Box<dyn Fn(String) + Send + Sync>,
+}
+
 #[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct DetectedFeatures {
+pub struct AidokuSourceFeatures {
     pub provides_listings: bool,
-    pub provides_home: bool,
     pub dynamic_filters: bool,
-    pub dynamic_settings: bool,
     pub dynamic_listings: bool,
-    pub processes_pages: bool,
     pub provides_image_requests: bool,
-    pub provides_base_url: bool,
-    pub handles_deep_links: bool,
-    pub handles_basic_login: bool,
-    pub handles_web_login: bool,
-    pub handles_migration: bool,
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct ImageRequestResult {
-    pub url: String,
-    pub headers: Vec<(String, String)>,
-    pub body: Option<Vec<u8>>,
-}
-
-impl From<DetectedFeatures> for SourceFeatures {
-    fn from(f: DetectedFeatures) -> Self {
-        SourceFeatures {
-            provides_listings: f.provides_listings,
-            provides_home: f.provides_home,
-            dynamic_filters: f.dynamic_filters,
-            dynamic_settings: f.dynamic_settings,
-            dynamic_listings: f.dynamic_listings,
-            processes_pages: f.processes_pages,
-            provides_image_requests: f.provides_image_requests,
-            provides_base_url: f.provides_base_url,
-            handles_deep_links: f.handles_deep_links,
-            handles_basic_login: f.handles_basic_login,
-            handles_web_login: f.handles_web_login,
-            handles_migration: f.handles_migration,
-            ..Default::default()
-        }
-    }
+    pub processes_pages: bool,
+    pub processes_covers: bool,
 }
 
 #[frb(opaque)]
@@ -87,7 +56,7 @@ pub(crate) struct AidokuInterpreter {
     store: Store<HostState>,
     instance: Instance,
     memory: Memory,
-    pub features: DetectedFeatures,
+    pub features: AidokuSourceFeatures,
 }
 
 pub(crate) type IResult<T> = Result<T, SourceError>;
@@ -96,11 +65,7 @@ impl AidokuInterpreter {
     pub fn create(
         bytes: &[u8],
         source_key: String,
-        request_handler: RequestHandler,
-        print_handler: Option<Box<dyn Fn(String) + Send + Sync>>,
-        partial_result_handler: Option<Box<dyn Fn(Vec<u8>) + Send + Sync>>,
-        js_handler: Option<host_js::JsHandler>,
-        defaults_handler: Option<Box<dyn Fn(String) + Send + Sync>>,
+        handlers: Handlers,
         tokio_handle: tokio::runtime::Handle,
     ) -> anyhow::Result<Self> {
         let mut config = Config::default();
@@ -115,11 +80,7 @@ impl AidokuInterpreter {
             store: GlobalStore::new(),
             memory: None,
             source_key,
-            print_handler,
-            partial_result_handler,
-            defaults_handler,
-            request_handler,
-            js_handler,
+            handlers,
             tokio_handle,
             last_error: None,
             last_print: None,
@@ -146,19 +107,13 @@ impl AidokuInterpreter {
         store.data_mut().memory = Some(memory);
 
         let has = |name: &str| instance.get_func(&store, name).is_some();
-        let features = DetectedFeatures {
+        let features = AidokuSourceFeatures {
             provides_listings: has("get_manga_list"),
-            provides_home: has("get_home"),
             dynamic_filters: has("get_filters"),
-            dynamic_settings: has("get_settings"),
             dynamic_listings: has("get_listings"),
-            processes_pages: has("process_page_image"),
             provides_image_requests: has("get_image_request"),
-            provides_base_url: has("get_base_url"),
-            handles_deep_links: has("handle_deep_link"),
-            handles_basic_login: has("handle_basic_login"),
-            handles_web_login: has("handle_web_login"),
-            handles_migration: has("handle_key_migration"),
+            processes_pages: has("process_page_image"),
+            processes_covers: has("process_cover_image"),
         };
 
         let mut interpreter = Self {
@@ -184,7 +139,14 @@ impl AidokuInterpreter {
     }
 
     fn destroy(&mut self, desc: i32) {
-        self.store.data_mut().store.remove(desc);
+        self.store.data_mut().store.take(desc);
+    }
+
+    fn store_context(&mut self, context: Option<&[(String, String)]>) -> i32 {
+        let Some(context) = context else { return -1 };
+        let mut w = PostcardWriter::new();
+        w.write_map(context, |w, k| w.write_string(k), |w, v| w.write_string(v));
+        self.store_bytes(w.into_bytes())
     }
 
     fn invoke(&mut self, func: Func, params: &[Val], results: &mut [Val]) -> Result<(), String> {
@@ -298,8 +260,8 @@ impl AidokuInterpreter {
         self.destroy(chapter_desc);
         let data = self.handle_result(result?)?;
         let mut r = PostcardReader::new(&data);
-        let store_ref = &self.store.data().store;
-        r.read_list(|r| Page::from_postcard(r, store_ref))
+        let store = &mut self.store.data_mut().store;
+        r.read_list(|r| Page::from_postcard(r, store))
             .map_err(|_| SourceError::Deserialize)
     }
 
@@ -317,105 +279,70 @@ impl AidokuInterpreter {
         r.read_list(Listing::from_postcard).map_err(|_| SourceError::Deserialize)
     }
 
-    pub fn get_base_url(&mut self) -> IResult<Option<String>> {
-        let result = self.call_raw("get_base_url", &[]);
-        let data = self.handle_result(result?)?;
-        let mut r = PostcardReader::new(&data);
-        r.read_option(|r| r.read_string()).map_err(|_| SourceError::Deserialize)
-    }
-
-    pub fn handle_deep_link(&mut self, url: &str) -> IResult<Option<DeepLinkResult>> {
-        let url_desc = self.store_bytes(url.as_bytes().to_vec());
-        let result = self.call_raw("handle_deep_link", &[url_desc]);
-        self.destroy(url_desc);
-        let code = result?;
-        if code < 0 {
-            return Ok(None);
-        }
-        let data = self.handle_result(code)?;
-        let mut r = PostcardReader::new(&data);
-        DeepLinkResult::from_postcard(&mut r)
-            .map(Some)
-            .map_err(|_| SourceError::Deserialize)
-    }
-
-    pub fn handle_basic_login(&mut self, key: &str, username: &str, password: &str) -> IResult<bool> {
-        let key_desc = self.store_bytes(key.as_bytes().to_vec());
-        let user_desc = self.store_bytes(username.as_bytes().to_vec());
-        let pass_desc = self.store_bytes(password.as_bytes().to_vec());
-        let result = self.call_raw("handle_basic_login", &[key_desc, user_desc, pass_desc]);
-        self.destroy(key_desc);
-        self.destroy(user_desc);
-        self.destroy(pass_desc);
-        Ok(result? == 1)
-    }
-
-    pub fn handle_web_login(&mut self, key: &str, cookies: &[(String, String)]) -> IResult<bool> {
-        let key_desc = self.store_bytes(key.as_bytes().to_vec());
-        let mut w = PostcardWriter::new();
-        w.write_map(cookies, |w, k| w.write_string(k), |w, v| w.write_string(v));
-        let cookies_desc = self.store_bytes(w.into_bytes());
-        let result = self.call_raw("handle_web_login", &[key_desc, cookies_desc]);
-        self.destroy(key_desc);
-        self.destroy(cookies_desc);
-        Ok(result? == 1)
-    }
-
-    pub fn handle_migration(&mut self, kind: i32, manga_key: &str, chapter_key: Option<&str>) -> IResult<String> {
-        let manga_desc = self.store_bytes(manga_key.as_bytes().to_vec());
-        let chapter_desc = self.store_bytes(chapter_key.unwrap_or("").as_bytes().to_vec());
-        let result = self.call_raw("handle_key_migration", &[kind, manga_desc, chapter_desc]);
-        self.destroy(manga_desc);
-        self.destroy(chapter_desc);
-        let data = self.handle_result(result?)?;
-        let mut r = PostcardReader::new(&data);
-        r.read_string().map_err(|_| SourceError::Deserialize)
-    }
-
     pub fn get_image_request(
         &mut self,
         url: &str,
-        context: Option<&HashMap<String, String>>,
-    ) -> IResult<Option<ImageRequestResult>> {
-        if !self.features.provides_image_requests {
-            return Ok(None);
-        }
+        context: Option<&[(String, String)]>,
+    ) -> IResult<Option<AidokuNetRequest>> {
         let url_desc = self.store_bytes({
             let mut w = PostcardWriter::new();
             w.write_string(url);
             w.into_bytes()
         });
-        let ctx_desc = match context {
-            Some(ctx) => {
-                let mut w = PostcardWriter::new();
-                let entries: Vec<(String, String)> = ctx.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
-                w.write_map(&entries, |w, k| w.write_string(k), |w, v| w.write_string(v));
-                self.store_bytes(w.into_bytes())
-            }
-            None => -1,
-        };
-        let result = self.call_raw("get_image_request", &[url_desc, ctx_desc]);
+        let context_desc = self.store_context(context);
+        let result = self.call_raw("get_image_request", &[url_desc, context_desc]);
         self.destroy(url_desc);
-        if ctx_desc >= 0 {
-            self.destroy(ctx_desc);
-        }
-        let code = result?;
-        if code < 0 {
-            return Ok(None);
-        }
-        let data = self.handle_result(code)?;
-        let mut r = PostcardReader::new(&data);
-        let rid = r.read_i32().map_err(|_| SourceError::Deserialize)?;
-        if let Some(StoredValue::NetRequest(req)) = self.store.data().store.get(rid) {
-            let res = ImageRequestResult {
-                url: req.url.clone().unwrap_or_else(|| url.to_string()),
-                headers: req.headers.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
-                body: req.body.clone(),
-            };
-            self.store.data_mut().store.remove(rid);
-            return Ok(Some(res));
-        }
-        Ok(None)
+        self.destroy(context_desc);
+        let data = self.handle_result(result?)?;
+        let id = PostcardReader::new(&data)
+            .read_i32()
+            .map_err(|_| SourceError::Deserialize)?;
+        Ok(match self.store.data_mut().store.take(id) {
+            Some(StoredValue::NetRequest(request)) => request.data(),
+            _ => None,
+        })
+    }
+
+    pub fn process_page_image(
+        &mut self,
+        picture: AidokuPicture,
+        context: Option<&[(String, String)]>,
+    ) -> IResult<Vec<u8>> {
+        let context = self.store_context(context);
+        let done = self.rework("process_page_image", picture, &[context]);
+        self.destroy(context);
+        done
+    }
+
+    pub fn process_cover_image(&mut self, picture: AidokuPicture) -> IResult<Vec<u8>> {
+        self.rework("process_cover_image", picture, &[])
+    }
+
+    fn rework(
+        &mut self,
+        export: &str,
+        mut picture: AidokuPicture,
+        with: &[i32],
+    ) -> IResult<Vec<u8>> {
+        let image = self.store_bytes(std::mem::take(&mut picture.file));
+        let mut w = PostcardWriter::new();
+        picture.to_postcard(&mut w, image);
+        let response = self.store_bytes(w.into_bytes());
+        let result = self.call_raw(export, &[&[response], with].concat());
+        self.destroy(response);
+        let done = result.and_then(|result| self.handle_result(result)).and_then(|data| {
+            let id = PostcardReader::new(&data)
+                .read_i32()
+                .map_err(|_| SourceError::Deserialize)?;
+            self.store
+                .data_mut()
+                .store
+                .take_picture(id)
+                .ok_or(SourceError::Canvas)
+        });
+        // Already taken if the source returned the picture unchanged
+        self.destroy(image);
+        done
     }
 
     pub fn dispose(&mut self) {
@@ -424,23 +351,36 @@ impl AidokuInterpreter {
 }
 
 #[cfg(test)]
+impl AidokuInterpreter {
+    pub fn write(&mut self, at: usize, bytes: &[u8]) {
+        self.memory.write(&mut self.store, at, bytes).unwrap();
+    }
+
+    pub fn stored(&self, desc: i32) -> Option<&StoredValue> {
+        self.store.data().store.get(desc)
+    }
+
+    pub fn call_import(&mut self, name: &str, with: &[Val]) -> Val {
+        let func = self.instance.get_func(&self.store, name).unwrap();
+        let mut gives: Vec<Val> = func
+            .ty(&self.store)
+            .results()
+            .iter()
+            .map(|t| Val::default_for_ty(*t))
+            .collect();
+        self.invoke(func, with, &mut gives).unwrap();
+        gives.pop().unwrap_or(Val::I32(0))
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
-    use crate::aidoku_wasm::host_net::NetResponseData;
+    use crate::aidoku_wasm::guest::Guest;
 
     fn create(wasm: &[u8]) -> anyhow::Result<AidokuInterpreter> {
         let runtime = tokio::runtime::Runtime::new().unwrap();
-        let handler: RequestHandler = std::sync::Arc::new(|_| {
-            Box::pin(async {
-                NetResponseData {
-                    status_code: 0,
-                    headers: HashMap::new(),
-                    body: Vec::new(),
-                    error: None,
-                }
-            })
-        });
-        AidokuInterpreter::create(wasm, "t".into(), handler, None, None, None, None, runtime.handle().clone())
+        AidokuInterpreter::create(wasm, "t".into(), Guest::handlers(), runtime.handle().clone())
     }
 
     const SPIN: &[u8] = &[

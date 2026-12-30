@@ -396,18 +396,26 @@ class AzureSpeechClient {
 
   Future<AzureAudio> _viaSocket(String ssml, AzureCancel? cancel) async {
     final id = _id();
-    WebSocket ws;
+    final connecting = WebSocket.connect(
+      _url('/tts/cognitiveservices/websocket/v1', socket: true).toString(),
+      headers: {
+        'Ocp-Apim-Subscription-Key': key,
+        'X-ConnectionId': id,
+        'User-Agent': _agent,
+      },
+    );
+    final WebSocket ws;
     try {
-      ws = await WebSocket.connect(
-        _url('/tts/cognitiveservices/websocket/v1', socket: true).toString(),
-        headers: {
-          'Ocp-Apim-Subscription-Key': key,
-          'X-ConnectionId': id,
-          'User-Agent': _agent,
-        },
-      ).timeout(connectTimeout);
+      ws = await connecting.timeout(connectTimeout);
+    } on TimeoutException {
+      connecting.then((late) => late.close()).ignore();
+      rethrow;
     } on WebSocketException catch (e) {
-      throw _SocketFailure(e.message);
+      // 401/429 mean bad key or quota, else WebSockets may be blocked
+      throw switch (e.httpStatusCode) {
+        final status? when status == 401 || status == 429 => _http(status),
+        _ => _SocketFailure(e.message),
+      };
     }
     cancel?._onCancel(() => ws.close());
 

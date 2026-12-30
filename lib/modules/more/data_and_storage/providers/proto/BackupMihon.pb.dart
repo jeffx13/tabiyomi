@@ -8,7 +8,7 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: curly_braces_in_flow_control_structures
 // ignore_for_file: deprecated_member_use_from_same_package, library_prefixes
-// ignore_for_file: non_constant_identifier_names
+// ignore_for_file: non_constant_identifier_names, prefer_relative_imports
 
 import 'dart:core' as $core;
 
@@ -26,7 +26,7 @@ class BackupMihon extends $pb.GeneratedMessage {
     $core.Iterable<$1.BackupCategory>? backupCategories,
     $core.Iterable<$2.BackupSource>? backupSources,
   }) {
-    final result = create();
+    final result = BackupMihon._();
     if (backupManga != null) result.backupManga.addAll(backupManga);
     if (backupCategories != null)
       result.backupCategories.addAll(backupCategories);
@@ -38,20 +38,21 @@ class BackupMihon extends $pb.GeneratedMessage {
 
   factory BackupMihon.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
+      BackupMihon()..mergeFromBuffer(data, registry);
   factory BackupMihon.fromJson($core.String json,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
+      BackupMihon()..mergeFromJson(json, registry);
 
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'BackupMihon',
-      createEmptyInstance: create)
+      createEmptyInstance: BackupMihon.$_createMessage)
     ..pPM<$0.BackupManga>(1, _omitFieldNames ? '' : 'backupManga',
-        protoName: 'backupManga', subBuilder: $0.BackupManga.create)
+        protoName: 'backupManga', subBuilder: $0.BackupManga.$_createMessage)
     ..pPM<$1.BackupCategory>(2, _omitFieldNames ? '' : 'backupCategories',
-        protoName: 'backupCategories', subBuilder: $1.BackupCategory.create)
+        protoName: 'backupCategories',
+        subBuilder: $1.BackupCategory.$_createMessage)
     ..pPM<$2.BackupSource>(101, _omitFieldNames ? '' : 'backupSources',
-        protoName: 'backupSources', subBuilder: $2.BackupSource.create)
+        protoName: 'backupSources', subBuilder: $2.BackupSource.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -65,13 +66,15 @@ class BackupMihon extends $pb.GeneratedMessage {
   $pb.BuilderInfo get info_ => _i;
 
   @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use BackupMihon() / BackupMihon.new instead')
   static BackupMihon create() => BackupMihon._();
+  static $pb.GeneratedMessage $_createMessage() => BackupMihon._();
   @$core.override
-  BackupMihon createEmptyInstance() => create();
-  static $pb.PbList<BackupMihon> createRepeated() => $pb.PbList<BackupMihon>();
+  BackupMihon createEmptyInstance() => BackupMihon._();
   @$core.pragma('dart2js:noInline')
-  static BackupMihon getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<BackupMihon>(create);
+  static BackupMihon getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<BackupMihon>(
+          BackupMihon.$_createMessage);
   static BackupMihon? _defaultInstance;
 
   @$pb.TagNumber(1)

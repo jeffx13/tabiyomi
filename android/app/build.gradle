@@ -12,7 +12,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace "app.tabiyomi"
-    compileSdkVersion 36
+    compileSdkVersion 37
     ndkVersion flutter.ndkVersion
 
     compileOptions {
@@ -29,7 +29,7 @@ android {
     }
 
     defaultConfig {
-
+        
         applicationId "app.tabiyomi"
         minSdkVersion flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion

@@ -17,6 +17,7 @@ import 'package:mangayomi/services/sync/storage/sync_storage.dart';
 import 'package:mangayomi/services/sync/sync_change_collector.dart';
 import 'package:mangayomi/services/sync/sync_entity_applier.dart';
 import 'package:mangayomi/services/sync/sync_transport.dart';
+import 'package:mangayomi/services/sync/untold_removals.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/services/sync_host/sync_host_providers.dart';
 import 'package:mangayomi/models/sync_preference.dart';
@@ -305,10 +306,12 @@ class SyncServer extends _$SyncServer {
     int? startedAt,
     int? over,
     bool keepsDeletions = false,
+    UntoldRemovals? deleted,
   }) async {
     final isNew = mangaRepository.countFavorites() == 0;
     final chunks = [...?changed?.chunked(maxRowsPerEntity)];
     final removals = changed?.removals;
+    final gone = deleted ?? removals ?? UntoldRemovals.fromNow();
     final deviceName = await (_deviceName ??= thisDeviceName());
     var toldRemovals = removals == null;
     final progress = ref.read(syncProgressProvider(syncId: syncId).notifier);
@@ -382,7 +385,7 @@ class SyncServer extends _$SyncServer {
         waiting: waiting,
         takeSettings: isNew,
         takeIds: changed == null,
-        removals: removals,
+        removals: gone,
       );
       if (settingsChanged && ref.mounted) {
         invalidateSettingsDerivedProviders(ref);
@@ -404,7 +407,7 @@ class SyncServer extends _$SyncServer {
         }
         final unapplied = waiting.values
             .expand((rows) => rows)
-            .where((row) => !(removals?.holdsTitleOf(row) ?? false))
+            .where((row) => !gone.holdsTitleOf(row))
             .length;
         if (unapplied > 0) {
           recordError(
@@ -433,7 +436,9 @@ class SyncServer extends _$SyncServer {
           await removals?.clear();
         }
         _unsent = changed?.unsent ?? const [];
-        if (removals?.anyCameBack ?? false) return _syncLoop(since: 0);
+        if (removals?.anyCameBack ?? false) {
+          return _syncLoop(since: 0, deleted: UntoldRemovals.read());
+        }
         return true;
       }
     }

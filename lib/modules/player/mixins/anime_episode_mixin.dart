@@ -34,6 +34,7 @@ import 'package:mangayomi/services/opened_videos.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 import 'package:mangayomi/services/source_failure.dart';
+import 'package:mangayomi/utils/desktop_window.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -290,7 +291,7 @@ mixin AnimeEpisodeMixin
 
     final isFullScreen = ref.read(fullscreenProvider);
     if (!hasNext && isDesktop && isFullScreen) {
-      unawaited(setFullScreen(value: false));
+      DesktopWindow.app.isFullScreen = false;
       ref.read(fullscreenProvider.notifier).state = false;
       widget.desktopFullScreenPlayer.call(false);
     }
@@ -594,11 +595,9 @@ mixin AnimeEpisodeMixin
     if (_leaving) return;
     _leaving = true;
     if (isDesktop && ref.read(fullscreenProvider)) {
-      final isFullScreen = await setFullScreen(value: false);
-      if (mounted) {
-        ref.read(fullscreenProvider.notifier).state = isFullScreen;
-        widget.desktopFullScreenPlayer.call(isFullScreen);
-      }
+      DesktopWindow.app.isFullScreen = false;
+      ref.read(fullscreenProvider.notifier).state = false;
+      widget.desktopFullScreenPlayer.call(false);
     }
     restoreSystemUI();
     if (!goesOnWithoutPage) await _retireVideoTexture();

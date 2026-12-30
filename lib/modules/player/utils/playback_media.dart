@@ -1,8 +1,7 @@
 import 'dart:io';
 
+import 'package:mangayomi/services/local_books/opened_files.dart';
 import 'package:media_kit/media_kit.dart';
-
-bool isLentFilm(String resource) => resource.startsWith('content:');
 
 /// media_kit's URI parser drops the host of a Windows UNC path
 Media playbackMedia(

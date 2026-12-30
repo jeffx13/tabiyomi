@@ -8,7 +8,7 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: curly_braces_in_flow_control_structures
 // ignore_for_file: deprecated_member_use_from_same_package, library_prefixes
-// ignore_for_file: non_constant_identifier_names
+// ignore_for_file: non_constant_identifier_names, prefer_relative_imports
 
 import 'dart:core' as $core;
 
@@ -24,7 +24,7 @@ class BackupCategory extends $pb.GeneratedMessage {
     $fixnum.Int64? id,
     $fixnum.Int64? flags,
   }) {
-    final result = create();
+    final result = BackupCategory._();
     if (name != null) result.name = name;
     if (order != null) result.order = order;
     if (id != null) result.id = id;
@@ -36,14 +36,14 @@ class BackupCategory extends $pb.GeneratedMessage {
 
   factory BackupCategory.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
+      BackupCategory()..mergeFromBuffer(data, registry);
   factory BackupCategory.fromJson($core.String json,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
+      BackupCategory()..mergeFromJson(json, registry);
 
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'BackupCategory',
-      createEmptyInstance: create)
+      createEmptyInstance: BackupCategory.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'name')
     ..aInt64(2, _omitFieldNames ? '' : 'order')
     ..aInt64(3, _omitFieldNames ? '' : 'id')
@@ -61,14 +61,15 @@ class BackupCategory extends $pb.GeneratedMessage {
   $pb.BuilderInfo get info_ => _i;
 
   @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use BackupCategory() / BackupCategory.new instead')
   static BackupCategory create() => BackupCategory._();
+  static $pb.GeneratedMessage $_createMessage() => BackupCategory._();
   @$core.override
-  BackupCategory createEmptyInstance() => create();
-  static $pb.PbList<BackupCategory> createRepeated() =>
-      $pb.PbList<BackupCategory>();
+  BackupCategory createEmptyInstance() => BackupCategory._();
   @$core.pragma('dart2js:noInline')
-  static BackupCategory getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<BackupCategory>(create);
+  static BackupCategory getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<BackupCategory>(
+          BackupCategory.$_createMessage);
   static BackupCategory? _defaultInstance;
 
   @$pb.TagNumber(1)

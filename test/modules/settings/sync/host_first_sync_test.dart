@@ -1,6 +1,5 @@
 // ignore_for_file: depend_on_referenced_packages
 import 'dart:async';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -22,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../support/pump_until.dart';
 import '../../../support/test_app.dart';
 import '../../../support/test_db.dart';
+import '../../../support/test_paths.dart';
 
 class _Controller extends SyncHostController {
   @override
@@ -85,7 +85,9 @@ class _Saver extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
+    List<String>? allowedExtensions,
     Function(FilePickerStatus)? onFileSaving,
+    DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
     LinuxOptions linuxOptions = const LinuxOptions(),
     WebOptions webOptions = const WebOptions(),
@@ -124,8 +126,7 @@ void main() {
   });
 
   testWidgets('a backup the host keeps can be saved as a file', (tester) async {
-    final root = Directory.systemTemp.createTempSync('kept');
-    addTearDown(() => root.deleteSync(recursive: true));
+    final root = testFolder();
     final kept = KeptBackup(
       device: 'A' * 64,
       deviceName: 'Phone',

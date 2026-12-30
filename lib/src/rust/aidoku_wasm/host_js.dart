@@ -4,72 +4,131 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'host_net.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
+part 'host_js.freezed.dart';
 
-enum AidokuJsAction {
-  createContext,
-  evaluate,
-  evaluateAsync,
-  getProperty,
-  destroyContext,
-  webviewCreate,
-  webviewSetRuleList,
-  webviewLoad,
-  webviewLoadHtml,
-  webviewWaitForLoad,
-  webviewEval,
-  webviewEvalAsync,
-  webviewAddUserScript,
-  webviewGetCookies,
-  webviewDeleteCookie,
-  webviewDestroy,
-}
+class AidokuCookie {
+  final String name;
+  final String value;
+  final PlatformInt64? expires;
+  final String domain;
+  final String path;
+  final bool secure;
+  final bool httpOnly;
 
-class AidokuJsRequest {
-  final int contextId;
-  final AidokuJsAction action;
-  final String script;
-  final String? extra;
-
-  const AidokuJsRequest({
-    required this.contextId,
-    required this.action,
-    required this.script,
-    this.extra,
+  const AidokuCookie({
+    required this.name,
+    required this.value,
+    this.expires,
+    required this.domain,
+    required this.path,
+    required this.secure,
+    required this.httpOnly,
   });
 
   @override
   int get hashCode =>
-      contextId.hashCode ^ action.hashCode ^ script.hashCode ^ extra.hashCode;
+      name.hashCode ^
+      value.hashCode ^
+      expires.hashCode ^
+      domain.hashCode ^
+      path.hashCode ^
+      secure.hashCode ^
+      httpOnly.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AidokuCookie &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          value == other.value &&
+          expires == other.expires &&
+          domain == other.domain &&
+          path == other.path &&
+          secure == other.secure &&
+          httpOnly == other.httpOnly;
+}
+
+@freezed
+sealed class AidokuJsAction with _$AidokuJsAction {
+  const AidokuJsAction._();
+
+  const factory AidokuJsAction.createContext() = AidokuJsAction_CreateContext;
+  const factory AidokuJsAction.evaluate(String field0) =
+      AidokuJsAction_Evaluate;
+  const factory AidokuJsAction.evaluateAsync(String field0) =
+      AidokuJsAction_EvaluateAsync;
+  const factory AidokuJsAction.getProperty(String field0) =
+      AidokuJsAction_GetProperty;
+  const factory AidokuJsAction.destroyContext() = AidokuJsAction_DestroyContext;
+  const factory AidokuJsAction.createWebView() = AidokuJsAction_CreateWebView;
+  const factory AidokuJsAction.setRuleList(String field0) =
+      AidokuJsAction_SetRuleList;
+  const factory AidokuJsAction.load(AidokuNetRequest field0) =
+      AidokuJsAction_Load;
+  const factory AidokuJsAction.loadHtml({
+    required String html,
+    String? baseUrl,
+  }) = AidokuJsAction_LoadHtml;
+  const factory AidokuJsAction.waitForLoad() = AidokuJsAction_WaitForLoad;
+  const factory AidokuJsAction.evaluateInPage(String field0) =
+      AidokuJsAction_EvaluateInPage;
+  const factory AidokuJsAction.evaluateAsyncInPage(String field0) =
+      AidokuJsAction_EvaluateAsyncInPage;
+  const factory AidokuJsAction.addUserScript({
+    required String source,
+    required bool atDocumentEnd,
+    required bool forMainFrameOnly,
+  }) = AidokuJsAction_AddUserScript;
+  const factory AidokuJsAction.getCookies() = AidokuJsAction_GetCookies;
+  const factory AidokuJsAction.deleteCookie({
+    required String name,
+    String? value,
+    String? domain,
+  }) = AidokuJsAction_DeleteCookie;
+  const factory AidokuJsAction.deleteAllCookies() =
+      AidokuJsAction_DeleteAllCookies;
+  const factory AidokuJsAction.destroyWebView() = AidokuJsAction_DestroyWebView;
+}
+
+class AidokuJsRequest {
+  final int id;
+  final AidokuJsAction action;
+
+  const AidokuJsRequest({required this.id, required this.action});
+
+  @override
+  int get hashCode => id.hashCode ^ action.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AidokuJsRequest &&
           runtimeType == other.runtimeType &&
-          contextId == other.contextId &&
-          action == other.action &&
-          script == other.script &&
-          extra == other.extra;
+          id == other.id &&
+          action == other.action;
 }
 
 class AidokuJsResponse {
-  final bool success;
   final String? result;
+  final List<AidokuCookie> cookies;
   final String? error;
 
-  const AidokuJsResponse({required this.success, this.result, this.error});
+  const AidokuJsResponse({this.result, required this.cookies, this.error});
 
   @override
-  int get hashCode => success.hashCode ^ result.hashCode ^ error.hashCode;
+  int get hashCode => result.hashCode ^ cookies.hashCode ^ error.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AidokuJsResponse &&
           runtimeType == other.runtimeType &&
-          success == other.success &&
           result == other.result &&
+          cookies == other.cookies &&
           error == other.error;
 }

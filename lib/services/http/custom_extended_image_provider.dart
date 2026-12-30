@@ -92,7 +92,10 @@ class CustomExtendedNetworkImageProvider
     this.cacheMaxAge = const Duration(days: 30),
     this.showCloudFlareError = false,
     this.isPage = false,
+    this.fromSource,
   });
+
+  final Future<Uint8List> Function(FetchPicture fetch)? fromSource;
 
   final bool isPage;
 
@@ -381,18 +384,39 @@ class CustomExtendedNetworkImageProvider
     CustomExtendedNetworkImageProvider key,
     StreamController<ImageChunkEvent>? chunkEvents,
   ) async {
-    if (key.url.startsWith('data:')) return tryDecodeDataUri(key.url);
-    return ImageDownload(
-      url: key.url,
-      isPage: isPage,
-      headers: headers,
-      retries: retries,
-      timeRetry: timeRetry,
-      timeLimit: timeLimit,
-      stallLimit: stallLimit,
-      cancelToken: cancelToken,
-      showCloudFlareError: showCloudFlareError,
-    ).run(chunkEvents);
+    Future<Uint8List?> fetch(
+      String url, {
+      String method = 'GET',
+      Map<String, String> headers = const {},
+      Uint8List? body,
+    }) async {
+      if (url.startsWith('data:')) return tryDecodeDataUri(url);
+      return ImageDownload(
+        url: url,
+        method: method,
+        body: body,
+        isPage: isPage,
+        headers: {...?this.headers, ...headers},
+        retries: retries,
+        timeRetry: timeRetry,
+        timeLimit: timeLimit,
+        stallLimit: stallLimit,
+        cancelToken: cancelToken,
+        showCloudFlareError: showCloudFlareError,
+      ).run(chunkEvents);
+    }
+
+    final fromSource = this.fromSource;
+    if (fromSource == null) return fetch(key.url);
+    try {
+      return await fromSource(
+        (url, {method = 'GET', headers = const {}, body}) async =>
+            await fetch(url, method: method, headers: headers, body: body) ??
+            (throw StateError('No picture at $url')),
+      );
+    } catch (error, stack) {
+      Error.throwWithStackTrace(PageLoadError.from(error), stack);
+    }
   }
 
   @override

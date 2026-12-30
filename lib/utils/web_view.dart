@@ -8,6 +8,21 @@ WebViewEnvironment? webViewEnvironment;
 
 bool get hasWebView => isMobile || isApple || webViewEnvironment != null;
 
+class PageEnds {
+  final _times = <DateTime>[];
+
+  /// A page too big for memory would reload forever
+  bool tryAgain() {
+    final now = DateTime.now();
+    _times
+      ..removeWhere((t) => now.difference(t) > const Duration(minutes: 1))
+      ..add(now);
+    return _times.length < 3;
+  }
+
+  void clear() => _times.clear();
+}
+
 /// Linux WebViews report strings as JSON, quotes included.
 String unquoteJsString(String text) {
   final value = text.trim();

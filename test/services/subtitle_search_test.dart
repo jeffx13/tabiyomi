@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -17,6 +18,7 @@ import 'package:mangayomi/services/subtitles/subtitle_text.dart';
 import 'package:mangayomi/services/subtitles/xunlei_source.dart';
 
 import '../support/series_memory.dart';
+import '../support/test_paths.dart';
 
 String _srt(String text) =>
     [for (var i = 10; i < 30; i++) '$i\n00:00:$i,000 --> 00:00:$i,900\n$text\n']
@@ -76,6 +78,16 @@ class _Rows extends SubtitleSource {
   Future<List<SubtitleHit>> find(SubtitleAsk ask) async => rows;
 }
 
+class _Slow extends SubtitleSource {
+  final answer = Completer<List<SubtitleHit>>();
+
+  @override
+  SubtitleSourceId get id => SubtitleSourceId.gestdown;
+
+  @override
+  Future<List<SubtitleHit>> find(SubtitleAsk ask) => answer.future;
+}
+
 class _Names extends SubtitleSource {
   List<String> names = const [];
 
@@ -94,10 +106,9 @@ void main() {
   final memory = <String, Map<String, dynamic>>{};
 
   setUp(() {
-    cache = Directory.systemTemp.createTempSync('subtitles_test');
+    cache = testFolder();
     useSeriesMemory(memory);
   });
-  tearDown(() => cache.deleteSync(recursive: true));
 
   SubtitleSearch search(int episode) {
     final net = _net();
@@ -144,6 +155,7 @@ void main() {
   SubtitleSearch one(
     Future<http.Response> Function(http.Request request) answer, {
     int episode = 5,
+    List<String> languages = const ['en'],
   }) {
     final net = ServiceNet(client: MockClient(answer));
     return SubtitleSearch(
@@ -152,7 +164,7 @@ void main() {
         episode: episode,
         seriesId: 1,
       ),
-      languages: const ['en'],
+      languages: languages,
       sources: const [],
       net: net,
       cache: () async => cache,
@@ -160,9 +172,9 @@ void main() {
     );
   }
 
-  SubtitleHit hit(String name) => SubtitleHit(
+  SubtitleHit hit(String name, {String language = 'en'}) => SubtitleHit(
     source: SubtitleSourceId.openSubtitles,
-    language: 'en',
+    language: language,
     name: name,
     url: Uri.parse('https://files.example/$name'),
   );
@@ -391,8 +403,80 @@ void main() {
   });
 
   test('the language of a text is told by its letters', () {
-    expect(languageOfText(_japanese * 5), 'ja');
-    expect(languageOfText('我們的時間到了你為什麼' * 20), 'zh-Hant');
+    expect(languagesOfText('$_japanese\n' * 5), ['ja']);
+    expect(languagesOfText('$_chinese\n$_japanese\n' * 5), ['zh-Hans', 'ja']);
+    expect(languagesOfText('我們的時間到了你為什麼' * 20), ['zh-Hant']);
+    expect(languagesOfText('من فکر می‌کنم که این چیز بزرگی است ' * 20), ['fa']);
+    expect(languagesOfText('أعتقد أن هذا شيء كبير جدا يا صديقي ' * 20), ['ar']);
+  });
+
+  test('a file in Chinese and Japanese is taken under either label', () async {
+    for (final language in ['zh-Hans', 'ja']) {
+      final found = one(
+        (_) async => http.Response.bytes(
+          utf8.encode(_srt('$_chinese\n$_japanese')),
+          200,
+        ),
+        languages: [language],
+      );
+      final both = hit('Show [05].chs&jpn.ass', language: language);
+      expect((await found.take(both))?.language, language);
+      expect(both.problem, isNull);
+    }
+  });
+
+  test('a source switched off while it searches stays off', () async {
+    final slow = _Slow();
+    final found = SubtitleSearch(
+      episode: const EpisodeQuery(names: ['Show'], episode: 5),
+      languages: const ['en'],
+      sources: [slow],
+      net: _net(),
+      cache: () async => cache,
+      options: const SubtitleOptions(),
+    );
+    final searching = found.search();
+    await pumpEventQueue();
+    await found.setOn(slow.id, false);
+    slow.answer.complete([hit('Show 05.srt')]);
+    await searching;
+    expect(found.hits, isEmpty);
+    expect(found.sources.single.state, SubtitleSourceState.off);
+  });
+
+  test('a panel closed while a file loads remembers its own title', () async {
+    memory['1 subtitles'] = {'imdb': 'tt9', 'title': 'Another'};
+    final loading = Completer<void>();
+    final net = ServiceNet(
+      client: MockClient((request) async {
+        await loading.future;
+        return http.Response(_srt('the words of the film'), 200);
+      }),
+    );
+    final found = SubtitleSearch(
+      episode: const EpisodeQuery(names: ['Show'], episode: 5, seriesId: 1),
+      languages: const ['en'],
+      sources: [
+        _Rows([hit('Show 05.srt')]),
+      ],
+      net: net,
+      imdb: 'tt1',
+      cache: () async => cache,
+      options: const SubtitleOptions(),
+    );
+    await found.search();
+    final taken = found.take(found.hits.single);
+    await pumpEventQueue();
+    found.dispose();
+    loading.complete();
+    expect(await taken, isNotNull);
+    expect(memory['1 subtitles']!['imdb'], 'tt1');
+  });
+
+  test('a language nobody asked for is known by three letters too', () {
+    expect(languageOfLabel('swe'), 'swe');
+    expect(languageOfLabel('deu'), 'de');
+    expect(languageOfLabel('und'), unknownLanguage);
   });
 
   test('subtitle files come out of a zip, a 7z gives none', () async {
@@ -431,11 +515,20 @@ void main() {
     expect(XunleiSource.queryOf('庆余年 第二季', 2, 10, false), '庆余年 第2季 10');
   });
 
+  test('a title is asked for up to its colon, unless that is no name', () {
+    String query(String name) => XunleiSource.queryOf(name, 1, 1, false);
+    expect(query('鬼灭之刃：无限列车篇'), '鬼灭之刃 01');
+    expect(query('Re：从零开始的异世界生活'), 'Re：从零开始的异世界生活 01');
+    expect(query('Re:ZERO'), 'Re:ZERO 01');
+  });
+
   test('a name says its season and episode', () {
     expect(numbersIn('Show.S02E05.720p.srt'), (2, 5));
     expect(numbersIn('[Group] Show - 05 [1080p].ass'), (null, 5));
     expect(numbersIn('庆余年 第二季 第10集.srt'), (2, 10));
     expect(numbersIn('葬送的芙莉莲 05.srt'), (null, 5));
+    expect(numbersIn('Show.05.chs&eng.ass'), (null, 5));
+    expect(numbersIn('Show.05.chs_eng.ass'), (null, 5));
     expect(numbersIn('Film (2023).srt'), (null, null));
     expect(namesShow('葬送的芙莉蓮 05.srt', const ['葬送的芙莉莲']), isTrue);
   });

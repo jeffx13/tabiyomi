@@ -8,6 +8,7 @@ import 'package:mangayomi/services/sync/storage/sync_storage.dart';
 import 'package:mangayomi/services/sync/storage/webdav_storage.dart';
 import 'package:mangayomi/services/sync/sync_transport.dart';
 
+import '../../../support/test_paths.dart';
 import 'webdav_server.dart';
 
 WebDavStorage _client(
@@ -36,8 +37,7 @@ void main() {
       server
         ..signIn = ('jo', 'secret')
         ..digest = true;
-      final dir = Directory.systemTemp.createTempSync('webdav');
-      addTearDown(() => dir.deleteSync(recursive: true));
+      final dir = testFolder();
       final from = File('${dir.path}/from')
         ..writeAsBytesSync(List.filled(9000, 7));
       final storage = _client(server.address);

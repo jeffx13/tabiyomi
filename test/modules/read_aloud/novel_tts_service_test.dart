@@ -731,6 +731,23 @@ void main() {
       expect(fallbacks, isEmpty);
     });
 
+    test('a sample in the voice that reads is heard', () async {
+      await start(['One.', 'Two.']);
+      final sample = tts.sample(
+        'This is how I sound.',
+        locale: 'en-US',
+        voice: ava['en'],
+        rate: 1,
+        pitch: 1,
+      );
+      await waitUntil(() => cloud.spoken.length == 2);
+      expect((tts.waiting, cloud.held), (true, false));
+      await tts.endSample();
+      await sample;
+      await waitUntil(() => cloud.spoken.length == 3);
+      expect(cloud.spoken.last.text, 'One.');
+    });
+
     test('what the system says over it ends as it reads on', () async {
       final calls = <String>[];
       plugin((call) async {
@@ -916,6 +933,7 @@ void main() {
       tts.wait();
       await waitUntil(() => calls.any((c) => c.$1 == 'pause'));
       await settle();
+      tts.setSpeed(1.5);
       expect((await tts.wordFile('here', 'en'))?.bytes, [1, 2]);
       tts.goOn();
       await waitUntil(() => said().length == 2);

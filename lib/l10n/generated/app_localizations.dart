@@ -16384,12 +16384,6 @@ abstract class AppLocalizations {
   /// **'Look for an update of the extension.'**
   String get source_advice_extension;
 
-  /// No description provided for @source_scrambles_pages.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} scrambles its page images and needs a step this app does not run'**
-  String source_scrambles_pages(String name);
-
   /// No description provided for @source_pages_not_pictures.
   ///
   /// In en, this message translates to:

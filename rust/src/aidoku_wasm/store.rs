@@ -2,10 +2,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use flutter_rust_bridge::frb;
-use image::RgbaImage;
 use parking_lot::Mutex;
 use scraper::Html;
 
+use super::host_canvas::{AidokuFont, Canvas, Picture};
 use super::host_net::NetRequestState;
 
 #[frb(opaque)]
@@ -27,11 +27,11 @@ pub(crate) enum StoredValue {
     HtmlDocRoot(Arc<HtmlDoc>),
     HtmlNode(HtmlNode),
     HtmlNodeList(Vec<HtmlNode>),
-    CanvasContext(RgbaImage),
-    Image(RgbaImage),
+    Canvas(Canvas),
+    Image(Picture),
+    Font(AidokuFont),
     JsContext,
-    WebviewContext,
-    JsPlaceholder,
+    WebView,
 }
 
 #[frb(opaque)]
@@ -68,10 +68,22 @@ impl GlobalStore {
         self.storage.insert(desc, value);
     }
 
-    pub fn remove(&mut self, desc: i32) {
-        self.storage.remove(&desc);
-        if self.storage.is_empty() {
-            self.next = 1;
+    pub fn canvas(&mut self, desc: i32) -> Option<&mut Canvas> {
+        match self.storage.get_mut(&desc)? {
+            StoredValue::Canvas(canvas) => Some(canvas),
+            _ => None,
+        }
+    }
+
+    pub fn take(&mut self, desc: i32) -> Option<StoredValue> {
+        self.storage.remove(&desc)
+    }
+
+    pub fn take_picture(&mut self, desc: i32) -> Option<Vec<u8>> {
+        match self.take(desc)? {
+            StoredValue::Image(picture) => picture.into_file(),
+            StoredValue::Bytes(file) => Some(file),
+            _ => None,
         }
     }
 
@@ -82,7 +94,7 @@ impl GlobalStore {
 
     pub fn as_bytes(&self, desc: i32) -> Option<Vec<u8>> {
         match self.storage.get(&desc)? {
-            StoredValue::Bytes(b) => Some(b.clone()),
+            StoredValue::Bytes(bytes) => Some(bytes.clone()),
             _ => None,
         }
     }

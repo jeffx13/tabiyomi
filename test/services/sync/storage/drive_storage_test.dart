@@ -10,6 +10,7 @@ import 'package:mangayomi/services/sync/storage/storage_sync.dart';
 import 'package:mangayomi/services/sync/storage/sync_storage.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 
+import '../../../support/test_paths.dart';
 import 'fake_drive.dart';
 
 const _client = GoogleClient('123-abc.apps.googleusercontent.com', secret: 's');
@@ -25,9 +26,8 @@ void main() {
   setUp(() {
     drive = FakeDrive();
     waited = [];
-    dir = Directory.systemTemp.createTempSync('drive');
+    dir = testFolder();
   });
-  tearDown(() => dir.deleteSync(recursive: true));
 
   DriveStorage storage() => DriveStorage(
     DriveTokens(_client, 'refresh', drive),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
+import 'package:mangayomi/utils/desktop_window.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/player/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/modules/player/utils/phone_orientation.dart';
@@ -90,7 +91,7 @@ mixin AnimePlayerOrientationMixin<T extends riv.ConsumerStatefulWidget>
           mayEnterFullScreenOnItsOwn;
       // The window isn't ready until after the first frame
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        setFullScreen(value: global);
+        DesktopWindow.app.isFullScreen = global;
         ref.read(fullscreenProvider.notifier).state = global;
         onFullscreen(global);
       });
@@ -112,18 +113,15 @@ mixin AnimePlayerOrientationMixin<T extends riv.ConsumerStatefulWidget>
     _setFullscreenOnPhone(landscape);
   }
 
-  Future<void> switchFullscreen(
-    bool isFullscreen,
-    ValueChanged<bool> onFullscreen,
-  ) async {
+  void switchFullscreen(bool isFullscreen, ValueChanged<bool> onFullscreen) {
+    final on = !isFullscreen;
     if (isDesktop) {
-      final now = await setFullScreen(value: !isFullscreen);
-      ref.read(fullscreenProvider.notifier).state = now;
-      onFullscreen(now);
+      DesktopWindow.app.isFullScreen = on;
+      ref.read(fullscreenProvider.notifier).state = on;
     } else {
       toggleFullscreenOnPhone(isFullscreen);
-      onFullscreen(!isFullscreen);
     }
+    onFullscreen(on);
   }
 
   void startOrientation(bool landscape) {

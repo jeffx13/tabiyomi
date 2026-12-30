@@ -14,6 +14,7 @@ import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:path/path.dart' as p;
 
 import '../../support/test_db.dart';
+import '../../support/test_paths.dart';
 import '../../support/titles.dart';
 
 String _word(int sentence, int word) =>
@@ -32,8 +33,7 @@ void main() {
   test('a book is listened to once, from where one is, and keeps what was '
       'heard when stopped; a file iCloud holds comes in its turn', () async {
     final db = await openTestDb();
-    final folder = Directory.systemTemp.createTempSync('listening');
-    addTearDown(() => folder.deleteSync(recursive: true));
+    final folder = testFolder();
     BookVoice.instance.directory = folder;
     addTearDown(() => BookVoice.instance.directory = null);
     final sound = File(p.join(folder.path, 'book.m4b'))..writeAsStringSync('');

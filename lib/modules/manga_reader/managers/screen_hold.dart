@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/utils/desktop_window.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/manga_reader/managers/panel_reading.dart';
 import 'package:mangayomi/modules/manga_reader/managers/reader_position.dart';
@@ -13,7 +14,6 @@ import 'package:mangayomi/services/keep_awake.dart';
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/system_ui.dart';
-import 'package:window_manager/window_manager.dart';
 
 void releaseReaderScreen() {
   readerLock.release();
@@ -25,7 +25,7 @@ void releaseReaderScreen() {
   PanelReading.on = false;
   KeepAwake.release(KeepAwake.reading);
   if (isDesktop) {
-    setFullScreen(value: false);
+    DesktopWindow.app.isFullScreen = false;
   } else {
     restoreSystemUI();
   }
@@ -129,19 +129,17 @@ class ReaderScreenHold {
     });
   }
 
-  Future<void> toggleFullScreen() async {
+  /// Ask the window, desktop can leave full screen without the reader
+  void toggleFullScreen() {
     final setting = fullScreenReaderStateProvider;
-    final on = isDesktop
-        ? !await windowManager.isFullScreen()
-        : !ref.read(setting);
-    if (_disposed) return;
+    final on = isDesktop ? !DesktopWindow.app.isFullScreen : !ref.read(setting);
     if (ref.read(setting) == on) applyFullScreen(on);
     ref.read(setting.notifier).set(on);
   }
 
   void applyFullScreen(bool on) {
     if (isDesktop) {
-      setFullScreen(value: on);
+      DesktopWindow.app.isFullScreen = on;
     } else if (on && !barsShown()) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
     } else {

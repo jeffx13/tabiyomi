@@ -64,8 +64,9 @@ class _SetupDialogState extends State<_SetupDialog> {
     });
     String message;
     var failed = false;
+    final asked = _entered;
     try {
-      final voices = await _entered.client(null).voices();
+      final voices = await asked.client(null).voices();
       message = l10n.tts_azure_ok(voices.length);
     } catch (e) {
       message = '$e';
@@ -74,6 +75,8 @@ class _SetupDialogState extends State<_SetupDialog> {
     if (!mounted) return;
     setState(() {
       _checking = false;
+      final AzureSpeechSettings(:key, :region) = _entered;
+      if (key != asked.key || region != asked.region) return;
       _result = message;
       _failed = failed;
     });

@@ -43,8 +43,7 @@ void main() {
   });
 
   test("a text's EPUB holds the chapters its structure names", () {
-    final dir = Directory.systemTemp.createTempSync('txt');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    final dir = testFolder();
     final file = File('${dir.path}/Tale.txt')
       ..writeAsStringSync(
         'Chapter 1\n\nA <b> & more.\n\nChapter 2\n\n'

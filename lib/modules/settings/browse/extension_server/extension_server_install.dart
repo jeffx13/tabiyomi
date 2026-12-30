@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
@@ -12,6 +11,7 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/crash_report.dart';
 import 'package:mangayomi/services/extension_update.dart';
 import 'package:mangayomi/services/m_extension_server.dart';
+import 'package:mangayomi/utils/pick_folder.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:path/path.dart' as path;
 
@@ -157,10 +157,9 @@ class ExtensionServerInstall extends ChangeNotifier {
     final initialDirectory = directory.isNotEmpty
         ? directory
         : (await _defaultDirectory()).path;
-    final selected = await FilePicker.getDirectoryPath(
+    final selected = await pickFolder(
       dialogTitle: l10n.select_extension_server_folder,
       initialDirectory: initialDirectory,
-      linuxOptions: const LinuxOptions(lockParentWindow: true),
     );
     if (selected == null || selected.isEmpty) return;
     directory = selected;

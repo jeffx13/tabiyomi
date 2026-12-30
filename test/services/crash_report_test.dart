@@ -9,6 +9,8 @@ import 'package:mangayomi/services/crash_screen.dart';
 import 'package:mangayomi/utils/app_identity.dart';
 import 'package:path/path.dart' as p;
 
+import '../support/test_paths.dart';
+
 void main() {
   group('redaction', () {
     test('a url keeps its host and loses everything after it', () {
@@ -199,8 +201,7 @@ void main() {
 
     test('recording before storage is ready is not lost', () async {
       CrashReports.resetForTest();
-      final fresh = Directory.systemTemp.createTempSync('crash_early');
-      addTearDown(() => fresh.deleteSync(recursive: true));
+      final fresh = testFolder();
 
       CrashReports.record(source: 'startup', error: 'DB init failed');
       await CrashReports.init(fresh);

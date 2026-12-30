@@ -2702,7 +2702,6 @@
   "source_advice_site_down": "Riprova più tardi.",
   "source_advice_timed_out": "Riprova, o aprila nella vista web per vedere se il sito è raggiungibile.",
   "source_advice_extension": "Cerca un aggiornamento dell'estensione.",
-  "source_scrambles_pages": "{name} rimescola le immagini delle pagine e richiede un passaggio che questa app non esegue",
   "source_pages_not_pictures": "{name} restituisce pagine che questa app non può ancora mostrare ({kind, select, image{dati immagine} zip{voce ZIP} other{testo}})",
   "extension_server_answered": "Il server estensioni ha risposto HTTP {status}",
   "extension_server_silent": "Il server estensioni non ha inviato nulla (HTTP {status}). Controlla che sia in esecuzione in Impostazioni > Fonti > Server estensioni.",

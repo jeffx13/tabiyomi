@@ -3,7 +3,11 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import '../aidoku_wasm/host_canvas.dart';
 import '../aidoku_wasm/host_js.dart';
+import '../aidoku_wasm/host_net.dart';
+import '../aidoku_wasm/interpreter.dart';
+import '../aidoku_wasm/models.dart';
 import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -11,7 +15,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'aidoku_wasm.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `run`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 Future<void> setAidokuDefaultSetting({
   required String key,
@@ -25,8 +29,6 @@ Future<void> setAidokuDefaultSetting({
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AidokuSource>>
 abstract class AidokuSource implements RustOpaqueInterface {
-  /// Loads a module on a new thread. HTTP goes through `request_handler`, so the
-  /// app's interceptors apply; the others take prints and JavaScript.
   static Future<AidokuSource> create({
     required List<int> wasmBytes,
     required String sourceKey,
@@ -34,12 +36,14 @@ abstract class AidokuSource implements RustOpaqueInterface {
     requestHandler,
     required FutureOr<void> Function(String) printHandler,
     required FutureOr<AidokuJsResponse> Function(AidokuJsRequest) jsHandler,
+    required FutureOr<Uint8List> Function(AidokuDrawing) drawHandler,
   }) => RustLib.instance.api.crateApiAidokuWasmAidokuSourceCreate(
     wasmBytes: wasmBytes,
     sourceKey: sourceKey,
     requestHandler: requestHandler,
     printHandler: printHandler,
     jsHandler: jsHandler,
+    drawHandler: drawHandler,
   );
 
   @override
@@ -47,11 +51,9 @@ abstract class AidokuSource implements RustOpaqueInterface {
 
   Future<AidokuSourceFeatures> features();
 
-  Future<String?> getBaseUrl();
-
   Future<List<AidokuFilter>> getFilters();
 
-  Future<AidokuImageRequest?> getImageRequest({
+  Future<AidokuNetRequest?> getImageRequest({
     required String url,
     List<(String, String)>? context,
   });
@@ -75,23 +77,11 @@ abstract class AidokuSource implements RustOpaqueInterface {
     required AidokuChapter chapter,
   });
 
-  Future<bool> handleBasicLogin({
-    required String key,
-    required String username,
-    required String password,
-  });
+  Future<Uint8List> processCoverImage({required AidokuPicture picture});
 
-  Future<AidokuDeepLink?> handleDeepLink({required String url});
-
-  Future<String> handleMigration({
-    required int kind,
-    required String mangaKey,
-    String? chapterKey,
-  });
-
-  Future<bool> handleWebLogin({
-    required String key,
-    required List<(String, String)> cookies,
+  Future<Uint8List> processPageImage({
+    required AidokuPicture picture,
+    List<(String, String)>? context,
   });
 
   Future<AidokuMangaPage> searchMangaList({
@@ -159,28 +149,6 @@ class AidokuChapter {
           locked == other.locked;
 }
 
-class AidokuDeepLink {
-  final String? mangaKey;
-  final String? chapterKey;
-  final AidokuListing? listing;
-
-  const AidokuDeepLink({this.mangaKey, this.chapterKey, this.listing});
-
-  @override
-  int get hashCode =>
-      mangaKey.hashCode ^ chapterKey.hashCode ^ listing.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is AidokuDeepLink &&
-          runtimeType == other.runtimeType &&
-          mangaKey == other.mangaKey &&
-          chapterKey == other.chapterKey &&
-          listing == other.listing;
-}
-
-/// A filter a source builds itself, as `filters.json` would tell it.
 class AidokuFilter {
   final String id;
   final String? title;
@@ -282,30 +250,6 @@ sealed class AidokuFilterValue with _$AidokuFilterValue {
     double? from,
     double? to,
   }) = AidokuFilterValue_Range;
-}
-
-class AidokuImageRequest {
-  final String url;
-  final List<(String, String)> headers;
-  final Uint8List? body;
-
-  const AidokuImageRequest({
-    required this.url,
-    required this.headers,
-    this.body,
-  });
-
-  @override
-  int get hashCode => url.hashCode ^ headers.hashCode ^ body.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is AidokuImageRequest &&
-          runtimeType == other.runtimeType &&
-          url == other.url &&
-          headers == other.headers &&
-          body == other.body;
 }
 
 class AidokuListing {
@@ -431,72 +375,6 @@ class AidokuMangaPage {
           hasNextPage == other.hasNextPage;
 }
 
-class AidokuNetRequest {
-  final String method;
-  final String url;
-  final List<(String, String)> headers;
-  final Uint8List? body;
-  final BigInt timeoutMs;
-
-  const AidokuNetRequest({
-    required this.method,
-    required this.url,
-    required this.headers,
-    this.body,
-    required this.timeoutMs,
-  });
-
-  @override
-  int get hashCode =>
-      method.hashCode ^
-      url.hashCode ^
-      headers.hashCode ^
-      body.hashCode ^
-      timeoutMs.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is AidokuNetRequest &&
-          runtimeType == other.runtimeType &&
-          method == other.method &&
-          url == other.url &&
-          headers == other.headers &&
-          body == other.body &&
-          timeoutMs == other.timeoutMs;
-}
-
-class AidokuNetResponse {
-  final int statusCode;
-  final List<(String, String)> headers;
-  final Uint8List body;
-  final String? error;
-
-  const AidokuNetResponse({
-    required this.statusCode,
-    required this.headers,
-    required this.body,
-    this.error,
-  });
-
-  static Future<AidokuNetResponse> default_() =>
-      RustLib.instance.api.crateApiAidokuWasmAidokuNetResponseDefault();
-
-  @override
-  int get hashCode =>
-      statusCode.hashCode ^ headers.hashCode ^ body.hashCode ^ error.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is AidokuNetResponse &&
-          runtimeType == other.runtimeType &&
-          statusCode == other.statusCode &&
-          headers == other.headers &&
-          body == other.body &&
-          error == other.error;
-}
-
 @freezed
 sealed class AidokuPage with _$AidokuPage {
   const AidokuPage._();
@@ -511,70 +389,4 @@ sealed class AidokuPage with _$AidokuPage {
     required String url,
     required String filePath,
   }) = AidokuPage_ZipFile;
-}
-
-class AidokuSourceFeatures {
-  final bool providesListings;
-  final bool providesHome;
-  final bool dynamicFilters;
-  final bool dynamicSettings;
-  final bool dynamicListings;
-  final bool processesPages;
-  final bool providesImageRequests;
-  final bool providesBaseUrl;
-  final bool handlesDeepLinks;
-  final bool handlesBasicLogin;
-  final bool handlesWebLogin;
-  final bool handlesMigration;
-
-  const AidokuSourceFeatures({
-    required this.providesListings,
-    required this.providesHome,
-    required this.dynamicFilters,
-    required this.dynamicSettings,
-    required this.dynamicListings,
-    required this.processesPages,
-    required this.providesImageRequests,
-    required this.providesBaseUrl,
-    required this.handlesDeepLinks,
-    required this.handlesBasicLogin,
-    required this.handlesWebLogin,
-    required this.handlesMigration,
-  });
-
-  static Future<AidokuSourceFeatures> default_() =>
-      RustLib.instance.api.crateApiAidokuWasmAidokuSourceFeaturesDefault();
-
-  @override
-  int get hashCode =>
-      providesListings.hashCode ^
-      providesHome.hashCode ^
-      dynamicFilters.hashCode ^
-      dynamicSettings.hashCode ^
-      dynamicListings.hashCode ^
-      processesPages.hashCode ^
-      providesImageRequests.hashCode ^
-      providesBaseUrl.hashCode ^
-      handlesDeepLinks.hashCode ^
-      handlesBasicLogin.hashCode ^
-      handlesWebLogin.hashCode ^
-      handlesMigration.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is AidokuSourceFeatures &&
-          runtimeType == other.runtimeType &&
-          providesListings == other.providesListings &&
-          providesHome == other.providesHome &&
-          dynamicFilters == other.dynamicFilters &&
-          dynamicSettings == other.dynamicSettings &&
-          dynamicListings == other.dynamicListings &&
-          processesPages == other.processesPages &&
-          providesImageRequests == other.providesImageRequests &&
-          providesBaseUrl == other.providesBaseUrl &&
-          handlesDeepLinks == other.handlesDeepLinks &&
-          handlesBasicLogin == other.handlesBasicLogin &&
-          handlesWebLogin == other.handlesWebLogin &&
-          handlesMigration == other.handlesMigration;
 }

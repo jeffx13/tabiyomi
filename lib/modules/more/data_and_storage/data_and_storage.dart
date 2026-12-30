@@ -1,7 +1,7 @@
 import 'package:mangayomi/utils/file_size.dart';
+import 'package:mangayomi/utils/pick_folder.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:archive/archive.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -174,9 +174,7 @@ class BackupSettings extends ConsumerWidget {
                   : autoBackupLocation.$2,
             ),
             onTap: () async {
-              final result = await FilePicker.getDirectoryPath(
-                linuxOptions: const LinuxOptions(lockParentWindow: true),
-              );
+              final result = await pickFolder();
               if (result != null) {
                 ref.read(autoBackupLocationStateProvider.notifier).set(result);
               }

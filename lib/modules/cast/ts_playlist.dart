@@ -1,7 +1,8 @@
-import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
-import 'dart:typed_data';
+
+import 'package:flutter/services.dart';
+import 'package:mangayomi/services/local_books/readable_file.dart';
 
 typedef TsCut = ({int offset, int pts});
 
@@ -90,30 +91,25 @@ String? tsPlaylist(List<TsCut> cuts, int length, Duration total, String url) {
   ].join('\n');
 }
 
-Future<String?> tsFilePlaylist(File file, Duration total, String url) async {
-  final path = file.path;
-  final (cuts, length) = await Isolate.run(() {
+Future<String?> tsFilePlaylist(
+  ReadableFile file,
+  Duration total,
+  String url,
+) async {
+  // Lent Android files need platform channels inside the isolate
+  final app = file.lent ? RootIsolateToken.instance : null;
+  final (cuts, length) = await Isolate.run(() async {
+    if (app != null) BackgroundIsolateBinaryMessenger.ensureInitialized(app);
     final cuts = <TsCut>[];
-    final reader = File(path).openSync();
-    try {
-      final buffer = Uint8List(_packet * 5000);
-      var offset = 0;
-      int? table;
-      while (true) {
-        final read = reader.readIntoSync(buffer);
-        if (read < _packet) break;
-        table = scanTs(
-          Uint8List.sublistView(buffer, 0, read),
-          offset,
-          cuts,
-          table,
-        );
-        offset += read;
-      }
-      return (cuts, reader.lengthSync());
-    } finally {
-      reader.closeSync();
+    var offset = 0;
+    int? table;
+    while (true) {
+      final bytes = await file.read(offset, _packet * 5000);
+      if (bytes.length < _packet) break;
+      table = scanTs(bytes, offset, cuts, table);
+      offset += bytes.length;
     }
+    return (cuts, await file.length());
   });
-  return tsPlaylist(cuts, length, total, url);
+  return length == null ? null : tsPlaylist(cuts, length, total, url);
 }

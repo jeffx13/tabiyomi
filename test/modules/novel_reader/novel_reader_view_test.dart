@@ -15,6 +15,7 @@ import 'package:mangayomi/services/keep_awake.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/fake_window.dart';
 import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
@@ -30,10 +31,7 @@ Future<Isar> open(WidgetTester tester, {bool downloadedOnly = false}) async {
     debugPlatformOverride = null;
     KeepAwake.apply = keepAwake;
   });
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-    const MethodChannel('window_manager'),
-    (call) async => call.method == 'isFullScreen' ? false : null,
-  );
+  FakeWindow.install();
   useScreen(tester, const Size(1000, 600));
   await tester.runAsync(() async {
     final db = isar = await openTestDb();

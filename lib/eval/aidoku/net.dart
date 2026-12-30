@@ -2,16 +2,17 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
-import 'package:mangayomi/eval/aidoku/aidoku_ext_dart.dart' as aidoku;
+import 'package:mangayomi/eval/aidoku/log.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/src/rust/api/aidoku_wasm.dart' as rust;
+import 'package:mangayomi/services/http/response_url.dart';
+import 'package:mangayomi/src/rust/aidoku_wasm/host_net.dart';
 
 const _maxResponseBytes = 128 * 1024 * 1024;
 
-Future<rust.AidokuNetResponse> answerAidokuRequest(
+Future<AidokuNetResponse> answerAidokuRequest(
   Source source,
-  rust.AidokuNetRequest req,
+  AidokuNetRequest req,
 ) async {
   try {
     http.Client client;
@@ -28,8 +29,8 @@ Future<rust.AidokuNetResponse> answerAidokuRequest(
     if (req.body != null && req.body!.isNotEmpty) {
       request.bodyBytes = req.body!;
     }
-    final timeout = req.timeoutMs > BigInt.zero
-        ? Duration(milliseconds: req.timeoutMs.toInt())
+    final timeout = req.timeoutMs > 0
+        ? Duration(milliseconds: req.timeoutMs)
         : const Duration(seconds: 60);
     var abandoned = false;
     final (
@@ -53,24 +54,25 @@ Future<rust.AidokuNetResponse> answerAidokuRequest(
         throw TimeoutException('no complete response in $timeout', timeout);
       },
     );
-    final headers = streamed.headers.entries
-        .map((e) => (e.key, e.value))
-        .toList();
-    return rust.AidokuNetResponse(
+    return AidokuNetResponse(
       statusCode: streamed.statusCode,
-      headers: headers,
+      url: responseUrl(streamed).toString(),
+      headers: [
+        for (final MapEntry(:key, :value) in streamed.headers.entries)
+          (key, value),
+      ],
       body: body,
-      error: null,
     );
   } catch (e, st) {
-    aidoku.AidokuLogger.error(
+    AidokuLog.error(
       'AidokuService:HTTP',
       'Error fetching ${req.url}: $e',
       e,
       st,
     );
-    return rust.AidokuNetResponse(
+    return AidokuNetResponse(
       statusCode: 0,
+      url: req.url,
       headers: const [],
       body: Uint8List(0),
       error: e.toString(),

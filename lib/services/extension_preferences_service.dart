@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:mangayomi/eval/aidoku/package.dart';
+import 'package:mangayomi/eval/aidoku/settings_store.dart';
 import 'package:mangayomi/eval/kept_value.dart';
 import 'package:mangayomi/eval/lib.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
@@ -10,8 +11,6 @@ import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/get_source_preference.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/log/logger.dart';
-
-import 'package:mangayomi/eval/aidoku/aidoku_ext_dart.dart' as aidoku;
 
 void setPreferenceSetting(SourcePreference sourcePreference, Source source) {
   final sourcePref = sourcePreferenceRepository.findByKey(
@@ -50,7 +49,7 @@ void setPreferenceSetting(SourcePreference sourcePreference, Source source) {
       if (source.sourceCodeLanguage == SourceCodeLanguage.aidoku) {
         final sourceKey = AidokuPackage.settingsKeyOf(source);
         if (sourceKey != null) {
-          aidoku.SettingsStore.shared.setValue('$sourceKey.$key', val);
+          SettingsStore.shared.setValue('$sourceKey.$key', val);
         }
       } else if (source.sourceCodeLanguage == SourceCodeLanguage.lnreader &&
           source.id != null) {

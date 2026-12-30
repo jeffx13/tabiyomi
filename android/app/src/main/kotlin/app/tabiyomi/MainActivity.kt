@@ -76,7 +76,11 @@ class MainActivity: FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        OpenedFiles.connect(flutterEngine.dartExecutor.binaryMessenger, ::pickVideos)
+        OpenedFiles.connect(
+            applicationContext,
+            flutterEngine.dartExecutor.binaryMessenger,
+            ::pickVideos
+        )
         NowPlaying.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         NewChapters.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(

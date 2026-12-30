@@ -18,7 +18,9 @@ class StorySummaries {
     final folder = Directory(p.join(support.path, 'story'));
     if (!await folder.exists()) return;
     await for (final file in folder.list()) {
-      if (p.basename(file.path).startsWith('$mangaId-')) await file.delete();
+      if (file is File && p.basename(file.path).startsWith('$mangaId-')) {
+        await file.remove();
+      }
     }
   }
 

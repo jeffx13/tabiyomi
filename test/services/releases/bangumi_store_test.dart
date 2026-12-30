@@ -10,6 +10,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/releases/bangumi_store.dart';
 
 import '../../support/test_db.dart';
+import '../../support/test_paths.dart';
 
 Manga _title(int id, String name) => Manga(
   id: id,
@@ -45,13 +46,12 @@ void main() {
 
   setUp(() async {
     db = await openTestDb();
-    dir = await Directory.systemTemp.createTemp('bangumi-');
+    dir = testFolder();
     now = DateTime(2026, 4, 3, 12);
     offline = false;
     requests = 0;
     asked.clear();
   });
-  tearDown(() => dir.delete(recursive: true));
 
   BangumiStore store() => BangumiStore(
     directory: () async => dir,

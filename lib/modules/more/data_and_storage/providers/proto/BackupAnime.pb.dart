@@ -8,7 +8,7 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: curly_braces_in_flow_control_structures
 // ignore_for_file: deprecated_member_use_from_same_package, library_prefixes
-// ignore_for_file: non_constant_identifier_names
+// ignore_for_file: non_constant_identifier_names, prefer_relative_imports
 
 import 'dart:core' as $core;
 
@@ -50,7 +50,7 @@ class BackupAnime extends $pb.GeneratedMessage {
     $fixnum.Int64? seasonSourceOrder,
     $core.int? fetchType,
   }) {
-    final result = create();
+    final result = BackupAnime._();
     if (source != null) result.source = source;
     if (url != null) result.url = url;
     if (title != null) result.title = title;
@@ -86,14 +86,14 @@ class BackupAnime extends $pb.GeneratedMessage {
 
   factory BackupAnime.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
+      BackupAnime()..mergeFromBuffer(data, registry);
   factory BackupAnime.fromJson($core.String json,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
+      BackupAnime()..mergeFromJson(json, registry);
 
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'BackupAnime',
-      createEmptyInstance: create)
+      createEmptyInstance: BackupAnime.$_createMessage)
     ..aInt64(1, _omitFieldNames ? '' : 'source')
     ..aOS(2, _omitFieldNames ? '' : 'url')
     ..aOS(3, _omitFieldNames ? '' : 'title')
@@ -105,14 +105,14 @@ class BackupAnime extends $pb.GeneratedMessage {
     ..aOS(9, _omitFieldNames ? '' : 'thumbnailUrl', protoName: 'thumbnailUrl')
     ..aInt64(13, _omitFieldNames ? '' : 'dateAdded', protoName: 'dateAdded')
     ..pPM<$0.BackupEpisode>(16, _omitFieldNames ? '' : 'episodes',
-        subBuilder: $0.BackupEpisode.create)
+        subBuilder: $0.BackupEpisode.$_createMessage)
     ..p<$fixnum.Int64>(
         17, _omitFieldNames ? '' : 'categories', $pb.PbFieldType.K6)
     ..aOB(100, _omitFieldNames ? '' : 'favorite')
     ..aI(101, _omitFieldNames ? '' : 'episodeFlags', protoName: 'episodeFlags')
     ..aI(103, _omitFieldNames ? '' : 'viewerFlags')
     ..pPM<$1.BackupHistory>(104, _omitFieldNames ? '' : 'history',
-        subBuilder: $1.BackupHistory.create)
+        subBuilder: $1.BackupHistory.$_createMessage)
     ..aI(105, _omitFieldNames ? '' : 'updateStrategy',
         protoName: 'updateStrategy')
     ..aInt64(106, _omitFieldNames ? '' : 'lastModifiedAt',
@@ -143,13 +143,15 @@ class BackupAnime extends $pb.GeneratedMessage {
   $pb.BuilderInfo get info_ => _i;
 
   @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use BackupAnime() / BackupAnime.new instead')
   static BackupAnime create() => BackupAnime._();
+  static $pb.GeneratedMessage $_createMessage() => BackupAnime._();
   @$core.override
-  BackupAnime createEmptyInstance() => create();
-  static $pb.PbList<BackupAnime> createRepeated() => $pb.PbList<BackupAnime>();
+  BackupAnime createEmptyInstance() => BackupAnime._();
   @$core.pragma('dart2js:noInline')
-  static BackupAnime getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<BackupAnime>(create);
+  static BackupAnime getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<BackupAnime>(
+          BackupAnime.$_createMessage);
   static BackupAnime? _defaultInstance;
 
   @$pb.TagNumber(1)

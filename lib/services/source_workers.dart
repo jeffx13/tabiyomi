@@ -16,6 +16,7 @@ import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
+import 'package:mangayomi/services/http/image_download.dart';
 import 'package:mangayomi/services/http/source_answers.dart';
 import 'package:mangayomi/services/http/webview_address.dart';
 import 'package:mangayomi/services/web_chapter_html.dart';
@@ -108,6 +109,26 @@ class SourceWorkers {
     required String url,
     String? proxyServer,
   }) => _ask(source, proxyServer, (service) => service.getPageList(url));
+
+  Future<Uint8List> getPicture({
+    required Source source,
+    required PageUrl page,
+    required FetchPicture fetch,
+  }) => _ask(
+    source,
+    null,
+    (service) => (service as PictureSource).getPicture(page, fetch),
+  );
+
+  Future<Uint8List> getCover({
+    required Source source,
+    required String url,
+    required FetchPicture fetch,
+  }) => _ask(
+    source,
+    null,
+    (service) => (service as PictureSource).getCover(url, fetch),
+  );
 
   Future<String> getHtmlContent({
     required Source source,

@@ -5,6 +5,8 @@ import 'package:mangayomi/modules/lookup/translations.dart';
 import 'package:mangayomi/modules/lookup/google_translate.dart';
 import 'package:mangayomi/modules/book_reader/paragraph_translations.dart';
 
+import '../../support/test_paths.dart';
+
 void main() {
   test(
     'lines go in batches, a few at a time, and none after a failure',
@@ -101,8 +103,7 @@ void main() {
   });
 
   test('a deleted title takes its translations with it', () async {
-    final support = Directory.systemTemp.createTempSync('translations-');
-    addTearDown(() => support.deleteSync(recursive: true));
+    final support = testFolder();
     await deleteStrayTranslations(support, (_) => false);
     File keptOf(int title) =>
         File('${support.path}/translations/$title/a.zh-Hans.json')

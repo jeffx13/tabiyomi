@@ -5,6 +5,7 @@ import 'package:mangayomi/services/sync/storage/book_shelf.dart';
 import 'package:mangayomi/services/sync/storage/sync_storage.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 
+import '../../../support/test_paths.dart';
 import 'memory_storage.dart';
 
 void main() {
@@ -13,9 +14,8 @@ void main() {
 
   setUp(() {
     storage = MemoryStorage();
-    dir = Directory.systemTemp.createTempSync('books');
+    dir = testFolder();
   });
-  tearDown(() => dir.deleteSync(recursive: true));
 
   File book(String path, String text) => File('${dir.path}/$path')
     ..createSync(recursive: true)

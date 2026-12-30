@@ -1,18 +1,17 @@
 import 'package:flutter_qjs/flutter_qjs.dart';
+import 'package:html/parser.dart';
 
 class JsHtmlParser {
   late JavascriptRuntime runtime;
   JsHtmlParser(this.runtime);
 
   void init() {
+    runtime.onMessage(
+      'htmlEntity',
+      (dynamic entity) => parseFragment(entity as String).text,
+    );
     runtime.evaluate('''
-const _htmlEntities = {
-  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0",
-  ndash: "\u2013", mdash: "\u2014", lsquo: "\u2018", rsquo: "\u2019",
-  ldquo: "\u201c", rdquo: "\u201d", hellip: "\u2026", copy: "\u00a9",
-  reg: "\u00ae", trade: "\u2122", bull: "\u2022", middot: "\u00b7",
-  laquo: "\u00ab", raquo: "\u00bb", times: "\u00d7", deg: "\u00b0",
-};
+const _htmlEntities = {};
 function decodeHtmlEntities(text) {
   return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);/gi, (m, e) => {
     if (e[0] === "#") {
@@ -20,7 +19,7 @@ function decodeHtmlEntities(text) {
         ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
       return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
     }
-    return _htmlEntities[e] ?? m;
+    return _htmlEntities[m] ??= sendMessage("htmlEntity", JSON.stringify(m));
   });
 }
 

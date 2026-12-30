@@ -31,6 +31,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/services/discord_rpc.dart';
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
+import 'package:mangayomi/services/local_books/opened_files.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/sleep_timer.dart';
 import 'package:material_ui/material_ui.dart';

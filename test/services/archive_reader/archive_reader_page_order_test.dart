@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:mangayomi/core/navigation/app_navigator.dart';
 
 import '../../support/test_app.dart';
+import '../../support/test_paths.dart';
 
 void main() {
   group('an archive', () {
@@ -27,8 +28,7 @@ void main() {
     }
 
     setUp(() {
-      temp = Directory.systemTemp.createTempSync('archive-');
-      addTearDown(() => temp.deleteSync(recursive: true));
+      temp = testFolder();
       archive = File(p.join(temp.path, 'Volume 1.cbz'));
       into = Directory(p.join(temp.path, 'pages'));
     });

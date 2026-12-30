@@ -23,8 +23,7 @@ class SynopsisTranslations {
   );
 
   Future<void> forget(int mangaId) async {
-    final file = await _file(mangaId);
-    if (await file.exists()) await file.delete();
+    await (await _file(mangaId)).remove();
   }
 
   Future<KeptSynopsis?> load(int mangaId) async {

@@ -71,24 +71,6 @@ pub(crate) fn write_bytes(
         .map_err(|e| MemoryError(format!("memory write out of bounds: {e}")))
 }
 
-pub(crate) fn write_u32(
-    mem: Memory,
-    ctx: impl AsContextMut,
-    offset: i32,
-    value: u32,
-) -> MemResult<()> {
-    write_bytes(mem, ctx, offset, &value.to_le_bytes())
-}
-
-pub(crate) fn write_i32(
-    mem: Memory,
-    ctx: impl AsContextMut,
-    offset: i32,
-    value: i32,
-) -> MemResult<()> {
-    write_bytes(mem, ctx, offset, &value.to_le_bytes())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

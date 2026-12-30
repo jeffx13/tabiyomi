@@ -153,8 +153,7 @@ void main() {
 
   group('the download', () {
     late Directory folder;
-    setUp(() async => folder = await Directory.systemTemp.createTemp('apk'));
-    tearDown(() => folder.delete(recursive: true));
+    setUp(() async => folder = testFolder());
 
     test(
       'tells its size, then its percents, and saves no error page',

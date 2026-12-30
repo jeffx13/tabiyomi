@@ -36,7 +36,6 @@ import 'package:mangayomi/utils/window_geometry.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:window_manager/window_manager.dart';
 
 final _done = <Future<void> Function()>{};
 
@@ -52,11 +51,6 @@ Future<void> _loadRust() async {
     await Isolate.run(RustLib.init);
   }
   await RustLib.init();
-}
-
-Future<void> _openWindow() async {
-  await windowManager.ensureInitialized();
-  await WindowGeometryStore.restore();
 }
 
 Future<void> _openDatabase() async {
@@ -77,7 +71,7 @@ Future<void> startApp(Widget app) async {
       [
         _openDatabase,
         _loadRust,
-        if (!isMobile) _openWindow,
+        if (!isMobile) WindowGeometryStore.restore,
         loadTitleMemory,
       ].map(_once),
     );

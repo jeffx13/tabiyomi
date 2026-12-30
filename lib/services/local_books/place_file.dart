@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:mangayomi/services/local_books/local_identity.dart'
     show withoutPrivate;
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 
 bool isWithinAny(String path, Iterable<String> roots) {
@@ -39,10 +40,9 @@ Future<({String path, bool existed})> placeFile(
     try {
       await File(source).rename(target);
       return (path: target, existed: false);
-    } on FileSystemException {
-    }
+    } on FileSystemException catch (_) {}
   }
-  await File(source).copy(target);
+  await File(target).copyWhole(File(source));
   if (temporary) await _remove(source);
   return (path: target, existed: false);
 }

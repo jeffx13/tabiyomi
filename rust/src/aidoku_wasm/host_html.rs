@@ -1,12 +1,14 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use ego_tree::{NodeId, Tree};
-use scraper::{Html, Node};
+use ego_tree::{NodeId, NodeRef, Tree};
+use html5ever::tendril::StrTendril;
+use html5ever::{ns, Attribute, LocalName, QualName};
+use scraper::{ElementRef, Html, Node};
 use wasmi::{Caller, Linker};
 
 use super::memory;
-use super::page_text::{own_text_of, text_of};
+use super::page_text::{data_of, is_data, own_text_of, text_of, untrimmed_text_of};
 use super::selector;
 use super::store::{HtmlDoc, HtmlNode, StoredValue};
 use super::HostState;
@@ -67,16 +69,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                 Ok(s) => s,
                 Err(_) => return -2,
             };
-            let escaped = text
-                .replace('&', "&amp;")
-                .replace('<', "&lt;")
-                .replace('>', "&gt;")
-                .replace('"', "&quot;")
-                .replace('\'', "&#39;");
-            caller
-                .data_mut()
-                .store
-                .store(StoredValue::Bytes(escaped.into_bytes()))
+            store_text(&mut caller, html_escape(&text))
         },
     )?;
 
@@ -105,16 +98,20 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                 Some(StoredValue::HtmlDocRoot(_)) => 7,
                 Some(StoredValue::HtmlNode(n)) => {
                     let doc = n.doc.html.lock();
-                    match doc.tree.get(n.id).map(|r| r.value()) {
-                        Some(Node::Element(_)) => 5,
-                        Some(Node::Comment(_)) => 4,
-                        Some(Node::Text(_)) => 2,
-                        Some(_) => 1,
+                    match doc.tree.get(n.id) {
+                        Some(node) => match node.value() {
+                            Node::Element(_) => 5,
+                            Node::Comment(_) => 4,
+                            Node::Text(_) if is_data(node) => 3,
+                            Node::Text(_) => 2,
+                            _ => 1,
+                        },
                         None => 0,
                     }
                 }
                 Some(StoredValue::HtmlNodeList(_)) => 6,
-                _ => 0,
+                Some(_) => 0,
+                None => -1,
             }
         },
     )?;
@@ -201,36 +198,14 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
          val_ptr: i32,
          val_len: i32|
          -> i32 {
-            let node = match html_node(&caller, desc) {
-                Some(n) => n,
-                None => return -1,
-            };
             let mem = caller.data().memory.unwrap();
-            let name = match memory::read_string(mem, &caller, attr_ptr, attr_len) {
-                Ok(s) => s,
-                Err(_) => return -1,
+            let Ok(name) = memory::read_string(mem, &caller, attr_ptr, attr_len) else {
+                return -2;
             };
-            let value = match memory::read_string(mem, &caller, val_ptr, val_len) {
-                Ok(s) => s,
-                Err(_) => return -1,
+            let Ok(value) = memory::read_string(mem, &caller, val_ptr, val_len) else {
+                return -2;
             };
-            let mut doc = node.doc.html.lock();
-            match doc.tree.get_mut(node.id) {
-                Some(mut nm) => {
-                    if let Node::Element(el) = nm.value() {
-                        let qname = html5ever_qualname(&name);
-                        if let Some(pos) = el.attrs.iter().position(|(k, _)| *k == qname) {
-                            el.attrs[pos].1 = value.into();
-                        } else {
-                            el.attrs.push((qname, value.into()));
-                        }
-                        0
-                    } else {
-                        -1
-                    }
-                }
-                None => -1,
-            }
+            change_attr(&caller, desc, &name, |_| Some(value).filter(|v| !v.is_empty()))
         },
     )?;
 
@@ -238,27 +213,10 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "html",
         "remove_attr",
         |caller: Caller<'_, HostState>, desc: i32, attr_ptr: i32, attr_len: i32| -> i32 {
-            let node = match html_node(&caller, desc) {
-                Some(n) => n,
-                None => return -1,
-            };
             let mem = caller.data().memory.unwrap();
-            let name = match memory::read_string(mem, &caller, attr_ptr, attr_len) {
-                Ok(s) => s,
-                Err(_) => return -1,
-            };
-            let mut doc = node.doc.html.lock();
-            match doc.tree.get_mut(node.id) {
-                Some(mut nm) => {
-                    if let Node::Element(el) = nm.value() {
-                        let qname = html5ever_qualname(&name);
-                        el.attrs.retain(|(k, _)| *k != qname);
-                        0
-                    } else {
-                        -1
-                    }
-                }
-                None => -1,
+            match memory::read_string(mem, &caller, attr_ptr, attr_len) {
+                Ok(name) => change_attr(&caller, desc, &name, |_| None),
+                Err(_) => -2,
             }
         },
     )?;
@@ -290,30 +248,12 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "html",
         "set_html",
         |caller: Caller<'_, HostState>, desc: i32, ptr: i32, len: i32| -> i32 {
-            let node = match html_node(&caller, desc) {
-                Some(n) => n,
-                None => return -1,
-            };
-            let mem = caller.data().memory.unwrap();
-            let html = match memory::read_string(mem, &caller, ptr, len) {
-                Ok(s) => s,
-                Err(_) => return -1,
-            };
-            let fragment = Html::parse_fragment(&html);
-            let mut doc = node.doc.html.lock();
-            detach_children(&mut doc.tree, node.id);
-            let src_root = fragment.tree.root().id();
-            let child_ids: Vec<_> = fragment
-                .tree
-                .get(src_root)
-                .unwrap()
-                .children()
-                .map(|c| c.id())
-                .collect();
-            for c in child_ids {
-                append_clone(&mut doc.tree, node.id, &fragment.tree, c);
+            let Some(node) = html_node(&caller, desc) else { return -1 };
+            detach_children(&mut node.doc.html.lock().tree, node.id);
+            if len == 0 {
+                return 0;
             }
-            0
+            insert_html(&caller, desc, ptr, len, false)
         },
     )?;
 
@@ -370,23 +310,17 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "html",
         "data",
         |mut caller: Caller<'_, HostState>, desc: i32| -> i32 {
-            let node = match html_node(&caller, desc) {
-                Some(n) => n,
-                None => return -1,
-            };
+            let Some(node) = html_node(&caller, desc) else { return -1 };
             let doc = node.doc.html.lock();
-            let text = match doc.tree.get(node.id).map(|r| r.value()) {
-                Some(Node::Element(_)) => {
-                    element_of(&doc, node.id).map(|e| e.text().collect::<Vec<_>>().join(""))
-                }
-                Some(Node::Comment(c)) => Some(c.comment.to_string()),
+            let text = doc.tree.get(node.id).and_then(|at| match at.value() {
+                Node::Element(_) | Node::Document | Node::Fragment => Some(data_of(at)),
+                Node::Comment(comment) => Some(comment.to_string()),
+                Node::Text(text) if is_data(at) => Some(text.to_string()),
                 _ => None,
-            };
+            });
+            drop(doc);
             match text {
-                Some(t) => caller
-                    .data_mut()
-                    .store
-                    .store(StoredValue::Bytes(t.into_bytes())),
+                Some(text) => store_text(&mut caller, text),
                 None => -1,
             }
         },
@@ -481,40 +415,18 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "html",
         "add_class",
         |caller: Caller<'_, HostState>, desc: i32, class_ptr: i32, class_len: i32| -> i32 {
-            let node = match html_node(&caller, desc) {
-                Some(n) => n,
-                None => return -1,
-            };
             let mem = caller.data().memory.unwrap();
-            let class = match memory::read_string(mem, &caller, class_ptr, class_len) {
-                Ok(s) => s,
-                Err(_) => return -1,
+            let Ok(class) = memory::read_string(mem, &caller, class_ptr, class_len) else {
+                return -2;
             };
-            let mut doc = node.doc.html.lock();
-            match doc.tree.get_mut(node.id) {
-                Some(mut nm) => {
-                    if let Node::Element(el) = nm.value() {
-                        let existing = el.attr("class").unwrap_or("").to_string();
-                        if !existing.split_whitespace().any(|c| c == class) {
-                            let mut updated = existing;
-                            if !updated.is_empty() {
-                                updated.push(' ');
-                            }
-                            updated.push_str(&class);
-                            let qname = html5ever_qualname("class");
-                            if let Some(pos) = el.attrs.iter().position(|(k, _)| *k == qname) {
-                                el.attrs[pos].1 = updated.into();
-                            } else {
-                                el.attrs.push((qname, updated.into()));
-                            }
-                        }
-                        0
-                    } else {
-                        -1
-                    }
-                }
-                None => -1,
-            }
+            change_attr(&caller, desc, "class", |classes| {
+                let classes = classes.unwrap_or_default();
+                Some(if classes.split_whitespace().any(|c| c == class) {
+                    classes.to_string()
+                } else {
+                    format!("{classes} {class}").trim_start().to_string()
+                })
+            })
         },
     )?;
 
@@ -522,40 +434,14 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "html",
         "remove_class",
         |caller: Caller<'_, HostState>, desc: i32, class_ptr: i32, class_len: i32| -> i32 {
-            let node = match html_node(&caller, desc) {
-                Some(n) => n,
-                None => return -1,
-            };
             let mem = caller.data().memory.unwrap();
-            let class = match memory::read_string(mem, &caller, class_ptr, class_len) {
-                Ok(s) => s,
-                Err(_) => return -1,
+            let Ok(class) = memory::read_string(mem, &caller, class_ptr, class_len) else {
+                return -2;
             };
-            let mut doc = node.doc.html.lock();
-            match doc.tree.get_mut(node.id) {
-                Some(mut nm) => {
-                    if let Node::Element(el) = nm.value() {
-                        let existing = el.attr("class").unwrap_or("").to_string();
-                        let updated = existing
-                            .split_whitespace()
-                            .filter(|c| *c != class)
-                            .collect::<Vec<_>>()
-                            .join(" ");
-                        let qname = html5ever_qualname("class");
-                        if updated.is_empty() {
-                            el.attrs.retain(|(k, _)| *k != qname);
-                        } else if let Some(pos) = el.attrs.iter().position(|(k, _)| *k == qname) {
-                            el.attrs[pos].1 = updated.into();
-                        } else {
-                            el.attrs.push((qname, updated.into()));
-                        }
-                        0
-                    } else {
-                        -1
-                    }
-                }
-                None => -1,
-            }
+            change_attr(&caller, desc, "class", |classes| {
+                let left: Vec<_> = classes?.split_whitespace().filter(|c| *c != class).collect();
+                Some(left.join(" ")).filter(|left| !left.is_empty())
+            })
         },
     )?;
 
@@ -611,7 +497,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         |caller: Caller<'_, HostState>, desc: i32| -> i32 {
             match caller.data().store.get(desc) {
                 Some(StoredValue::HtmlNodeList(list)) => list.len() as i32,
-                _ => 0,
+                _ => -1,
             }
         },
     )?;
@@ -645,19 +531,15 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "html",
         "siblings",
         |mut caller: Caller<'_, HostState>, desc: i32| -> i32 {
-            let node = match html_node(&caller, desc) {
-                Some(n) => n,
-                None => return -5,
-            };
+            let Some(node) = html_node(&caller, desc) else { return -1 };
             let list = {
                 let doc = node.doc.html.lock();
-                let parent = match doc.tree.get(node.id).and_then(|n| n.parent()) {
-                    Some(p) => p,
-                    None => return -5,
-                };
-                parent
-                    .children()
-                    .filter(|c| c.id() != node.id && scraper::ElementRef::wrap(*c).is_some())
+                let Some(at) = doc.tree.get(node.id) else { return -5 };
+                let elements = at.value().is_element();
+                at.parent()
+                    .into_iter()
+                    .flat_map(|parent| parent.children())
+                    .filter(|c| c.id() != node.id && (!elements || c.value().is_element()))
                     .map(|c| HtmlNode {
                         doc: node.doc.clone(),
                         id: c.id(),
@@ -675,22 +557,16 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "html",
         "next",
         |mut caller: Caller<'_, HostState>, desc: i32| -> i32 {
-            let node = match html_node(&caller, desc) {
-                Some(n) => n,
-                None => return -5,
-            };
-            let next_id = {
+            let Some(node) = html_node(&caller, desc) else { return -1 };
+            let found = {
                 let doc = node.doc.html.lock();
-                let mut cur = doc.tree.get(node.id).and_then(|n| n.next_sibling());
-                loop {
-                    match cur {
-                        Some(c) if scraper::ElementRef::wrap(c).is_some() => break Some(c.id()),
-                        Some(c) => cur = c.next_sibling(),
-                        None => break None,
-                    }
-                }
+                doc.tree.get(node.id).and_then(|at| {
+                    std::iter::successors(at.next_sibling(), |at| at.next_sibling())
+                        .find(|next| !at.value().is_element() || next.value().is_element())
+                        .map(|next| next.id())
+                })
             };
-            match next_id {
+            match found {
                 Some(id) => caller
                     .data_mut()
                     .store
@@ -704,22 +580,16 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "html",
         "previous",
         |mut caller: Caller<'_, HostState>, desc: i32| -> i32 {
-            let node = match html_node(&caller, desc) {
-                Some(n) => n,
-                None => return -5,
-            };
-            let prev_id = {
+            let Some(node) = html_node(&caller, desc) else { return -1 };
+            let found = {
                 let doc = node.doc.html.lock();
-                let mut cur = doc.tree.get(node.id).and_then(|n| n.prev_sibling());
-                loop {
-                    match cur {
-                        Some(c) if scraper::ElementRef::wrap(c).is_some() => break Some(c.id()),
-                        Some(c) => cur = c.prev_sibling(),
-                        None => break None,
-                    }
-                }
+                doc.tree.get(node.id).and_then(|at| {
+                    std::iter::successors(at.prev_sibling(), |at| at.prev_sibling())
+                        .find(|next| !at.value().is_element() || next.value().is_element())
+                        .map(|next| next.id())
+                })
             };
-            match prev_id {
+            match found {
                 Some(id) => caller
                     .data_mut()
                     .store
@@ -777,22 +647,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "html",
         "outer_html",
         |mut caller: Caller<'_, HostState>, desc: i32| -> i32 {
-            let node = match html_node(&caller, desc) {
-                Some(n) => n,
-                None => return -5,
-            };
-            let doc = node.doc.html.lock();
-            let html = match doc.tree.get(node.id) {
-                Some(n) if n.id() == doc.tree.root().id() => doc.html(),
-                _ => element_of(&doc, node.id)
-                    .map(|e| e.html())
-                    .unwrap_or_default(),
-            };
-            drop(doc);
-            caller
-                .data_mut()
-                .store
-                .store(StoredValue::Bytes(html.into_bytes()))
+            told(&mut caller, desc, "\n", |doc, at| markup_of(doc, at, true))
         },
     )?;
 
@@ -800,17 +655,16 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "html",
         "remove",
         |caller: Caller<'_, HostState>, desc: i32| -> i32 {
-            let node = match html_node(&caller, desc) {
-                Some(n) => n,
-                None => return -5,
-            };
-            let mut doc = node.doc.html.lock();
-            if let Some(mut nm) = doc.tree.get_mut(node.id) {
-                nm.detach();
-                0
-            } else {
-                -5
+            let nodes = nodes_of(&caller, desc);
+            if nodes.is_empty() && caller.data().store.get(desc).is_none() {
+                return -1;
             }
+            for node in nodes {
+                if let Some(mut at) = node.doc.html.lock().tree.get_mut(node.id) {
+                    at.detach();
+                }
+            }
+            0
         },
     )?;
 
@@ -823,7 +677,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                 Ok(s) => s,
                 Err(_) => return -4,
             };
-            let roots = context_roots(&caller, desc);
+            let roots = nodes_of(&caller, desc);
             if roots.is_empty() {
                 return -5;
             }
@@ -856,7 +710,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                 Ok(s) => s,
                 Err(_) => return -4,
             };
-            let roots = context_roots(&caller, desc);
+            let roots = nodes_of(&caller, desc);
             for root in roots {
                 let found = {
                     let doc = root.doc.html.lock();
@@ -877,18 +731,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "html",
         "text",
         |mut caller: Caller<'_, HostState>, desc: i32| -> i32 {
-            let t = match caller.data().store.get(desc) {
-                Some(StoredValue::HtmlDocRoot(doc)) => text_of(*doc.html.lock().root_element()),
-                Some(StoredValue::HtmlNode(n)) => node_text(n),
-                Some(StoredValue::HtmlNodeList(list)) => {
-                    list.iter().map(node_text).collect::<Vec<_>>().join(" ")
-                }
-                _ => return -5,
-            };
-            caller
-                .data_mut()
-                .store
-                .store(StoredValue::Bytes(t.trim().to_string().into_bytes()))
+            told(&mut caller, desc, " ", |_, at| text_of(at))
         },
     )?;
 
@@ -896,29 +739,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "html",
         "untrimmed_text",
         |mut caller: Caller<'_, HostState>, desc: i32| -> i32 {
-            let t = match caller.data().store.get(desc) {
-                Some(StoredValue::HtmlNode(n)) => {
-                    let doc = n.doc.html.lock();
-                    element_of(&doc, n.id)
-                        .map(|e| e.text().collect::<Vec<_>>().join(""))
-                        .unwrap_or_default()
-                }
-                Some(StoredValue::HtmlNodeList(list)) => list
-                    .iter()
-                    .map(|n| {
-                        let doc = n.doc.html.lock();
-                        element_of(&doc, n.id)
-                            .map(|e| e.text().collect::<Vec<_>>().join(""))
-                            .unwrap_or_default()
-                    })
-                    .collect::<Vec<_>>()
-                    .join(""),
-                _ => return -5,
-            };
-            caller
-                .data_mut()
-                .store
-                .store(StoredValue::Bytes(t.into_bytes()))
+            told(&mut caller, desc, " ", |_, at| untrimmed_text_of(at))
         },
     )?;
 
@@ -926,28 +747,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "html",
         "html",
         |mut caller: Caller<'_, HostState>, desc: i32| -> i32 {
-            let t = match caller.data().store.get(desc) {
-                Some(StoredValue::HtmlDocRoot(doc)) => doc.html.lock().html(),
-                Some(StoredValue::HtmlNode(n)) => {
-                    let doc = n.doc.html.lock();
-                    element_of(&doc, n.id)
-                        .map(|e| e.inner_html())
-                        .unwrap_or_default()
-                }
-                Some(StoredValue::HtmlNodeList(list)) => list
-                    .iter()
-                    .map(|n| {
-                        let doc = n.doc.html.lock();
-                        element_of(&doc, n.id).map(|e| e.html()).unwrap_or_default()
-                    })
-                    .collect::<Vec<_>>()
-                    .join("\n"),
-                _ => return -5,
-            };
-            caller
-                .data_mut()
-                .store
-                .store(StoredValue::Bytes(t.into_bytes()))
+            told(&mut caller, desc, "\n", |doc, at| markup_of(doc, at, false))
         },
     )?;
 
@@ -991,6 +791,14 @@ fn parse_fragment_in_template(html: &str) -> Html {
     .one(html)
 }
 
+fn html_escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
+}
+
 fn unescape(text: &str) -> String {
     if !text.contains('&') {
         return text.to_string();
@@ -1014,7 +822,7 @@ fn html_node(caller: &Caller<'_, HostState>, desc: i32) -> Option<HtmlNode> {
     }
 }
 
-fn context_roots(caller: &Caller<'_, HostState>, desc: i32) -> Vec<HtmlNode> {
+fn nodes_of(caller: &Caller<'_, HostState>, desc: i32) -> Vec<HtmlNode> {
     match caller.data().store.get(desc) {
         Some(StoredValue::HtmlDocRoot(doc)) => {
             let root = doc.html.lock().tree.root().id();
@@ -1030,13 +838,73 @@ fn context_roots(caller: &Caller<'_, HostState>, desc: i32) -> Vec<HtmlNode> {
     }
 }
 
-fn node_text(node: &HtmlNode) -> String {
-    let doc = node.doc.html.lock();
-    doc.tree.get(node.id).map(text_of).unwrap_or_default()
+fn told(
+    caller: &mut Caller<'_, HostState>,
+    desc: i32,
+    between: &str,
+    say: fn(&Html, NodeRef<Node>) -> String,
+) -> i32 {
+    if caller.data().store.get(desc).is_none() {
+        return -1;
+    }
+    let said: Vec<_> = nodes_of(caller, desc)
+        .iter()
+        .filter_map(|node| {
+            let doc = node.doc.html.lock();
+            doc.tree.get(node.id).map(|at| say(&doc, at))
+        })
+        .collect();
+    store_text(caller, said.join(between))
 }
 
-fn element_of<'a>(doc: &'a Html, id: NodeId) -> Option<scraper::ElementRef<'a>> {
-    scraper::ElementRef::wrap(doc.tree.get(id)?)
+fn store_text(caller: &mut Caller<'_, HostState>, text: String) -> i32 {
+    caller
+        .data_mut()
+        .store
+        .store(StoredValue::Bytes(text.into_bytes()))
+}
+
+fn markup_of(doc: &Html, at: NodeRef<Node>, outer: bool) -> String {
+    match (ElementRef::wrap(at), at.value()) {
+        (Some(element), _) if outer => element.html(),
+        (Some(element), _) => element.inner_html(),
+        (None, Node::Document | Node::Fragment) => doc.html(),
+        (None, Node::Text(text)) => html_escape(text),
+        (None, Node::Comment(comment)) => format!("<!--{}-->", &**comment),
+        _ => String::new(),
+    }
+}
+
+fn change_attr(
+    caller: &Caller<'_, HostState>,
+    desc: i32,
+    name: &str,
+    change: impl FnOnce(Option<&str>) -> Option<String>,
+) -> i32 {
+    let Some(node) = html_node(caller, desc) else { return -1 };
+    let mut doc = node.doc.html.lock();
+    let Some(mut at) = doc.tree.get_mut(node.id) else { return -1 };
+    let Node::Element(element) = at.value() else { return -1 };
+    let name = QualName::new(None, ns!(), LocalName::from(name.to_ascii_lowercase()));
+    let changed = change(element.attr(&name.local));
+    let mut attributes: Vec<_> = std::mem::take(&mut element.attrs)
+        .into_iter()
+        .filter(|(kept, _)| *kept != name)
+        .map(|(name, value)| Attribute {
+            name,
+            value: StrTendril::from(&*value),
+        })
+        .collect();
+    attributes.extend(changed.map(|value| Attribute {
+        name,
+        value: value.into(),
+    }));
+    *element = scraper::node::Element::new(element.name.clone(), attributes);
+    0
+}
+
+fn element_of<'a>(doc: &'a Html, id: NodeId) -> Option<ElementRef<'a>> {
+    ElementRef::wrap(doc.tree.get(id)?)
 }
 
 fn children_of(doc: Arc<HtmlDoc>, id: NodeId) -> Vec<HtmlNode> {
@@ -1062,7 +930,7 @@ fn element_children_of(doc: Arc<HtmlDoc>, id: NodeId) -> Vec<HtmlNode> {
         .get(id)
         .map(|n| {
             n.children()
-                .filter(|c| scraper::ElementRef::wrap(*c).is_some())
+                .filter(|c| ElementRef::wrap(*c).is_some())
                 .map(|c| c.id())
                 .collect()
         })
@@ -1088,24 +956,6 @@ fn detach_children(tree: &mut Tree<Node>, id: NodeId) {
     }
 }
 
-fn append_clone(tree: &mut Tree<Node>, parent: NodeId, src_tree: &Tree<Node>, src_id: NodeId) {
-    let value = match src_tree.get(src_id) {
-        Some(n) => n.value().clone(),
-        None => return,
-    };
-    let new_id = match tree.get_mut(parent) {
-        Some(mut p) => p.append(value).id(),
-        None => return,
-    };
-    let child_ids: Vec<_> = src_tree
-        .get(src_id)
-        .map(|n| n.children().map(|c| c.id()).collect())
-        .unwrap_or_default();
-    for c in child_ids {
-        append_clone(tree, new_id, src_tree, c);
-    }
-}
-
 fn insert_html(
     caller: &Caller<'_, HostState>,
     desc: i32,
@@ -1113,52 +963,18 @@ fn insert_html(
     len: i32,
     prepend: bool,
 ) -> i32 {
-    let node = match html_node(caller, desc) {
-        Some(n) => n,
-        None => return -1,
-    };
+    let Some(node) = html_node(caller, desc) else { return -1 };
     let mem = caller.data().memory.unwrap();
-    let html = match memory::read_string(mem, caller, ptr, len) {
-        Ok(s) => s,
-        Err(_) => return -1,
-    };
-    let fragment = Html::parse_fragment(&html);
-    let mut doc = node.doc.html.lock();
-    let src_root = fragment.tree.root().id();
-    let child_ids: Vec<_> = fragment
-        .tree
-        .get(src_root)
-        .map(|n| n.children().map(|c| c.id()).collect())
-        .unwrap_or_default();
-
+    let Ok(html) = memory::read_string(mem, caller, ptr, len) else { return -2 };
+    let fragment = parse_fragment_in_template(&html);
+    let tree = &mut node.doc.html.lock().tree;
+    let mut parsed = tree.extend_tree(fragment.tree);
+    let root = parsed.first_child().map(|root| root.id());
+    let (Some(root), Some(mut at)) = (root, tree.get_mut(node.id)) else { return -1 };
     if prepend {
-        let existing_first = doc
-            .tree
-            .get(node.id)
-            .and_then(|n| n.first_child())
-            .map(|c| c.id());
-        for c in child_ids {
-            let value = match fragment.tree.get(c) {
-                Some(n) => n.value().clone(),
-                None => continue,
-            };
-            let new_id = match existing_first {
-                Some(first) => doc.tree.get_mut(first).unwrap().insert_before(value).id(),
-                None => doc.tree.get_mut(node.id).unwrap().append(value).id(),
-            };
-            let grandchildren: Vec<_> = fragment
-                .tree
-                .get(c)
-                .map(|n| n.children().map(|g| g.id()).collect())
-                .unwrap_or_default();
-            for g in grandchildren {
-                append_clone(&mut doc.tree, new_id, &fragment.tree, g);
-            }
-        }
+        at.reparent_from_id_prepend(root);
     } else {
-        for c in child_ids {
-            append_clone(&mut doc.tree, node.id, &fragment.tree, c);
-        }
+        at.reparent_from_id_append(root);
     }
     0
 }
@@ -1177,23 +993,86 @@ fn resolve_absolute_url(base: Option<&str>, val: &str) -> String {
     val.to_string()
 }
 
-fn html5ever_qualname(name: &str) -> html5ever::QualName {
-    html5ever::QualName::new(
-        None,
-        html5ever::Namespace::from("http://www.w3.org/1999/xhtml"),
-        html5ever::LocalName::from(name),
-    )
-}
-
 #[cfg(test)]
 mod tests {
+    use wasmi::Val::I32;
+
     use super::*;
+    use crate::aidoku_wasm::guest::Guest;
 
     #[test]
     fn unescape_decodes_named_and_numeric_references() {
         assert_eq!(unescape("a&nbsp;b &#8217; &hellip; &amp;lt;"), "a\u{a0}b \u{2019} \u{2026} &lt;");
         assert_eq!(unescape("1 < 2 &gt; 0"), "1 < 2 > 0");
         assert_eq!(unescape("plain"), "plain");
+    }
+
+    fn page_with(page: &str, query: &str) -> (Guest, i32, i32) {
+        let mut guest = Guest::new();
+        let with = [guest.put(page.as_bytes()), guest.put(b"https://x.org/")].concat();
+        let page = guest.id("html.parse", &with);
+        let found = guest.with_texts("html.select", page, &[query]);
+        (guest, page, found)
+    }
+
+    #[test]
+    fn a_changed_element_is_found_and_read_as_changed() {
+        let (mut guest, page, list) = page_with("<p title=a id=x class='b c'>one</p>", "p");
+        let p = guest.id("html.first", &[I32(list)]);
+        assert_eq!(guest.told("html.id", p), "x");
+        for (name, value) in [("id", "y"), ("data-src", "1.jpg"), ("alt", "z"), ("title", "")] {
+            assert_eq!(guest.with_texts("html.set_attr", p, &[name, value]), 0);
+        }
+        assert_eq!(guest.with_texts("html.add_class", p, &["d"]), 0);
+        assert_eq!(guest.with_texts("html.remove_class", p, &["b"]), 0);
+        assert_eq!(guest.told("html.id", p), "y");
+        assert_eq!(guest.told("html.class_name", p), "c d");
+        assert_eq!(guest.with_texts("html.has_attr", p, &["title"]), 0);
+        let source = guest.with_texts("html.attr", p, &["abs:data-src"]);
+        assert_eq!(guest.text(source), "https://x.org/1.jpg");
+        assert!(guest.with_texts("html.select_first", page, &["p#y.d[alt=z]"]) > 0);
+    }
+
+    #[test]
+    fn markup_put_into_an_element_is_all_that_comes() {
+        let (mut guest, _, list) = page_with("<div><i>1</i></div>", "div");
+        let div = guest.id("html.first", &[I32(list)]);
+        guest.with_texts("html.append", div, &["<b>2</b>x"]);
+        guest.with_texts("html.prepend", div, &["<b>0</b>y"]);
+        assert_eq!(guest.told("html.html", div), "<b>0</b>y<i>1</i><b>2</b>x");
+        guest.with_texts("html.set_html", div, &["<u>3</u>"]);
+        assert_eq!(guest.told("html.outer_html", div), "<div><u>3</u></div>");
+    }
+
+    #[test]
+    fn a_list_answers_for_all_in_it() {
+        let (mut guest, page, list) = page_with(
+            "<body><p>a <b>b</b></p><p>c</p><script>let d</script></body>",
+            "p",
+        );
+        assert_eq!(guest.told("html.html", list), "a <b>b</b>\nc");
+        assert_eq!(guest.told("html.outer_html", list), "<p>a <b>b</b></p>\n<p>c</p>");
+        assert_eq!(guest.told("html.text", list), "a b c");
+        assert_eq!(guest.told("html.data", page), "let d");
+        assert_eq!(guest.id("html.remove", &[I32(list)]), 0);
+        assert_eq!(guest.told("html.text", page), "");
+        assert_eq!(guest.id("html.size", &[I32(99)]), -1);
+    }
+
+    #[test]
+    fn a_text_has_texts_beside_it() {
+        let (mut guest, _, list) = page_with("<p>a<b>b</b>c<i>d</i></p>", "p");
+        let p = guest.id("html.first", &[I32(list)]);
+        let nodes = guest.id("html.child_nodes", &[I32(p)]);
+        let a = guest.id("html.get", &[I32(nodes), I32(0)]);
+        let b = guest.id("html.next", &[I32(a)]);
+        assert_eq!(guest.told("html.outer_html", b), "<b>b</b>");
+        let i = guest.id("html.next", &[I32(b)]);
+        assert_eq!(guest.told("html.untrimmed_text", i), "d");
+        let c = guest.id("html.get", &[I32(nodes), I32(2)]);
+        assert_eq!(guest.told("html.untrimmed_text", c), "c");
+        let beside = guest.id("html.siblings", &[I32(c)]);
+        assert_eq!(guest.id("html.size", &[I32(beside)]), 3);
     }
 
     #[test]

@@ -2702,7 +2702,6 @@
   "source_advice_site_down": "بعداً تلاش کنید.",
   "source_advice_timed_out": "دوباره تلاش کنید، یا در نمای وب باز کنید تا ببینید سایت برقرار است یا نه.",
   "source_advice_extension": "دنبال به‌روزرسانی افزونه بگردید.",
-  "source_scrambles_pages": "{name} تصاویر صفحه‌هایش را به‌هم می‌ریزد و به مرحله‌ای نیاز دارد که این برنامه اجرا نمی‌کند",
   "source_pages_not_pictures": "{name} صفحه‌هایی برمی‌گرداند که این برنامه هنوز نمی‌تواند نشان دهد ({kind, select, image{دادهٔ تصویر} zip{فایلی درون ZIP} other{متن}})",
   "extension_server_answered": "سرور افزونه با HTTP {status} پاسخ داد",
   "extension_server_silent": "سرور افزونه چیزی نفرستاد (HTTP {status}). در تنظیمات > منابع > سرور افزونه بررسی کنید که در حال اجرا باشد.",

@@ -80,7 +80,9 @@ class PageRecovery {
     final links = fresh.pageUrls;
     if (links.length != model.pageUrls.length) return false;
     bool same(PageUrl? a, PageUrl b) =>
-        a?.url == b.url && mapEquals(a?.headers, b.headers);
+        a?.url == b.url &&
+        mapEquals(a?.headers, b.headers) &&
+        mapEquals(a?.forSource, b.forSource);
     var changed = false;
     for (final page in own) {
       final link = links[page.index!];

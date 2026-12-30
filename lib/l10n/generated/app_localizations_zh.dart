@@ -9668,11 +9668,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get source_advice_extension => '请查看扩展是否有更新。';
 
   @override
-  String source_scrambles_pages(String name) {
-    return '$name 打乱了页面图片，还原需要本应用未运行的步骤';
-  }
-
-  @override
   String source_pages_not_pictures(String name, String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'image': '图片数据',

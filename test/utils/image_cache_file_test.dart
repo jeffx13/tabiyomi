@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:path/path.dart' as p;
 
+import '../support/test_paths.dart';
+
 final _png = Uint8List.fromList([
   0x89,
   0x50,
@@ -24,8 +26,7 @@ final _html = Uint8List.fromList('<html>Just a moment...</html>'.codeUnits);
 
 void main() {
   late Directory dir;
-  setUp(() => dir = Directory.systemTemp.createTempSync('image_cache_'));
-  tearDown(() => dir.deleteSync(recursive: true));
+  setUp(() => dir = testFolder());
 
   test('an error page is not written to the cache', () async {
     final file = File(p.join(dir.path, 'page'));

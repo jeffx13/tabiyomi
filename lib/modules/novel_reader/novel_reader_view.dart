@@ -41,13 +41,12 @@ import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 import 'package:mangayomi/services/get_html_content.dart';
 import 'package:mangayomi/services/keep_awake.dart';
 import 'package:mangayomi/src/rust/api/epub.dart';
+import 'package:mangayomi/utils/desktop_window.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
-import 'package:mangayomi/utils/system_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
-import 'package:window_manager/window_manager.dart';
 
 class NovelReaderView extends ConsumerStatefulWidget {
   final int chapterId;
@@ -141,7 +140,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     _voice.dispose();
     _pages.dispose();
     _place.dispose();
-    if (!switching) setFullScreen(value: false);
+    if (!switching) DesktopWindow.app.isFullScreen = false;
     final discordReaderSession = _discordReaderSession;
     if (discordReaderSession != null) {
       unawaited(discordRpc?.endReaderSession(discordReaderSession));
@@ -248,12 +247,9 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   Color _backgroundColor(BuildContext context) =>
       context.shiori.color.ink1.withValues(alpha: Alphas.chrome);
 
-  void _setFullScreen() async {
-    final isOn = await windowManager.isFullScreen();
-    if (!mounted) return;
-    unawaited(setFullScreen(value: !isOn));
-    ref.read(fullScreenReaderStateProvider.notifier).set(!isOn);
-  }
+  void _setFullScreen() => ref
+      .read(fullScreenReaderStateProvider.notifier)
+      .set(DesktopWindow.app.toggleFullScreen());
 
   late final _autoScroll = ValueNotifier(
     readerController.autoScrollValues().$1,

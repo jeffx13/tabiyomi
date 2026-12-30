@@ -41,6 +41,7 @@ import 'package:mangayomi/services/same_chapter.dart';
 import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/services/torrent_server.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
+import 'package:mangayomi/utils/desktop_window.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/utils/log/logger.dart';
@@ -188,7 +189,7 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
     _openPages--;
     if (isDesktop && desktopFullScreenPlayer) {
       desktopFullScreenPlayer = false;
-      unawaited(setFullScreen(value: false));
+      DesktopWindow.app.isFullScreen = false;
     }
   }
 
@@ -225,7 +226,7 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
       isFullscreen: desktopFullScreenPlayer,
       isEpisodeReplacement: switching,
     )) {
-      unawaited(setFullScreen(value: false));
+      DesktopWindow.app.isFullScreen = false;
     }
     if (!kept) _openPages--;
     if (switching) {

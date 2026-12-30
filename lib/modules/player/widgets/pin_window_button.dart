@@ -1,9 +1,7 @@
-import 'dart:async';
-
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/desktop_window.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
-import 'package:window_manager/window_manager.dart' show windowManager;
 
 final _pinned = ValueNotifier(false);
 
@@ -14,13 +12,14 @@ void unpinWindow() {
   if (before == null) return;
   _before = null;
   _pinned.value = false;
-  unawaited(windowManager.setAlwaysOnTop(before));
+  DesktopWindow.app.isAlwaysOnTop = before;
 }
 
-Future<void> _turnPin() async {
-  final now = await windowManager.isAlwaysOnTop();
+void _turnPin() {
+  final window = DesktopWindow.app;
+  final now = window.isAlwaysOnTop;
   _before ??= now;
-  await windowManager.setAlwaysOnTop(!now);
+  window.isAlwaysOnTop = !now;
   _pinned.value = !now;
 }
 

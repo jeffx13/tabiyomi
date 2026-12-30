@@ -101,8 +101,7 @@ class BookCurlState extends State<BookCurl>
         _shaderAsset,
       );
       if (mounted) _shader ??= program.fragmentShader();
-    } catch (e) {
-    }
+    } catch (_) {}
   }
 
   Size get _size =>
@@ -257,9 +256,11 @@ class BookCurlState extends State<BookCurl>
       final image = await widget.capture();
       if (!mounted || _turn != t) return image?.dispose();
       if (image != null) {
+        final old = _pictures.cur;
         _pictures
           ..cur = image
-          ..curShown = shown;
+          ..curShown = shown
+          ..drop([old]);
       }
     } else if (!_pictures.current && _behind == 0) {
       unawaited(_refresh(t));

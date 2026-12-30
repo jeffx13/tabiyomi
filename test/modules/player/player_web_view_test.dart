@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -22,8 +20,6 @@ void main() {
   testWidgets("back from the site's page the videos are asked for again", (
     tester,
   ) async {
-    final directory = Directory.systemTemp.createTempSync('player_web_view');
-    addTearDown(() => directory.deleteSync(recursive: true));
     final episode = Chapter(id: 1, mangaId: 1, name: 'Episode 1', url: '/1');
     isar.writeTxnSync(() {
       isar.settings.putSync(Settings());

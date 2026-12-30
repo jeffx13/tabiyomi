@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:mangayomi/utils/desktop_window.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/book_reader/book_contents_panel.dart';
 import 'package:mangayomi/modules/book_reader/book_marks_tab.dart';
@@ -11,7 +12,6 @@ import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/screen_brightness.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
-import 'package:mangayomi/utils/system_ui.dart';
 import 'package:shiori/shiori.dart';
 
 List<ShioriBarAction> bookBarActions(
@@ -147,7 +147,7 @@ List<ShioriBarAction> bookBarActions(
         'fullscreen',
         Symbols.fullscreen_rounded,
         l10n.fullscreen,
-        () => unawaited(setFullScreen()),
+        DesktopWindow.app.toggleFullScreen,
       ),
   ];
 }

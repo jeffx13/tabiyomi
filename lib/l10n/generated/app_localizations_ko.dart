@@ -9747,11 +9747,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get source_advice_extension => '확장 프로그램 업데이트를 확인하세요.';
 
   @override
-  String source_scrambles_pages(String name) {
-    return '$name은(는) 페이지 이미지를 뒤섞어 제공하며, 이 앱이 실행하지 않는 단계가 필요합니다';
-  }
-
-  @override
   String source_pages_not_pictures(String name, String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'image': '이미지 데이터',

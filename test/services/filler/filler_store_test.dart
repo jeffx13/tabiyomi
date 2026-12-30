@@ -11,6 +11,7 @@ import 'package:mangayomi/services/filler/filler_list.dart';
 import 'package:mangayomi/services/filler/filler_match.dart';
 import 'package:mangayomi/services/filler/filler_store.dart';
 
+import '../../support/test_paths.dart';
 import '../../support/titles.dart';
 
 Manga _title(
@@ -199,14 +200,13 @@ void main() {
     var atMost = 0;
 
     setUp(() async {
-      dir = await Directory.systemTemp.createTemp('filler-');
+      dir = testFolder();
       now = DateTime(2026, 4, 3);
       offline = false;
       on = true;
       aired = '2026-04-01';
       asked.clear();
     });
-    tearDown(() => dir.delete(recursive: true));
 
     FillerStore store() => FillerStore(
       directory: () async => dir,

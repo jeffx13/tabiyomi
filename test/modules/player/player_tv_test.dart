@@ -1,11 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/player/widgets/playback_failure_card.dart';
 import 'package:mangayomi/modules/player/widgets/tv_player_settings_panel.dart';
 import 'package:mangayomi/modules/player/widgets/up_next_card.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:shiori/shiori.dart';
 
 import '../../support/player_page.dart';
@@ -99,6 +101,46 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await page.settle();
     expect(remoteIn(tester, PlaybackFailureCard), isTrue);
+    await page.close();
+  });
+
+  testWidgets("a source's own subtitle is ticked on its button, and pressed "
+      'again is off', (tester) async {
+    final page = await PlayerPage.open(
+      tester,
+      platform: TargetPlatform.android,
+      videos: (episode) => [
+        vid.Video(
+          'https://v.test/1',
+          '1080p',
+          '',
+          subtitles: [
+            vid.Track(file: 'https://v.test/en.vtt', label: 'English'),
+          ],
+        ),
+      ],
+    );
+    page.mpv
+      ..plays(const Duration(minutes: 1))
+      ..has(
+        Tracks(
+          video: videoTracks.video,
+          audio: videoTracks.audio,
+          subtitle: const [
+            SubtitleTrack('1', 'Signs', 'en'),
+            SubtitleTrack('2', 'English', 'English'),
+          ],
+        ),
+      );
+    await page.settle();
+    expect(page.mpv.state.track.subtitle.id, 'https://v.test/en.vtt');
+
+    await tester.tap(find.text('English'));
+    await page.settle();
+    expect(page.mpv.state.track.subtitle.id, 'no');
+    await tester.tap(find.text('English'));
+    await page.settle();
+    expect(page.mpv.state.track.subtitle.id, '2');
     await page.close();
   });
 }

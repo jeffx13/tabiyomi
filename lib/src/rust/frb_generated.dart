@@ -3,7 +3,11 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'aidoku_wasm/host_canvas.dart';
 import 'aidoku_wasm/host_js.dart';
+import 'aidoku_wasm/host_net.dart';
+import 'aidoku_wasm/interpreter.dart';
+import 'aidoku_wasm/models.dart';
 import 'api/aidoku_wasm.dart';
 import 'api/epub.dart';
 import 'api/rar.dart';
@@ -74,7 +78,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1326146011;
+  int get rustContentHash => -1652244684;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -93,6 +97,7 @@ abstract class RustLibApi extends BaseApi {
     requestHandler,
     required FutureOr<void> Function(String) printHandler,
     required FutureOr<AidokuJsResponse> Function(AidokuJsRequest) jsHandler,
+    required FutureOr<Uint8List> Function(AidokuDrawing) drawHandler,
   });
 
   Future<void> crateApiAidokuWasmAidokuSourceDispose({
@@ -103,15 +108,11 @@ abstract class RustLibApi extends BaseApi {
     required AidokuSource that,
   });
 
-  Future<String?> crateApiAidokuWasmAidokuSourceGetBaseUrl({
-    required AidokuSource that,
-  });
-
   Future<List<AidokuFilter>> crateApiAidokuWasmAidokuSourceGetFilters({
     required AidokuSource that,
   });
 
-  Future<AidokuImageRequest?> crateApiAidokuWasmAidokuSourceGetImageRequest({
+  Future<AidokuNetRequest?> crateApiAidokuWasmAidokuSourceGetImageRequest({
     required AidokuSource that,
     required String url,
     List<(String, String)>? context,
@@ -141,29 +142,15 @@ abstract class RustLibApi extends BaseApi {
     required AidokuChapter chapter,
   });
 
-  Future<bool> crateApiAidokuWasmAidokuSourceHandleBasicLogin({
+  Future<Uint8List> crateApiAidokuWasmAidokuSourceProcessCoverImage({
     required AidokuSource that,
-    required String key,
-    required String username,
-    required String password,
+    required AidokuPicture picture,
   });
 
-  Future<AidokuDeepLink?> crateApiAidokuWasmAidokuSourceHandleDeepLink({
+  Future<Uint8List> crateApiAidokuWasmAidokuSourceProcessPageImage({
     required AidokuSource that,
-    required String url,
-  });
-
-  Future<String> crateApiAidokuWasmAidokuSourceHandleMigration({
-    required AidokuSource that,
-    required int kind,
-    required String mangaKey,
-    String? chapterKey,
-  });
-
-  Future<bool> crateApiAidokuWasmAidokuSourceHandleWebLogin({
-    required AidokuSource that,
-    required String key,
-    required List<(String, String)> cookies,
+    required AidokuPicture picture,
+    List<(String, String)>? context,
   });
 
   Future<AidokuMangaPage> crateApiAidokuWasmAidokuSourceSearchMangaList({
@@ -236,10 +223,6 @@ abstract class RustLibApi extends BaseApi {
   Future<AidokuManga> crateApiAidokuWasmAidokuMangaDefault();
 
   Future<AidokuMangaPage> crateApiAidokuWasmAidokuMangaPageDefault();
-
-  Future<AidokuNetResponse> crateApiAidokuWasmAidokuNetResponseDefault();
-
-  Future<AidokuSourceFeatures> crateApiAidokuWasmAidokuSourceFeaturesDefault();
 
   void crateApiRhttpHttpCancelRequest({required CancellationToken token});
 
@@ -380,6 +363,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     requestHandler,
     required FutureOr<void> Function(String) printHandler,
     required FutureOr<AidokuJsResponse> Function(AidokuJsRequest) jsHandler,
+    required FutureOr<Uint8List> Function(AidokuDrawing) drawHandler,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -397,6 +381,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_DartFn_Inputs_aidoku_js_request_Output_aidoku_js_response_AnyhowException(
             jsHandler,
+            serializer,
+          );
+          sse_encode_DartFn_Inputs_aidoku_drawing_Output_list_prim_u_8_strict_AnyhowException(
+            drawHandler,
             serializer,
           );
           pdeCallFfi(
@@ -418,6 +406,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           requestHandler,
           printHandler,
           jsHandler,
+          drawHandler,
         ],
         apiImpl: this,
       ),
@@ -433,6 +422,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           "requestHandler",
           "printHandler",
           "jsHandler",
+          "drawHandler",
         ],
       );
 
@@ -509,42 +499,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<String?> crateApiAidokuWasmAidokuSourceGetBaseUrl({
-    required AidokuSource that,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAidokuSource(
-            that,
-            serializer,
-          );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 4,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_opt_String,
-          decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiAidokuWasmAidokuSourceGetBaseUrlConstMeta,
-        argValues: [that],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiAidokuWasmAidokuSourceGetBaseUrlConstMeta =>
-      const TaskConstMeta(
-        debugName: "AidokuSource_get_base_url",
-        argNames: ["that"],
-      );
-
-  @override
   Future<List<AidokuFilter>> crateApiAidokuWasmAidokuSourceGetFilters({
     required AidokuSource that,
   }) {
@@ -559,7 +513,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 4,
             port: port_,
           );
         },
@@ -581,7 +535,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<AidokuImageRequest?> crateApiAidokuWasmAidokuSourceGetImageRequest({
+  Future<AidokuNetRequest?> crateApiAidokuWasmAidokuSourceGetImageRequest({
     required AidokuSource that,
     required String url,
     List<(String, String)>? context,
@@ -599,12 +553,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 5,
             port: port_,
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_opt_box_autoadd_aidoku_image_request,
+          decodeSuccessData: sse_decode_opt_box_autoadd_aidoku_net_request,
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateApiAidokuWasmAidokuSourceGetImageRequestConstMeta,
@@ -635,7 +589,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 6,
             port: port_,
           );
         },
@@ -677,7 +631,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 7,
             port: port_,
           );
         },
@@ -719,7 +673,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 8,
             port: port_,
           );
         },
@@ -759,7 +713,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 9,
             port: port_,
           );
         },
@@ -781,11 +735,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<bool> crateApiAidokuWasmAidokuSourceHandleBasicLogin({
+  Future<Uint8List> crateApiAidokuWasmAidokuSourceProcessCoverImage({
     required AidokuSource that,
-    required String key,
-    required String username,
-    required String password,
+    required AidokuPicture picture,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -795,9 +747,47 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          sse_encode_String(key, serializer);
-          sse_encode_String(username, serializer);
-          sse_encode_String(password, serializer);
+          sse_encode_box_autoadd_aidoku_picture(picture, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiAidokuWasmAidokuSourceProcessCoverImageConstMeta,
+        argValues: [that, picture],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAidokuWasmAidokuSourceProcessCoverImageConstMeta =>
+      const TaskConstMeta(
+        debugName: "AidokuSource_process_cover_image",
+        argNames: ["that", "picture"],
+      );
+
+  @override
+  Future<Uint8List> crateApiAidokuWasmAidokuSourceProcessPageImage({
+    required AidokuSource that,
+    required AidokuPicture picture,
+    List<(String, String)>? context,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAidokuSource(
+            that,
+            serializer,
+          );
+          sse_encode_box_autoadd_aidoku_picture(picture, serializer);
+          sse_encode_opt_list_record_string_string(context, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -806,140 +796,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_bool,
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
           decodeErrorData: sse_decode_String,
         ),
-        constMeta: kCrateApiAidokuWasmAidokuSourceHandleBasicLoginConstMeta,
-        argValues: [that, key, username, password],
+        constMeta: kCrateApiAidokuWasmAidokuSourceProcessPageImageConstMeta,
+        argValues: [that, picture, context],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiAidokuWasmAidokuSourceHandleBasicLoginConstMeta =>
+  TaskConstMeta get kCrateApiAidokuWasmAidokuSourceProcessPageImageConstMeta =>
       const TaskConstMeta(
-        debugName: "AidokuSource_handle_basic_login",
-        argNames: ["that", "key", "username", "password"],
-      );
-
-  @override
-  Future<AidokuDeepLink?> crateApiAidokuWasmAidokuSourceHandleDeepLink({
-    required AidokuSource that,
-    required String url,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAidokuSource(
-            that,
-            serializer,
-          );
-          sse_encode_String(url, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 12,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_opt_box_autoadd_aidoku_deep_link,
-          decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiAidokuWasmAidokuSourceHandleDeepLinkConstMeta,
-        argValues: [that, url],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiAidokuWasmAidokuSourceHandleDeepLinkConstMeta =>
-      const TaskConstMeta(
-        debugName: "AidokuSource_handle_deep_link",
-        argNames: ["that", "url"],
-      );
-
-  @override
-  Future<String> crateApiAidokuWasmAidokuSourceHandleMigration({
-    required AidokuSource that,
-    required int kind,
-    required String mangaKey,
-    String? chapterKey,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAidokuSource(
-            that,
-            serializer,
-          );
-          sse_encode_i_32(kind, serializer);
-          sse_encode_String(mangaKey, serializer);
-          sse_encode_opt_String(chapterKey, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 13,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiAidokuWasmAidokuSourceHandleMigrationConstMeta,
-        argValues: [that, kind, mangaKey, chapterKey],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiAidokuWasmAidokuSourceHandleMigrationConstMeta =>
-      const TaskConstMeta(
-        debugName: "AidokuSource_handle_migration",
-        argNames: ["that", "kind", "mangaKey", "chapterKey"],
-      );
-
-  @override
-  Future<bool> crateApiAidokuWasmAidokuSourceHandleWebLogin({
-    required AidokuSource that,
-    required String key,
-    required List<(String, String)> cookies,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAidokuSource(
-            that,
-            serializer,
-          );
-          sse_encode_String(key, serializer);
-          sse_encode_list_record_string_string(cookies, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 14,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_bool,
-          decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiAidokuWasmAidokuSourceHandleWebLoginConstMeta,
-        argValues: [that, key, cookies],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiAidokuWasmAidokuSourceHandleWebLoginConstMeta =>
-      const TaskConstMeta(
-        debugName: "AidokuSource_handle_web_login",
-        argNames: ["that", "key", "cookies"],
+        debugName: "AidokuSource_process_page_image",
+        argNames: ["that", "picture", "context"],
       );
 
   @override
@@ -963,7 +833,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 12,
             port: port_,
           );
         },
@@ -998,7 +868,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(fingerprint, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1027,7 +897,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1062,7 +932,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(code, serializer);
           sse_encode_u_32(lastingSeconds, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1091,7 +961,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_String,
@@ -1120,7 +990,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_u_16,
@@ -1154,7 +1024,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 21,
+              funcId: 18,
               port: port_,
             );
           },
@@ -1193,7 +1063,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_u_64(id, serializer);
           sse_encode_box_autoadd_sync_host_response(response, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -1226,7 +1096,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(fingerprint, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1257,7 +1127,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 21,
             port: port_,
           );
         },
@@ -1289,7 +1159,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 22,
             port: port_,
           );
         },
@@ -1322,7 +1192,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(baseUrl, serializer);
           sse_encode_String(hostFingerprint, serializer);
           sse_encode_u_32(timeoutSeconds, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -1361,7 +1231,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 24,
             port: port_,
           );
         },
@@ -1399,7 +1269,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 25,
             port: port_,
           );
         },
@@ -1429,7 +1299,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1456,7 +1326,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 27,
             port: port_,
           );
         },
@@ -1483,7 +1353,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 31,
+            funcId: 28,
             port: port_,
           );
         },
@@ -1510,7 +1380,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 29,
             port: port_,
           );
         },
@@ -1529,66 +1399,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "aidoku_manga_page_default", argNames: []);
 
   @override
-  Future<AidokuNetResponse> crateApiAidokuWasmAidokuNetResponseDefault() {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 33,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_aidoku_net_response,
-          decodeErrorData: null,
-        ),
-        constMeta: kCrateApiAidokuWasmAidokuNetResponseDefaultConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiAidokuWasmAidokuNetResponseDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "aidoku_net_response_default",
-        argNames: [],
-      );
-
-  @override
-  Future<AidokuSourceFeatures> crateApiAidokuWasmAidokuSourceFeaturesDefault() {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 34,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_aidoku_source_features,
-          decodeErrorData: null,
-        ),
-        constMeta: kCrateApiAidokuWasmAidokuSourceFeaturesDefaultConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiAidokuWasmAidokuSourceFeaturesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "aidoku_source_features_default",
-        argNames: [],
-      );
-
-  @override
   void crateApiRhttpHttpCancelRequest({required CancellationToken token}) {
     return handler.executeSync(
       SyncTask(
@@ -1598,7 +1408,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             token,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 35)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1624,7 +1434,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             client,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1649,7 +1459,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_client_settings(settings, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -1675,7 +1485,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_Map_String_list_String_None(addresses, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 38)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 33)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -1707,7 +1517,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             resolver,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 34)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -1736,7 +1546,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 40,
+            funcId: 35,
             port: port_,
           );
         },
@@ -1771,7 +1581,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 41,
+            funcId: 36,
             port: port_,
           );
         },
@@ -1803,7 +1613,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 42,
+            funcId: 37,
             port: port_,
           );
         },
@@ -1838,7 +1648,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 43,
+            funcId: 38,
             port: port_,
           );
         },
@@ -1871,7 +1681,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             client,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 44)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -1902,7 +1712,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 45,
+            funcId: 40,
             port: port_,
           );
         },
@@ -1937,7 +1747,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 46,
+            funcId: 41,
             port: port_,
           );
         },
@@ -2002,7 +1812,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 47,
+              funcId: 42,
               port: port_,
             );
           },
@@ -2061,7 +1871,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 48,
+            funcId: 43,
             port: port_,
           );
         },
@@ -2091,7 +1901,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(certificatePem, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 49)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 44)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -2119,7 +1929,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 50,
+            funcId: 45,
             port: port_,
           );
         },
@@ -2192,6 +2002,41 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       if (rawOutput != null) {
         serializer.buffer.putUint8(0);
         sse_encode_unit(rawOutput.value, serializer);
+      } else {
+        serializer.buffer.putUint8(1);
+        sse_encode_AnyhowException(rawError!.value, serializer);
+      }
+      final output = serializer.intoRaw();
+
+      generalizedFrbRustBinding.dartFnDeliverOutput(
+        callId: callId,
+        ptr: output.ptr,
+        rustVecLen: output.rustVecLen,
+        dataLen: output.dataLen,
+      );
+    };
+  }
+
+  Future<void> Function(int, dynamic)
+  encode_DartFn_Inputs_aidoku_drawing_Output_list_prim_u_8_strict_AnyhowException(
+    FutureOr<Uint8List> Function(AidokuDrawing) raw,
+  ) {
+    return (callId, rawArg0) async {
+      final arg0 = dco_decode_aidoku_drawing(rawArg0);
+
+      Box<Uint8List>? rawOutput;
+      Box<AnyhowException>? rawError;
+      try {
+        rawOutput = Box(await raw(arg0));
+      } catch (e, s) {
+        rawError = Box(AnyhowException("$e\n\n$s"));
+      }
+
+      final serializer = SseSerializer(generalizedFrbRustBinding);
+      assert((rawOutput != null) ^ (rawError != null));
+      if (rawOutput != null) {
+        serializer.buffer.putUint8(0);
+        sse_encode_list_prim_u_8_strict(rawOutput.value, serializer);
       } else {
         serializer.buffer.putUint8(1);
         sse_encode_AnyhowException(rawError!.value, serializer);
@@ -2523,6 +2368,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FutureOr<Uint8List> Function(AidokuDrawing)
+  dco_decode_DartFn_Inputs_aidoku_drawing_Output_list_prim_u_8_strict_AnyhowException(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError('');
+  }
+
+  @protected
   FutureOr<AidokuJsResponse> Function(AidokuJsRequest)
   dco_decode_DartFn_Inputs_aidoku_js_request_Output_aidoku_js_response_AnyhowException(
     dynamic raw,
@@ -2672,15 +2526,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  AidokuDeepLink dco_decode_aidoku_deep_link(dynamic raw) {
+  AidokuCookie dco_decode_aidoku_cookie(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return AidokuCookie(
+      name: dco_decode_String(arr[0]),
+      value: dco_decode_String(arr[1]),
+      expires: dco_decode_opt_box_autoadd_i_64(arr[2]),
+      domain: dco_decode_String(arr[3]),
+      path: dco_decode_String(arr[4]),
+      secure: dco_decode_bool(arr[5]),
+      httpOnly: dco_decode_bool(arr[6]),
+    );
+  }
+
+  @protected
+  AidokuDrawing dco_decode_aidoku_drawing(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 3)
       throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return AidokuDeepLink(
-      mangaKey: dco_decode_opt_String(arr[0]),
-      chapterKey: dco_decode_opt_String(arr[1]),
-      listing: dco_decode_opt_box_autoadd_aidoku_listing(arr[2]),
+    return AidokuDrawing(
+      width: dco_decode_u_32(arr[0]),
+      height: dco_decode_u_32(arr[1]),
+      marks: dco_decode_list_aidoku_mark(arr[2]),
     );
   }
 
@@ -2750,35 +2621,83 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  AidokuImageRequest dco_decode_aidoku_image_request(dynamic raw) {
+  AidokuFont dco_decode_aidoku_font(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 3)
       throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return AidokuImageRequest(
-      url: dco_decode_String(arr[0]),
-      headers: dco_decode_list_record_string_string(arr[1]),
-      body: dco_decode_opt_list_prim_u_8_strict(arr[2]),
+    return AidokuFont(
+      family: dco_decode_opt_String(arr[0]),
+      weight: dco_decode_u_32(arr[1]),
+      file: dco_decode_opt_list_prim_u_8_strict(arr[2]),
     );
   }
 
   @protected
   AidokuJsAction dco_decode_aidoku_js_action(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return AidokuJsAction.values[raw as int];
+    switch (raw[0]) {
+      case 0:
+        return AidokuJsAction_CreateContext();
+      case 1:
+        return AidokuJsAction_Evaluate(dco_decode_String(raw[1]));
+      case 2:
+        return AidokuJsAction_EvaluateAsync(dco_decode_String(raw[1]));
+      case 3:
+        return AidokuJsAction_GetProperty(dco_decode_String(raw[1]));
+      case 4:
+        return AidokuJsAction_DestroyContext();
+      case 5:
+        return AidokuJsAction_CreateWebView();
+      case 6:
+        return AidokuJsAction_SetRuleList(dco_decode_String(raw[1]));
+      case 7:
+        return AidokuJsAction_Load(
+          dco_decode_box_autoadd_aidoku_net_request(raw[1]),
+        );
+      case 8:
+        return AidokuJsAction_LoadHtml(
+          html: dco_decode_String(raw[1]),
+          baseUrl: dco_decode_opt_String(raw[2]),
+        );
+      case 9:
+        return AidokuJsAction_WaitForLoad();
+      case 10:
+        return AidokuJsAction_EvaluateInPage(dco_decode_String(raw[1]));
+      case 11:
+        return AidokuJsAction_EvaluateAsyncInPage(dco_decode_String(raw[1]));
+      case 12:
+        return AidokuJsAction_AddUserScript(
+          source: dco_decode_String(raw[1]),
+          atDocumentEnd: dco_decode_bool(raw[2]),
+          forMainFrameOnly: dco_decode_bool(raw[3]),
+        );
+      case 13:
+        return AidokuJsAction_GetCookies();
+      case 14:
+        return AidokuJsAction_DeleteCookie(
+          name: dco_decode_String(raw[1]),
+          value: dco_decode_opt_String(raw[2]),
+          domain: dco_decode_opt_String(raw[3]),
+        );
+      case 15:
+        return AidokuJsAction_DeleteAllCookies();
+      case 16:
+        return AidokuJsAction_DestroyWebView();
+      default:
+        throw Exception("unreachable");
+    }
   }
 
   @protected
   AidokuJsRequest dco_decode_aidoku_js_request(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
     return AidokuJsRequest(
-      contextId: dco_decode_i_32(arr[0]),
+      id: dco_decode_i_32(arr[0]),
       action: dco_decode_aidoku_js_action(arr[1]),
-      script: dco_decode_String(arr[2]),
-      extra: dco_decode_opt_String(arr[3]),
     );
   }
 
@@ -2789,8 +2708,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     if (arr.length != 3)
       throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return AidokuJsResponse(
-      success: dco_decode_bool(arr[0]),
-      result: dco_decode_opt_String(arr[1]),
+      result: dco_decode_opt_String(arr[0]),
+      cookies: dco_decode_list_aidoku_cookie(arr[1]),
       error: dco_decode_opt_String(arr[2]),
     );
   }
@@ -2846,6 +2765,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AidokuMark dco_decode_aidoku_mark(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return AidokuMark(
+      transform: dco_decode_list_prim_f_64_strict(arr[0]),
+      color: dco_decode_u_32(arr[1]),
+      shape: dco_decode_aidoku_shape(arr[2]),
+    );
+  }
+
+  @protected
   AidokuNetRequest dco_decode_aidoku_net_request(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2856,7 +2788,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       url: dco_decode_String(arr[1]),
       headers: dco_decode_list_record_string_string(arr[2]),
       body: dco_decode_opt_list_prim_u_8_strict(arr[3]),
-      timeoutMs: dco_decode_u_64(arr[4]),
+      timeoutMs: dco_decode_u_32(arr[4]),
     );
   }
 
@@ -2864,13 +2796,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   AidokuNetResponse dco_decode_aidoku_net_response(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return AidokuNetResponse(
       statusCode: dco_decode_u_16(arr[0]),
-      headers: dco_decode_list_record_string_string(arr[1]),
-      body: dco_decode_list_prim_u_8_strict(arr[2]),
-      error: dco_decode_opt_String(arr[3]),
+      url: dco_decode_String(arr[1]),
+      headers: dco_decode_list_record_string_string(arr[2]),
+      body: dco_decode_list_prim_u_8_strict(arr[3]),
+      error: dco_decode_opt_String(arr[4]),
     );
   }
 
@@ -2900,24 +2833,106 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AidokuPathStep dco_decode_aidoku_path_step(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return AidokuPathStep_MoveTo(
+          dco_decode_f_64(raw[1]),
+          dco_decode_f_64(raw[2]),
+        );
+      case 1:
+        return AidokuPathStep_LineTo(
+          dco_decode_f_64(raw[1]),
+          dco_decode_f_64(raw[2]),
+        );
+      case 2:
+        return AidokuPathStep_QuadTo(
+          dco_decode_f_64(raw[1]),
+          dco_decode_f_64(raw[2]),
+          dco_decode_f_64(raw[3]),
+          dco_decode_f_64(raw[4]),
+        );
+      case 3:
+        return AidokuPathStep_CubicTo(
+          dco_decode_f_64(raw[1]),
+          dco_decode_f_64(raw[2]),
+          dco_decode_f_64(raw[3]),
+          dco_decode_f_64(raw[4]),
+          dco_decode_f_64(raw[5]),
+          dco_decode_f_64(raw[6]),
+        );
+      case 4:
+        return AidokuPathStep_Arc(
+          dco_decode_f_64(raw[1]),
+          dco_decode_f_64(raw[2]),
+          dco_decode_f_64(raw[3]),
+          dco_decode_f_64(raw[4]),
+          dco_decode_f_64(raw[5]),
+        );
+      case 5:
+        return AidokuPathStep_Close();
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  AidokuPicture dco_decode_aidoku_picture(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return AidokuPicture(
+      statusCode: dco_decode_u_16(arr[0]),
+      url: dco_decode_String(arr[1]),
+      headers: dco_decode_list_record_string_string(arr[2]),
+      file: dco_decode_list_prim_u_8_strict(arr[3]),
+    );
+  }
+
+  @protected
+  AidokuShape dco_decode_aidoku_shape(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return AidokuShape_Fill(path: dco_decode_list_aidoku_path_step(raw[1]));
+      case 1:
+        return AidokuShape_Stroke(
+          path: dco_decode_list_aidoku_path_step(raw[1]),
+          width: dco_decode_f_64(raw[2]),
+          cap: dco_decode_u_8(raw[3]),
+          join: dco_decode_u_8(raw[4]),
+          miterLimit: dco_decode_f_64(raw[5]),
+          dashes: dco_decode_list_prim_f_64_strict(raw[6]),
+          dashOffset: dco_decode_f_64(raw[7]),
+        );
+      case 2:
+        return AidokuShape_Text(
+          text: dco_decode_String(raw[1]),
+          size: dco_decode_f_64(raw[2]),
+          x: dco_decode_f_64(raw[3]),
+          y: dco_decode_f_64(raw[4]),
+          font: dco_decode_box_autoadd_aidoku_font(raw[5]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
   AidokuSourceFeatures dco_decode_aidoku_source_features(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 12)
-      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return AidokuSourceFeatures(
       providesListings: dco_decode_bool(arr[0]),
-      providesHome: dco_decode_bool(arr[1]),
-      dynamicFilters: dco_decode_bool(arr[2]),
-      dynamicSettings: dco_decode_bool(arr[3]),
-      dynamicListings: dco_decode_bool(arr[4]),
-      processesPages: dco_decode_bool(arr[5]),
-      providesImageRequests: dco_decode_bool(arr[6]),
-      providesBaseUrl: dco_decode_bool(arr[7]),
-      handlesDeepLinks: dco_decode_bool(arr[8]),
-      handlesBasicLogin: dco_decode_bool(arr[9]),
-      handlesWebLogin: dco_decode_bool(arr[10]),
-      handlesMigration: dco_decode_bool(arr[11]),
+      dynamicFilters: dco_decode_bool(arr[1]),
+      dynamicListings: dco_decode_bool(arr[2]),
+      providesImageRequests: dco_decode_bool(arr[3]),
+      processesPages: dco_decode_bool(arr[4]),
+      processesCovers: dco_decode_bool(arr[5]),
     );
   }
 
@@ -2951,27 +2966,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  AidokuDeepLink dco_decode_box_autoadd_aidoku_deep_link(dynamic raw) {
+  AidokuFont dco_decode_box_autoadd_aidoku_font(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_aidoku_deep_link(raw);
-  }
-
-  @protected
-  AidokuImageRequest dco_decode_box_autoadd_aidoku_image_request(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_aidoku_image_request(raw);
-  }
-
-  @protected
-  AidokuListing dco_decode_box_autoadd_aidoku_listing(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_aidoku_listing(raw);
+    return dco_decode_aidoku_font(raw);
   }
 
   @protected
   AidokuManga dco_decode_box_autoadd_aidoku_manga(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_aidoku_manga(raw);
+  }
+
+  @protected
+  AidokuNetRequest dco_decode_box_autoadd_aidoku_net_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_aidoku_net_request(raw);
+  }
+
+  @protected
+  AidokuPicture dco_decode_box_autoadd_aidoku_picture(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_aidoku_picture(raw);
   }
 
   @protected
@@ -3091,14 +3106,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double dco_decode_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
   HttpResponse dco_decode_http_response(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return HttpResponse(
       statusCode: dco_decode_u_16(arr[0]),
-      headers: dco_decode_list_record_string_string(arr[1]),
+      url: dco_decode_String(arr[1]),
+      headers: dco_decode_list_record_string_string(arr[2]),
     );
   }
 
@@ -3133,6 +3155,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<AidokuCookie> dco_decode_list_aidoku_cookie(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_aidoku_cookie).toList();
+  }
+
+  @protected
   List<AidokuFilter> dco_decode_list_aidoku_filter(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_aidoku_filter).toList();
@@ -3157,9 +3185,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<AidokuMark> dco_decode_list_aidoku_mark(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_aidoku_mark).toList();
+  }
+
+  @protected
   List<AidokuPage> dco_decode_list_aidoku_page(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_aidoku_page).toList();
+  }
+
+  @protected
+  List<AidokuPathStep> dco_decode_list_aidoku_path_step(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_aidoku_path_step).toList();
   }
 
   @protected
@@ -3178,6 +3218,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<LocalRarFile> dco_decode_list_local_rar_file(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_local_rar_file).toList();
+  }
+
+  @protected
+  Float64List dco_decode_list_prim_f_64_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Float64List;
   }
 
   @protected
@@ -3259,25 +3305,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  AidokuDeepLink? dco_decode_opt_box_autoadd_aidoku_deep_link(dynamic raw) {
+  AidokuNetRequest? dco_decode_opt_box_autoadd_aidoku_net_request(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_aidoku_deep_link(raw);
-  }
-
-  @protected
-  AidokuImageRequest? dco_decode_opt_box_autoadd_aidoku_image_request(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null
-        ? null
-        : dco_decode_box_autoadd_aidoku_image_request(raw);
-  }
-
-  @protected
-  AidokuListing? dco_decode_opt_box_autoadd_aidoku_listing(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_aidoku_listing(raw);
+    return raw == null ? null : dco_decode_box_autoadd_aidoku_net_request(raw);
   }
 
   @protected
@@ -3772,15 +3802,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  AidokuDeepLink sse_decode_aidoku_deep_link(SseDeserializer deserializer) {
+  AidokuCookie sse_decode_aidoku_cookie(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_mangaKey = sse_decode_opt_String(deserializer);
-    var var_chapterKey = sse_decode_opt_String(deserializer);
-    var var_listing = sse_decode_opt_box_autoadd_aidoku_listing(deserializer);
-    return AidokuDeepLink(
-      mangaKey: var_mangaKey,
-      chapterKey: var_chapterKey,
-      listing: var_listing,
+    var var_name = sse_decode_String(deserializer);
+    var var_value = sse_decode_String(deserializer);
+    var var_expires = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_domain = sse_decode_String(deserializer);
+    var var_path = sse_decode_String(deserializer);
+    var var_secure = sse_decode_bool(deserializer);
+    var var_httpOnly = sse_decode_bool(deserializer);
+    return AidokuCookie(
+      name: var_name,
+      value: var_value,
+      expires: var_expires,
+      domain: var_domain,
+      path: var_path,
+      secure: var_secure,
+      httpOnly: var_httpOnly,
+    );
+  }
+
+  @protected
+  AidokuDrawing sse_decode_aidoku_drawing(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_width = sse_decode_u_32(deserializer);
+    var var_height = sse_decode_u_32(deserializer);
+    var var_marks = sse_decode_list_aidoku_mark(deserializer);
+    return AidokuDrawing(
+      width: var_width,
+      height: var_height,
+      marks: var_marks,
     );
   }
 
@@ -3866,51 +3917,101 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  AidokuImageRequest sse_decode_aidoku_image_request(
-    SseDeserializer deserializer,
-  ) {
+  AidokuFont sse_decode_aidoku_font(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_url = sse_decode_String(deserializer);
-    var var_headers = sse_decode_list_record_string_string(deserializer);
-    var var_body = sse_decode_opt_list_prim_u_8_strict(deserializer);
-    return AidokuImageRequest(
-      url: var_url,
-      headers: var_headers,
-      body: var_body,
-    );
+    var var_family = sse_decode_opt_String(deserializer);
+    var var_weight = sse_decode_u_32(deserializer);
+    var var_file = sse_decode_opt_list_prim_u_8_strict(deserializer);
+    return AidokuFont(family: var_family, weight: var_weight, file: var_file);
   }
 
   @protected
   AidokuJsAction sse_decode_aidoku_js_action(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return AidokuJsAction.values[inner];
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return AidokuJsAction_CreateContext();
+      case 1:
+        var var_field0 = sse_decode_String(deserializer);
+        return AidokuJsAction_Evaluate(var_field0);
+      case 2:
+        var var_field0 = sse_decode_String(deserializer);
+        return AidokuJsAction_EvaluateAsync(var_field0);
+      case 3:
+        var var_field0 = sse_decode_String(deserializer);
+        return AidokuJsAction_GetProperty(var_field0);
+      case 4:
+        return AidokuJsAction_DestroyContext();
+      case 5:
+        return AidokuJsAction_CreateWebView();
+      case 6:
+        var var_field0 = sse_decode_String(deserializer);
+        return AidokuJsAction_SetRuleList(var_field0);
+      case 7:
+        var var_field0 = sse_decode_box_autoadd_aidoku_net_request(
+          deserializer,
+        );
+        return AidokuJsAction_Load(var_field0);
+      case 8:
+        var var_html = sse_decode_String(deserializer);
+        var var_baseUrl = sse_decode_opt_String(deserializer);
+        return AidokuJsAction_LoadHtml(html: var_html, baseUrl: var_baseUrl);
+      case 9:
+        return AidokuJsAction_WaitForLoad();
+      case 10:
+        var var_field0 = sse_decode_String(deserializer);
+        return AidokuJsAction_EvaluateInPage(var_field0);
+      case 11:
+        var var_field0 = sse_decode_String(deserializer);
+        return AidokuJsAction_EvaluateAsyncInPage(var_field0);
+      case 12:
+        var var_source = sse_decode_String(deserializer);
+        var var_atDocumentEnd = sse_decode_bool(deserializer);
+        var var_forMainFrameOnly = sse_decode_bool(deserializer);
+        return AidokuJsAction_AddUserScript(
+          source: var_source,
+          atDocumentEnd: var_atDocumentEnd,
+          forMainFrameOnly: var_forMainFrameOnly,
+        );
+      case 13:
+        return AidokuJsAction_GetCookies();
+      case 14:
+        var var_name = sse_decode_String(deserializer);
+        var var_value = sse_decode_opt_String(deserializer);
+        var var_domain = sse_decode_opt_String(deserializer);
+        return AidokuJsAction_DeleteCookie(
+          name: var_name,
+          value: var_value,
+          domain: var_domain,
+        );
+      case 15:
+        return AidokuJsAction_DeleteAllCookies();
+      case 16:
+        return AidokuJsAction_DestroyWebView();
+      default:
+        throw UnimplementedError('');
+    }
   }
 
   @protected
   AidokuJsRequest sse_decode_aidoku_js_request(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_contextId = sse_decode_i_32(deserializer);
+    var var_id = sse_decode_i_32(deserializer);
     var var_action = sse_decode_aidoku_js_action(deserializer);
-    var var_script = sse_decode_String(deserializer);
-    var var_extra = sse_decode_opt_String(deserializer);
-    return AidokuJsRequest(
-      contextId: var_contextId,
-      action: var_action,
-      script: var_script,
-      extra: var_extra,
-    );
+    return AidokuJsRequest(id: var_id, action: var_action);
   }
 
   @protected
   AidokuJsResponse sse_decode_aidoku_js_response(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_success = sse_decode_bool(deserializer);
     var var_result = sse_decode_opt_String(deserializer);
+    var var_cookies = sse_decode_list_aidoku_cookie(deserializer);
     var var_error = sse_decode_opt_String(deserializer);
     return AidokuJsResponse(
-      success: var_success,
       result: var_result,
+      cookies: var_cookies,
       error: var_error,
     );
   }
@@ -3970,13 +4071,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AidokuMark sse_decode_aidoku_mark(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_transform = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_color = sse_decode_u_32(deserializer);
+    var var_shape = sse_decode_aidoku_shape(deserializer);
+    return AidokuMark(
+      transform: var_transform,
+      color: var_color,
+      shape: var_shape,
+    );
+  }
+
+  @protected
   AidokuNetRequest sse_decode_aidoku_net_request(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_method = sse_decode_String(deserializer);
     var var_url = sse_decode_String(deserializer);
     var var_headers = sse_decode_list_record_string_string(deserializer);
     var var_body = sse_decode_opt_list_prim_u_8_strict(deserializer);
-    var var_timeoutMs = sse_decode_u_64(deserializer);
+    var var_timeoutMs = sse_decode_u_32(deserializer);
     return AidokuNetRequest(
       method: var_method,
       url: var_url,
@@ -3992,11 +4106,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_statusCode = sse_decode_u_16(deserializer);
+    var var_url = sse_decode_String(deserializer);
     var var_headers = sse_decode_list_record_string_string(deserializer);
     var var_body = sse_decode_list_prim_u_8_strict(deserializer);
     var var_error = sse_decode_opt_String(deserializer);
     return AidokuNetResponse(
       statusCode: var_statusCode,
+      url: var_url,
       headers: var_headers,
       body: var_body,
       error: var_error,
@@ -4029,35 +4145,142 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AidokuPathStep sse_decode_aidoku_path_step(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_f_64(deserializer);
+        var var_field1 = sse_decode_f_64(deserializer);
+        return AidokuPathStep_MoveTo(var_field0, var_field1);
+      case 1:
+        var var_field0 = sse_decode_f_64(deserializer);
+        var var_field1 = sse_decode_f_64(deserializer);
+        return AidokuPathStep_LineTo(var_field0, var_field1);
+      case 2:
+        var var_field0 = sse_decode_f_64(deserializer);
+        var var_field1 = sse_decode_f_64(deserializer);
+        var var_field2 = sse_decode_f_64(deserializer);
+        var var_field3 = sse_decode_f_64(deserializer);
+        return AidokuPathStep_QuadTo(
+          var_field0,
+          var_field1,
+          var_field2,
+          var_field3,
+        );
+      case 3:
+        var var_field0 = sse_decode_f_64(deserializer);
+        var var_field1 = sse_decode_f_64(deserializer);
+        var var_field2 = sse_decode_f_64(deserializer);
+        var var_field3 = sse_decode_f_64(deserializer);
+        var var_field4 = sse_decode_f_64(deserializer);
+        var var_field5 = sse_decode_f_64(deserializer);
+        return AidokuPathStep_CubicTo(
+          var_field0,
+          var_field1,
+          var_field2,
+          var_field3,
+          var_field4,
+          var_field5,
+        );
+      case 4:
+        var var_field0 = sse_decode_f_64(deserializer);
+        var var_field1 = sse_decode_f_64(deserializer);
+        var var_field2 = sse_decode_f_64(deserializer);
+        var var_field3 = sse_decode_f_64(deserializer);
+        var var_field4 = sse_decode_f_64(deserializer);
+        return AidokuPathStep_Arc(
+          var_field0,
+          var_field1,
+          var_field2,
+          var_field3,
+          var_field4,
+        );
+      case 5:
+        return AidokuPathStep_Close();
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  AidokuPicture sse_decode_aidoku_picture(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_statusCode = sse_decode_u_16(deserializer);
+    var var_url = sse_decode_String(deserializer);
+    var var_headers = sse_decode_list_record_string_string(deserializer);
+    var var_file = sse_decode_list_prim_u_8_strict(deserializer);
+    return AidokuPicture(
+      statusCode: var_statusCode,
+      url: var_url,
+      headers: var_headers,
+      file: var_file,
+    );
+  }
+
+  @protected
+  AidokuShape sse_decode_aidoku_shape(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_path = sse_decode_list_aidoku_path_step(deserializer);
+        return AidokuShape_Fill(path: var_path);
+      case 1:
+        var var_path = sse_decode_list_aidoku_path_step(deserializer);
+        var var_width = sse_decode_f_64(deserializer);
+        var var_cap = sse_decode_u_8(deserializer);
+        var var_join = sse_decode_u_8(deserializer);
+        var var_miterLimit = sse_decode_f_64(deserializer);
+        var var_dashes = sse_decode_list_prim_f_64_strict(deserializer);
+        var var_dashOffset = sse_decode_f_64(deserializer);
+        return AidokuShape_Stroke(
+          path: var_path,
+          width: var_width,
+          cap: var_cap,
+          join: var_join,
+          miterLimit: var_miterLimit,
+          dashes: var_dashes,
+          dashOffset: var_dashOffset,
+        );
+      case 2:
+        var var_text = sse_decode_String(deserializer);
+        var var_size = sse_decode_f_64(deserializer);
+        var var_x = sse_decode_f_64(deserializer);
+        var var_y = sse_decode_f_64(deserializer);
+        var var_font = sse_decode_box_autoadd_aidoku_font(deserializer);
+        return AidokuShape_Text(
+          text: var_text,
+          size: var_size,
+          x: var_x,
+          y: var_y,
+          font: var_font,
+        );
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
   AidokuSourceFeatures sse_decode_aidoku_source_features(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_providesListings = sse_decode_bool(deserializer);
-    var var_providesHome = sse_decode_bool(deserializer);
     var var_dynamicFilters = sse_decode_bool(deserializer);
-    var var_dynamicSettings = sse_decode_bool(deserializer);
     var var_dynamicListings = sse_decode_bool(deserializer);
-    var var_processesPages = sse_decode_bool(deserializer);
     var var_providesImageRequests = sse_decode_bool(deserializer);
-    var var_providesBaseUrl = sse_decode_bool(deserializer);
-    var var_handlesDeepLinks = sse_decode_bool(deserializer);
-    var var_handlesBasicLogin = sse_decode_bool(deserializer);
-    var var_handlesWebLogin = sse_decode_bool(deserializer);
-    var var_handlesMigration = sse_decode_bool(deserializer);
+    var var_processesPages = sse_decode_bool(deserializer);
+    var var_processesCovers = sse_decode_bool(deserializer);
     return AidokuSourceFeatures(
       providesListings: var_providesListings,
-      providesHome: var_providesHome,
       dynamicFilters: var_dynamicFilters,
-      dynamicSettings: var_dynamicSettings,
       dynamicListings: var_dynamicListings,
-      processesPages: var_processesPages,
       providesImageRequests: var_providesImageRequests,
-      providesBaseUrl: var_providesBaseUrl,
-      handlesDeepLinks: var_handlesDeepLinks,
-      handlesBasicLogin: var_handlesBasicLogin,
-      handlesWebLogin: var_handlesWebLogin,
-      handlesMigration: var_handlesMigration,
+      processesPages: var_processesPages,
+      processesCovers: var_processesCovers,
     );
   }
 
@@ -4095,27 +4318,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  AidokuDeepLink sse_decode_box_autoadd_aidoku_deep_link(
-    SseDeserializer deserializer,
-  ) {
+  AidokuFont sse_decode_box_autoadd_aidoku_font(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_aidoku_deep_link(deserializer));
-  }
-
-  @protected
-  AidokuImageRequest sse_decode_box_autoadd_aidoku_image_request(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_aidoku_image_request(deserializer));
-  }
-
-  @protected
-  AidokuListing sse_decode_box_autoadd_aidoku_listing(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_aidoku_listing(deserializer));
+    return (sse_decode_aidoku_font(deserializer));
   }
 
   @protected
@@ -4124,6 +4329,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_aidoku_manga(deserializer));
+  }
+
+  @protected
+  AidokuNetRequest sse_decode_box_autoadd_aidoku_net_request(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_aidoku_net_request(deserializer));
+  }
+
+  @protected
+  AidokuPicture sse_decode_box_autoadd_aidoku_picture(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_aidoku_picture(deserializer));
   }
 
   @protected
@@ -4253,11 +4474,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double sse_decode_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat64();
+  }
+
+  @protected
   HttpResponse sse_decode_http_response(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_statusCode = sse_decode_u_16(deserializer);
+    var var_url = sse_decode_String(deserializer);
     var var_headers = sse_decode_list_record_string_string(deserializer);
-    return HttpResponse(statusCode: var_statusCode, headers: var_headers);
+    return HttpResponse(
+      statusCode: var_statusCode,
+      url: var_url,
+      headers: var_headers,
+    );
   }
 
   @protected
@@ -4300,6 +4532,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <AidokuChapter>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_aidoku_chapter(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<AidokuCookie> sse_decode_list_aidoku_cookie(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <AidokuCookie>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_aidoku_cookie(deserializer));
     }
     return ans_;
   }
@@ -4359,6 +4605,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<AidokuMark> sse_decode_list_aidoku_mark(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <AidokuMark>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_aidoku_mark(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<AidokuPage> sse_decode_list_aidoku_page(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -4366,6 +4624,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <AidokuPage>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_aidoku_page(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<AidokuPathStep> sse_decode_list_aidoku_path_step(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <AidokuPathStep>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_aidoku_path_step(deserializer));
     }
     return ans_;
   }
@@ -4408,6 +4680,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ans_.add(sse_decode_local_rar_file(deserializer));
     }
     return ans_;
+  }
+
+  @protected
+  Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getFloat64List(len_);
   }
 
   @protected
@@ -4514,39 +4793,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  AidokuDeepLink? sse_decode_opt_box_autoadd_aidoku_deep_link(
+  AidokuNetRequest? sse_decode_opt_box_autoadd_aidoku_net_request(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_aidoku_deep_link(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  AidokuImageRequest? sse_decode_opt_box_autoadd_aidoku_image_request(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_aidoku_image_request(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  AidokuListing? sse_decode_opt_box_autoadd_aidoku_listing(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_aidoku_listing(deserializer));
+      return (sse_decode_box_autoadd_aidoku_net_request(deserializer));
     } else {
       return null;
     }
@@ -4988,6 +5241,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
+  sse_encode_DartFn_Inputs_aidoku_drawing_Output_list_prim_u_8_strict_AnyhowException(
+    FutureOr<Uint8List> Function(AidokuDrawing) self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_DartOpaque(
+      encode_DartFn_Inputs_aidoku_drawing_Output_list_prim_u_8_strict_AnyhowException(
+        self,
+      ),
+      serializer,
+    );
+  }
+
+  @protected
+  void
   sse_encode_DartFn_Inputs_aidoku_js_request_Output_aidoku_js_response_AnyhowException(
     FutureOr<AidokuJsResponse> Function(AidokuJsRequest) self,
     SseSerializer serializer,
@@ -5201,14 +5469,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_aidoku_deep_link(
-    AidokuDeepLink self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_aidoku_cookie(AidokuCookie self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_opt_String(self.mangaKey, serializer);
-    sse_encode_opt_String(self.chapterKey, serializer);
-    sse_encode_opt_box_autoadd_aidoku_listing(self.listing, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.value, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.expires, serializer);
+    sse_encode_String(self.domain, serializer);
+    sse_encode_String(self.path, serializer);
+    sse_encode_bool(self.secure, serializer);
+    sse_encode_bool(self.httpOnly, serializer);
+  }
+
+  @protected
+  void sse_encode_aidoku_drawing(AidokuDrawing self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.width, serializer);
+    sse_encode_u_32(self.height, serializer);
+    sse_encode_list_aidoku_mark(self.marks, serializer);
   }
 
   @protected
@@ -5279,14 +5556,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_aidoku_image_request(
-    AidokuImageRequest self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_aidoku_font(AidokuFont self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.url, serializer);
-    sse_encode_list_record_string_string(self.headers, serializer);
-    sse_encode_opt_list_prim_u_8_strict(self.body, serializer);
+    sse_encode_opt_String(self.family, serializer);
+    sse_encode_u_32(self.weight, serializer);
+    sse_encode_opt_list_prim_u_8_strict(self.file, serializer);
   }
 
   @protected
@@ -5295,7 +5569,65 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
+    switch (self) {
+      case AidokuJsAction_CreateContext():
+        sse_encode_i_32(0, serializer);
+      case AidokuJsAction_Evaluate(field0: final field0):
+        sse_encode_i_32(1, serializer);
+        sse_encode_String(field0, serializer);
+      case AidokuJsAction_EvaluateAsync(field0: final field0):
+        sse_encode_i_32(2, serializer);
+        sse_encode_String(field0, serializer);
+      case AidokuJsAction_GetProperty(field0: final field0):
+        sse_encode_i_32(3, serializer);
+        sse_encode_String(field0, serializer);
+      case AidokuJsAction_DestroyContext():
+        sse_encode_i_32(4, serializer);
+      case AidokuJsAction_CreateWebView():
+        sse_encode_i_32(5, serializer);
+      case AidokuJsAction_SetRuleList(field0: final field0):
+        sse_encode_i_32(6, serializer);
+        sse_encode_String(field0, serializer);
+      case AidokuJsAction_Load(field0: final field0):
+        sse_encode_i_32(7, serializer);
+        sse_encode_box_autoadd_aidoku_net_request(field0, serializer);
+      case AidokuJsAction_LoadHtml(html: final html, baseUrl: final baseUrl):
+        sse_encode_i_32(8, serializer);
+        sse_encode_String(html, serializer);
+        sse_encode_opt_String(baseUrl, serializer);
+      case AidokuJsAction_WaitForLoad():
+        sse_encode_i_32(9, serializer);
+      case AidokuJsAction_EvaluateInPage(field0: final field0):
+        sse_encode_i_32(10, serializer);
+        sse_encode_String(field0, serializer);
+      case AidokuJsAction_EvaluateAsyncInPage(field0: final field0):
+        sse_encode_i_32(11, serializer);
+        sse_encode_String(field0, serializer);
+      case AidokuJsAction_AddUserScript(
+        source: final source,
+        atDocumentEnd: final atDocumentEnd,
+        forMainFrameOnly: final forMainFrameOnly,
+      ):
+        sse_encode_i_32(12, serializer);
+        sse_encode_String(source, serializer);
+        sse_encode_bool(atDocumentEnd, serializer);
+        sse_encode_bool(forMainFrameOnly, serializer);
+      case AidokuJsAction_GetCookies():
+        sse_encode_i_32(13, serializer);
+      case AidokuJsAction_DeleteCookie(
+        name: final name,
+        value: final value,
+        domain: final domain,
+      ):
+        sse_encode_i_32(14, serializer);
+        sse_encode_String(name, serializer);
+        sse_encode_opt_String(value, serializer);
+        sse_encode_opt_String(domain, serializer);
+      case AidokuJsAction_DeleteAllCookies():
+        sse_encode_i_32(15, serializer);
+      case AidokuJsAction_DestroyWebView():
+        sse_encode_i_32(16, serializer);
+    }
   }
 
   @protected
@@ -5304,10 +5636,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.contextId, serializer);
+    sse_encode_i_32(self.id, serializer);
     sse_encode_aidoku_js_action(self.action, serializer);
-    sse_encode_String(self.script, serializer);
-    sse_encode_opt_String(self.extra, serializer);
   }
 
   @protected
@@ -5316,8 +5646,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_bool(self.success, serializer);
     sse_encode_opt_String(self.result, serializer);
+    sse_encode_list_aidoku_cookie(self.cookies, serializer);
     sse_encode_opt_String(self.error, serializer);
   }
 
@@ -5360,6 +5690,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_aidoku_mark(AidokuMark self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_f_64_strict(self.transform, serializer);
+    sse_encode_u_32(self.color, serializer);
+    sse_encode_aidoku_shape(self.shape, serializer);
+  }
+
+  @protected
   void sse_encode_aidoku_net_request(
     AidokuNetRequest self,
     SseSerializer serializer,
@@ -5369,7 +5707,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.url, serializer);
     sse_encode_list_record_string_string(self.headers, serializer);
     sse_encode_opt_list_prim_u_8_strict(self.body, serializer);
-    sse_encode_u_64(self.timeoutMs, serializer);
+    sse_encode_u_32(self.timeoutMs, serializer);
   }
 
   @protected
@@ -5379,6 +5717,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_16(self.statusCode, serializer);
+    sse_encode_String(self.url, serializer);
     sse_encode_list_record_string_string(self.headers, serializer);
     sse_encode_list_prim_u_8_strict(self.body, serializer);
     sse_encode_opt_String(self.error, serializer);
@@ -5406,23 +5745,125 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_aidoku_path_step(
+    AidokuPathStep self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case AidokuPathStep_MoveTo(field0: final field0, field1: final field1):
+        sse_encode_i_32(0, serializer);
+        sse_encode_f_64(field0, serializer);
+        sse_encode_f_64(field1, serializer);
+      case AidokuPathStep_LineTo(field0: final field0, field1: final field1):
+        sse_encode_i_32(1, serializer);
+        sse_encode_f_64(field0, serializer);
+        sse_encode_f_64(field1, serializer);
+      case AidokuPathStep_QuadTo(
+        field0: final field0,
+        field1: final field1,
+        field2: final field2,
+        field3: final field3,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_f_64(field0, serializer);
+        sse_encode_f_64(field1, serializer);
+        sse_encode_f_64(field2, serializer);
+        sse_encode_f_64(field3, serializer);
+      case AidokuPathStep_CubicTo(
+        field0: final field0,
+        field1: final field1,
+        field2: final field2,
+        field3: final field3,
+        field4: final field4,
+        field5: final field5,
+      ):
+        sse_encode_i_32(3, serializer);
+        sse_encode_f_64(field0, serializer);
+        sse_encode_f_64(field1, serializer);
+        sse_encode_f_64(field2, serializer);
+        sse_encode_f_64(field3, serializer);
+        sse_encode_f_64(field4, serializer);
+        sse_encode_f_64(field5, serializer);
+      case AidokuPathStep_Arc(
+        field0: final field0,
+        field1: final field1,
+        field2: final field2,
+        field3: final field3,
+        field4: final field4,
+      ):
+        sse_encode_i_32(4, serializer);
+        sse_encode_f_64(field0, serializer);
+        sse_encode_f_64(field1, serializer);
+        sse_encode_f_64(field2, serializer);
+        sse_encode_f_64(field3, serializer);
+        sse_encode_f_64(field4, serializer);
+      case AidokuPathStep_Close():
+        sse_encode_i_32(5, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_aidoku_picture(AidokuPicture self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_16(self.statusCode, serializer);
+    sse_encode_String(self.url, serializer);
+    sse_encode_list_record_string_string(self.headers, serializer);
+    sse_encode_list_prim_u_8_strict(self.file, serializer);
+  }
+
+  @protected
+  void sse_encode_aidoku_shape(AidokuShape self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case AidokuShape_Fill(path: final path):
+        sse_encode_i_32(0, serializer);
+        sse_encode_list_aidoku_path_step(path, serializer);
+      case AidokuShape_Stroke(
+        path: final path,
+        width: final width,
+        cap: final cap,
+        join: final join,
+        miterLimit: final miterLimit,
+        dashes: final dashes,
+        dashOffset: final dashOffset,
+      ):
+        sse_encode_i_32(1, serializer);
+        sse_encode_list_aidoku_path_step(path, serializer);
+        sse_encode_f_64(width, serializer);
+        sse_encode_u_8(cap, serializer);
+        sse_encode_u_8(join, serializer);
+        sse_encode_f_64(miterLimit, serializer);
+        sse_encode_list_prim_f_64_strict(dashes, serializer);
+        sse_encode_f_64(dashOffset, serializer);
+      case AidokuShape_Text(
+        text: final text,
+        size: final size,
+        x: final x,
+        y: final y,
+        font: final font,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_String(text, serializer);
+        sse_encode_f_64(size, serializer);
+        sse_encode_f_64(x, serializer);
+        sse_encode_f_64(y, serializer);
+        sse_encode_box_autoadd_aidoku_font(font, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_aidoku_source_features(
     AidokuSourceFeatures self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_bool(self.providesListings, serializer);
-    sse_encode_bool(self.providesHome, serializer);
     sse_encode_bool(self.dynamicFilters, serializer);
-    sse_encode_bool(self.dynamicSettings, serializer);
     sse_encode_bool(self.dynamicListings, serializer);
-    sse_encode_bool(self.processesPages, serializer);
     sse_encode_bool(self.providesImageRequests, serializer);
-    sse_encode_bool(self.providesBaseUrl, serializer);
-    sse_encode_bool(self.handlesDeepLinks, serializer);
-    sse_encode_bool(self.handlesBasicLogin, serializer);
-    sse_encode_bool(self.handlesWebLogin, serializer);
-    sse_encode_bool(self.handlesMigration, serializer);
+    sse_encode_bool(self.processesPages, serializer);
+    sse_encode_bool(self.processesCovers, serializer);
   }
 
   @protected
@@ -5463,30 +5904,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_aidoku_deep_link(
-    AidokuDeepLink self,
+  void sse_encode_box_autoadd_aidoku_font(
+    AidokuFont self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_aidoku_deep_link(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_aidoku_image_request(
-    AidokuImageRequest self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_aidoku_image_request(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_aidoku_listing(
-    AidokuListing self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_aidoku_listing(self, serializer);
+    sse_encode_aidoku_font(self, serializer);
   }
 
   @protected
@@ -5496,6 +5919,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_aidoku_manga(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_aidoku_net_request(
+    AidokuNetRequest self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_aidoku_net_request(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_aidoku_picture(
+    AidokuPicture self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_aidoku_picture(self, serializer);
   }
 
   @protected
@@ -5613,9 +6054,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat64(self);
+  }
+
+  @protected
   void sse_encode_http_response(HttpResponse self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_16(self.statusCode, serializer);
+    sse_encode_String(self.url, serializer);
     sse_encode_list_record_string_string(self.headers, serializer);
   }
 
@@ -5655,6 +6103,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_aidoku_chapter(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_aidoku_cookie(
+    List<AidokuCookie> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_aidoku_cookie(item, serializer);
     }
   }
 
@@ -5707,6 +6167,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_aidoku_mark(
+    List<AidokuMark> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_aidoku_mark(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_aidoku_page(
     List<AidokuPage> self,
     SseSerializer serializer,
@@ -5715,6 +6187,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_aidoku_page(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_aidoku_path_step(
+    List<AidokuPathStep> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_aidoku_path_step(item, serializer);
     }
   }
 
@@ -5752,6 +6236,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     for (final item in self) {
       sse_encode_local_rar_file(item, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_list_prim_f_64_strict(
+    Float64List self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putFloat64List(self);
   }
 
   @protected
@@ -5859,41 +6353,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_aidoku_deep_link(
-    AidokuDeepLink? self,
+  void sse_encode_opt_box_autoadd_aidoku_net_request(
+    AidokuNetRequest? self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
     if (self != null) {
-      sse_encode_box_autoadd_aidoku_deep_link(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_aidoku_image_request(
-    AidokuImageRequest? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_aidoku_image_request(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_aidoku_listing(
-    AidokuListing? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_aidoku_listing(self, serializer);
+      sse_encode_box_autoadd_aidoku_net_request(self, serializer);
     }
   }
 
@@ -6158,13 +6626,10 @@ class AidokuSourceImpl extends RustOpaque implements AidokuSource {
   Future<AidokuSourceFeatures> features() =>
       RustLib.instance.api.crateApiAidokuWasmAidokuSourceFeatures(that: this);
 
-  Future<String?> getBaseUrl() =>
-      RustLib.instance.api.crateApiAidokuWasmAidokuSourceGetBaseUrl(that: this);
-
   Future<List<AidokuFilter>> getFilters() =>
       RustLib.instance.api.crateApiAidokuWasmAidokuSourceGetFilters(that: this);
 
-  Future<AidokuImageRequest?> getImageRequest({
+  Future<AidokuNetRequest?> getImageRequest({
     required String url,
     List<(String, String)>? context,
   }) => RustLib.instance.api.crateApiAidokuWasmAidokuSourceGetImageRequest(
@@ -6207,40 +6672,19 @@ class AidokuSourceImpl extends RustOpaque implements AidokuSource {
     chapter: chapter,
   );
 
-  Future<bool> handleBasicLogin({
-    required String key,
-    required String username,
-    required String password,
-  }) => RustLib.instance.api.crateApiAidokuWasmAidokuSourceHandleBasicLogin(
-    that: this,
-    key: key,
-    username: username,
-    password: password,
-  );
+  Future<Uint8List> processCoverImage({required AidokuPicture picture}) =>
+      RustLib.instance.api.crateApiAidokuWasmAidokuSourceProcessCoverImage(
+        that: this,
+        picture: picture,
+      );
 
-  Future<AidokuDeepLink?> handleDeepLink({required String url}) => RustLib
-      .instance
-      .api
-      .crateApiAidokuWasmAidokuSourceHandleDeepLink(that: this, url: url);
-
-  Future<String> handleMigration({
-    required int kind,
-    required String mangaKey,
-    String? chapterKey,
-  }) => RustLib.instance.api.crateApiAidokuWasmAidokuSourceHandleMigration(
+  Future<Uint8List> processPageImage({
+    required AidokuPicture picture,
+    List<(String, String)>? context,
+  }) => RustLib.instance.api.crateApiAidokuWasmAidokuSourceProcessPageImage(
     that: this,
-    kind: kind,
-    mangaKey: mangaKey,
-    chapterKey: chapterKey,
-  );
-
-  Future<bool> handleWebLogin({
-    required String key,
-    required List<(String, String)> cookies,
-  }) => RustLib.instance.api.crateApiAidokuWasmAidokuSourceHandleWebLogin(
-    that: this,
-    key: key,
-    cookies: cookies,
+    picture: picture,
+    context: context,
   );
 
   Future<AidokuMangaPage> searchMangaList({

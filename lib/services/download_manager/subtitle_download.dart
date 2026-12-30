@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as path;
 
 const _subtitleExtensions = {'srt', 'vtt', 'ass', 'ssa', 'sub'};
@@ -40,7 +41,7 @@ Future<bool> downloadSubtitles(
   String directory,
   Future<List<int>> Function(String file) fetch,
   void Function(String message) log, {
-  bool Function()? wanted,
+  required bool Function() wanted,
 }) async {
   final names = subtitleFileNames(tracks);
   var all = true;
@@ -50,14 +51,13 @@ Future<bool> downloadSubtitles(
     if (file.existsSync() && file.lengthSync() > 0) continue;
     try {
       final bytes = await fetch(track.file ?? '');
-      if (wanted?.call() == false) return false;
+      if (!wanted()) return false;
       if (bytes.isEmpty) {
         log('Warning: Failed to download subtitle file: ${track.label}');
         all = false;
         continue;
       }
-      file.parent.createSync(recursive: true);
-      await file.writeAsBytes(bytes);
+      await file.writeWhole(bytes);
       log('Subtitle file downloaded: ${track.label}');
     } catch (_) {
       log('Warning: Failed to download subtitle file: ${track.label}');

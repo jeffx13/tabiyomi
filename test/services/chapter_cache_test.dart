@@ -35,7 +35,7 @@ void main() {
             'https://example.com/1.jpg',
             headers: {'Referer': 'https://example.com'},
           ),
-          PageUrl('https://example.com/2.jpg'),
+          PageUrl('https://example.com/2.jpg', forSource: {'key': 'k'}),
         ];
 
         final initial = await cache.getPageListFromCache(chapter);
@@ -49,6 +49,13 @@ void main() {
         expect(cached[0].url, equals('https://example.com/1.jpg'));
         expect(cached[0].headers?['Referer'], equals('https://example.com'));
         expect(cached[1].url, equals('https://example.com/2.jpg'));
+        expect(
+          [for (final page in cached) page.forSource],
+          [
+            null,
+            {'key': 'k'},
+          ],
+        );
       },
     );
 

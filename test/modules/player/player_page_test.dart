@@ -41,6 +41,7 @@ import 'package:media_kit/media_kit.dart' hide Track;
 import 'package:media_kit_video/media_kit_video.dart' as mkv;
 import 'package:shiori/shiori.dart';
 
+import '../../support/fake_window.dart';
 import '../../support/player_page.dart';
 import '../../support/shots.dart';
 import '../../support/test_app.dart';
@@ -108,14 +109,7 @@ void main() {
   testWidgets('on a computer two quick clicks are two for a button and the '
       'full screen for the picture', (tester) async {
     useScreen(tester, const Size(1280, 720));
-    final window = <Object?>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('window_manager'),
-      (call) async {
-        if (call.method == 'setFullScreen') window.add(call.arguments);
-        return false;
-      },
-    );
+    final window = FakeWindow.install().asked;
     final page = await PlayerPage.open(
       tester,
       platform: TargetPlatform.windows,
@@ -136,7 +130,7 @@ void main() {
 
     await clickTwice(const Offset(640, 300));
     expect(page.mpv.toggled, 2);
-    expect(window, hasLength(1));
+    expect(window, ['full screen true']);
     await page.close();
   });
 

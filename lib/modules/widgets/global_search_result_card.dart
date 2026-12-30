@@ -14,8 +14,6 @@ import 'package:mangayomi/utils/tv_keys.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/constant.dart';
-import 'package:mangayomi/utils/headers.dart';
 
 class GlobalSearchResultCard extends ConsumerStatefulWidget {
   final MManga manga;
@@ -140,16 +138,7 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
           ),
           child: CoverFlight(
             of: widget.manga.link ?? widget.manga.name,
-            image: coverProvider(
-              toImgUrl(widget.manga.imageUrl ?? ''),
-              headers: ref.watch(
-                headersProvider(
-                  source: widget.source.name!,
-                  lang: widget.source.lang!,
-                  sourceId: widget.source.id,
-                ),
-              ),
-            ),
+            image: listedCover(widget.manga, widget.source, ref),
             builder: (context, fly, leaving) => GestureDetector(
               onTap: () {
                 leaving();
@@ -205,26 +194,15 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
   }
 
   Widget _cover(BuildContext context, Manga? matched) {
-    if (matched != null &&
-        (matched.customCoverImage != null || matched.coverUrl.isNotEmpty)) {
-      return RetriedCover(
-        resolveCoverImage(matched, ref),
-        failed: const MissingCover(),
-        keepsLast: false,
-      );
-    }
-    return cachedNetworkImage(
-      headers: ref.watch(
-        headersProvider(
-          source: widget.source.name!,
-          lang: widget.source.lang!,
-          sourceId: widget.source.id,
-        ),
-      ),
-      imageUrl: toImgUrl(widget.manga.imageUrl ?? ''),
-      width: widget.width,
-      height: widget.height,
-      fit: BoxFit.cover,
+    final known =
+        matched != null &&
+        (matched.customCoverImage != null || matched.coverUrl.isNotEmpty);
+    return RetriedCover(
+      known
+          ? resolveCoverImage(matched, ref)
+          : listedCover(widget.manga, widget.source, ref),
+      failed: const MissingCover(),
+      keepsLast: false,
     );
   }
 

@@ -142,21 +142,34 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
         return (videos, false, hashes, mpvDirectory);
       }
 
-      List<Video> list;
-      try {
-        list = await sourceWorkers.getVideoList(
-          source: source!,
-          url: episode.url!,
-          proxyServer: proxyServer,
-        );
-      } catch (e, stackTrace) {
-        recordError(e, stack: stackTrace, source: 'get_video_list');
-        list = [Video(episode.url!, episode.name!, episode.url!)];
+      var addresses = [episode.url!];
+      (Object, StackTrace)? failure;
+      if (source != null) {
+        try {
+          final list = await explainingSourceFailures(
+            () => sourceWorkers.getVideoList(
+              source: source,
+              url: episode.url!,
+              proxyServer: proxyServer,
+            ),
+          );
+          addresses = [for (final video in list) video.url];
+        } catch (e, stack) {
+          recordError(e, stack: stack, source: 'get_video_list');
+          failure = (e, stack);
+        }
       }
 
-      final (videos, hashes) = await MTorrentServer().playlistsOf([
-        for (final video in list) video.url,
-      ]);
+      final List<Video> videos;
+      final List<String> hashes;
+      try {
+        (videos, hashes) = await MTorrentServer().playlistsOf(addresses);
+      } catch (_) {
+        if (failure case (final e, final stack)) {
+          Error.throwWithStackTrace(e, stack);
+        }
+        rethrow;
+      }
       keepAlive.close();
       return (
         [

@@ -6,14 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/services/local_books/epub_package.dart';
 import 'package:path/path.dart' as p;
 
+import '../../support/test_paths.dart';
+
 void main() {
   late Directory temp;
 
   setUp(() async {
-    temp = await Directory.systemTemp.createTemp('epub_package_test');
+    temp = testFolder();
   });
-
-  tearDown(() => temp.delete(recursive: true));
 
   Future<String> unpackedBook(String name) async {
     final dir = p.join(temp.path, name);

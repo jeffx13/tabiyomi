@@ -26,9 +26,8 @@ import 'package:mangayomi/modules/widgets/whole_text.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
-import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
+import 'package:mangayomi/services/cover_picture.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/toast.dart';
@@ -199,8 +198,8 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
 
   ImageProvider _fullCover() => widget.manga.customCoverImage != null
       ? MemoryImage(widget.manga.customCoverImage as Uint8List) as ImageProvider
-      : CustomExtendedNetworkImageProvider(
-          toImgUrl(widget.manga.coverUrl),
+      : fullCover(
+          widget.manga,
           headers: widget.manga.isLocalArchive!
               ? null
               : ref.read(

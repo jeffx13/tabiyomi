@@ -154,7 +154,7 @@ void main() {
     await page.settle();
     await tester.ensureVisible(find.text('All lines'));
     await tester.tap(find.text('All lines'));
-    await page.settle();
+    await page.until(() => find.text('The last one.').evaluate().isNotEmpty);
     expect(find.text('[music]'), findsNothing);
     await tester.tap(find.text('The last one.'));
     await page.settle();

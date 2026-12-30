@@ -10626,11 +10626,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get source_advice_extension => 'Поищите обновление расширения.';
 
   @override
-  String source_scrambles_pages(String name) {
-    return '$name перемешивает изображения страниц и требует шага, который это приложение не выполняет';
-  }
-
-  @override
   String source_pages_not_pictures(String name, String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'image': 'данные изображения',

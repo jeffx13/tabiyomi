@@ -31,7 +31,6 @@ import 'package:mangayomi/modules/player/mixins/anime_skip_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_sleep_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_stall_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_track_selection_mixin.dart';
-import 'package:mangayomi/modules/player/utils/playback_media.dart';
 import 'package:mangayomi/modules/player/utils/player_lifecycle.dart';
 import 'package:mangayomi/modules/player/utils/player_labels.dart';
 import 'package:mangayomi/modules/player/utils/player_lock.dart';
@@ -41,6 +40,7 @@ import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/modules/player/utils/subtitle_auto.dart';
 import 'package:mangayomi/modules/player/find_subtitles/subtitle_providers.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/local_books/opened_files.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/modules/player/widgets/desktop.dart';
 import 'package:mangayomi/modules/player/widgets/gesture_hint_overlay.dart';
@@ -180,7 +180,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
   VoidCallback get controlsEnterPip =>
       () => pip.enter(videoController, autoEnter: _pipOnLeave);
   @override
-  Future<void> Function(bool isFullscreen) get controlsToggleFullscreen =>
+  ValueChanged<bool> get controlsToggleFullscreen =>
       (isFullscreen) =>
           switchFullscreen(isFullscreen, widget.desktopFullScreenPlayer);
   @override
@@ -224,7 +224,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
           lines.files[file.path] = file.lines;
           await addSubtitleTrack(track);
           if (!mounted) return;
-          if (cast.active) unawaited(cast.reload(cast.position));
+          if (cast.active) unawaited(cast.reloadTracks());
           botToast(
             context.l10n.subtitle_loaded(file.hit.source.label),
             actions: [

@@ -13,6 +13,7 @@ import 'package:mangayomi/services/get_video_list.dart';
 import 'package:path/path.dart' as p;
 
 import '../support/test_db.dart';
+import '../support/test_paths.dart';
 import '../support/titles.dart';
 
 class _Search extends DanmakuSearch {
@@ -36,8 +37,7 @@ class _Search extends DanmakuSearch {
 
 void main() {
   late Directory dir;
-  setUp(() => dir = Directory.systemTemp.createTempSync('danmaku'));
-  tearDown(() => dir.deleteSync(recursive: true));
+  setUp(() => dir = testFolder());
 
   void write(String name, String content) =>
       File(p.join(dir.path, danmakuFileName(name))).writeAsStringSync(content);

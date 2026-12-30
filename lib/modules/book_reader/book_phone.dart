@@ -11,6 +11,7 @@ import 'package:mangayomi/modules/reader_common/widgets/reader_lock.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/services/keep_awake.dart';
 import 'package:mangayomi/services/volume_keys.dart';
+import 'package:mangayomi/utils/desktop_window.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/system_ui.dart';
 
@@ -122,7 +123,7 @@ class BookPhone {
     releaseReaderOrientation();
     applyReaderScreenBrightness(-1);
     if (isDesktop) {
-      setFullScreen(value: false);
+      DesktopWindow.app.isFullScreen = false;
     } else {
       restoreSystemUI();
     }

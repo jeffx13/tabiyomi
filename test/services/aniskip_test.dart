@@ -9,6 +9,8 @@ import 'package:mangayomi/models/skip_times.dart';
 import 'package:mangayomi/services/aniskip.dart';
 import 'package:mangayomi/services/http/source_client.dart';
 
+import '../support/test_paths.dart';
+
 void main() {
   test('an episode is asked for with the length of its video', () async {
     late Uri asked;
@@ -39,8 +41,7 @@ void main() {
   });
 
   test('times kept from a download skip with no connection', () async {
-    final directory = Directory.systemTemp.createTempSync('skip_times');
-    addTearDown(() => directory.deleteSync(recursive: true));
+    final directory = testFolder();
     var asked = 0;
     final client = MockClient((request) async {
       if (asked++ > 0) throw const SocketException('offline');
@@ -73,8 +74,7 @@ void main() {
   });
 
   test('a kept file cut short is asked for again', () async {
-    final directory = Directory.systemTemp.createTempSync('skip_times');
-    addTearDown(() => directory.deleteSync(recursive: true));
+    final directory = testFolder();
     File('${directory.path}/1-1.json').writeAsStringSync('{"length": 14');
     var asked = 0;
     await fetchSkipTimes(

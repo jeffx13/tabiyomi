@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:collection';
-import 'dart:io';
 import 'dart:isolate';
 
 import 'package:http/http.dart';
@@ -107,10 +106,5 @@ Future<void> _downloadPage(PageUrl pageUrl, Client client) async {
     );
   }
 
-  final bytes = response.bodyBytes;
-  final realExt = detectImageExtension(bytes);
-  final targetFile = File(path.setExtension(pageUrl.fileName!, realExt));
-  final part = File('${targetFile.path}.part');
-  await part.writeAsBytes(bytes, flush: true);
-  await part.rename(targetFile.path);
+  await savePageFile(pageUrl.fileName!, response.bodyBytes);
 }

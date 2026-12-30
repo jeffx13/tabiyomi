@@ -5,14 +5,14 @@ import 'package:mangayomi/services/local_books/folder_listing.dart';
 import 'package:mangayomi/services/local_books/local_directory_resolver.dart';
 import 'package:path/path.dart' as p;
 
+import '../../support/test_paths.dart';
+
 void main() {
   late Directory temp;
 
   setUp(() async {
-    temp = await Directory.systemTemp.createTemp('local_resolver_test');
+    temp = testFolder();
   });
-
-  tearDown(() => temp.delete(recursive: true));
 
   test('normalizePath uses single forward slashes', () {
     expect(normalizePath(r'a\b//c\\d'), 'a/b/c/d');
@@ -27,18 +27,17 @@ void main() {
         logContext: 'test',
       );
       expect(resolved.path, dir.path);
-      expect(resolved.probe.exists, isTrue);
+      expect(resolved.exists, isTrue);
     },
   );
 
-  test('a missing folder is reported missing, with its parent found', () async {
+  test('a missing folder is reported missing', () async {
     final missing = p.join(temp.path, 'moved');
     final resolved = await resolveLocalDirectoryPath(
       missing,
       logContext: 'test',
     );
-    expect(resolved.probe.exists, isFalse);
-    expect(resolved.probe.parentExists, isTrue);
+    expect(resolved.exists, isFalse);
   });
 
   test(

@@ -18,6 +18,7 @@ void main() {
   Future<void> open(
     WidgetTester tester, {
     bool sound = false,
+    ValueNotifier<String>? shader,
     List<(String, int)> marks = const [],
     int chapter = 0,
   }) async {
@@ -41,14 +42,14 @@ void main() {
               player: _Player(),
               speedListenable: ValueNotifier(1),
               onSetSpeed: (_) {},
-              selectedShaderListenable: ValueNotifier(''),
+              selectedShaderListenable: shader ?? ValueNotifier(''),
               qualityOptions: () => [],
               subtitleOptions: () => [],
               audioOptions: () => [],
               headerFocusNode: focus,
               onExitLeft: () {},
               onClose: () {},
-              mpvConfig: false,
+              mpvConfig: shader != null,
               sound: sound,
               chapterMarks: ValueNotifier(marks),
               currentChapterMark: ValueNotifier(chapter),
@@ -88,6 +89,33 @@ void main() {
 
     expect(find.text('Software (no hardware)'), findsOneWidget);
     expect(find.textContaining('VideoToolbox'), findsNothing);
+  });
+
+  testWidgets('shaders are off until one is chosen', (tester) async {
+    final shader = ValueNotifier('');
+    await open(tester, shader: shader);
+    await tester.tap(find.text('Shaders'));
+    await tester.pumpAndSettle();
+
+    Future<bool> ticked(String name) async {
+      await tester.scrollUntilVisible(find.text(name), 200);
+      await tester.pumpAndSettle();
+      return find
+          .descendant(
+            of: find
+                .ancestor(of: find.text(name), matching: find.byType(Row))
+                .first,
+            matching: find.byIcon(Symbols.check_rounded),
+          )
+          .evaluate()
+          .isNotEmpty;
+    }
+
+    expect(await ticked('Off'), isTrue);
+    shader.value = 'AMD FSR';
+    await tester.pumpAndSettle();
+    expect(await ticked('Off'), isFalse);
+    expect(await ticked('NVIDIA Image Scaling'), isFalse);
   });
 
   testWidgets("the remote stands on the chapter playing, and back on the "

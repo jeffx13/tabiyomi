@@ -55,7 +55,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
   void openTitle();
   VoidCallback get controlsChangeFit;
   VoidCallback get controlsEnterPip;
-  Future<void> Function(bool isFullscreen) get controlsToggleFullscreen;
+  ValueChanged<bool> get controlsToggleFullscreen;
   VoidCallback get controlsOpenTvSettingsPanel;
   Widget castButton();
 
@@ -189,6 +189,8 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
       speedListenable: settingsPlaybackSpeed,
       onSetSpeed: settingsSetPlaybackSpeed,
       onPickSubtitle: (track) => unawaited(pickSubtitleTrack(track)),
+      isSubtitleOn: (track) =>
+          isSubtitleTrackSelected(track, effectiveSubtitleTrack),
     );
   }
 

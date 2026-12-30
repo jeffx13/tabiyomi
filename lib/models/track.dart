@@ -123,6 +123,22 @@ class Track {
     ],
   };
 
+  void keepUnsent(Iterable<Track> here) {
+    for (final now in here) {
+      if (now.syncId != syncId ||
+          now.mediaId != mediaId ||
+          now.itemType != itemType ||
+          (now.updatedAt ?? 0) <= (updatedAt ?? 0)) {
+        continue;
+      }
+      if (!(now.pendingSync ?? false)) pendingSync = false;
+      final left = changedByHand?.where(
+        (field) => now.changedByHand?.contains(field) ?? false,
+      );
+      changedByHand = left == null || left.isEmpty ? null : left.toList();
+    }
+  }
+
   int valueOf(TrackField field) => switch (field) {
     TrackField.status => status.index,
     TrackField.progress => lastChapterRead ?? 0,

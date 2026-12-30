@@ -10251,11 +10251,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get source_advice_extension => 'ลองหาการอัปเดตของส่วนขยาย';
 
   @override
-  String source_scrambles_pages(String name) {
-    return '$name สลับภาพหน้าของตนและต้องมีขั้นตอนที่แอปนี้ไม่ได้ทำ';
-  }
-
-  @override
   String source_pages_not_pictures(String name, String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'image': 'ข้อมูลรูปภาพ',

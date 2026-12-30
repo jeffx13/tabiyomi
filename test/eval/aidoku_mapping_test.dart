@@ -2,13 +2,14 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangayomi/eval/aidoku/aidoku_ext_dart.dart';
 import 'package:mangayomi/eval/aidoku/filters.dart';
 import 'package:mangayomi/eval/aidoku/mapping.dart';
 import 'package:mangayomi/eval/aidoku/preferences.dart';
 import 'package:mangayomi/eval/aidoku/service.dart';
+import 'package:mangayomi/eval/aidoku/setting.dart';
 import 'package:mangayomi/eval/model/filter.dart' show selectGenreFilter;
-import 'package:mangayomi/models/source.dart' as app;
+import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/src/rust/api/aidoku_wasm.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 
 void main() {
@@ -24,14 +25,14 @@ void main() {
         ),
       );
     final made = appFiltersOf([
-      Filter.fromJson({
+      aidokuFilterOf({
         'type': 'multi-select',
         'id': 'genre',
         'title': 'Genre',
         'options': ['Action'],
       }),
     ]);
-    final source = app.Source(id: 1, name: 'Own')
+    final source = Source(id: 1, name: 'Own')
       ..sourceCode = base64Encode(ZipEncoder().encode(package))
       ..filterList = jsonEncode(made.toJson());
     final filters = AidokuExtensionService(source).getFilterList().filters;
@@ -45,10 +46,10 @@ void main() {
   test('a stepper offers its last step too, in short numbers', () {
     final row = aidokuPreferences(
       [
-        Setting(
+        AidokuSetting(
           key: 'gap',
           title: 'Gap',
-          value: const StepperSetting(
+          kind: const StepperSetting(
             minimumValue: 0,
             maximumValue: 0.3,
             stepValue: 0.1,
@@ -84,15 +85,21 @@ void main() {
       (null, null, null, 'Chapter', null),
     ]) {
       final told = aidokuMangaOf(
-        Manga(
+        AidokuManga(
+          sourceKey: '',
           key: 'm',
           title: 'Book',
+          status: 0,
+          contentRating: 0,
+          viewer: 0,
+          updateStrategy: 0,
           chapters: [
-            Chapter(
+            AidokuChapter(
               key: 'c',
               title: title,
               chapterNumber: number,
               volumeNumber: volume,
+              locked: false,
             ),
           ],
         ),

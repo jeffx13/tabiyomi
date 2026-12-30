@@ -3,7 +3,11 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'aidoku_wasm/host_canvas.dart';
 import 'aidoku_wasm/host_js.dart';
+import 'aidoku_wasm/host_net.dart';
+import 'aidoku_wasm/interpreter.dart';
+import 'aidoku_wasm/models.dart';
 import 'api/aidoku_wasm.dart';
 import 'api/epub.dart';
 import 'api/rar.dart';
@@ -135,6 +139,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_DartFn_Inputs_String_Output_unit_AnyhowException(dynamic raw);
 
   @protected
+  FutureOr<Uint8List> Function(AidokuDrawing)
+  dco_decode_DartFn_Inputs_aidoku_drawing_Output_list_prim_u_8_strict_AnyhowException(
+    dynamic raw,
+  );
+
+  @protected
   FutureOr<AidokuJsResponse> Function(AidokuJsRequest)
   dco_decode_DartFn_Inputs_aidoku_js_request_Output_aidoku_js_response_AnyhowException(
     dynamic raw,
@@ -215,7 +225,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AidokuChapter dco_decode_aidoku_chapter(dynamic raw);
 
   @protected
-  AidokuDeepLink dco_decode_aidoku_deep_link(dynamic raw);
+  AidokuCookie dco_decode_aidoku_cookie(dynamic raw);
+
+  @protected
+  AidokuDrawing dco_decode_aidoku_drawing(dynamic raw);
 
   @protected
   AidokuFilter dco_decode_aidoku_filter(dynamic raw);
@@ -224,7 +237,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AidokuFilterValue dco_decode_aidoku_filter_value(dynamic raw);
 
   @protected
-  AidokuImageRequest dco_decode_aidoku_image_request(dynamic raw);
+  AidokuFont dco_decode_aidoku_font(dynamic raw);
 
   @protected
   AidokuJsAction dco_decode_aidoku_js_action(dynamic raw);
@@ -245,6 +258,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AidokuMangaPage dco_decode_aidoku_manga_page(dynamic raw);
 
   @protected
+  AidokuMark dco_decode_aidoku_mark(dynamic raw);
+
+  @protected
   AidokuNetRequest dco_decode_aidoku_net_request(dynamic raw);
 
   @protected
@@ -252,6 +268,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AidokuPage dco_decode_aidoku_page(dynamic raw);
+
+  @protected
+  AidokuPathStep dco_decode_aidoku_path_step(dynamic raw);
+
+  @protected
+  AidokuPicture dco_decode_aidoku_picture(dynamic raw);
+
+  @protected
+  AidokuShape dco_decode_aidoku_shape(dynamic raw);
 
   @protected
   AidokuSourceFeatures dco_decode_aidoku_source_features(dynamic raw);
@@ -272,16 +297,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AidokuChapter dco_decode_box_autoadd_aidoku_chapter(dynamic raw);
 
   @protected
-  AidokuDeepLink dco_decode_box_autoadd_aidoku_deep_link(dynamic raw);
-
-  @protected
-  AidokuImageRequest dco_decode_box_autoadd_aidoku_image_request(dynamic raw);
-
-  @protected
-  AidokuListing dco_decode_box_autoadd_aidoku_listing(dynamic raw);
+  AidokuFont dco_decode_box_autoadd_aidoku_font(dynamic raw);
 
   @protected
   AidokuManga dco_decode_box_autoadd_aidoku_manga(dynamic raw);
+
+  @protected
+  AidokuNetRequest dco_decode_box_autoadd_aidoku_net_request(dynamic raw);
+
+  @protected
+  AidokuPicture dco_decode_box_autoadd_aidoku_picture(dynamic raw);
 
   @protected
   bool dco_decode_box_autoadd_bool(dynamic raw);
@@ -323,6 +348,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_32(dynamic raw);
 
   @protected
+  double dco_decode_f_64(dynamic raw);
+
+  @protected
   HttpResponse dco_decode_http_response(dynamic raw);
 
   @protected
@@ -341,6 +369,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<AidokuChapter> dco_decode_list_aidoku_chapter(dynamic raw);
 
   @protected
+  List<AidokuCookie> dco_decode_list_aidoku_cookie(dynamic raw);
+
+  @protected
   List<AidokuFilter> dco_decode_list_aidoku_filter(dynamic raw);
 
   @protected
@@ -353,7 +384,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<AidokuManga> dco_decode_list_aidoku_manga(dynamic raw);
 
   @protected
+  List<AidokuMark> dco_decode_list_aidoku_mark(dynamic raw);
+
+  @protected
   List<AidokuPage> dco_decode_list_aidoku_page(dynamic raw);
+
+  @protected
+  List<AidokuPathStep> dco_decode_list_aidoku_path_step(dynamic raw);
 
   @protected
   List<EpubChapter> dco_decode_list_epub_chapter(dynamic raw);
@@ -363,6 +400,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<LocalRarFile> dco_decode_list_local_rar_file(dynamic raw);
+
+  @protected
+  Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
 
   @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
@@ -397,15 +437,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Duration? dco_decode_opt_box_autoadd_Chrono_Duration(dynamic raw);
 
   @protected
-  AidokuDeepLink? dco_decode_opt_box_autoadd_aidoku_deep_link(dynamic raw);
-
-  @protected
-  AidokuImageRequest? dco_decode_opt_box_autoadd_aidoku_image_request(
-    dynamic raw,
-  );
-
-  @protected
-  AidokuListing? dco_decode_opt_box_autoadd_aidoku_listing(dynamic raw);
+  AidokuNetRequest? dco_decode_opt_box_autoadd_aidoku_net_request(dynamic raw);
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
@@ -612,7 +644,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AidokuChapter sse_decode_aidoku_chapter(SseDeserializer deserializer);
 
   @protected
-  AidokuDeepLink sse_decode_aidoku_deep_link(SseDeserializer deserializer);
+  AidokuCookie sse_decode_aidoku_cookie(SseDeserializer deserializer);
+
+  @protected
+  AidokuDrawing sse_decode_aidoku_drawing(SseDeserializer deserializer);
 
   @protected
   AidokuFilter sse_decode_aidoku_filter(SseDeserializer deserializer);
@@ -623,9 +658,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  AidokuImageRequest sse_decode_aidoku_image_request(
-    SseDeserializer deserializer,
-  );
+  AidokuFont sse_decode_aidoku_font(SseDeserializer deserializer);
 
   @protected
   AidokuJsAction sse_decode_aidoku_js_action(SseDeserializer deserializer);
@@ -646,6 +679,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AidokuMangaPage sse_decode_aidoku_manga_page(SseDeserializer deserializer);
 
   @protected
+  AidokuMark sse_decode_aidoku_mark(SseDeserializer deserializer);
+
+  @protected
   AidokuNetRequest sse_decode_aidoku_net_request(SseDeserializer deserializer);
 
   @protected
@@ -655,6 +691,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AidokuPage sse_decode_aidoku_page(SseDeserializer deserializer);
+
+  @protected
+  AidokuPathStep sse_decode_aidoku_path_step(SseDeserializer deserializer);
+
+  @protected
+  AidokuPicture sse_decode_aidoku_picture(SseDeserializer deserializer);
+
+  @protected
+  AidokuShape sse_decode_aidoku_shape(SseDeserializer deserializer);
 
   @protected
   AidokuSourceFeatures sse_decode_aidoku_source_features(
@@ -679,22 +724,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  AidokuDeepLink sse_decode_box_autoadd_aidoku_deep_link(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  AidokuImageRequest sse_decode_box_autoadd_aidoku_image_request(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  AidokuListing sse_decode_box_autoadd_aidoku_listing(
-    SseDeserializer deserializer,
-  );
+  AidokuFont sse_decode_box_autoadd_aidoku_font(SseDeserializer deserializer);
 
   @protected
   AidokuManga sse_decode_box_autoadd_aidoku_manga(SseDeserializer deserializer);
+
+  @protected
+  AidokuNetRequest sse_decode_box_autoadd_aidoku_net_request(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  AidokuPicture sse_decode_box_autoadd_aidoku_picture(
+    SseDeserializer deserializer,
+  );
 
   @protected
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
@@ -744,6 +787,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
+  double sse_decode_f_64(SseDeserializer deserializer);
+
+  @protected
   HttpResponse sse_decode_http_response(SseDeserializer deserializer);
 
   @protected
@@ -760,6 +806,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AidokuChapter> sse_decode_list_aidoku_chapter(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<AidokuCookie> sse_decode_list_aidoku_cookie(
     SseDeserializer deserializer,
   );
 
@@ -782,7 +833,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<AidokuManga> sse_decode_list_aidoku_manga(SseDeserializer deserializer);
 
   @protected
+  List<AidokuMark> sse_decode_list_aidoku_mark(SseDeserializer deserializer);
+
+  @protected
   List<AidokuPage> sse_decode_list_aidoku_page(SseDeserializer deserializer);
+
+  @protected
+  List<AidokuPathStep> sse_decode_list_aidoku_path_step(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<EpubChapter> sse_decode_list_epub_chapter(SseDeserializer deserializer);
@@ -796,6 +855,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<LocalRarFile> sse_decode_list_local_rar_file(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
 
   @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
@@ -834,17 +896,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  AidokuDeepLink? sse_decode_opt_box_autoadd_aidoku_deep_link(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  AidokuImageRequest? sse_decode_opt_box_autoadd_aidoku_image_request(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  AidokuListing? sse_decode_opt_box_autoadd_aidoku_listing(
+  AidokuNetRequest? sse_decode_opt_box_autoadd_aidoku_net_request(
     SseDeserializer deserializer,
   );
 
@@ -1030,6 +1082,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_DartFn_Inputs_aidoku_drawing_Output_list_prim_u_8_strict_AnyhowException(
+    FutureOr<Uint8List> Function(AidokuDrawing) self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_DartFn_Inputs_aidoku_js_request_Output_aidoku_js_response_AnyhowException(
     FutureOr<AidokuJsResponse> Function(AidokuJsRequest) self,
     SseSerializer serializer,
@@ -1124,10 +1183,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_aidoku_chapter(AidokuChapter self, SseSerializer serializer);
 
   @protected
-  void sse_encode_aidoku_deep_link(
-    AidokuDeepLink self,
-    SseSerializer serializer,
-  );
+  void sse_encode_aidoku_cookie(AidokuCookie self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_aidoku_drawing(AidokuDrawing self, SseSerializer serializer);
 
   @protected
   void sse_encode_aidoku_filter(AidokuFilter self, SseSerializer serializer);
@@ -1139,10 +1198,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_aidoku_image_request(
-    AidokuImageRequest self,
-    SseSerializer serializer,
-  );
+  void sse_encode_aidoku_font(AidokuFont self, SseSerializer serializer);
 
   @protected
   void sse_encode_aidoku_js_action(
@@ -1175,6 +1231,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_aidoku_mark(AidokuMark self, SseSerializer serializer);
+
+  @protected
   void sse_encode_aidoku_net_request(
     AidokuNetRequest self,
     SseSerializer serializer,
@@ -1188,6 +1247,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_aidoku_page(AidokuPage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_aidoku_path_step(
+    AidokuPathStep self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_aidoku_picture(AidokuPicture self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_aidoku_shape(AidokuShape self, SseSerializer serializer);
 
   @protected
   void sse_encode_aidoku_source_features(
@@ -1218,26 +1289,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_box_autoadd_aidoku_deep_link(
-    AidokuDeepLink self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_aidoku_image_request(
-    AidokuImageRequest self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_aidoku_listing(
-    AidokuListing self,
+  void sse_encode_box_autoadd_aidoku_font(
+    AidokuFont self,
     SseSerializer serializer,
   );
 
   @protected
   void sse_encode_box_autoadd_aidoku_manga(
     AidokuManga self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_aidoku_net_request(
+    AidokuNetRequest self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_aidoku_picture(
+    AidokuPicture self,
     SseSerializer serializer,
   );
 
@@ -1299,6 +1370,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
   void sse_encode_http_response(HttpResponse self, SseSerializer serializer);
 
   @protected
@@ -1316,6 +1390,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_aidoku_chapter(
     List<AidokuChapter> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_aidoku_cookie(
+    List<AidokuCookie> self,
     SseSerializer serializer,
   );
 
@@ -1344,8 +1424,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_aidoku_mark(
+    List<AidokuMark> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_aidoku_page(
     List<AidokuPage> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_aidoku_path_step(
+    List<AidokuPathStep> self,
     SseSerializer serializer,
   );
 
@@ -1364,6 +1456,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_local_rar_file(
     List<LocalRarFile> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_f_64_strict(
+    Float64List self,
     SseSerializer serializer,
   );
 
@@ -1414,20 +1512,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_opt_box_autoadd_aidoku_deep_link(
-    AidokuDeepLink? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_aidoku_image_request(
-    AidokuImageRequest? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_aidoku_listing(
-    AidokuListing? self,
+  void sse_encode_opt_box_autoadd_aidoku_net_request(
+    AidokuNetRequest? self,
     SseSerializer serializer,
   );
 

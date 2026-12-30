@@ -1,7 +1,7 @@
 use flutter_rust_bridge::frb;
 
 use super::postcard::{PResult, PostcardReader, PostcardWriter};
-use super::store::{GlobalStore, StoredValue};
+use super::store::GlobalStore;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[frb(opaque)]
@@ -200,12 +200,6 @@ impl MangaPageResult {
             has_next_page,
         })
     }
-
-    pub fn set_source_key(&mut self, key: &str) {
-        for m in &mut self.entries {
-            m.source_key = key.to_string();
-        }
-    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -275,10 +269,7 @@ pub(crate) enum PageContent {
         context: Option<PageContext>,
     },
     Text(String),
-    Image {
-        image_ref: i32,
-        image_data: Option<Vec<u8>>,
-    },
+    Image(Option<Vec<u8>>),
     ZipFile {
         url: String,
         file_path: String,
@@ -286,7 +277,7 @@ pub(crate) enum PageContent {
 }
 
 impl PageContent {
-    pub fn from_postcard(r: &mut PostcardReader, store: &GlobalStore) -> PResult<Self> {
+    pub fn from_postcard(r: &mut PostcardReader, store: &mut GlobalStore) -> PResult<Self> {
         let ty = r.read_u8()?;
         Ok(match ty {
             0 => {
@@ -300,14 +291,7 @@ impl PageContent {
                 PageContent::Url { url, context }
             }
             1 => PageContent::Text(r.read_string()?),
-            2 => {
-                let image_ref = r.read_i32()?;
-                let image_data = store.as_bytes(image_ref);
-                PageContent::Image {
-                    image_ref,
-                    image_data,
-                }
-            }
+            2 => PageContent::Image(store.take_picture(r.read_i32()?)),
             3 => {
                 let url = r.read_string()?;
                 let file_path = r.read_string()?;
@@ -318,65 +302,21 @@ impl PageContent {
             }
         })
     }
-
-    pub fn to_postcard(&self, w: &mut PostcardWriter, store: &mut GlobalStore) {
-        match self {
-            PageContent::Url { url, context } => {
-                w.write_u8(0);
-                w.write_string(url);
-                match context {
-                    Some(ctx) => {
-                        w.write_u8(1);
-                        w.write_map(ctx, |w, k| w.write_string(k), |w, v| w.write_string(v));
-                    }
-                    None => w.write_u8(0),
-                }
-            }
-            PageContent::Text(t) => {
-                w.write_u8(1);
-                w.write_string(t);
-            }
-            PageContent::Image {
-                image_ref,
-                image_data,
-            } => {
-                w.write_u8(2);
-                let r = match image_data {
-                    Some(bytes) => store.store(StoredValue::Bytes(bytes.clone())),
-                    None => *image_ref,
-                };
-                w.write_i32(r);
-            }
-            PageContent::ZipFile { url, file_path } => {
-                w.write_u8(3);
-                w.write_string(url);
-                w.write_string(file_path);
-            }
-        }
-    }
 }
 
 #[derive(Debug, Clone)]
 #[frb(opaque)]
 pub(crate) struct Page {
     pub content: PageContent,
-    pub thumbnail: Option<String>,
-    pub has_description: bool,
-    pub description: Option<String>,
 }
 
 impl Page {
-    pub fn from_postcard(r: &mut PostcardReader, store: &GlobalStore) -> PResult<Self> {
+    pub fn from_postcard(r: &mut PostcardReader, store: &mut GlobalStore) -> PResult<Self> {
         let content = PageContent::from_postcard(r, store)?;
-        let thumbnail = r.read_option(|r| r.read_string())?;
-        let has_description = r.read_bool()?;
-        let description = r.read_option(|r| r.read_string())?;
-        Ok(Self {
-            content,
-            thumbnail,
-            has_description,
-            description,
-        })
+        let _thumbnail = r.read_option(|r| r.read_string())?;
+        let _has_description = r.read_bool()?;
+        let _description = r.read_option(|r| r.read_string())?;
+        Ok(Self { content })
     }
 }
 
@@ -392,51 +332,34 @@ impl SortDefault {
         let ascending = r.read_option(|r| r.read_bool())?.unwrap_or(false);
         Ok(Self { index, ascending })
     }
-    pub fn to_postcard(&self, w: &mut PostcardWriter) {
-        w.write_i64(self.index);
-        w.write_option(&Some(self.ascending), |w, v| w.write_bool(*v));
-    }
 }
 
 #[derive(Debug, Clone)]
 #[frb(opaque)]
 pub(crate) struct SelectFilterCfg {
-    pub is_genre: bool,
-    pub uses_tag_style: bool,
     pub options: Vec<String>,
     pub ids: Option<Vec<String>>,
     pub default_value: Option<String>,
 }
 impl SelectFilterCfg {
     pub fn from_postcard(r: &mut PostcardReader) -> PResult<Self> {
-        let is_genre = r.read_option(|r| r.read_bool())?.unwrap_or(false);
-        let uses_tag_style = r.read_option(|r| r.read_bool())?.unwrap_or(is_genre);
+        let _is_genre = r.read_option(|r| r.read_bool())?;
+        let _uses_tag_style = r.read_option(|r| r.read_bool())?;
         let options = r.read_list(|r| r.read_string())?;
         let ids = r.read_option(|r| r.read_list(|r| r.read_string()))?;
         let default_value = r.read_option(|r| r.read_string())?;
         Ok(Self {
-            is_genre,
-            uses_tag_style,
             options,
             ids,
             default_value,
         })
-    }
-    pub fn to_postcard(&self, w: &mut PostcardWriter) {
-        w.write_option(&Some(self.is_genre), |w, v| w.write_bool(*v));
-        w.write_option(&Some(self.uses_tag_style), |w, v| w.write_bool(*v));
-        w.write_list(&self.options, |w, s| w.write_string(s));
-        w.write_option(&self.ids, |w, l| w.write_list(l, |w, s| w.write_string(s)));
-        w.write_option(&self.default_value, |w, s| w.write_string(s));
     }
 }
 
 #[derive(Debug, Clone)]
 #[frb(opaque)]
 pub(crate) struct MultiSelectFilterCfg {
-    pub is_genre: bool,
     pub can_exclude: bool,
-    pub uses_tag_style: bool,
     pub options: Vec<String>,
     pub ids: Option<Vec<String>>,
     pub default_included: Option<Vec<String>>,
@@ -444,46 +367,28 @@ pub(crate) struct MultiSelectFilterCfg {
 }
 impl MultiSelectFilterCfg {
     pub fn from_postcard(r: &mut PostcardReader) -> PResult<Self> {
-        let is_genre = r.read_option(|r| r.read_bool())?.unwrap_or(false);
+        let _is_genre = r.read_option(|r| r.read_bool())?;
         let can_exclude = r.read_option(|r| r.read_bool())?.unwrap_or(false);
-        let uses_tag_style = r.read_option(|r| r.read_bool())?.unwrap_or(is_genre);
+        let _uses_tag_style = r.read_option(|r| r.read_bool())?;
         let options = r.read_list(|r| r.read_string())?;
         let ids = r.read_option(|r| r.read_list(|r| r.read_string()))?;
         let default_included = r.read_option(|r| r.read_list(|r| r.read_string()))?;
         let default_excluded = r.read_option(|r| r.read_list(|r| r.read_string()))?;
         Ok(Self {
-            is_genre,
             can_exclude,
-            uses_tag_style,
             options,
             ids,
             default_included,
             default_excluded,
         })
     }
-    pub fn to_postcard(&self, w: &mut PostcardWriter) {
-        w.write_option(&Some(self.is_genre), |w, v| w.write_bool(*v));
-        w.write_option(&Some(self.can_exclude), |w, v| w.write_bool(*v));
-        w.write_option(&Some(self.uses_tag_style), |w, v| w.write_bool(*v));
-        w.write_list(&self.options, |w, s| w.write_string(s));
-        w.write_option(&self.ids, |w, l| w.write_list(l, |w, s| w.write_string(s)));
-        w.write_option(&self.default_included, |w, l| {
-            w.write_list(l, |w, s| w.write_string(s))
-        });
-        w.write_option(&self.default_excluded, |w, l| {
-            w.write_list(l, |w, s| w.write_string(s))
-        });
-    }
 }
 
 #[derive(Debug, Clone)]
 #[frb(opaque)]
 pub(crate) enum FilterTypeConfig {
-    Text {
-        placeholder: Option<String>,
-    },
+    Text,
     Sort {
-        can_ascend: bool,
         options: Vec<String>,
         default_value: Option<SortDefault>,
     },
@@ -495,60 +400,7 @@ pub(crate) enum FilterTypeConfig {
     Select(SelectFilterCfg),
     MultiSelect(MultiSelectFilterCfg),
     Note(String),
-    Range {
-        min: Option<f32>,
-        max: Option<f32>,
-        decimal: bool,
-    },
-}
-
-impl FilterTypeConfig {
-    pub fn to_postcard(&self, w: &mut PostcardWriter) {
-        match self {
-            FilterTypeConfig::Text { placeholder } => {
-                w.write_string("text");
-                w.write_option(placeholder, |w, s| w.write_string(s));
-            }
-            FilterTypeConfig::Sort {
-                can_ascend,
-                options,
-                default_value,
-            } => {
-                w.write_string("sort");
-                w.write_option(&Some(*can_ascend), |w, v| w.write_bool(*v));
-                w.write_list(options, |w, s| w.write_string(s));
-                w.write_option(default_value, |w, v| v.to_postcard(w));
-            }
-            FilterTypeConfig::Check {
-                name,
-                can_exclude,
-                default_value,
-            } => {
-                w.write_string("check");
-                w.write_option(name, |w, s| w.write_string(s));
-                w.write_option(&Some(*can_exclude), |w, v| w.write_bool(*v));
-                w.write_option(default_value, |w, v| w.write_bool(*v));
-            }
-            FilterTypeConfig::Select(cfg) => {
-                w.write_string("select");
-                cfg.to_postcard(w);
-            }
-            FilterTypeConfig::MultiSelect(cfg) => {
-                w.write_string("multi-select");
-                cfg.to_postcard(w);
-            }
-            FilterTypeConfig::Note(text) => {
-                w.write_string("note");
-                w.write_string(text);
-            }
-            FilterTypeConfig::Range { min, max, decimal } => {
-                w.write_string("range");
-                w.write_option(min, |w, v| w.write_f32(*v));
-                w.write_option(max, |w, v| w.write_f32(*v));
-                w.write_option(&Some(*decimal), |w, v| w.write_bool(*v));
-            }
-        }
-    }
+    Range,
 }
 
 #[derive(Debug, Clone)]
@@ -556,7 +408,6 @@ impl FilterTypeConfig {
 pub(crate) struct Filter {
     pub id: String,
     pub title: Option<String>,
-    pub hide_from_header: Option<bool>,
     pub config: FilterTypeConfig,
 }
 
@@ -564,18 +415,18 @@ impl Filter {
     pub fn from_postcard(r: &mut PostcardReader) -> PResult<Self> {
         let id = r.read_option(|r| r.read_string())?;
         let title = r.read_option(|r| r.read_string())?;
-        let hide_from_header = r.read_option(|r| r.read_bool())?;
+        let _hide_from_header = r.read_option(|r| r.read_bool())?;
         let ty = r.read_string()?;
         let config = match ty.as_str() {
-            "text" => FilterTypeConfig::Text {
-                placeholder: r.read_option(|r| r.read_string())?,
-            },
+            "text" => {
+                let _placeholder = r.read_option(|r| r.read_string())?;
+                FilterTypeConfig::Text
+            }
             "sort" => {
-                let can_ascend = r.read_option(|r| r.read_bool())?.unwrap_or(true);
+                let _can_ascend = r.read_option(|r| r.read_bool())?;
                 let options = r.read_list(|r| r.read_string())?;
                 let default_value = r.read_option(SortDefault::from_postcard)?;
                 FilterTypeConfig::Sort {
-                    can_ascend,
                     options,
                     default_value,
                 }
@@ -596,27 +447,19 @@ impl Filter {
             }
             "note" => FilterTypeConfig::Note(r.read_string()?),
             "range" => {
-                let min = r.read_option(|r| r.read_f32())?;
-                let max = r.read_option(|r| r.read_f32())?;
-                let decimal = r.read_option(|r| r.read_bool())?.unwrap_or(false);
-                FilterTypeConfig::Range { min, max, decimal }
+                let _min = r.read_option(|r| r.read_f32())?;
+                let _max = r.read_option(|r| r.read_f32())?;
+                let _decimal = r.read_option(|r| r.read_bool())?;
+                FilterTypeConfig::Range
             }
-            _ => FilterTypeConfig::Text { placeholder: None },
+            _ => FilterTypeConfig::Text,
         };
         let id = id.or_else(|| title.clone()).unwrap_or(ty);
         Ok(Self {
             id,
             title,
-            hide_from_header,
             config,
         })
-    }
-
-    pub fn to_postcard(&self, w: &mut PostcardWriter) {
-        w.write_option(&Some(self.id.clone()), |w, s| w.write_string(s));
-        w.write_option(&self.title, |w, s| w.write_string(s));
-        w.write_option(&self.hide_from_header, |w, v| w.write_bool(*v));
-        self.config.to_postcard(w);
     }
 }
 
@@ -736,105 +579,21 @@ impl Listing {
     }
 }
 
-#[derive(Debug, Clone, Default)]
-#[frb(opaque)]
-pub(crate) struct DeepLinkResult {
-    pub manga_key: Option<String>,
-    pub chapter_key: Option<String>,
-    pub listing: Option<Listing>,
-}
-impl DeepLinkResult {
-    pub fn from_postcard(r: &mut PostcardReader) -> PResult<Self> {
-        let manga_key = r.read_option(|r| r.read_string())?;
-        let chapter_key = r.read_option(|r| r.read_string())?;
-        let listing = r.read_option(Listing::from_postcard)?;
-        Ok(Self {
-            manga_key,
-            chapter_key,
-            listing,
-        })
-    }
-}
-
-#[derive(Debug, Clone, Default)]
-#[frb(opaque)]
-pub(crate) struct AidokuRequest {
-    pub url: Option<String>,
-    pub headers: Vec<(String, String)>,
-}
-impl AidokuRequest {
-    pub fn to_postcard(&self, w: &mut PostcardWriter) {
-        w.write_option(&self.url, |w, s| w.write_string(s));
-        w.write_map(
-            &self.headers,
-            |w, k| w.write_string(k),
-            |w, v| w.write_string(v),
-        );
-    }
-}
-
 #[derive(Debug, Clone)]
-#[frb(opaque)]
-pub(crate) struct AidokuResponse {
-    pub code: u16,
+pub struct AidokuPicture {
+    pub status_code: u16,
+    pub url: String,
     pub headers: Vec<(String, String)>,
-    pub request: AidokuRequest,
-    pub image: i32,
+    pub file: Vec<u8>,
 }
-impl AidokuResponse {
-    pub fn to_postcard(&self, w: &mut PostcardWriter) {
-        w.write_u16(self.code);
-        w.write_map(
-            &self.headers,
-            |w, k| w.write_string(k),
-            |w, v| w.write_string(v),
-        );
-        self.request.to_postcard(w);
-        w.write_i32(self.image);
+impl AidokuPicture {
+    pub(crate) fn to_postcard(&self, w: &mut PostcardWriter, image: i32) {
+        w.write_u16(self.status_code);
+        w.write_map(&[], |w, k: &String| w.write_string(k), |w, v: &String| w.write_string(v));
+        w.write_option(&Some(&self.url), |w, url| w.write_string(url));
+        w.write_map(&self.headers, |w, k| w.write_string(k), |w, v| w.write_string(v));
+        w.write_i32(image);
     }
-}
-
-#[derive(Debug, Clone)]
-#[frb(opaque)]
-pub(crate) struct Cookie {
-    pub name: String,
-    pub value: String,
-    pub expires_date: Option<f64>,
-    pub domain: String,
-    pub path: String,
-    pub is_secure: bool,
-    pub is_http_only: bool,
-}
-impl Cookie {
-    pub fn to_postcard(&self, w: &mut PostcardWriter) {
-        w.write_string(&self.name);
-        w.write_string(&self.value);
-        w.write_option(&self.expires_date, |w, v| w.write_f64(*v));
-        w.write_string(&self.domain);
-        w.write_string(&self.path);
-        w.write_bool(self.is_secure);
-        w.write_bool(self.is_http_only);
-    }
-}
-
-#[derive(Debug, Clone, Copy, Default)]
-#[frb(opaque)]
-pub(crate) struct SourceFeatures {
-    pub provides_listings: bool,
-    pub provides_home: bool,
-    pub dynamic_filters: bool,
-    pub dynamic_settings: bool,
-    pub dynamic_listings: bool,
-    pub processes_pages: bool,
-    pub provides_image_requests: bool,
-    pub provides_page_descriptions: bool,
-    pub provides_alternate_covers: bool,
-    pub provides_base_url: bool,
-    pub handles_notifications: bool,
-    pub handles_deep_links: bool,
-    pub handles_basic_login: bool,
-    pub handles_web_login: bool,
-    pub handles_migration: bool,
 }
 
 #[derive(Debug, Clone)]

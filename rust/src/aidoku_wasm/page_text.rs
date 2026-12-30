@@ -11,8 +11,10 @@ const BLOCKS: &[&str] = &[
     "title", "tr", "ul", "video",
 ];
 
-fn is_data(node: NodeRef<Node>) -> bool {
-    matches!(node.value(), Node::Element(e) if matches!(e.name(), "script" | "style"))
+pub(crate) fn is_data(text: NodeRef<Node>) -> bool {
+    text.parent().is_some_and(
+        |node| matches!(node.value(), Node::Element(e) if matches!(e.name(), "script" | "style")),
+    )
 }
 
 pub(crate) fn text_of(node: NodeRef<Node>) -> String {
@@ -20,7 +22,7 @@ pub(crate) fn text_of(node: NodeRef<Node>) -> String {
     for edge in node.traverse() {
         let (Edge::Open(at) | Edge::Close(at)) = edge;
         match (at.value(), edge) {
-            (Node::Text(text), Edge::Open(_)) if !at.parent().is_some_and(is_data) => {
+            (Node::Text(text), Edge::Open(_)) if !is_data(at) => {
                 push(&mut out, text);
             }
             (Node::Element(e), _) if BLOCKS.contains(&e.name()) => push(&mut out, " "),
@@ -28,6 +30,24 @@ pub(crate) fn text_of(node: NodeRef<Node>) -> String {
         }
     }
     out.truncate(out.trim_end().len());
+    out
+}
+
+pub(crate) fn untrimmed_text_of(node: NodeRef<Node>) -> String {
+    let mut out = String::new();
+    for at in node.descendants() {
+        match at.value() {
+            Node::Text(text) if !is_data(at) => out.push_str(text),
+            Node::Element(e)
+                if BLOCKS.contains(&e.name())
+                    && !out.is_empty()
+                    && !out.ends_with(char::is_whitespace) =>
+            {
+                out.push(' ')
+            }
+            _ => {}
+        }
+    }
     out
 }
 
@@ -46,8 +66,11 @@ pub(crate) fn own_text_of(node: NodeRef<Node>) -> String {
 
 pub(crate) fn data_of(node: NodeRef<Node>) -> String {
     node.descendants()
-        .filter(|at| at.parent().is_some_and(is_data))
-        .filter_map(|at| at.value().as_text().map(|text| text.to_string()))
+        .filter_map(|at| match at.value() {
+            Node::Text(text) if is_data(at) => Some(&**text),
+            Node::Comment(comment) => Some(&**comment),
+            _ => None,
+        })
         .collect()
 }
 

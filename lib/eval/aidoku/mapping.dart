@@ -1,21 +1,30 @@
-import 'package:mangayomi/eval/aidoku/aidoku_ext_dart.dart' as aidoku;
 import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/eval/model/m_pages.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/src/rust/api/aidoku_wasm.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 
-aidoku.Manga aidokuTitleOfLink(String link) =>
-    aidoku.Manga(key: _mangaKey(link), title: '', url: _mangaUrl(link));
+AidokuManga aidokuTitleOfLink(String link) => AidokuManga(
+  sourceKey: '',
+  key: _mangaKey(link),
+  title: '',
+  url: _mangaUrl(link),
+  status: 0,
+  contentRating: 1,
+  viewer: 0,
+  updateStrategy: 0,
+);
 
-aidoku.Chapter aidokuChapterOfLink(String link, {String? title}) =>
-    aidoku.Chapter(
+AidokuChapter aidokuChapterOfLink(String link, {String? title}) =>
+    AidokuChapter(
       key: _chapterKey(link),
       title: title,
       url: _chapterUrl(link),
+      locked: false,
     );
 
-MPages aidokuPagesOf(aidoku.MangaPageResult res) {
+MPages aidokuPagesOf(AidokuMangaPage res) {
   final list = res.entries.map((m) {
     return MManga(
       name: m.title,
@@ -32,7 +41,7 @@ MPages aidokuPagesOf(aidoku.MangaPageResult res) {
   return MPages(list: list, hasNextPage: res.hasNextPage);
 }
 
-MManga aidokuMangaOf(aidoku.Manga m, String fallbackUrl) {
+MManga aidokuMangaOf(AidokuManga m, String fallbackUrl) {
   final mangaKey = m.key.isNotEmpty ? m.key : _mangaKey(fallbackUrl);
   final mangaUrl = m.url ?? _mangaUrl(fallbackUrl);
 
@@ -41,9 +50,7 @@ MManga aidokuMangaOf(aidoku.Manga m, String fallbackUrl) {
       name: _chapterName(m.title, c),
       url:
           '${_esc(c.url ?? '')}|${_esc(c.key)}|${_esc(mangaKey)}|${_esc(mangaUrl ?? '')}',
-      dateUpload: c.dateUploaded != null
-          ? '${c.dateUploaded!.millisecondsSinceEpoch}'
-          : null,
+      dateUpload: _millisecondsOf(c.dateUploaded)?.toString(),
       scanlator: c.scanlators?.join(', '),
       thumbnailUrl: c.thumbnail,
     );
@@ -59,14 +66,13 @@ MManga aidokuMangaOf(aidoku.Manga m, String fallbackUrl) {
     genre: m.tags,
     status: _statusOf(m.status),
     chapters: chapters,
-    nextUpdate: switch (m.nextUpdateTime) {
-      final seconds? => seconds * 1000,
-      _ => null,
-    },
+    nextUpdate: _millisecondsOf(m.nextUpdateTime),
   );
 }
 
-String _chapterName(String mangaTitle, aidoku.Chapter c) {
+int? _millisecondsOf(int? seconds) => seconds == null ? null : seconds * 1000;
+
+String _chapterName(String mangaTitle, AidokuChapter c) {
   final title = c.title?.trim() ?? '';
   final number = _figure(c.chapterNumber), volume = _figure(c.volumeNumber);
   if (title.isNotEmpty &&
@@ -98,15 +104,13 @@ String? _figure(double? number) => number == null || number < 0
         '',
       );
 
-Status _statusOf(aidoku.PublishingStatus status) {
-  return switch (status) {
-    aidoku.PublishingStatus.ongoing => Status.ongoing,
-    aidoku.PublishingStatus.completed => Status.completed,
-    aidoku.PublishingStatus.hiatus => Status.onHiatus,
-    aidoku.PublishingStatus.cancelled => Status.canceled,
-    _ => Status.unknown,
-  };
-}
+Status _statusOf(int status) => switch (status) {
+  1 => Status.ongoing,
+  2 => Status.completed,
+  3 => Status.canceled,
+  4 => Status.onHiatus,
+  _ => Status.unknown,
+};
 
 String _esc(String s) => s.replaceAll('%', '%25').replaceAll('|', '%7C');
 String _unesc(String s) => s.replaceAll('%7C', '|').replaceAll('%25', '%');

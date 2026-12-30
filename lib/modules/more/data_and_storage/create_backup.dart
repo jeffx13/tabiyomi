@@ -1,4 +1,4 @@
-import 'package:file_picker/file_picker.dart';
+import 'package:mangayomi/utils/pick_folder.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,9 +38,7 @@ class _CreateBackupState extends ConsumerState<CreateBackup> {
     if (isIOS) {
       result = (await StorageProvider().getIosBackupDirectory())!.path;
     } else {
-      result = await FilePicker.getDirectoryPath(
-        linuxOptions: const LinuxOptions(lockParentWindow: true),
-      );
+      result = await pickFolder();
     }
     if (result == null || !mounted) return;
     await createBackup(

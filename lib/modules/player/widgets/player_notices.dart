@@ -1,4 +1,3 @@
-import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -163,7 +162,7 @@ class UpNextOffer extends riv.ConsumerWidget {
     final chapter = next();
     final manga = chapter.manga.value!;
     final web = ref.episodeDetail(manga, chapter);
-    final url = episodePicture(chapter, manga, web).url;
+    final (:url, :wide) = episodePicture(chapter, manga, web);
     return Builder(
       builder: (context) => UpNextCard(
         sound: sound,
@@ -177,7 +176,9 @@ class UpNextOffer extends riv.ConsumerWidget {
         ),
         picture: url == null || url == manga.imageUrl
             ? null
-            : coverProvider(toImgUrl(url)),
+            : wide
+            ? coverProvider(url)
+            : sourcePicture(url, manga, ref),
         blurred:
             !(chapter.isRead ?? false) &&
             ref.watch(blurUnwatchedPicturesStateProvider),

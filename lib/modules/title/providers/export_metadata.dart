@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/services/cover_picture.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:path/path.dart' as p;
 
@@ -56,24 +56,22 @@ Future<void> _downloadCover(
   Directory directory,
   Map<String, String>? headers,
 ) async {
-  final imageUrl = manga.coverUrl.trim();
-  final uri = Uri.tryParse(imageUrl);
+  final uri = Uri.tryParse(manga.coverUrl.trim());
   if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) return;
   try {
-    final client = MClient.init(
-      reqcopyWith: {
-        'timeout': _coverTimeout.inSeconds,
-        'connectTimeout': _coverTimeout.inSeconds,
-      },
-    );
-    final res = await client.get(uri, headers: headers).timeout(_coverTimeout);
-    if (res.statusCode >= 400 || res.bodyBytes.isEmpty) return;
+    final picture = await fullCover(
+      manga,
+      headers: headers,
+      retries: 1,
+      timeLimit: _coverTimeout,
+    ).getNetworkImageData();
+    if (picture == null) return;
     await directory.create(recursive: true);
     final old = findMangaCoverFile(directory);
-    final ext = detectImageExtension(res.bodyBytes);
+    final ext = detectImageExtension(picture);
     final cover = File(p.join(directory.path, "cover$ext"));
     final part = File('${cover.path}.part');
-    await part.writeAsBytes(res.bodyBytes);
+    await part.writeAsBytes(picture);
     await part.rename(cover.path);
     // Keep one cover, one with another extension is found first
     if (old != null && old.path != cover.path) old.deleteSync();

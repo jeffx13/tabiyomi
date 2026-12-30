@@ -2702,7 +2702,6 @@
   "source_advice_site_down": "बाद में फिर कोशिश करें।",
   "source_advice_timed_out": "फिर कोशिश करें, या वेब व्यू में खोलकर देखें कि साइट चल रही है या नहीं।",
   "source_advice_extension": "एक्सटेंशन का अपडेट देखें।",
-  "source_scrambles_pages": "{name} अपने पेज की तस्वीरें उलट-पलट देता है और इसके लिए एक ऐसा चरण चाहिए जो यह ऐप नहीं चलाता",
   "source_pages_not_pictures": "{name} ऐसे पेज लौटाता है जिन्हें यह ऐप अभी नहीं दिखा सकता ({kind, select, image{इमेज डेटा} zip{ZIP प्रविष्टि} other{टेक्स्ट}})",
   "extension_server_answered": "एक्सटेंशन सर्वर ने HTTP {status} जवाब दिया",
   "extension_server_silent": "एक्सटेंशन सर्वर ने कुछ नहीं भेजा (HTTP {status})। सेटिंग्स > स्रोत > एक्सटेंशन सर्वर में जाँचें कि वह चल रहा है।",

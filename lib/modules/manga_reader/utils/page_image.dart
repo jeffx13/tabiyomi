@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
+import 'package:mangayomi/services/reader/page_picture.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -25,16 +26,12 @@ extension PageImage on UChapDataPreload {
   }
 
   Future<Uint8List?> get getImageBytes async {
-    Uint8List? imageBytes;
-    if (localImagePath != null) {
-      imageBytes = await File(localImagePath!).readAsBytes();
-    } else {
-      final cachedImage = pageUrl == null
-          ? null
-          : await _getCachedImageFile(pageUrl!.url);
-      imageBytes = await cachedImage?.readAsBytes();
+    if (await getLocalFilePath case final path?) {
+      return File(path).readAsBytes();
     }
-    return imageBytes;
+    return CustomExtendedNetworkImageProvider.tryDecodeDataUri(
+      pageUrl?.url ?? '',
+    );
   }
 
   ImageProvider<Object> getImageProvider(
@@ -50,14 +47,10 @@ extension PageImage on UChapDataPreload {
     final isLocale = data.isLocale!;
     return isLocale
         ? FileImage(File(data.localImagePath!))
-        : CustomExtendedNetworkImageProvider(
-            data.pageUrl!.url.trim(),
-            cache: true,
-            cacheMaxAge: const Duration(days: 7),
-            stallLimit: const Duration(seconds: 30),
+        : pagePicture(
+            data.pageUrl!,
+            data.chapter!.manga.value!,
             showCloudFlareError: showCloudFlareError,
-            isPage: true,
-            imageCacheFolderName: "cacheimagemanga",
             headers: {
               if (ref.context.mounted)
                 ...ref.watch(
@@ -67,7 +60,6 @@ extension PageImage on UChapDataPreload {
                     sourceId: data.chapter!.manga.value!.sourceId,
                   ),
                 ),
-              ...?data.pageUrl!.headers,
             },
           ) as ImageProvider<Object>;
   }

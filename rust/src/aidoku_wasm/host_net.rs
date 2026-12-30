@@ -10,18 +10,19 @@ use super::store::StoredValue;
 use super::HostState;
 
 #[derive(Debug, Clone)]
-pub(crate) struct NetRequestData {
+pub struct AidokuNetRequest {
     pub method: String,
     pub url: String,
-    pub headers: HashMap<String, String>,
+    pub headers: Vec<(String, String)>,
     pub body: Option<Vec<u8>>,
-    pub timeout_ms: u64,
+    pub timeout_ms: u32,
 }
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct NetResponseData {
+pub struct AidokuNetResponse {
     pub status_code: u16,
-    pub headers: HashMap<String, String>,
+    pub url: String,
+    pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
     pub error: Option<String>,
 }
@@ -63,8 +64,8 @@ impl RateLimit {
     }
 }
 
-pub(crate) type RequestHandler =
-    Arc<dyn Fn(NetRequestData) -> DartFnFuture<NetResponseData> + Send + Sync>;
+pub(crate) type NetHandler =
+    Arc<dyn Fn(AidokuNetRequest) -> DartFnFuture<AidokuNetResponse> + Send + Sync>;
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum NetMethod {
@@ -101,7 +102,7 @@ pub(crate) struct NetRequestState {
     pub(crate) headers: HashMap<String, String>,
     pub(crate) body: Option<Vec<u8>>,
     pub(crate) timeout: Duration,
-    pub(crate) response: Option<NetResponseData>,
+    pub(crate) response: Option<AidokuNetResponse>,
 }
 
 impl NetRequestState {
@@ -114,6 +115,24 @@ impl NetRequestState {
             timeout: Duration::from_secs(60),
             response: None,
         }
+    }
+
+    pub(crate) fn data(&self) -> Option<AidokuNetRequest> {
+        Some(AidokuNetRequest {
+            method: self.method.as_str().to_string(),
+            url: self.url.clone()?,
+            headers: self.headers.clone().into_iter().collect(),
+            body: self.body.clone(),
+            timeout_ms: self.timeout.as_millis().try_into().unwrap_or(u32::MAX),
+        })
+    }
+
+    fn answered_from(&self) -> Option<String> {
+        self.response
+            .as_ref()
+            .map(|response| response.url.clone())
+            .filter(|url| !url.is_empty())
+            .or_else(|| self.url.clone())
     }
 }
 
@@ -245,7 +264,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                     }
                 }
             }
-            let handler = caller.data().request_handler.clone();
+            let handler = caller.data().handlers.net.clone();
             let handle = caller.data().tokio_handle.clone();
             let mut responses = Vec::with_capacity(prepared.len());
             let mut rest = &prepared[..];
@@ -346,7 +365,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
         "get_url",
         |mut caller: Caller<'_, HostState>, desc: i32| -> i32 {
             let url = match caller.data().store.get(desc) {
-                Some(StoredValue::NetRequest(req)) => req.url.clone(),
+                Some(StoredValue::NetRequest(req)) => req.answered_from(),
                 _ => None,
             };
             match url {
@@ -400,7 +419,7 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
                             .map(|(_, v)| v.clone());
                         (r.body.clone(), content_type)
                     }),
-                    req.url.clone(),
+                    req.answered_from(),
                 ),
                 _ => (None, None),
             };
@@ -416,23 +435,14 @@ pub(crate) fn link(linker: &mut Linker<HostState>) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn prepare_request(caller: &Caller<'_, HostState>, desc: i32) -> Result<NetRequestData, i32> {
+pub(crate) fn prepare_request(caller: &Caller<'_, HostState>, desc: i32) -> Result<AidokuNetRequest, i32> {
     match caller.data().store.get(desc) {
-        Some(StoredValue::NetRequest(req)) => {
-            let url = req.url.clone().ok_or(-9)?;
-            Ok(NetRequestData {
-                method: req.method.as_str().to_string(),
-                url,
-                headers: req.headers.clone(),
-                body: req.body.clone(),
-                timeout_ms: req.timeout.as_millis() as u64,
-            })
-        }
+        Some(StoredValue::NetRequest(request)) => request.data().ok_or(-9),
         _ => Err(-1),
     }
 }
 
-fn store_response(caller: &mut Caller<'_, HostState>, desc: i32, response: NetResponseData) -> i32 {
+fn store_response(caller: &mut Caller<'_, HostState>, desc: i32, response: AidokuNetResponse) -> i32 {
     let cause = response.error.clone();
     let (code, url) = match caller.data_mut().store.get_mut(desc) {
         Some(StoredValue::NetRequest(req)) => {
@@ -463,7 +473,7 @@ fn send_one(caller: &mut Caller<'_, HostState>, desc: i32) -> i32 {
     if let Some(limit) = &mut caller.data_mut().rate_limit {
         limit.take(1);
     }
-    let handler = caller.data().request_handler.clone();
+    let handler = caller.data().handlers.net.clone();
     let handle = caller.data().tokio_handle.clone();
     let response = handle.block_on(handler(request_data));
     store_response(caller, desc, response)

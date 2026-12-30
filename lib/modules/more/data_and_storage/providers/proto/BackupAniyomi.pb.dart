@@ -8,7 +8,7 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: curly_braces_in_flow_control_structures
 // ignore_for_file: deprecated_member_use_from_same_package, library_prefixes
-// ignore_for_file: non_constant_identifier_names
+// ignore_for_file: non_constant_identifier_names, prefer_relative_imports
 
 import 'dart:core' as $core;
 
@@ -34,7 +34,7 @@ class BackupAniyomi extends $pb.GeneratedMessage {
     $core.Iterable<$1.BackupCategory>? backupAnimeCategories,
     $core.Iterable<$3.BackupSource>? backupAnimeSources,
   }) {
-    final result = create();
+    final result = BackupAniyomi._();
     if (backupManga != null) result.backupManga.addAll(backupManga);
     if (backupCategories != null)
       result.backupCategories.addAll(backupCategories);
@@ -58,39 +58,42 @@ class BackupAniyomi extends $pb.GeneratedMessage {
 
   factory BackupAniyomi.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
+      BackupAniyomi()..mergeFromBuffer(data, registry);
   factory BackupAniyomi.fromJson($core.String json,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
+      BackupAniyomi()..mergeFromJson(json, registry);
 
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'BackupAniyomi',
-      createEmptyInstance: create)
+      createEmptyInstance: BackupAniyomi.$_createMessage)
     ..pPM<$0.BackupManga>(1, _omitFieldNames ? '' : 'backupManga',
-        protoName: 'backupManga', subBuilder: $0.BackupManga.create)
+        protoName: 'backupManga', subBuilder: $0.BackupManga.$_createMessage)
     ..pPM<$1.BackupCategory>(2, _omitFieldNames ? '' : 'backupCategories',
-        protoName: 'backupCategories', subBuilder: $1.BackupCategory.create)
+        protoName: 'backupCategories',
+        subBuilder: $1.BackupCategory.$_createMessage)
     ..pPM<$2.BackupAnime>(3, _omitFieldNames ? '' : 'legacyBackupAnime',
-        protoName: 'legacyBackupAnime', subBuilder: $2.BackupAnime.create)
+        protoName: 'legacyBackupAnime',
+        subBuilder: $2.BackupAnime.$_createMessage)
     ..pPM<$1.BackupCategory>(
         4, _omitFieldNames ? '' : 'legacyBackupAnimeCategories',
         protoName: 'legacyBackupAnimeCategories',
-        subBuilder: $1.BackupCategory.create)
+        subBuilder: $1.BackupCategory.$_createMessage)
     ..pPM<$3.BackupSource>(101, _omitFieldNames ? '' : 'backupSources',
-        protoName: 'backupSources', subBuilder: $3.BackupSource.create)
+        protoName: 'backupSources', subBuilder: $3.BackupSource.$_createMessage)
     ..pPM<$3.BackupSource>(
         103, _omitFieldNames ? '' : 'legacyBackupAnimeSources',
         protoName: 'legacyBackupAnimeSources',
-        subBuilder: $3.BackupSource.create)
+        subBuilder: $3.BackupSource.$_createMessage)
     ..aOB(500, _omitFieldNames ? '' : 'isLegacy', protoName: 'isLegacy')
     ..pPM<$2.BackupAnime>(501, _omitFieldNames ? '' : 'backupAnime',
-        protoName: 'backupAnime', subBuilder: $2.BackupAnime.create)
+        protoName: 'backupAnime', subBuilder: $2.BackupAnime.$_createMessage)
     ..pPM<$1.BackupCategory>(
         502, _omitFieldNames ? '' : 'backupAnimeCategories',
         protoName: 'backupAnimeCategories',
-        subBuilder: $1.BackupCategory.create)
+        subBuilder: $1.BackupCategory.$_createMessage)
     ..pPM<$3.BackupSource>(503, _omitFieldNames ? '' : 'backupAnimeSources',
-        protoName: 'backupAnimeSources', subBuilder: $3.BackupSource.create)
+        protoName: 'backupAnimeSources',
+        subBuilder: $3.BackupSource.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -104,14 +107,15 @@ class BackupAniyomi extends $pb.GeneratedMessage {
   $pb.BuilderInfo get info_ => _i;
 
   @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use BackupAniyomi() / BackupAniyomi.new instead')
   static BackupAniyomi create() => BackupAniyomi._();
+  static $pb.GeneratedMessage $_createMessage() => BackupAniyomi._();
   @$core.override
-  BackupAniyomi createEmptyInstance() => create();
-  static $pb.PbList<BackupAniyomi> createRepeated() =>
-      $pb.PbList<BackupAniyomi>();
+  BackupAniyomi createEmptyInstance() => BackupAniyomi._();
   @$core.pragma('dart2js:noInline')
-  static BackupAniyomi getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<BackupAniyomi>(create);
+  static BackupAniyomi getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<BackupAniyomi>(
+          BackupAniyomi.$_createMessage);
   static BackupAniyomi? _defaultInstance;
 
   @$pb.TagNumber(1)

@@ -106,8 +106,7 @@ void main() {
   });
 
   test('the page replaced in an archive is the one the reader counts', () {
-    final folder = Directory.systemTemp.createTempSync('reload');
-    addTearDown(() => folder.deleteSync(recursive: true));
+    final folder = testFolder();
     final path = '${folder.path}/chapter.cbz';
     final zip = ZipFileEncoder()..create(path);
     zip.addArchiveFile(ArchiveFile.noCompress('10.jpg', 1, [1]));

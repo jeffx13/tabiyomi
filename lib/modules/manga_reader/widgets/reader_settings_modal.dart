@@ -245,6 +245,7 @@ class _GeneralTab extends ConsumerWidget {
                   trailing: const ShioriRowArrow(),
                   onTap: () => showReaderShortcuts(
                     context,
+                    isReverseHorizontal: mode.value.isRTL,
                     bindings: ref.read(keyBindingsStateProvider),
                   ),
                 ),

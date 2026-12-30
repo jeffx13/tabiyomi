@@ -108,8 +108,11 @@ class ReadingDayRepository {
     DateTime? now,
   }) => dbWriteQueue.run(() {
     final time = now ?? DateTime.now();
-    final day = ReadingDay.dayOf(time);
-    isar.writeTxnSync(() {
+    final midnight = DateTime(time.year, time.month, time.day);
+    final before = max(0, seconds - time.difference(midnight).inSeconds);
+    int early(int of) => before == 0 ? 0 : (of * before / seconds).round();
+    void put(DateTime at, int seconds, int characters, int words) {
+      final day = ReadingDay.dayOf(at);
       final row =
           isar.readingDays
               .where()
@@ -142,6 +145,23 @@ class ReadingDayRepository {
         row.episodes = [...row.episodes, episode];
       }
       isar.readingDays.putSync(row);
+    }
+
+    isar.writeTxnSync(() {
+      if (before > 0) {
+        put(
+          midnight.subtract(const Duration(hours: 1)),
+          before,
+          early(characters),
+          early(words),
+        );
+      }
+      put(
+        time,
+        seconds - before,
+        characters - early(characters),
+        words - early(words),
+      );
     });
   });
 }

@@ -183,6 +183,31 @@ void main() {
     expect(found, isEmpty);
   });
 
+  test('every web view answers when the system ends its page', () {
+    // Without a handler Android kills the app and iOS leaves a blank page
+    final view = RegExp(r'\b(Headless)?InAppWebView\(');
+    final silent = <String>[];
+    for (final file in _files) {
+      final text = File(file).readAsStringSync();
+      for (final made in view.allMatches(text)) {
+        var depth = 1, end = made.end;
+        while (depth > 0) {
+          depth += switch (text[end++]) {
+            '(' => 1,
+            ')' => -1,
+            _ => 0,
+          };
+        }
+        final settings = text.substring(made.end, end);
+        if (!settings.contains('onRenderProcessGone:') ||
+            !settings.contains('onWebContentProcessDidTerminate:')) {
+          silent.add('$file: ${made[0]}');
+        }
+      }
+    }
+    expect(silent, isEmpty);
+  });
+
   test('repositories watch the database so that no write is missed', () {
     final direct = RegExp(
       r'\.watch\(fire|\.watchObject\(|(?<!heard\([^;]*)\.watch(Object)?Lazy\(',

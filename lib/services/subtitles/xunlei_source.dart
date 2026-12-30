@@ -15,7 +15,9 @@ class XunleiSource extends SubtitleSource {
   Duration get limit => const Duration(seconds: 16);
 
   static String queryOf(String name, int season, int? episode, bool film) {
-    final short = seasonIn(name).$2.split(RegExp(r'[:：]')).first.trim();
+    final plain = seasonIn(name).$2;
+    final head = plain.split(RegExp(r'[:：]')).first.trim();
+    final short = RegExp(r'^[ -~]{0,3}$').hasMatch(head) ? plain : head;
     if (film || episode == null) return short;
     final number = '$episode'.padLeft(2, '0');
     if (season <= 1) return '$short $number';

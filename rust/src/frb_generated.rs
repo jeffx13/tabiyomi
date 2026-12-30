@@ -43,7 +43,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1326146011;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1652244684;
 
 // Section: executor
 
@@ -86,6 +86,10 @@ fn wire__crate__api__aidoku_wasm__AidokuSource_create_impl(
                 decode_DartFn_Inputs_aidoku_js_request_Output_aidoku_js_response_AnyhowException(
                     <flutter_rust_bridge::DartOpaque>::sse_decode(&mut deserializer),
                 );
+            let api_draw_handler =
+                decode_DartFn_Inputs_aidoku_drawing_Output_list_prim_u_8_strict_AnyhowException(
+                    <flutter_rust_bridge::DartOpaque>::sse_decode(&mut deserializer),
+                );
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, String>(
@@ -96,6 +100,7 @@ fn wire__crate__api__aidoku_wasm__AidokuSource_create_impl(
                             api_request_handler,
                             api_print_handler,
                             api_js_handler,
+                            api_draw_handler,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -212,63 +217,6 @@ fn wire__crate__api__aidoku_wasm__AidokuSource_features_impl(
                         let output_ok = Ok::<_, ()>(
                             crate::api::aidoku_wasm::AidokuSource::features(&*api_that_guard).await,
                         )?;
-                        std::result::Result::Ok(output_ok)
-                    })()
-                    .await,
-                )
-            }
-        },
-    )
-}
-fn wire__crate__api__aidoku_wasm__AidokuSource_get_base_url_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "AidokuSource_get_base_url",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <RustOpaqueMoi<
-                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AidokuSource>,
-            >>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| async move {
-                transform_result_sse::<_, String>(
-                    (move || async move {
-                        let mut api_that_guard = None;
-                        let decode_indices_ =
-                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
-                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                                    &api_that, 0, false,
-                                )],
-                            );
-                        for i in decode_indices_ {
-                            match i {
-                                0 => {
-                                    api_that_guard =
-                                        Some(api_that.lockable_decode_async_ref().await)
-                                }
-                                _ => unreachable!(),
-                            }
-                        }
-                        let api_that_guard = api_that_guard.unwrap();
-                        let output_ok =
-                            crate::api::aidoku_wasm::AidokuSource::get_base_url(&*api_that_guard)
-                                .await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -644,7 +592,7 @@ fn wire__crate__api__aidoku_wasm__AidokuSource_get_page_list_impl(
         },
     )
 }
-fn wire__crate__api__aidoku_wasm__AidokuSource_handle_basic_login_impl(
+fn wire__crate__api__aidoku_wasm__AidokuSource_process_cover_image_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -652,7 +600,7 @@ fn wire__crate__api__aidoku_wasm__AidokuSource_handle_basic_login_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "AidokuSource_handle_basic_login",
+            debug_name: "AidokuSource_process_cover_image",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -669,9 +617,8 @@ fn wire__crate__api__aidoku_wasm__AidokuSource_handle_basic_login_impl(
             let api_that = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AidokuSource>,
             >>::sse_decode(&mut deserializer);
-            let api_key = <String>::sse_decode(&mut deserializer);
-            let api_username = <String>::sse_decode(&mut deserializer);
-            let api_password = <String>::sse_decode(&mut deserializer);
+            let api_picture =
+                <crate::aidoku_wasm::models::AidokuPicture>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, String>(
@@ -693,11 +640,9 @@ fn wire__crate__api__aidoku_wasm__AidokuSource_handle_basic_login_impl(
                             }
                         }
                         let api_that_guard = api_that_guard.unwrap();
-                        let output_ok = crate::api::aidoku_wasm::AidokuSource::handle_basic_login(
+                        let output_ok = crate::api::aidoku_wasm::AidokuSource::process_cover_image(
                             &*api_that_guard,
-                            api_key,
-                            api_username,
-                            api_password,
+                            api_picture,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -708,7 +653,7 @@ fn wire__crate__api__aidoku_wasm__AidokuSource_handle_basic_login_impl(
         },
     )
 }
-fn wire__crate__api__aidoku_wasm__AidokuSource_handle_deep_link_impl(
+fn wire__crate__api__aidoku_wasm__AidokuSource_process_page_image_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -716,7 +661,7 @@ fn wire__crate__api__aidoku_wasm__AidokuSource_handle_deep_link_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "AidokuSource_handle_deep_link",
+            debug_name: "AidokuSource_process_page_image",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -733,7 +678,9 @@ fn wire__crate__api__aidoku_wasm__AidokuSource_handle_deep_link_impl(
             let api_that = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AidokuSource>,
             >>::sse_decode(&mut deserializer);
-            let api_url = <String>::sse_decode(&mut deserializer);
+            let api_picture =
+                <crate::aidoku_wasm::models::AidokuPicture>::sse_decode(&mut deserializer);
+            let api_context = <Option<Vec<(String, String)>>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, String>(
@@ -755,135 +702,10 @@ fn wire__crate__api__aidoku_wasm__AidokuSource_handle_deep_link_impl(
                             }
                         }
                         let api_that_guard = api_that_guard.unwrap();
-                        let output_ok = crate::api::aidoku_wasm::AidokuSource::handle_deep_link(
+                        let output_ok = crate::api::aidoku_wasm::AidokuSource::process_page_image(
                             &*api_that_guard,
-                            api_url,
-                        )
-                        .await?;
-                        std::result::Result::Ok(output_ok)
-                    })()
-                    .await,
-                )
-            }
-        },
-    )
-}
-fn wire__crate__api__aidoku_wasm__AidokuSource_handle_migration_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "AidokuSource_handle_migration",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <RustOpaqueMoi<
-                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AidokuSource>,
-            >>::sse_decode(&mut deserializer);
-            let api_kind = <i32>::sse_decode(&mut deserializer);
-            let api_manga_key = <String>::sse_decode(&mut deserializer);
-            let api_chapter_key = <Option<String>>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| async move {
-                transform_result_sse::<_, String>(
-                    (move || async move {
-                        let mut api_that_guard = None;
-                        let decode_indices_ =
-                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
-                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                                    &api_that, 0, false,
-                                )],
-                            );
-                        for i in decode_indices_ {
-                            match i {
-                                0 => {
-                                    api_that_guard =
-                                        Some(api_that.lockable_decode_async_ref().await)
-                                }
-                                _ => unreachable!(),
-                            }
-                        }
-                        let api_that_guard = api_that_guard.unwrap();
-                        let output_ok = crate::api::aidoku_wasm::AidokuSource::handle_migration(
-                            &*api_that_guard,
-                            api_kind,
-                            api_manga_key,
-                            api_chapter_key,
-                        )
-                        .await?;
-                        std::result::Result::Ok(output_ok)
-                    })()
-                    .await,
-                )
-            }
-        },
-    )
-}
-fn wire__crate__api__aidoku_wasm__AidokuSource_handle_web_login_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "AidokuSource_handle_web_login",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <RustOpaqueMoi<
-                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AidokuSource>,
-            >>::sse_decode(&mut deserializer);
-            let api_key = <String>::sse_decode(&mut deserializer);
-            let api_cookies = <Vec<(String, String)>>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| async move {
-                transform_result_sse::<_, String>(
-                    (move || async move {
-                        let mut api_that_guard = None;
-                        let decode_indices_ =
-                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
-                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                                    &api_that, 0, false,
-                                )],
-                            );
-                        for i in decode_indices_ {
-                            match i {
-                                0 => {
-                                    api_that_guard =
-                                        Some(api_that.lockable_decode_async_ref().await)
-                                }
-                                _ => unreachable!(),
-                            }
-                        }
-                        let api_that_guard = api_that_guard.unwrap();
-                        let output_ok = crate::api::aidoku_wasm::AidokuSource::handle_web_login(
-                            &*api_that_guard,
-                            api_key,
-                            api_cookies,
+                            api_picture,
+                            api_context,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -1746,72 +1568,6 @@ fn wire__crate__api__aidoku_wasm__aidoku_manga_page_default_impl(
         },
     )
 }
-fn wire__crate__api__aidoku_wasm__aidoku_net_response_default_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "aidoku_net_response_default",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok =
-                        Ok::<_, ()>(crate::api::aidoku_wasm::AidokuNetResponse::default())?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__aidoku_wasm__aidoku_source_features_default_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "aidoku_source_features_default",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok =
-                        Ok::<_, ()>(crate::api::aidoku_wasm::AidokuSourceFeatures::default())?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
 fn wire__crate__api__rhttp__http__cancel_request_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -2538,6 +2294,42 @@ fn decode_DartFn_Inputs_String_Output_unit_AnyhowException(
         ))
     }
 }
+fn decode_DartFn_Inputs_aidoku_drawing_Output_list_prim_u_8_strict_AnyhowException(
+    dart_opaque: flutter_rust_bridge::DartOpaque,
+) -> impl Fn(crate::aidoku_wasm::host_canvas::AidokuDrawing) -> flutter_rust_bridge::DartFnFuture<Vec<u8>>
+{
+    use flutter_rust_bridge::IntoDart;
+
+    async fn body(
+        dart_opaque: flutter_rust_bridge::DartOpaque,
+        arg0: crate::aidoku_wasm::host_canvas::AidokuDrawing,
+    ) -> Vec<u8> {
+        let args = vec![arg0.into_into_dart().into_dart()];
+        let message = FLUTTER_RUST_BRIDGE_HANDLER
+            .dart_fn_invoke(dart_opaque, args)
+            .await;
+
+        let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+        let action = deserializer.cursor.read_u8().unwrap();
+        let ans = match action {
+            0 => std::result::Result::Ok(<Vec<u8>>::sse_decode(&mut deserializer)),
+            1 => std::result::Result::Err(
+                <flutter_rust_bridge::for_generated::anyhow::Error>::sse_decode(&mut deserializer),
+            ),
+            _ => unreachable!(),
+        };
+        deserializer.end();
+        let ans = ans.expect("Dart throws exception but Rust side assume it is not failable");
+        ans
+    }
+
+    move |arg0: crate::aidoku_wasm::host_canvas::AidokuDrawing| {
+        flutter_rust_bridge::for_generated::convert_into_dart_fn_future(body(
+            dart_opaque.clone(),
+            arg0,
+        ))
+    }
+}
 fn decode_DartFn_Inputs_aidoku_js_request_Output_aidoku_js_response_AnyhowException(
     dart_opaque: flutter_rust_bridge::DartOpaque,
 ) -> impl Fn(
@@ -2580,14 +2372,14 @@ fn decode_DartFn_Inputs_aidoku_js_request_Output_aidoku_js_response_AnyhowExcept
 fn decode_DartFn_Inputs_aidoku_net_request_Output_aidoku_net_response_AnyhowException(
     dart_opaque: flutter_rust_bridge::DartOpaque,
 ) -> impl Fn(
-    crate::api::aidoku_wasm::AidokuNetRequest,
-) -> flutter_rust_bridge::DartFnFuture<crate::api::aidoku_wasm::AidokuNetResponse> {
+    crate::aidoku_wasm::host_net::AidokuNetRequest,
+) -> flutter_rust_bridge::DartFnFuture<crate::aidoku_wasm::host_net::AidokuNetResponse> {
     use flutter_rust_bridge::IntoDart;
 
     async fn body(
         dart_opaque: flutter_rust_bridge::DartOpaque,
-        arg0: crate::api::aidoku_wasm::AidokuNetRequest,
-    ) -> crate::api::aidoku_wasm::AidokuNetResponse {
+        arg0: crate::aidoku_wasm::host_net::AidokuNetRequest,
+    ) -> crate::aidoku_wasm::host_net::AidokuNetResponse {
         let args = vec![arg0.into_into_dart().into_dart()];
         let message = FLUTTER_RUST_BRIDGE_HANDLER
             .dart_fn_invoke(dart_opaque, args)
@@ -2596,9 +2388,9 @@ fn decode_DartFn_Inputs_aidoku_net_request_Output_aidoku_net_response_AnyhowExce
         let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
         let action = deserializer.cursor.read_u8().unwrap();
         let ans = match action {
-            0 => std::result::Result::Ok(<crate::api::aidoku_wasm::AidokuNetResponse>::sse_decode(
-                &mut deserializer,
-            )),
+            0 => std::result::Result::Ok(
+                <crate::aidoku_wasm::host_net::AidokuNetResponse>::sse_decode(&mut deserializer),
+            ),
             1 => std::result::Result::Err(
                 <flutter_rust_bridge::for_generated::anyhow::Error>::sse_decode(&mut deserializer),
             ),
@@ -2609,7 +2401,7 @@ fn decode_DartFn_Inputs_aidoku_net_request_Output_aidoku_net_response_AnyhowExce
         ans
     }
 
-    move |arg0: crate::api::aidoku_wasm::AidokuNetRequest| {
+    move |arg0: crate::aidoku_wasm::host_net::AidokuNetRequest| {
         flutter_rust_bridge::for_generated::convert_into_dart_fn_future(body(
             dart_opaque.clone(),
             arg0,
@@ -2916,17 +2708,39 @@ impl SseDecode for crate::api::aidoku_wasm::AidokuChapter {
     }
 }
 
-impl SseDecode for crate::api::aidoku_wasm::AidokuDeepLink {
+impl SseDecode for crate::aidoku_wasm::host_js::AidokuCookie {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_mangaKey = <Option<String>>::sse_decode(deserializer);
-        let mut var_chapterKey = <Option<String>>::sse_decode(deserializer);
-        let mut var_listing =
-            <Option<crate::api::aidoku_wasm::AidokuListing>>::sse_decode(deserializer);
-        return crate::api::aidoku_wasm::AidokuDeepLink {
-            manga_key: var_mangaKey,
-            chapter_key: var_chapterKey,
-            listing: var_listing,
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_value = <String>::sse_decode(deserializer);
+        let mut var_expires = <Option<i64>>::sse_decode(deserializer);
+        let mut var_domain = <String>::sse_decode(deserializer);
+        let mut var_path = <String>::sse_decode(deserializer);
+        let mut var_secure = <bool>::sse_decode(deserializer);
+        let mut var_httpOnly = <bool>::sse_decode(deserializer);
+        return crate::aidoku_wasm::host_js::AidokuCookie {
+            name: var_name,
+            value: var_value,
+            expires: var_expires,
+            domain: var_domain,
+            path: var_path,
+            secure: var_secure,
+            http_only: var_httpOnly,
+        };
+    }
+}
+
+impl SseDecode for crate::aidoku_wasm::host_canvas::AidokuDrawing {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_width = <u32>::sse_decode(deserializer);
+        let mut var_height = <u32>::sse_decode(deserializer);
+        let mut var_marks =
+            <Vec<crate::aidoku_wasm::host_canvas::AidokuMark>>::sse_decode(deserializer);
+        return crate::aidoku_wasm::host_canvas::AidokuDrawing {
+            width: var_width,
+            height: var_height,
+            marks: var_marks,
         };
     }
 }
@@ -3031,16 +2845,16 @@ impl SseDecode for crate::api::aidoku_wasm::AidokuFilterValue {
     }
 }
 
-impl SseDecode for crate::api::aidoku_wasm::AidokuImageRequest {
+impl SseDecode for crate::aidoku_wasm::host_canvas::AidokuFont {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_url = <String>::sse_decode(deserializer);
-        let mut var_headers = <Vec<(String, String)>>::sse_decode(deserializer);
-        let mut var_body = <Option<Vec<u8>>>::sse_decode(deserializer);
-        return crate::api::aidoku_wasm::AidokuImageRequest {
-            url: var_url,
-            headers: var_headers,
-            body: var_body,
+        let mut var_family = <Option<String>>::sse_decode(deserializer);
+        let mut var_weight = <u32>::sse_decode(deserializer);
+        let mut var_file = <Option<Vec<u8>>>::sse_decode(deserializer);
+        return crate::aidoku_wasm::host_canvas::AidokuFont {
+            family: var_family,
+            weight: var_weight,
+            file: var_file,
         };
     }
 }
@@ -3048,42 +2862,104 @@ impl SseDecode for crate::api::aidoku_wasm::AidokuImageRequest {
 impl SseDecode for crate::aidoku_wasm::host_js::AidokuJsAction {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut inner = <i32>::sse_decode(deserializer);
-        return match inner {
-            0 => crate::aidoku_wasm::host_js::AidokuJsAction::CreateContext,
-            1 => crate::aidoku_wasm::host_js::AidokuJsAction::Evaluate,
-            2 => crate::aidoku_wasm::host_js::AidokuJsAction::EvaluateAsync,
-            3 => crate::aidoku_wasm::host_js::AidokuJsAction::GetProperty,
-            4 => crate::aidoku_wasm::host_js::AidokuJsAction::DestroyContext,
-            5 => crate::aidoku_wasm::host_js::AidokuJsAction::WebviewCreate,
-            6 => crate::aidoku_wasm::host_js::AidokuJsAction::WebviewSetRuleList,
-            7 => crate::aidoku_wasm::host_js::AidokuJsAction::WebviewLoad,
-            8 => crate::aidoku_wasm::host_js::AidokuJsAction::WebviewLoadHtml,
-            9 => crate::aidoku_wasm::host_js::AidokuJsAction::WebviewWaitForLoad,
-            10 => crate::aidoku_wasm::host_js::AidokuJsAction::WebviewEval,
-            11 => crate::aidoku_wasm::host_js::AidokuJsAction::WebviewEvalAsync,
-            12 => crate::aidoku_wasm::host_js::AidokuJsAction::WebviewAddUserScript,
-            13 => crate::aidoku_wasm::host_js::AidokuJsAction::WebviewGetCookies,
-            14 => crate::aidoku_wasm::host_js::AidokuJsAction::WebviewDeleteCookie,
-            15 => crate::aidoku_wasm::host_js::AidokuJsAction::WebviewDestroy,
-            _ => unreachable!("Invalid variant for AidokuJsAction: {}", inner),
-        };
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                return crate::aidoku_wasm::host_js::AidokuJsAction::CreateContext;
+            }
+            1 => {
+                let mut var_field0 = <String>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_js::AidokuJsAction::Evaluate(var_field0);
+            }
+            2 => {
+                let mut var_field0 = <String>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_js::AidokuJsAction::EvaluateAsync(var_field0);
+            }
+            3 => {
+                let mut var_field0 = <String>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_js::AidokuJsAction::GetProperty(var_field0);
+            }
+            4 => {
+                return crate::aidoku_wasm::host_js::AidokuJsAction::DestroyContext;
+            }
+            5 => {
+                return crate::aidoku_wasm::host_js::AidokuJsAction::CreateWebView;
+            }
+            6 => {
+                let mut var_field0 = <String>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_js::AidokuJsAction::SetRuleList(var_field0);
+            }
+            7 => {
+                let mut var_field0 =
+                    <crate::aidoku_wasm::host_net::AidokuNetRequest>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_js::AidokuJsAction::Load(var_field0);
+            }
+            8 => {
+                let mut var_html = <String>::sse_decode(deserializer);
+                let mut var_baseUrl = <Option<String>>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_js::AidokuJsAction::LoadHtml {
+                    html: var_html,
+                    base_url: var_baseUrl,
+                };
+            }
+            9 => {
+                return crate::aidoku_wasm::host_js::AidokuJsAction::WaitForLoad;
+            }
+            10 => {
+                let mut var_field0 = <String>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_js::AidokuJsAction::EvaluateInPage(var_field0);
+            }
+            11 => {
+                let mut var_field0 = <String>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_js::AidokuJsAction::EvaluateAsyncInPage(
+                    var_field0,
+                );
+            }
+            12 => {
+                let mut var_source = <String>::sse_decode(deserializer);
+                let mut var_atDocumentEnd = <bool>::sse_decode(deserializer);
+                let mut var_forMainFrameOnly = <bool>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_js::AidokuJsAction::AddUserScript {
+                    source: var_source,
+                    at_document_end: var_atDocumentEnd,
+                    for_main_frame_only: var_forMainFrameOnly,
+                };
+            }
+            13 => {
+                return crate::aidoku_wasm::host_js::AidokuJsAction::GetCookies;
+            }
+            14 => {
+                let mut var_name = <String>::sse_decode(deserializer);
+                let mut var_value = <Option<String>>::sse_decode(deserializer);
+                let mut var_domain = <Option<String>>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_js::AidokuJsAction::DeleteCookie {
+                    name: var_name,
+                    value: var_value,
+                    domain: var_domain,
+                };
+            }
+            15 => {
+                return crate::aidoku_wasm::host_js::AidokuJsAction::DeleteAllCookies;
+            }
+            16 => {
+                return crate::aidoku_wasm::host_js::AidokuJsAction::DestroyWebView;
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
     }
 }
 
 impl SseDecode for crate::aidoku_wasm::host_js::AidokuJsRequest {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_contextId = <i32>::sse_decode(deserializer);
+        let mut var_id = <i32>::sse_decode(deserializer);
         let mut var_action =
             <crate::aidoku_wasm::host_js::AidokuJsAction>::sse_decode(deserializer);
-        let mut var_script = <String>::sse_decode(deserializer);
-        let mut var_extra = <Option<String>>::sse_decode(deserializer);
         return crate::aidoku_wasm::host_js::AidokuJsRequest {
-            context_id: var_contextId,
+            id: var_id,
             action: var_action,
-            script: var_script,
-            extra: var_extra,
         };
     }
 }
@@ -3091,12 +2967,13 @@ impl SseDecode for crate::aidoku_wasm::host_js::AidokuJsRequest {
 impl SseDecode for crate::aidoku_wasm::host_js::AidokuJsResponse {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_success = <bool>::sse_decode(deserializer);
         let mut var_result = <Option<String>>::sse_decode(deserializer);
+        let mut var_cookies =
+            <Vec<crate::aidoku_wasm::host_js::AidokuCookie>>::sse_decode(deserializer);
         let mut var_error = <Option<String>>::sse_decode(deserializer);
         return crate::aidoku_wasm::host_js::AidokuJsResponse {
-            success: var_success,
             result: var_result,
+            cookies: var_cookies,
             error: var_error,
         };
     }
@@ -3167,15 +3044,30 @@ impl SseDecode for crate::api::aidoku_wasm::AidokuMangaPage {
     }
 }
 
-impl SseDecode for crate::api::aidoku_wasm::AidokuNetRequest {
+impl SseDecode for crate::aidoku_wasm::host_canvas::AidokuMark {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_transform = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_color = <u32>::sse_decode(deserializer);
+        let mut var_shape =
+            <crate::aidoku_wasm::host_canvas::AidokuShape>::sse_decode(deserializer);
+        return crate::aidoku_wasm::host_canvas::AidokuMark {
+            transform: var_transform,
+            color: var_color,
+            shape: var_shape,
+        };
+    }
+}
+
+impl SseDecode for crate::aidoku_wasm::host_net::AidokuNetRequest {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_method = <String>::sse_decode(deserializer);
         let mut var_url = <String>::sse_decode(deserializer);
         let mut var_headers = <Vec<(String, String)>>::sse_decode(deserializer);
         let mut var_body = <Option<Vec<u8>>>::sse_decode(deserializer);
-        let mut var_timeoutMs = <u64>::sse_decode(deserializer);
-        return crate::api::aidoku_wasm::AidokuNetRequest {
+        let mut var_timeoutMs = <u32>::sse_decode(deserializer);
+        return crate::aidoku_wasm::host_net::AidokuNetRequest {
             method: var_method,
             url: var_url,
             headers: var_headers,
@@ -3185,15 +3077,17 @@ impl SseDecode for crate::api::aidoku_wasm::AidokuNetRequest {
     }
 }
 
-impl SseDecode for crate::api::aidoku_wasm::AidokuNetResponse {
+impl SseDecode for crate::aidoku_wasm::host_net::AidokuNetResponse {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_statusCode = <u16>::sse_decode(deserializer);
+        let mut var_url = <String>::sse_decode(deserializer);
         let mut var_headers = <Vec<(String, String)>>::sse_decode(deserializer);
         let mut var_body = <Vec<u8>>::sse_decode(deserializer);
         let mut var_error = <Option<String>>::sse_decode(deserializer);
-        return crate::api::aidoku_wasm::AidokuNetResponse {
+        return crate::aidoku_wasm::host_net::AidokuNetResponse {
             status_code: var_statusCode,
+            url: var_url,
             headers: var_headers,
             body: var_body,
             error: var_error,
@@ -3237,34 +3131,152 @@ impl SseDecode for crate::api::aidoku_wasm::AidokuPage {
     }
 }
 
-impl SseDecode for crate::api::aidoku_wasm::AidokuSourceFeatures {
+impl SseDecode for crate::aidoku_wasm::host_canvas::AidokuPathStep {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_field0 = <f64>::sse_decode(deserializer);
+                let mut var_field1 = <f64>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_canvas::AidokuPathStep::MoveTo(
+                    var_field0, var_field1,
+                );
+            }
+            1 => {
+                let mut var_field0 = <f64>::sse_decode(deserializer);
+                let mut var_field1 = <f64>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_canvas::AidokuPathStep::LineTo(
+                    var_field0, var_field1,
+                );
+            }
+            2 => {
+                let mut var_field0 = <f64>::sse_decode(deserializer);
+                let mut var_field1 = <f64>::sse_decode(deserializer);
+                let mut var_field2 = <f64>::sse_decode(deserializer);
+                let mut var_field3 = <f64>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_canvas::AidokuPathStep::QuadTo(
+                    var_field0, var_field1, var_field2, var_field3,
+                );
+            }
+            3 => {
+                let mut var_field0 = <f64>::sse_decode(deserializer);
+                let mut var_field1 = <f64>::sse_decode(deserializer);
+                let mut var_field2 = <f64>::sse_decode(deserializer);
+                let mut var_field3 = <f64>::sse_decode(deserializer);
+                let mut var_field4 = <f64>::sse_decode(deserializer);
+                let mut var_field5 = <f64>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_canvas::AidokuPathStep::CubicTo(
+                    var_field0, var_field1, var_field2, var_field3, var_field4, var_field5,
+                );
+            }
+            4 => {
+                let mut var_field0 = <f64>::sse_decode(deserializer);
+                let mut var_field1 = <f64>::sse_decode(deserializer);
+                let mut var_field2 = <f64>::sse_decode(deserializer);
+                let mut var_field3 = <f64>::sse_decode(deserializer);
+                let mut var_field4 = <f64>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_canvas::AidokuPathStep::Arc(
+                    var_field0, var_field1, var_field2, var_field3, var_field4,
+                );
+            }
+            5 => {
+                return crate::aidoku_wasm::host_canvas::AidokuPathStep::Close;
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::aidoku_wasm::models::AidokuPicture {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_statusCode = <u16>::sse_decode(deserializer);
+        let mut var_url = <String>::sse_decode(deserializer);
+        let mut var_headers = <Vec<(String, String)>>::sse_decode(deserializer);
+        let mut var_file = <Vec<u8>>::sse_decode(deserializer);
+        return crate::aidoku_wasm::models::AidokuPicture {
+            status_code: var_statusCode,
+            url: var_url,
+            headers: var_headers,
+            file: var_file,
+        };
+    }
+}
+
+impl SseDecode for crate::aidoku_wasm::host_canvas::AidokuShape {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_path =
+                    <Vec<crate::aidoku_wasm::host_canvas::AidokuPathStep>>::sse_decode(
+                        deserializer,
+                    );
+                return crate::aidoku_wasm::host_canvas::AidokuShape::Fill { path: var_path };
+            }
+            1 => {
+                let mut var_path =
+                    <Vec<crate::aidoku_wasm::host_canvas::AidokuPathStep>>::sse_decode(
+                        deserializer,
+                    );
+                let mut var_width = <f64>::sse_decode(deserializer);
+                let mut var_cap = <u8>::sse_decode(deserializer);
+                let mut var_join = <u8>::sse_decode(deserializer);
+                let mut var_miterLimit = <f64>::sse_decode(deserializer);
+                let mut var_dashes = <Vec<f64>>::sse_decode(deserializer);
+                let mut var_dashOffset = <f64>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_canvas::AidokuShape::Stroke {
+                    path: var_path,
+                    width: var_width,
+                    cap: var_cap,
+                    join: var_join,
+                    miter_limit: var_miterLimit,
+                    dashes: var_dashes,
+                    dash_offset: var_dashOffset,
+                };
+            }
+            2 => {
+                let mut var_text = <String>::sse_decode(deserializer);
+                let mut var_size = <f64>::sse_decode(deserializer);
+                let mut var_x = <f64>::sse_decode(deserializer);
+                let mut var_y = <f64>::sse_decode(deserializer);
+                let mut var_font =
+                    <crate::aidoku_wasm::host_canvas::AidokuFont>::sse_decode(deserializer);
+                return crate::aidoku_wasm::host_canvas::AidokuShape::Text {
+                    text: var_text,
+                    size: var_size,
+                    x: var_x,
+                    y: var_y,
+                    font: var_font,
+                };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::aidoku_wasm::interpreter::AidokuSourceFeatures {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_providesListings = <bool>::sse_decode(deserializer);
-        let mut var_providesHome = <bool>::sse_decode(deserializer);
         let mut var_dynamicFilters = <bool>::sse_decode(deserializer);
-        let mut var_dynamicSettings = <bool>::sse_decode(deserializer);
         let mut var_dynamicListings = <bool>::sse_decode(deserializer);
-        let mut var_processesPages = <bool>::sse_decode(deserializer);
         let mut var_providesImageRequests = <bool>::sse_decode(deserializer);
-        let mut var_providesBaseUrl = <bool>::sse_decode(deserializer);
-        let mut var_handlesDeepLinks = <bool>::sse_decode(deserializer);
-        let mut var_handlesBasicLogin = <bool>::sse_decode(deserializer);
-        let mut var_handlesWebLogin = <bool>::sse_decode(deserializer);
-        let mut var_handlesMigration = <bool>::sse_decode(deserializer);
-        return crate::api::aidoku_wasm::AidokuSourceFeatures {
+        let mut var_processesPages = <bool>::sse_decode(deserializer);
+        let mut var_processesCovers = <bool>::sse_decode(deserializer);
+        return crate::aidoku_wasm::interpreter::AidokuSourceFeatures {
             provides_listings: var_providesListings,
-            provides_home: var_providesHome,
             dynamic_filters: var_dynamicFilters,
-            dynamic_settings: var_dynamicSettings,
             dynamic_listings: var_dynamicListings,
-            processes_pages: var_processesPages,
             provides_image_requests: var_providesImageRequests,
-            provides_base_url: var_providesBaseUrl,
-            handles_deep_links: var_handlesDeepLinks,
-            handles_basic_login: var_handlesBasicLogin,
-            handles_web_login: var_handlesWebLogin,
-            handles_migration: var_handlesMigration,
+            processes_pages: var_processesPages,
+            processes_covers: var_processesCovers,
         };
     }
 }
@@ -3353,13 +3365,22 @@ impl SseDecode for f32 {
     }
 }
 
+impl SseDecode for f64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_f64::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for crate::api::rhttp::http::HttpResponse {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_statusCode = <u16>::sse_decode(deserializer);
+        let mut var_url = <String>::sse_decode(deserializer);
         let mut var_headers = <Vec<(String, String)>>::sse_decode(deserializer);
         return crate::api::rhttp::http::HttpResponse {
             status_code: var_statusCode,
+            url: var_url,
             headers: var_headers,
         };
     }
@@ -3405,6 +3426,20 @@ impl SseDecode for Vec<crate::api::aidoku_wasm::AidokuChapter> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::aidoku_wasm::AidokuChapter>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::aidoku_wasm::host_js::AidokuCookie> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::aidoku_wasm::host_js::AidokuCookie>::sse_decode(
                 deserializer,
             ));
         }
@@ -3468,6 +3503,20 @@ impl SseDecode for Vec<crate::api::aidoku_wasm::AidokuManga> {
     }
 }
 
+impl SseDecode for Vec<crate::aidoku_wasm::host_canvas::AidokuMark> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::aidoku_wasm::host_canvas::AidokuMark>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::aidoku_wasm::AidokuPage> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3477,6 +3526,18 @@ impl SseDecode for Vec<crate::api::aidoku_wasm::AidokuPage> {
             ans_.push(<crate::api::aidoku_wasm::AidokuPage>::sse_decode(
                 deserializer,
             ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::aidoku_wasm::host_canvas::AidokuPathStep> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::aidoku_wasm::host_canvas::AidokuPathStep>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -3513,6 +3574,18 @@ impl SseDecode for Vec<crate::api::rar::LocalRarFile> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::rar::LocalRarFile>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<f64>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -3613,39 +3686,13 @@ impl SseDecode for Option<chrono::Duration> {
     }
 }
 
-impl SseDecode for Option<crate::api::aidoku_wasm::AidokuDeepLink> {
+impl SseDecode for Option<crate::aidoku_wasm::host_net::AidokuNetRequest> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::api::aidoku_wasm::AidokuDeepLink>::sse_decode(
-                deserializer,
-            ));
-        } else {
-            return None;
-        }
-    }
-}
-
-impl SseDecode for Option<crate::api::aidoku_wasm::AidokuImageRequest> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::api::aidoku_wasm::AidokuImageRequest>::sse_decode(
-                deserializer,
-            ));
-        } else {
-            return None;
-        }
-    }
-}
-
-impl SseDecode for Option<crate::api::aidoku_wasm::AidokuListing> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::api::aidoku_wasm::AidokuListing>::sse_decode(
-                deserializer,
-            ));
+            return Some(
+                <crate::aidoku_wasm::host_net::AidokuNetRequest>::sse_decode(deserializer),
+            );
         } else {
             return None;
         }
@@ -3956,142 +4003,112 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        4 => wire__crate__api__aidoku_wasm__AidokuSource_get_base_url_impl(
+        4 => wire__crate__api__aidoku_wasm__AidokuSource_get_filters_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        5 => wire__crate__api__aidoku_wasm__AidokuSource_get_filters_impl(
+        5 => wire__crate__api__aidoku_wasm__AidokuSource_get_image_request_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        6 => wire__crate__api__aidoku_wasm__AidokuSource_get_image_request_impl(
+        6 => wire__crate__api__aidoku_wasm__AidokuSource_get_listings_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        7 => wire__crate__api__aidoku_wasm__AidokuSource_get_listings_impl(
+        7 => wire__crate__api__aidoku_wasm__AidokuSource_get_manga_list_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        8 => wire__crate__api__aidoku_wasm__AidokuSource_get_manga_list_impl(
+        8 => wire__crate__api__aidoku_wasm__AidokuSource_get_manga_update_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        9 => wire__crate__api__aidoku_wasm__AidokuSource_get_manga_update_impl(
+        9 => wire__crate__api__aidoku_wasm__AidokuSource_get_page_list_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        10 => wire__crate__api__aidoku_wasm__AidokuSource_get_page_list_impl(
+        10 => wire__crate__api__aidoku_wasm__AidokuSource_process_cover_image_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        11 => wire__crate__api__aidoku_wasm__AidokuSource_handle_basic_login_impl(
+        11 => wire__crate__api__aidoku_wasm__AidokuSource_process_page_image_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        12 => wire__crate__api__aidoku_wasm__AidokuSource_handle_deep_link_impl(
+        12 => wire__crate__api__aidoku_wasm__AidokuSource_search_manga_list_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        13 => wire__crate__api__aidoku_wasm__AidokuSource_handle_migration_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        14 => wire__crate__api__aidoku_wasm__AidokuSource_handle_web_login_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        15 => wire__crate__api__aidoku_wasm__AidokuSource_search_manga_list_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        21 => {
+        18 => {
             wire__crate__api__sync_host__SyncHost_requests_impl(port, ptr, rust_vec_len, data_len)
         }
-        24 => wire__crate__api__sync_host__SyncHost_start_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__sync_host__SyncHost_stop_impl(port, ptr, rust_vec_len, data_len),
-        27 => {
+        21 => wire__crate__api__sync_host__SyncHost_start_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__sync_host__SyncHost_stop_impl(port, ptr, rust_vec_len, data_len),
+        24 => {
             wire__crate__api__sync_host__SyncPeerClient_pair_impl(port, ptr, rust_vec_len, data_len)
         }
-        28 => wire__crate__api__sync_host__SyncPeerClient_send_sync_impl(
+        25 => wire__crate__api__sync_host__SyncPeerClient_send_sync_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        29 => wire__crate__api__aidoku_wasm__aidoku_chapter_default_impl(
+        26 => wire__crate__api__aidoku_wasm__aidoku_chapter_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        30 => wire__crate__api__aidoku_wasm__aidoku_filter_default_impl(
+        27 => wire__crate__api__aidoku_wasm__aidoku_filter_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        31 => wire__crate__api__aidoku_wasm__aidoku_manga_default_impl(
+        28 => wire__crate__api__aidoku_wasm__aidoku_manga_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        32 => wire__crate__api__aidoku_wasm__aidoku_manga_page_default_impl(
+        29 => wire__crate__api__aidoku_wasm__aidoku_manga_page_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        33 => wire__crate__api__aidoku_wasm__aidoku_net_response_default_impl(
+        35 => wire__crate__api__rar__extract_rar_metadata_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__rar__extract_rar_pages_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__rar__extract_rar_subtitles_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__epub__get_chapter_content_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__epub__parse_epub_from_bytes_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__epub__parse_epub_from_path_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__rhttp__http__send_request_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__aidoku_wasm__set_aidoku_default_setting_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        34 => wire__crate__api__aidoku_wasm__aidoku_source_features_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        40 => wire__crate__api__rar__extract_rar_metadata_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__rar__extract_rar_pages_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__rar__extract_rar_subtitles_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__epub__get_chapter_content_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__epub__parse_epub_from_bytes_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__epub__parse_epub_from_path_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__rhttp__http__send_request_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__aidoku_wasm__set_aidoku_default_setting_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        50 => wire__crate__api__sync_host__sync_generate_identity_impl(
+        45 => wire__crate__api__sync_host__sync_generate_identity_impl(
             port,
             ptr,
             rust_vec_len,
@@ -4109,21 +4126,21 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        16 => wire__crate__api__sync_host__SyncHost_allow_peer_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__sync_host__SyncHost_close_pairing_impl(ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__sync_host__SyncHost_open_pairing_impl(ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__sync_host__SyncHost_paired_peers_impl(ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__sync_host__SyncHost_port_impl(ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__sync_host__SyncHost_respond_impl(ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__sync_host__SyncHost_revoke_peer_impl(ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__sync_host__SyncPeerClient_new_impl(ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__rhttp__http__cancel_request_impl(ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__rhttp__client__close_client_impl(ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__rhttp__client__create_client_impl(ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__rhttp__client__dns_of_addresses_impl(ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__rhttp__client__dns_of_resolver_impl(ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__rhttp__http__new_cancel_token_impl(ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__sync_host__sync_fingerprint_of_certificate_impl(
+        13 => wire__crate__api__sync_host__SyncHost_allow_peer_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__sync_host__SyncHost_close_pairing_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__sync_host__SyncHost_open_pairing_impl(ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__sync_host__SyncHost_paired_peers_impl(ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__sync_host__SyncHost_port_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__sync_host__SyncHost_respond_impl(ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__sync_host__SyncHost_revoke_peer_impl(ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__sync_host__SyncPeerClient_new_impl(ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__rhttp__http__cancel_request_impl(ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__rhttp__client__close_client_impl(ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__rhttp__client__create_client_impl(ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__rhttp__client__dns_of_addresses_impl(ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__rhttp__client__dns_of_resolver_impl(ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__rhttp__http__new_cancel_token_impl(ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__sync_host__sync_fingerprint_of_certificate_impl(
             ptr,
             rust_vec_len,
             data_len,
@@ -4254,24 +4271,50 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::aidoku_wasm::AidokuChapter>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::aidoku_wasm::AidokuDeepLink {
+impl flutter_rust_bridge::IntoDart for crate::aidoku_wasm::host_js::AidokuCookie {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
-            self.manga_key.into_into_dart().into_dart(),
-            self.chapter_key.into_into_dart().into_dart(),
-            self.listing.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.value.into_into_dart().into_dart(),
+            self.expires.into_into_dart().into_dart(),
+            self.domain.into_into_dart().into_dart(),
+            self.path.into_into_dart().into_dart(),
+            self.secure.into_into_dart().into_dart(),
+            self.http_only.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::aidoku_wasm::AidokuDeepLink
+    for crate::aidoku_wasm::host_js::AidokuCookie
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::aidoku_wasm::AidokuDeepLink>
-    for crate::api::aidoku_wasm::AidokuDeepLink
+impl flutter_rust_bridge::IntoIntoDart<crate::aidoku_wasm::host_js::AidokuCookie>
+    for crate::aidoku_wasm::host_js::AidokuCookie
 {
-    fn into_into_dart(self) -> crate::api::aidoku_wasm::AidokuDeepLink {
+    fn into_into_dart(self) -> crate::aidoku_wasm::host_js::AidokuCookie {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::aidoku_wasm::host_canvas::AidokuDrawing {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+            self.marks.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::aidoku_wasm::host_canvas::AidokuDrawing
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::aidoku_wasm::host_canvas::AidokuDrawing>
+    for crate::aidoku_wasm::host_canvas::AidokuDrawing
+{
+    fn into_into_dart(self) -> crate::aidoku_wasm::host_canvas::AidokuDrawing {
         self
     }
 }
@@ -4376,24 +4419,24 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::aidoku_wasm::AidokuFilterValu
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::aidoku_wasm::AidokuImageRequest {
+impl flutter_rust_bridge::IntoDart for crate::aidoku_wasm::host_canvas::AidokuFont {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
-            self.url.into_into_dart().into_dart(),
-            self.headers.into_into_dart().into_dart(),
-            self.body.into_into_dart().into_dart(),
+            self.family.into_into_dart().into_dart(),
+            self.weight.into_into_dart().into_dart(),
+            self.file.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::aidoku_wasm::AidokuImageRequest
+    for crate::aidoku_wasm::host_canvas::AidokuFont
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::aidoku_wasm::AidokuImageRequest>
-    for crate::api::aidoku_wasm::AidokuImageRequest
+impl flutter_rust_bridge::IntoIntoDart<crate::aidoku_wasm::host_canvas::AidokuFont>
+    for crate::aidoku_wasm::host_canvas::AidokuFont
 {
-    fn into_into_dart(self) -> crate::api::aidoku_wasm::AidokuImageRequest {
+    fn into_into_dart(self) -> crate::aidoku_wasm::host_canvas::AidokuFont {
         self
     }
 }
@@ -4401,23 +4444,75 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::aidoku_wasm::AidokuImageReque
 impl flutter_rust_bridge::IntoDart for crate::aidoku_wasm::host_js::AidokuJsAction {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
-            Self::CreateContext => 0.into_dart(),
-            Self::Evaluate => 1.into_dart(),
-            Self::EvaluateAsync => 2.into_dart(),
-            Self::GetProperty => 3.into_dart(),
-            Self::DestroyContext => 4.into_dart(),
-            Self::WebviewCreate => 5.into_dart(),
-            Self::WebviewSetRuleList => 6.into_dart(),
-            Self::WebviewLoad => 7.into_dart(),
-            Self::WebviewLoadHtml => 8.into_dart(),
-            Self::WebviewWaitForLoad => 9.into_dart(),
-            Self::WebviewEval => 10.into_dart(),
-            Self::WebviewEvalAsync => 11.into_dart(),
-            Self::WebviewAddUserScript => 12.into_dart(),
-            Self::WebviewGetCookies => 13.into_dart(),
-            Self::WebviewDeleteCookie => 14.into_dart(),
-            Self::WebviewDestroy => 15.into_dart(),
-            _ => unreachable!(),
+            crate::aidoku_wasm::host_js::AidokuJsAction::CreateContext => {
+                [0.into_dart()].into_dart()
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::Evaluate(field0) => {
+                [1.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::EvaluateAsync(field0) => {
+                [2.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::GetProperty(field0) => {
+                [3.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::DestroyContext => {
+                [4.into_dart()].into_dart()
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::CreateWebView => {
+                [5.into_dart()].into_dart()
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::SetRuleList(field0) => {
+                [6.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::Load(field0) => {
+                [7.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::LoadHtml { html, base_url } => [
+                8.into_dart(),
+                html.into_into_dart().into_dart(),
+                base_url.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::aidoku_wasm::host_js::AidokuJsAction::WaitForLoad => [9.into_dart()].into_dart(),
+            crate::aidoku_wasm::host_js::AidokuJsAction::EvaluateInPage(field0) => {
+                [10.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::EvaluateAsyncInPage(field0) => {
+                [11.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::AddUserScript {
+                source,
+                at_document_end,
+                for_main_frame_only,
+            } => [
+                12.into_dart(),
+                source.into_into_dart().into_dart(),
+                at_document_end.into_into_dart().into_dart(),
+                for_main_frame_only.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::aidoku_wasm::host_js::AidokuJsAction::GetCookies => [13.into_dart()].into_dart(),
+            crate::aidoku_wasm::host_js::AidokuJsAction::DeleteCookie {
+                name,
+                value,
+                domain,
+            } => [
+                14.into_dart(),
+                name.into_into_dart().into_dart(),
+                value.into_into_dart().into_dart(),
+                domain.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::aidoku_wasm::host_js::AidokuJsAction::DeleteAllCookies => {
+                [15.into_dart()].into_dart()
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::DestroyWebView => {
+                [16.into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
         }
     }
 }
@@ -4436,10 +4531,8 @@ impl flutter_rust_bridge::IntoIntoDart<crate::aidoku_wasm::host_js::AidokuJsActi
 impl flutter_rust_bridge::IntoDart for crate::aidoku_wasm::host_js::AidokuJsRequest {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
-            self.context_id.into_into_dart().into_dart(),
+            self.id.into_into_dart().into_dart(),
             self.action.into_into_dart().into_dart(),
-            self.script.into_into_dart().into_dart(),
-            self.extra.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4459,8 +4552,8 @@ impl flutter_rust_bridge::IntoIntoDart<crate::aidoku_wasm::host_js::AidokuJsRequ
 impl flutter_rust_bridge::IntoDart for crate::aidoku_wasm::host_js::AidokuJsResponse {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
-            self.success.into_into_dart().into_dart(),
             self.result.into_into_dart().into_dart(),
+            self.cookies.into_into_dart().into_dart(),
             self.error.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -4555,7 +4648,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::aidoku_wasm::AidokuMangaPage>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::aidoku_wasm::AidokuNetRequest {
+impl flutter_rust_bridge::IntoDart for crate::aidoku_wasm::host_canvas::AidokuMark {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.transform.into_into_dart().into_dart(),
+            self.color.into_into_dart().into_dart(),
+            self.shape.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::aidoku_wasm::host_canvas::AidokuMark
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::aidoku_wasm::host_canvas::AidokuMark>
+    for crate::aidoku_wasm::host_canvas::AidokuMark
+{
+    fn into_into_dart(self) -> crate::aidoku_wasm::host_canvas::AidokuMark {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::aidoku_wasm::host_net::AidokuNetRequest {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.method.into_into_dart().into_dart(),
@@ -4568,21 +4683,22 @@ impl flutter_rust_bridge::IntoDart for crate::api::aidoku_wasm::AidokuNetRequest
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::aidoku_wasm::AidokuNetRequest
+    for crate::aidoku_wasm::host_net::AidokuNetRequest
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::aidoku_wasm::AidokuNetRequest>
-    for crate::api::aidoku_wasm::AidokuNetRequest
+impl flutter_rust_bridge::IntoIntoDart<crate::aidoku_wasm::host_net::AidokuNetRequest>
+    for crate::aidoku_wasm::host_net::AidokuNetRequest
 {
-    fn into_into_dart(self) -> crate::api::aidoku_wasm::AidokuNetRequest {
+    fn into_into_dart(self) -> crate::aidoku_wasm::host_net::AidokuNetRequest {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::aidoku_wasm::AidokuNetResponse {
+impl flutter_rust_bridge::IntoDart for crate::aidoku_wasm::host_net::AidokuNetResponse {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.status_code.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
             self.headers.into_into_dart().into_dart(),
             self.body.into_into_dart().into_dart(),
             self.error.into_into_dart().into_dart(),
@@ -4591,13 +4707,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::aidoku_wasm::AidokuNetRespons
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::aidoku_wasm::AidokuNetResponse
+    for crate::aidoku_wasm::host_net::AidokuNetResponse
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::aidoku_wasm::AidokuNetResponse>
-    for crate::api::aidoku_wasm::AidokuNetResponse
+impl flutter_rust_bridge::IntoIntoDart<crate::aidoku_wasm::host_net::AidokuNetResponse>
+    for crate::aidoku_wasm::host_net::AidokuNetResponse
 {
-    fn into_into_dart(self) -> crate::api::aidoku_wasm::AidokuNetResponse {
+    fn into_into_dart(self) -> crate::aidoku_wasm::host_net::AidokuNetResponse {
         self
     }
 }
@@ -4641,33 +4757,187 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::aidoku_wasm::AidokuPage>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::aidoku_wasm::AidokuSourceFeatures {
+impl flutter_rust_bridge::IntoDart for crate::aidoku_wasm::host_canvas::AidokuPathStep {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::aidoku_wasm::host_canvas::AidokuPathStep::MoveTo(field0, field1) => [
+                0.into_dart(),
+                field0.into_into_dart().into_dart(),
+                field1.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::aidoku_wasm::host_canvas::AidokuPathStep::LineTo(field0, field1) => [
+                1.into_dart(),
+                field0.into_into_dart().into_dart(),
+                field1.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::aidoku_wasm::host_canvas::AidokuPathStep::QuadTo(
+                field0,
+                field1,
+                field2,
+                field3,
+            ) => [
+                2.into_dart(),
+                field0.into_into_dart().into_dart(),
+                field1.into_into_dart().into_dart(),
+                field2.into_into_dart().into_dart(),
+                field3.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::aidoku_wasm::host_canvas::AidokuPathStep::CubicTo(
+                field0,
+                field1,
+                field2,
+                field3,
+                field4,
+                field5,
+            ) => [
+                3.into_dart(),
+                field0.into_into_dart().into_dart(),
+                field1.into_into_dart().into_dart(),
+                field2.into_into_dart().into_dart(),
+                field3.into_into_dart().into_dart(),
+                field4.into_into_dart().into_dart(),
+                field5.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::aidoku_wasm::host_canvas::AidokuPathStep::Arc(
+                field0,
+                field1,
+                field2,
+                field3,
+                field4,
+            ) => [
+                4.into_dart(),
+                field0.into_into_dart().into_dart(),
+                field1.into_into_dart().into_dart(),
+                field2.into_into_dart().into_dart(),
+                field3.into_into_dart().into_dart(),
+                field4.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::aidoku_wasm::host_canvas::AidokuPathStep::Close => [5.into_dart()].into_dart(),
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::aidoku_wasm::host_canvas::AidokuPathStep
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::aidoku_wasm::host_canvas::AidokuPathStep>
+    for crate::aidoku_wasm::host_canvas::AidokuPathStep
+{
+    fn into_into_dart(self) -> crate::aidoku_wasm::host_canvas::AidokuPathStep {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::aidoku_wasm::models::AidokuPicture {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
-            self.provides_listings.into_into_dart().into_dart(),
-            self.provides_home.into_into_dart().into_dart(),
-            self.dynamic_filters.into_into_dart().into_dart(),
-            self.dynamic_settings.into_into_dart().into_dart(),
-            self.dynamic_listings.into_into_dart().into_dart(),
-            self.processes_pages.into_into_dart().into_dart(),
-            self.provides_image_requests.into_into_dart().into_dart(),
-            self.provides_base_url.into_into_dart().into_dart(),
-            self.handles_deep_links.into_into_dart().into_dart(),
-            self.handles_basic_login.into_into_dart().into_dart(),
-            self.handles_web_login.into_into_dart().into_dart(),
-            self.handles_migration.into_into_dart().into_dart(),
+            self.status_code.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
+            self.headers.into_into_dart().into_dart(),
+            self.file.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::aidoku_wasm::AidokuSourceFeatures
+    for crate::aidoku_wasm::models::AidokuPicture
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::aidoku_wasm::AidokuSourceFeatures>
-    for crate::api::aidoku_wasm::AidokuSourceFeatures
+impl flutter_rust_bridge::IntoIntoDart<crate::aidoku_wasm::models::AidokuPicture>
+    for crate::aidoku_wasm::models::AidokuPicture
 {
-    fn into_into_dart(self) -> crate::api::aidoku_wasm::AidokuSourceFeatures {
+    fn into_into_dart(self) -> crate::aidoku_wasm::models::AidokuPicture {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::aidoku_wasm::host_canvas::AidokuShape {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::aidoku_wasm::host_canvas::AidokuShape::Fill { path } => {
+                [0.into_dart(), path.into_into_dart().into_dart()].into_dart()
+            }
+            crate::aidoku_wasm::host_canvas::AidokuShape::Stroke {
+                path,
+                width,
+                cap,
+                join,
+                miter_limit,
+                dashes,
+                dash_offset,
+            } => [
+                1.into_dart(),
+                path.into_into_dart().into_dart(),
+                width.into_into_dart().into_dart(),
+                cap.into_into_dart().into_dart(),
+                join.into_into_dart().into_dart(),
+                miter_limit.into_into_dart().into_dart(),
+                dashes.into_into_dart().into_dart(),
+                dash_offset.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::aidoku_wasm::host_canvas::AidokuShape::Text {
+                text,
+                size,
+                x,
+                y,
+                font,
+            } => [
+                2.into_dart(),
+                text.into_into_dart().into_dart(),
+                size.into_into_dart().into_dart(),
+                x.into_into_dart().into_dart(),
+                y.into_into_dart().into_dart(),
+                font.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::aidoku_wasm::host_canvas::AidokuShape
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::aidoku_wasm::host_canvas::AidokuShape>
+    for crate::aidoku_wasm::host_canvas::AidokuShape
+{
+    fn into_into_dart(self) -> crate::aidoku_wasm::host_canvas::AidokuShape {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::aidoku_wasm::interpreter::AidokuSourceFeatures {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.provides_listings.into_into_dart().into_dart(),
+            self.dynamic_filters.into_into_dart().into_dart(),
+            self.dynamic_listings.into_into_dart().into_dart(),
+            self.provides_image_requests.into_into_dart().into_dart(),
+            self.processes_pages.into_into_dart().into_dart(),
+            self.processes_covers.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::aidoku_wasm::interpreter::AidokuSourceFeatures
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::aidoku_wasm::interpreter::AidokuSourceFeatures>
+    for crate::aidoku_wasm::interpreter::AidokuSourceFeatures
+{
+    fn into_into_dart(self) -> crate::aidoku_wasm::interpreter::AidokuSourceFeatures {
         self
     }
 }
@@ -4765,6 +5035,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::rhttp::http::HttpResponse {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.status_code.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
             self.headers.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -5190,12 +5461,25 @@ impl SseEncode for crate::api::aidoku_wasm::AidokuChapter {
     }
 }
 
-impl SseEncode for crate::api::aidoku_wasm::AidokuDeepLink {
+impl SseEncode for crate::aidoku_wasm::host_js::AidokuCookie {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <Option<String>>::sse_encode(self.manga_key, serializer);
-        <Option<String>>::sse_encode(self.chapter_key, serializer);
-        <Option<crate::api::aidoku_wasm::AidokuListing>>::sse_encode(self.listing, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <String>::sse_encode(self.value, serializer);
+        <Option<i64>>::sse_encode(self.expires, serializer);
+        <String>::sse_encode(self.domain, serializer);
+        <String>::sse_encode(self.path, serializer);
+        <bool>::sse_encode(self.secure, serializer);
+        <bool>::sse_encode(self.http_only, serializer);
+    }
+}
+
+impl SseEncode for crate::aidoku_wasm::host_canvas::AidokuDrawing {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.width, serializer);
+        <u32>::sse_encode(self.height, serializer);
+        <Vec<crate::aidoku_wasm::host_canvas::AidokuMark>>::sse_encode(self.marks, serializer);
     }
 }
 
@@ -5270,60 +5554,113 @@ impl SseEncode for crate::api::aidoku_wasm::AidokuFilterValue {
     }
 }
 
-impl SseEncode for crate::api::aidoku_wasm::AidokuImageRequest {
+impl SseEncode for crate::aidoku_wasm::host_canvas::AidokuFont {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <String>::sse_encode(self.url, serializer);
-        <Vec<(String, String)>>::sse_encode(self.headers, serializer);
-        <Option<Vec<u8>>>::sse_encode(self.body, serializer);
+        <Option<String>>::sse_encode(self.family, serializer);
+        <u32>::sse_encode(self.weight, serializer);
+        <Option<Vec<u8>>>::sse_encode(self.file, serializer);
     }
 }
 
 impl SseEncode for crate::aidoku_wasm::host_js::AidokuJsAction {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(
-            match self {
-                crate::aidoku_wasm::host_js::AidokuJsAction::CreateContext => 0,
-                crate::aidoku_wasm::host_js::AidokuJsAction::Evaluate => 1,
-                crate::aidoku_wasm::host_js::AidokuJsAction::EvaluateAsync => 2,
-                crate::aidoku_wasm::host_js::AidokuJsAction::GetProperty => 3,
-                crate::aidoku_wasm::host_js::AidokuJsAction::DestroyContext => 4,
-                crate::aidoku_wasm::host_js::AidokuJsAction::WebviewCreate => 5,
-                crate::aidoku_wasm::host_js::AidokuJsAction::WebviewSetRuleList => 6,
-                crate::aidoku_wasm::host_js::AidokuJsAction::WebviewLoad => 7,
-                crate::aidoku_wasm::host_js::AidokuJsAction::WebviewLoadHtml => 8,
-                crate::aidoku_wasm::host_js::AidokuJsAction::WebviewWaitForLoad => 9,
-                crate::aidoku_wasm::host_js::AidokuJsAction::WebviewEval => 10,
-                crate::aidoku_wasm::host_js::AidokuJsAction::WebviewEvalAsync => 11,
-                crate::aidoku_wasm::host_js::AidokuJsAction::WebviewAddUserScript => 12,
-                crate::aidoku_wasm::host_js::AidokuJsAction::WebviewGetCookies => 13,
-                crate::aidoku_wasm::host_js::AidokuJsAction::WebviewDeleteCookie => 14,
-                crate::aidoku_wasm::host_js::AidokuJsAction::WebviewDestroy => 15,
-                _ => {
-                    unimplemented!("");
-                }
-            },
-            serializer,
-        );
+        match self {
+            crate::aidoku_wasm::host_js::AidokuJsAction::CreateContext => {
+                <i32>::sse_encode(0, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::Evaluate(field0) => {
+                <i32>::sse_encode(1, serializer);
+                <String>::sse_encode(field0, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::EvaluateAsync(field0) => {
+                <i32>::sse_encode(2, serializer);
+                <String>::sse_encode(field0, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::GetProperty(field0) => {
+                <i32>::sse_encode(3, serializer);
+                <String>::sse_encode(field0, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::DestroyContext => {
+                <i32>::sse_encode(4, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::CreateWebView => {
+                <i32>::sse_encode(5, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::SetRuleList(field0) => {
+                <i32>::sse_encode(6, serializer);
+                <String>::sse_encode(field0, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::Load(field0) => {
+                <i32>::sse_encode(7, serializer);
+                <crate::aidoku_wasm::host_net::AidokuNetRequest>::sse_encode(field0, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::LoadHtml { html, base_url } => {
+                <i32>::sse_encode(8, serializer);
+                <String>::sse_encode(html, serializer);
+                <Option<String>>::sse_encode(base_url, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::WaitForLoad => {
+                <i32>::sse_encode(9, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::EvaluateInPage(field0) => {
+                <i32>::sse_encode(10, serializer);
+                <String>::sse_encode(field0, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::EvaluateAsyncInPage(field0) => {
+                <i32>::sse_encode(11, serializer);
+                <String>::sse_encode(field0, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::AddUserScript {
+                source,
+                at_document_end,
+                for_main_frame_only,
+            } => {
+                <i32>::sse_encode(12, serializer);
+                <String>::sse_encode(source, serializer);
+                <bool>::sse_encode(at_document_end, serializer);
+                <bool>::sse_encode(for_main_frame_only, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::GetCookies => {
+                <i32>::sse_encode(13, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::DeleteCookie {
+                name,
+                value,
+                domain,
+            } => {
+                <i32>::sse_encode(14, serializer);
+                <String>::sse_encode(name, serializer);
+                <Option<String>>::sse_encode(value, serializer);
+                <Option<String>>::sse_encode(domain, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::DeleteAllCookies => {
+                <i32>::sse_encode(15, serializer);
+            }
+            crate::aidoku_wasm::host_js::AidokuJsAction::DestroyWebView => {
+                <i32>::sse_encode(16, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
     }
 }
 
 impl SseEncode for crate::aidoku_wasm::host_js::AidokuJsRequest {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(self.context_id, serializer);
+        <i32>::sse_encode(self.id, serializer);
         <crate::aidoku_wasm::host_js::AidokuJsAction>::sse_encode(self.action, serializer);
-        <String>::sse_encode(self.script, serializer);
-        <Option<String>>::sse_encode(self.extra, serializer);
     }
 }
 
 impl SseEncode for crate::aidoku_wasm::host_js::AidokuJsResponse {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <bool>::sse_encode(self.success, serializer);
         <Option<String>>::sse_encode(self.result, serializer);
+        <Vec<crate::aidoku_wasm::host_js::AidokuCookie>>::sse_encode(self.cookies, serializer);
         <Option<String>>::sse_encode(self.error, serializer);
     }
 }
@@ -5369,21 +5706,31 @@ impl SseEncode for crate::api::aidoku_wasm::AidokuMangaPage {
     }
 }
 
-impl SseEncode for crate::api::aidoku_wasm::AidokuNetRequest {
+impl SseEncode for crate::aidoku_wasm::host_canvas::AidokuMark {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<f64>>::sse_encode(self.transform, serializer);
+        <u32>::sse_encode(self.color, serializer);
+        <crate::aidoku_wasm::host_canvas::AidokuShape>::sse_encode(self.shape, serializer);
+    }
+}
+
+impl SseEncode for crate::aidoku_wasm::host_net::AidokuNetRequest {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.method, serializer);
         <String>::sse_encode(self.url, serializer);
         <Vec<(String, String)>>::sse_encode(self.headers, serializer);
         <Option<Vec<u8>>>::sse_encode(self.body, serializer);
-        <u64>::sse_encode(self.timeout_ms, serializer);
+        <u32>::sse_encode(self.timeout_ms, serializer);
     }
 }
 
-impl SseEncode for crate::api::aidoku_wasm::AidokuNetResponse {
+impl SseEncode for crate::aidoku_wasm::host_net::AidokuNetResponse {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u16>::sse_encode(self.status_code, serializer);
+        <String>::sse_encode(self.url, serializer);
         <Vec<(String, String)>>::sse_encode(self.headers, serializer);
         <Vec<u8>>::sse_encode(self.body, serializer);
         <Option<String>>::sse_encode(self.error, serializer);
@@ -5419,21 +5766,142 @@ impl SseEncode for crate::api::aidoku_wasm::AidokuPage {
     }
 }
 
-impl SseEncode for crate::api::aidoku_wasm::AidokuSourceFeatures {
+impl SseEncode for crate::aidoku_wasm::host_canvas::AidokuPathStep {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::aidoku_wasm::host_canvas::AidokuPathStep::MoveTo(field0, field1) => {
+                <i32>::sse_encode(0, serializer);
+                <f64>::sse_encode(field0, serializer);
+                <f64>::sse_encode(field1, serializer);
+            }
+            crate::aidoku_wasm::host_canvas::AidokuPathStep::LineTo(field0, field1) => {
+                <i32>::sse_encode(1, serializer);
+                <f64>::sse_encode(field0, serializer);
+                <f64>::sse_encode(field1, serializer);
+            }
+            crate::aidoku_wasm::host_canvas::AidokuPathStep::QuadTo(
+                field0,
+                field1,
+                field2,
+                field3,
+            ) => {
+                <i32>::sse_encode(2, serializer);
+                <f64>::sse_encode(field0, serializer);
+                <f64>::sse_encode(field1, serializer);
+                <f64>::sse_encode(field2, serializer);
+                <f64>::sse_encode(field3, serializer);
+            }
+            crate::aidoku_wasm::host_canvas::AidokuPathStep::CubicTo(
+                field0,
+                field1,
+                field2,
+                field3,
+                field4,
+                field5,
+            ) => {
+                <i32>::sse_encode(3, serializer);
+                <f64>::sse_encode(field0, serializer);
+                <f64>::sse_encode(field1, serializer);
+                <f64>::sse_encode(field2, serializer);
+                <f64>::sse_encode(field3, serializer);
+                <f64>::sse_encode(field4, serializer);
+                <f64>::sse_encode(field5, serializer);
+            }
+            crate::aidoku_wasm::host_canvas::AidokuPathStep::Arc(
+                field0,
+                field1,
+                field2,
+                field3,
+                field4,
+            ) => {
+                <i32>::sse_encode(4, serializer);
+                <f64>::sse_encode(field0, serializer);
+                <f64>::sse_encode(field1, serializer);
+                <f64>::sse_encode(field2, serializer);
+                <f64>::sse_encode(field3, serializer);
+                <f64>::sse_encode(field4, serializer);
+            }
+            crate::aidoku_wasm::host_canvas::AidokuPathStep::Close => {
+                <i32>::sse_encode(5, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for crate::aidoku_wasm::models::AidokuPicture {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u16>::sse_encode(self.status_code, serializer);
+        <String>::sse_encode(self.url, serializer);
+        <Vec<(String, String)>>::sse_encode(self.headers, serializer);
+        <Vec<u8>>::sse_encode(self.file, serializer);
+    }
+}
+
+impl SseEncode for crate::aidoku_wasm::host_canvas::AidokuShape {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::aidoku_wasm::host_canvas::AidokuShape::Fill { path } => {
+                <i32>::sse_encode(0, serializer);
+                <Vec<crate::aidoku_wasm::host_canvas::AidokuPathStep>>::sse_encode(
+                    path, serializer,
+                );
+            }
+            crate::aidoku_wasm::host_canvas::AidokuShape::Stroke {
+                path,
+                width,
+                cap,
+                join,
+                miter_limit,
+                dashes,
+                dash_offset,
+            } => {
+                <i32>::sse_encode(1, serializer);
+                <Vec<crate::aidoku_wasm::host_canvas::AidokuPathStep>>::sse_encode(
+                    path, serializer,
+                );
+                <f64>::sse_encode(width, serializer);
+                <u8>::sse_encode(cap, serializer);
+                <u8>::sse_encode(join, serializer);
+                <f64>::sse_encode(miter_limit, serializer);
+                <Vec<f64>>::sse_encode(dashes, serializer);
+                <f64>::sse_encode(dash_offset, serializer);
+            }
+            crate::aidoku_wasm::host_canvas::AidokuShape::Text {
+                text,
+                size,
+                x,
+                y,
+                font,
+            } => {
+                <i32>::sse_encode(2, serializer);
+                <String>::sse_encode(text, serializer);
+                <f64>::sse_encode(size, serializer);
+                <f64>::sse_encode(x, serializer);
+                <f64>::sse_encode(y, serializer);
+                <crate::aidoku_wasm::host_canvas::AidokuFont>::sse_encode(font, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for crate::aidoku_wasm::interpreter::AidokuSourceFeatures {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.provides_listings, serializer);
-        <bool>::sse_encode(self.provides_home, serializer);
         <bool>::sse_encode(self.dynamic_filters, serializer);
-        <bool>::sse_encode(self.dynamic_settings, serializer);
         <bool>::sse_encode(self.dynamic_listings, serializer);
-        <bool>::sse_encode(self.processes_pages, serializer);
         <bool>::sse_encode(self.provides_image_requests, serializer);
-        <bool>::sse_encode(self.provides_base_url, serializer);
-        <bool>::sse_encode(self.handles_deep_links, serializer);
-        <bool>::sse_encode(self.handles_basic_login, serializer);
-        <bool>::sse_encode(self.handles_web_login, serializer);
-        <bool>::sse_encode(self.handles_migration, serializer);
+        <bool>::sse_encode(self.processes_pages, serializer);
+        <bool>::sse_encode(self.processes_covers, serializer);
     }
 }
 
@@ -5494,10 +5962,18 @@ impl SseEncode for f32 {
     }
 }
 
+impl SseEncode for f64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_f64::<NativeEndian>(self).unwrap();
+    }
+}
+
 impl SseEncode for crate::api::rhttp::http::HttpResponse {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u16>::sse_encode(self.status_code, serializer);
+        <String>::sse_encode(self.url, serializer);
         <Vec<(String, String)>>::sse_encode(self.headers, serializer);
     }
 }
@@ -5546,6 +6022,16 @@ impl SseEncode for Vec<crate::api::aidoku_wasm::AidokuChapter> {
     }
 }
 
+impl SseEncode for Vec<crate::aidoku_wasm::host_js::AidokuCookie> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::aidoku_wasm::host_js::AidokuCookie>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::aidoku_wasm::AidokuFilter> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -5586,12 +6072,32 @@ impl SseEncode for Vec<crate::api::aidoku_wasm::AidokuManga> {
     }
 }
 
+impl SseEncode for Vec<crate::aidoku_wasm::host_canvas::AidokuMark> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::aidoku_wasm::host_canvas::AidokuMark>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::aidoku_wasm::AidokuPage> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::aidoku_wasm::AidokuPage>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::aidoku_wasm::host_canvas::AidokuPathStep> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::aidoku_wasm::host_canvas::AidokuPathStep>::sse_encode(item, serializer);
         }
     }
 }
@@ -5622,6 +6128,16 @@ impl SseEncode for Vec<crate::api::rar::LocalRarFile> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::rar::LocalRarFile>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <f64>::sse_encode(item, serializer);
         }
     }
 }
@@ -5703,32 +6219,12 @@ impl SseEncode for Option<chrono::Duration> {
     }
 }
 
-impl SseEncode for Option<crate::api::aidoku_wasm::AidokuDeepLink> {
+impl SseEncode for Option<crate::aidoku_wasm::host_net::AidokuNetRequest> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
-            <crate::api::aidoku_wasm::AidokuDeepLink>::sse_encode(value, serializer);
-        }
-    }
-}
-
-impl SseEncode for Option<crate::api::aidoku_wasm::AidokuImageRequest> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <bool>::sse_encode(self.is_some(), serializer);
-        if let Some(value) = self {
-            <crate::api::aidoku_wasm::AidokuImageRequest>::sse_encode(value, serializer);
-        }
-    }
-}
-
-impl SseEncode for Option<crate::api::aidoku_wasm::AidokuListing> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <bool>::sse_encode(self.is_some(), serializer);
-        if let Some(value) = self {
-            <crate::api::aidoku_wasm::AidokuListing>::sse_encode(value, serializer);
+            <crate::aidoku_wasm::host_net::AidokuNetRequest>::sse_encode(value, serializer);
         }
     }
 }

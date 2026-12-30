@@ -74,6 +74,50 @@ void main() {
     expect(closed, 2);
   });
 
+  testWidgets('a long section slides out where it was scrolled to', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: testTheme(),
+        home: Scaffold(
+          body: SettingsDrilldown(
+            title: 'Settings',
+            onClose: () {},
+            entries: [
+              DrilldownSection(
+                id: 'long',
+                label: 'Long',
+                icon: Symbols.speed_rounded,
+                contentBuilder: (_) => Column(
+                  children: [
+                    for (var i = 0; i < 40; i++)
+                      SettingsOptionRow(
+                        label: 'Row $i',
+                        selected: false,
+                        onTap: () {},
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Long'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('Row 5'), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    final at = tester.getTopLeft(find.text('Row 8')).dy;
+    await tester.tap(find.byType(BackButtonIcon));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(tester.getTopLeft(find.text('Row 8')).dy, at);
+    await tester.pumpAndSettle();
+    expect(find.text('Row 8'), findsNothing);
+  });
+
   testWidgets('option rows and steppers are named for a screen reader', (
     tester,
   ) async {

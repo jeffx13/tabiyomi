@@ -108,6 +108,7 @@ Future<void> fetchMissingExtras(
         proxy,
         container.read(danmakuSearchFactoryProvider),
       );
+      if (downloadRepository.getById(chapter.id!) == null) return;
       // A retry that fails again must not delete what is already saved
       final had = found.failed
           ? await readSavedDanmaku(folder, name).catchError((_) => null)
@@ -168,5 +169,6 @@ Future<bool> _fetchSubtitles(
     (file) =>
         fetchSubtitle(file, client, video: video.url, headers: video.headers),
     (_) {},
+    wanted: () => downloadRepository.getById(chapter.id!) != null,
   );
 }
