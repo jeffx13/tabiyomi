@@ -11,8 +11,8 @@ import 'package:mangayomi/modules/read_aloud/voices.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_reader_settings_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/toast.dart';
+import 'package:mangayomi/utils/web_view.dart';
 
 class NovelPageSettings extends StatelessWidget {
   const NovelPageSettings({super.key});

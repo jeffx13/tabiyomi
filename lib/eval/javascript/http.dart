@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_qjs/flutter_qjs.dart';
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/eval/http_response_extensions.dart';
 import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/services/http/m_client.dart';
@@ -14,8 +14,9 @@ class JsHttpClient {
   JsHttpClient(this.runtime, {this.site});
 
   void init() {
-    final clientCache = <String, InterceptedClient>{};
-    InterceptedClient client(dynamic reqcopyWith) {
+    // Building a client reads settings, too slow per request
+    final clientCache = <String, Client>{};
+    Client client(dynamic reqcopyWith) {
       final map = (reqcopyWith as Map?)?.toMapStringDynamic;
       return clientCache.putIfAbsent(
         jsonEncode(map ?? const <String, dynamic>{}),

@@ -290,7 +290,7 @@ mixin AnimeEpisodeMixin
 
     final isFullScreen = ref.read(fullscreenProvider);
     if (!hasNext && isDesktop && isFullScreen) {
-      setFullScreen(value: false);
+      unawaited(setFullScreen(value: false));
       ref.read(fullscreenProvider.notifier).state = false;
       widget.desktopFullScreenPlayer.call(false);
     }
@@ -313,6 +313,7 @@ mixin AnimeEpisodeMixin
     if (!fetchingFile.value) return false;
     videosAhead.drop();
     fetchingFile.value = false;
+    cast.unchanged();
     _ended = player.state.completed;
     return true;
   }
@@ -409,7 +410,7 @@ mixin AnimeEpisodeMixin
         mounted &&
         !_leaving &&
         videosAhead.holds(next) &&
-        player.state.completed == ended;
+        (player.state.completed || !ended);
     try {
       final (videos, isLocal, torrents, _) = await source.read();
       heightCap = await mobileHeightCap();
@@ -469,7 +470,7 @@ mixin AnimeEpisodeMixin
       }
     }
     if (onScreen) {
-      pushToNewEpisode(context, next, fromStart: fromStart);
+      unawaited(pushToNewEpisode(context, next, fromStart: fromStart));
     } else {
       _episodeWhenBack = (next, fromStart);
     }
@@ -547,8 +548,8 @@ mixin AnimeEpisodeMixin
     // Must run after the player drops the old duration and tracks
     followSearches(again: true);
     unawaited(lookUpSkips());
-    discord?.showChapterDetails(ref, next);
-    downloadAhead(ref, next);
+    unawaited(discord?.showChapterDetails(ref, next));
+    unawaited(downloadAhead(ref, next));
   }
 
   bool _leaving = false;

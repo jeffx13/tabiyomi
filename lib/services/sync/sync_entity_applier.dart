@@ -55,6 +55,7 @@ class SyncEntityApplier {
     await deleteDownloadsGoneWith(response);
     // One synchronous transaction per page, so nothing runs in between
     await mangaRepository.writeTransaction(() {
+      removals?.readAgain();
       takeHostIds(response);
       final titles = PulledTitles(takeIds: takeIds);
       rowsOf('categories').forEach(titles.applyCategory);

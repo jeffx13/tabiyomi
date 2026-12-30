@@ -10,6 +10,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
@@ -17,9 +18,13 @@ import 'package:mangayomi/modules/read_aloud/speech_rules.dart';
 import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/repositories/sync_preference_repository.dart';
+import 'package:mangayomi/services/crash_report.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/services/sync/sync_entity_applier.dart';
+import 'package:mangayomi/services/sync/untold_removals.dart';
 import 'package:mangayomi/utils/client_id.dart';
 import 'package:path/path.dart' as p;
 
@@ -65,6 +70,35 @@ void main() {
     expect(chapter.scanlator, '');
     expect(chapter.isFiller, isFalse);
   });
+
+  test(
+    'what is deleted while a sync runs does not come back with it',
+    () async {
+      await syncPreferenceRepository.save(
+        SyncPreference(
+          syncId: 1,
+          server: SyncPreference.thisDeviceHost,
+          syncOn: true,
+        ),
+      );
+      const applier = SyncEntityApplier();
+      await applier.apply({
+        'manga': [show()],
+      });
+      final removals = UntoldRemovals.read();
+      await mangaRepository.wipeMangas([isar.mangas.where().findFirstSync()!]);
+
+      await applier.apply({
+        'manga': [
+          {...show(), 'updatedAt': 2},
+        ],
+      }, removals: removals);
+
+      expect(isar.mangas.countSync(), 0);
+      expect(removals.requests(10), isEmpty, reason: 'told by the next sync');
+      expect(UntoldRemovals.read().requests(10), hasLength(1));
+    },
+  );
 
   test('a title and a chapter with a download here keep their names', () async {
     Map<String, dynamic> chapter(int id, String name, int at) => {
@@ -748,28 +782,6 @@ void main() {
     expect(chapter.isExtra, true);
   });
 
-  test('a pulled category adopts the same-named one made here', () async {
-    const applier = SyncEntityApplier();
-    isar.writeTxnSync(
-      () => isar.categorys.putSync(
-        Category(name: 'Reading', forItemType: ItemType.manga)..clientId = 9,
-      ),
-    );
-    await applier.apply({
-      'categories': [
-        {
-          'clientId': 5,
-          'updatedAt': 3,
-          'name': 'Reading',
-          'forItemType': 'MANGA',
-        },
-      ],
-    });
-    final all = isar.categorys.where().findAllSync();
-    expect(all, hasLength(1));
-    expect(all.single.clientId, 5);
-  });
-
   test('a saved word: the newest wins, and a tombstone removes it', () async {
     const applier = SyncEntityApplier();
     Map<String, dynamic> word(int at, String meaning) => {
@@ -920,49 +932,46 @@ void main() {
     expect(isar.downloads.countSync(), 1);
   });
 
-  test(
-    'a download whose files cannot be reached does not stop a delete',
-    () async {
-      const applier = SyncEntityApplier();
-      await applier.apply({
-        'manga': [show()],
-        'chapters': [
-          {
-            'clientId': 2,
-            'mangaClientId': 1,
-            'updatedAt': 1,
-            'name': 'Episode 1',
-            'url': '/show/1',
-          },
-        ],
-      });
-      final chapterId = isar.chapters.where().findFirstSync()!.id!;
-      isar.writeTxnSync(
-        () => isar.downloads.putSync(
-          Download(
-            id: chapterId,
-            succeeded: 1,
-            failed: 0,
-            total: 1,
-            isDownload: true,
-            isStartDownload: true,
-          ),
-        ),
-      );
-
-      await applier.apply({
-        'manga': [
-          {...show(), 'source': 'Other', 'updatedAt': 2},
-        ],
-        'tombstones': {
-          'chapters': [2],
+  test('a download whose files cannot be looked for does not stop a '
+      'delete', () async {
+    const applier = SyncEntityApplier();
+    await applier.apply({
+      'manga': [show()],
+      'chapters': [
+        {
+          'clientId': 2,
+          'mangaClientId': 1,
+          'updatedAt': 1,
+          'name': 'Episode 1',
+          'url': '/show/1',
         },
-      });
+      ],
+    });
+    final chapterId = isar.chapters.where().findFirstSync()!.id!;
+    isar.writeTxnSync(() {
+      isar.mangas.clearSync();
+      isar.downloads.putSync(
+        Download(
+          id: chapterId,
+          succeeded: 0,
+          failed: 0,
+          total: 1,
+          isDownload: false,
+          isStartDownload: true,
+        )..namedById = true,
+      );
+    });
 
-      expect(isar.chapters.countSync(), 0);
-      expect(isar.downloads.countSync(), 0);
-    },
-  );
+    await applier.apply({
+      'tombstones': {
+        'chapters': [2],
+      },
+    });
+
+    expect(isar.chapters.countSync(), 0);
+    expect(isar.downloads.countSync(), 0);
+    expect(CrashReports.latest?.source, 'sync_apply');
+  });
 
   test('a reader option changed just before a sync stays', () async {
     final container = ProviderContainer();

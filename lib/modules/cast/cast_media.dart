@@ -159,7 +159,12 @@ class CastServing {
   HlsProxyService? _proxy;
   final _subtitles = <String, Future<String>>{};
 
-  HlsProxyService get _server => _proxy ??= HlsProxyService.at(address);
+  bool _closed = false;
+
+  /// Don't let a late load open another proxy after casting ended
+  HlsProxyService get _server => _closed
+      ? throw const CastException('disconnected')
+      : _proxy ??= HlsProxyService.at(address);
 
   bool direct(CastSource source, CastKind kind) {
     final uri = Uri.tryParse(source.url);
@@ -341,6 +346,7 @@ class CastServing {
       });
 
   Future<void> close() async {
+    _closed = true;
     final proxy = _proxy;
     _proxy = null;
     _subtitles.clear();

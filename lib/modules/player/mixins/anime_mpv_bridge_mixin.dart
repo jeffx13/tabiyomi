@@ -131,7 +131,7 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
           ],
           showIcon: false,
         );
-        nativePlayer.setProperty("user-data/aniyomi/show_text", "");
+        unawaited(nativePlayer.setProperty("user-data/aniyomi/show_text", ""));
         break;
       case "aniyomi/set_button_title":
         final text = _readMpvString(value);
@@ -139,7 +139,9 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
         final temp = mpvCustomButton.value;
         if (temp == null) break;
         mpvCustomButton.value = temp.copyWith(currentTitle: text);
-        nativePlayer.setProperty("user-data/aniyomi/set_button_title", "");
+        unawaited(
+          nativePlayer.setProperty("user-data/aniyomi/set_button_title", ""),
+        );
         break;
       case "aniyomi/reset_button_title":
         final text = _readMpvString(value);
@@ -149,7 +151,9 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
         mpvCustomButton.value = temp.copyWith(
           currentTitle: temp.button.title ?? "",
         );
-        nativePlayer.setProperty("user-data/aniyomi/reset_button_title", "");
+        unawaited(
+          nativePlayer.setProperty("user-data/aniyomi/reset_button_title", ""),
+        );
         break;
       case "aniyomi/toggle_button":
         final text = _readMpvString(value);
@@ -167,7 +171,9 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
             mpvCustomButton.value = temp.copyWith(visible: !temp.visible);
             break;
         }
-        nativePlayer.setProperty("user-data/aniyomi/toggle_button", "");
+        unawaited(
+          nativePlayer.setProperty("user-data/aniyomi/toggle_button", ""),
+        );
         break;
       case "aniyomi/switch_episode":
         final text = _readMpvString(value);
@@ -186,7 +192,9 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
             );
             break;
         }
-        nativePlayer.setProperty("user-data/aniyomi/switch_episode", "");
+        unawaited(
+          nativePlayer.setProperty("user-data/aniyomi/switch_episode", ""),
+        );
         break;
       case "aniyomi/pause":
         final text = _readMpvString(value);
@@ -202,37 +210,41 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
             await mpvBridgePlayer.playOrPause();
             break;
         }
-        nativePlayer.setProperty("user-data/aniyomi/pause", "");
+        unawaited(nativePlayer.setProperty("user-data/aniyomi/pause", ""));
         break;
       case "aniyomi/seek_by":
         final text = _readMpvString(value);
         if (text == null) break;
         final data = int.parse(text.replaceAll("\"", ""));
         await mpvSeekBy(data);
-        nativePlayer.setProperty("user-data/aniyomi/seek_by", "");
+        unawaited(nativePlayer.setProperty("user-data/aniyomi/seek_by", ""));
         break;
       case "aniyomi/seek_to":
         final text = _readMpvString(value);
         if (text == null) break;
         final data = int.parse(text.replaceAll("\"", ""));
         await mpvSeekTo(data);
-        nativePlayer.setProperty("user-data/aniyomi/seek_to", "");
+        unawaited(nativePlayer.setProperty("user-data/aniyomi/seek_to", ""));
         break;
       case "aniyomi/seek_by_with_text":
         final text = _readMpvString(value);
         if (text == null) break;
         final data = text.split("|");
         await mpvSeekBy(int.parse(data[0].replaceAll("\"", "")));
-        nativePlayer.command(["show-text", data[1]]);
-        nativePlayer.setProperty("user-data/aniyomi/seek_by_with_text", "");
+        unawaited(nativePlayer.command(["show-text", data[1]]));
+        unawaited(
+          nativePlayer.setProperty("user-data/aniyomi/seek_by_with_text", ""),
+        );
         break;
       case "aniyomi/seek_to_with_text":
         final text = _readMpvString(value);
         if (text == null) break;
         final data = text.split("|");
         await mpvSeekTo(int.parse(data[0].replaceAll("\"", "")));
-        nativePlayer.command(["show-text", data[1]]);
-        nativePlayer.setProperty("user-data/aniyomi/seek_to_with_text", "");
+        unawaited(nativePlayer.command(["show-text", data[1]]));
+        unawaited(
+          nativePlayer.setProperty("user-data/aniyomi/seek_to_with_text", ""),
+        );
         break;
       case "aniyomi/launch_int_picker":
         final text = _readMpvString(value);
@@ -252,7 +264,9 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
               ? titleSeconds(mpvCustomButton.value?.currentTitle ?? '')
               : null,
         );
-        nativePlayer.setProperty("user-data/aniyomi/launch_int_picker", "");
+        unawaited(
+          nativePlayer.setProperty("user-data/aniyomi/launch_int_picker", ""),
+        );
         break;
       case "mangayomi/chapter_titles":
         if (value.ref.format == generated.mpv_format.MPV_FORMAT_STRING) {

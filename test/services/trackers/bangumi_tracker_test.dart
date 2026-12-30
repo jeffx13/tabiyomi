@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/l10n/generated/app_localizations_en.dart';
@@ -11,14 +10,8 @@ import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/services/trackers/bangumi_tracker.dart';
 
+import '../../support/trackers.dart';
 import '../../support/web_answers.dart';
-
-class _Account {
-  TrackPreference read(dynamic provider) => TrackPreference(
-    username: 'me',
-    oAuth: jsonEncode(OAuth(accessToken: 't').toJson()),
-  );
-}
 
 List<http.Request> _answer(Object Function(http.Request) body) {
   final asked = <http.Request>[];
@@ -32,17 +25,8 @@ List<http.Request> _answer(Object Function(http.Request) body) {
   return asked;
 }
 
-BangumiTracker _tracker(ItemType itemType) {
-  final container = ProviderContainer();
-  addTearDown(container.dispose);
-  final provider = bangumiTrackerProvider(
-    syncId: 7,
-    itemType: itemType,
-    widgetRef: _Account(),
-  ).notifier;
-  container.listen(provider, (_, _) {});
-  return container.read(provider);
-}
+BangumiTracker _tracker(ItemType itemType) =>
+    BangumiTracker(signedIn(7, username: 'me'), itemType);
 
 Track _row(int read, {int? library, TrackStatus? status}) => Track(
   syncId: 7,

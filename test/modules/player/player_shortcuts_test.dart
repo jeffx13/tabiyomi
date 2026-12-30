@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
@@ -39,7 +41,7 @@ void main() {
     );
     final l10n = AppLocalizations.of(host)!;
 
-    showPlayerShortcuts(host, skipIntroSeconds: 85);
+    unawaited(showPlayerShortcuts(host, skipIntroSeconds: 85));
     await tester.pumpAndSettle();
     expect(find.text(l10n.keyboard_shortcuts), findsOneWidget);
     expect(

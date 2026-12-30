@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -73,11 +74,13 @@ class ChapterPageDownload extends ConsumerWidget {
       final origin = box != null && box.hasSize
           ? (box.localToGlobal(Offset.zero) & box.size)
           : null;
-      shareOrCopy(
-        ShareParams(
-          files: files,
-          text: chapter.name,
-          sharePositionOrigin: origin,
+      unawaited(
+        shareOrCopy(
+          ShareParams(
+            files: files,
+            text: chapter.name,
+            sharePositionOrigin: origin,
+          ),
         ),
       );
     }

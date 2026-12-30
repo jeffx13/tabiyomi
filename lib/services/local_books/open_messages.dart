@@ -1,6 +1,6 @@
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/services/local_books/open_rules.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
+import 'package:mangayomi/utils/file_size.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:path/path.dart' as p;
 

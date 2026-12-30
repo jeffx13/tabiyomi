@@ -11,6 +11,7 @@ import 'package:mangayomi/modules/player/utils/audio_track_label.dart';
 import 'package:mangayomi/modules/player/utils/server_choice.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/title_choices.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/log/logger.dart';
@@ -241,8 +242,7 @@ class SeriesPicks extends ChangeNotifier {
     _change(() => files.remove(episode));
     try {
       File('${directory.path}/${added.name}').deleteSync();
-    } on FileSystemException {
-    }
+    } on FileSystemException catch (_) {}
   }
 
   final _searches = <String, Map<String, dynamic>>{};
@@ -546,6 +546,10 @@ class SeriesPicks extends ChangeNotifier {
     _scheduleSave();
   }
 
+  /// The id may be reused by another title
+  static void forget(int id) =>
+      keepOnly(title: (other) => other != id, episode: (_) => true);
+
   static File? _file;
   static Future<void> _writing = Future.value();
   static bool _saveQueued = false;
@@ -593,8 +597,7 @@ class SeriesPicks extends ChangeNotifier {
         if (id == null || value is! Map) continue;
         try {
           _bySeries[id] = SeriesPicks._fromJson(value);
-        } on TypeError {
-        }
+        } on TypeError catch (_) {}
       }
     } on PathNotFoundException {
       return;
@@ -621,19 +624,15 @@ class SeriesPicks extends ChangeNotifier {
   }
 
   static Future<void> _write() async {
-    final file = _file!;
-    final temporary = File('${file.path}.tmp');
     try {
-      await temporary.writeAsString(
+      await _file!.writeWholeString(
         jsonEncode({
           if (_bySource.isNotEmpty)
             'sources': _bySource.map((id, sound) => MapEntry('$id', sound)),
           for (final MapEntry(:key, :value) in _bySeries.entries)
             if (!value._isEmpty) '$key': value._toJson(),
         }),
-        flush: true,
       );
-      await temporary.rename(file.path);
     } catch (error, stack) {
       recordError(error, stack: stack, source: 'series_picks');
     }

@@ -11,11 +11,11 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/browse/extension/widgets/extension_templates.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/eval/js_runtime.dart';
+import 'package:mangayomi/services/http/site_cookies.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/eval/lnreader/preferences.dart';
 import 'package:mangayomi/repositories/source_preference_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 
 import 'package:mangayomi/services/source_failure.dart';
 
@@ -598,7 +598,7 @@ void main() {
       final preferences = LnReaderPreferences(Source()..id = 78);
       await sourcePreferenceRepository.saveStringValue(78, 'seen', '1');
 
-      await MClient.deleteAllCookies('https://novel.example/');
+      await SiteCookies.forget('https://novel.example/');
       expect(preferences.read('_LocalStorage'), isNull);
       expect(preferences.keys(), ['seen']);
 

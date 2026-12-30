@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
+import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/modules/title/widgets/tracker_search_widget.dart';
 import 'package:mangayomi/services/discovery/anilist_limit.dart';
 import 'package:material_ui/material_ui.dart';
@@ -85,6 +87,59 @@ void main() {
   });
   setUp(clearAnilistLimit);
   tearDown(clearAnilistLimit);
+
+  testWidgets('a sign-in renewed for a sheet that has closed is kept', (
+    tester,
+  ) async {
+    db.writeTxnSync(
+      () => db.trackPreferences.putSync(
+        TrackPreference(
+          syncId: 1,
+          username: '7',
+          oAuth: '{"access_token":"a1","refresh_token":"r1","expires_in":1}',
+        ),
+      ),
+    );
+    final asked = Completer<void>(), answered = Completer<void>();
+    answerWeb((request) async {
+      if (!request.url.path.endsWith('/token')) {
+        return http.Response('{"data": []}', 200);
+      }
+      asked.complete();
+      await answered.future;
+      return http.Response(
+        '{"access_token":"a2","refresh_token":"r2","expires_in":3600}',
+        200,
+      );
+    });
+    String? token() => db.trackPreferences.getSync(1)?.oAuth;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: testApp(
+          Scaffold(
+            body: TrackerWidgetSearch(
+              itemType: ItemType.manga,
+              track: Track(
+                syncId: 1,
+                title: 'Monster',
+                status: TrackStatus.planToRead,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await pumpUntil(tester, () => asked.isCompleted, what: 'the refresh');
+    await tester.pumpWidget(ProviderScope(child: testApp(const SizedBox())));
+    answered.complete();
+
+    await pumpUntil(
+      tester,
+      () => token()!.contains('r2'),
+      what: 'the new refresh token',
+    );
+  });
 
   Future<void> search(
     WidgetTester tester,

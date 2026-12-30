@@ -10,6 +10,7 @@ import 'package:mangayomi/services/discovery/anilist_discovery.dart';
 import 'package:mangayomi/services/discovery/anilist_limit.dart';
 import 'package:mangayomi/services/discovery/show_search.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -198,16 +199,12 @@ class AiringStore extends ChangeNotifier {
     }
     notifyListeners();
     final file = await _file();
-    final temporary = File('${file.path}.tmp');
-    await temporary.parent.create(recursive: true);
-    await temporary.writeAsString(
+    await file.writeWholeString(
       jsonEncode({
         for (final MapEntry(:key, :value) in _kept!.entries)
           '$key': _write(value),
       }),
-      flush: true,
     );
-    await temporary.rename(file.path);
   }
 
   /// AniList only lists upcoming episodes, keep the one just aired

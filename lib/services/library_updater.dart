@@ -464,12 +464,12 @@ List<Manga> filterForUpdate(
   );
   final now = DateTime.now();
   final counts = rules.needsChapterCounts;
+  final settings = settingsRepository.current;
   return [
     for (final manga in mangaList)
       if (rules.allows(
         manga,
-        chapters: counts ? chapterRepository.countedByMangaId(manga.id) : 0,
-        read: counts ? chapterRepository.countReadByMangaId(manga.id) : 0,
+        chapters: counts ? manga.chaptersRead(settings) : (all: 0, read: 0),
         ended: () => hasEndedInFull(manga),
         now: now,
       ))

@@ -11,7 +11,7 @@ import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/eval/model/m_provider.dart';
 import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/services/extension_preferences_service.dart';
-import 'package:mangayomi/services/http/webview_server.dart';
+import 'package:mangayomi/services/http/webview_address.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/log/log.dart';
 

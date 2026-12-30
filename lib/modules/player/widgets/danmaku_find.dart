@@ -194,9 +194,12 @@ class _DanmakuFindState extends ConsumerState<DanmakuFind> {
 
   Widget _sites(DanmakuSearch search) {
     final l10n = context.l10n;
-    final own =
-        ref.watch(getDanmakuProvider(episode: widget.episode)).value ??
-        const <Danmaku>[];
+    final own = [
+      for (final comment
+          in ref.watch(getDanmakuProvider(episode: widget.episode)).value ??
+              const <Danmaku>[])
+        if (!comment.elsewhere) comment,
+    ];
     final total =
         ref.watch(episodeDanmakuProvider(widget.episode)).value?.length ?? 0;
     final results = {for (final r in search.results) r.site: r};

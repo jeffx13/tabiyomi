@@ -3,17 +3,14 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/eval/mihon/service.dart';
 import 'package:mangayomi/models/source.dart';
 
-// Exercise the real detail/chapters RPC mapping without cookies, a database,
-// a running extension server, or any public manga source.
 class _FixtureService extends MihonExtensionService {
-  late final InterceptedClient _fixtureClient;
+  late final http.Client _fixtureClient;
 
   @override
-  InterceptedClient get client => _fixtureClient;
+  http.Client get client => _fixtureClient;
 
   _FixtureService(Future<http.Response> Function(http.Request) handler)
     : super(
@@ -25,10 +22,7 @@ class _FixtureService extends MihonExtensionService {
         ),
         'https://bridge.example.org',
       ) {
-    _fixtureClient = InterceptedClient.build(
-      client: MockClient(handler),
-      interceptors: [],
-    );
+    _fixtureClient = MockClient(handler);
   }
 
   @override
@@ -63,7 +57,6 @@ void main() {
       final first = await service.getDetail('/work|mangayomi-memo|old');
       expect(first.link, entry.value.$2);
       final second = await service.getDetail(first.link!);
-      // Canonical URLs and memo replacements are stable across refreshes.
       expect(second.link, entry.value.$2);
       expect(second.chapters!.single.url, '/chapter/1');
       expect(requests.map((r) => r['method']), [

@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/repositories/settings_repository.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/request_headers.dart';
+import 'package:mangayomi/services/http/site_cookies.dart';
 import 'package:mangayomi/utils/constant.dart';
 
 import '../../support/test_db.dart';
@@ -143,13 +143,13 @@ void main() {
     test('a web view keeps its agent beside its cookies', () async {
       await openTestDb();
       await settingsRepository.update((s) => s.userAgent = 'Typed');
-      await MClient.setCookie(
+      await SiteCookies.keep(
         'https://guarded.example/',
         'Web view',
         null,
         cookie: 'cf_clearance=token',
       );
-      await MClient.setCookie(
+      await SiteCookies.keep(
         'https://other.example/',
         'Web view',
         null,
@@ -158,8 +158,8 @@ void main() {
 
       expect(settingsRepository.current.userAgent, 'Typed');
       Future<String?> asked(String url) async {
-        final request = await MCookieManager(null)
-            .interceptRequest(request: http.Request('GET', Uri.parse(url)));
+        final request = http.Request('GET', Uri.parse(url));
+        dressRequest(request);
         return request.headers[HttpHeaders.userAgentHeader];
       }
 

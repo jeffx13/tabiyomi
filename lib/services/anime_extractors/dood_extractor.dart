@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
-import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/services/http/m_client.dart';
@@ -11,7 +10,7 @@ import 'package:mangayomi/utils/error_toast.dart';
 
 class DoodExtractor {
   Future<List<Video>> videosFromUrl(String url, {String? quality}) async {
-    final InterceptedClient client = MClient.init(
+    final http.Client client = MClient.init(
       reqcopyWith: {'useDartHttpClient': true},
     );
     final newQuality = quality ?? 'Doodstream mirror';

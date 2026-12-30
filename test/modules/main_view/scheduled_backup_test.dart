@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -51,7 +53,7 @@ void main() {
       ),
     );
 
-    router.push('/animePlayerView');
+    unawaited(router.push('/animePlayerView'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(minutes: 5));
     expect(looked, 0);
@@ -61,7 +63,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(looked, 1);
 
-    router.push('/animePlayerView');
+    unawaited(router.push('/animePlayerView'));
     await tester.pumpAndSettle();
     for (final state in [
       AppLifecycleState.inactive,

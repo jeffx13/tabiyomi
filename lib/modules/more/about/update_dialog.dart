@@ -1,4 +1,5 @@
 import 'package:mangayomi/services/source_failure.dart';
+import 'package:mangayomi/utils/file_size.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 
@@ -20,7 +21,6 @@ import 'package:mangayomi/modules/more/about/apk_installer.dart';
 import 'package:mangayomi/services/external_browser.dart';
 import 'package:mangayomi/utils/device_description.dart';
 import 'package:mangayomi/utils/error_toast.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
 
 Future<void> showUpdateDialog(BuildContext context, UpdateInfo update) {
   return showDialog<void>(

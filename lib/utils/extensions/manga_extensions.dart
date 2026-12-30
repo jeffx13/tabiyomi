@@ -69,10 +69,7 @@ bool Function(Update update) _listing() {
 final _leftOutBefore = <int, (String, Set<int>)>{};
 
 Set<int> _leftOut(int mangaId, Settings settings) {
-  final hidden = [
-    for (final f in settings.filterScanlatorList ?? const <FilterScanlator>[])
-      if (f.mangaId == mangaId) ...?f.scanlators,
-  ];
+  final hidden = settings.hiddenGroupsOf(mangaId);
   final skip = settings.skipDuplicateChapters ?? true;
   if (!skip && hidden.isEmpty) return const {};
   final manga = mangaRepository.findById(mangaId);
@@ -125,15 +122,18 @@ extension MangaExtensions on Manga {
 
   int unreadChaptersCount(Settings settings) => id == null
       ? 0
-      : chapterRepository.unreadOf(
-          id!,
-          without:
-              settings.filterScanlatorList
-                  ?.where((e) => e.mangaId == id)
-                  .firstOrNull
-                  ?.scanlators ??
-              const [],
-        );
+      : chapterRepository.unreadOf(id!, without: settings.hiddenGroupsOf(id));
+
+  ({int all, int read}) chaptersRead(Settings settings) {
+    final hidden = settings.hiddenGroupsOf(id);
+    final all = chapterRepository.countedByMangaId(id, without: hidden);
+    return (all: all, read: all - unreadChaptersCount(settings));
+  }
+
+  double shareRead(Settings settings) {
+    final (:all, :read) = chaptersRead(settings);
+    return all == 0 ? 0 : read / all;
+  }
 
   ChapterOrder get _order => ChapterOrder(name ?? '', chapters);
 
@@ -204,9 +204,7 @@ extension MangaExtensions on Manga {
                   ChapterFilterDownloaded(mangaId: id, type: 0))
               .type!;
 
-    final scanlators = settings.filterScanlatorList ?? [];
-    final filter = scanlators.where((e) => e.mangaId == id);
-    final filterScanlator = filter.firstOrNull?.scanlators ?? [];
+    final filterScanlator = settings.hiddenGroupsOf(id);
 
     final chapterIds = data.map((c) => c.id).whereType<int>().toList();
     final downloadedIds = (filterDownloaded == 0 || chapterIds.isEmpty)
@@ -341,6 +339,13 @@ extension MangaExtensions on Manga {
       itemType == ItemType.novel && (isLocalArchive ?? false)
       ? const []
       : missingChapterNumberRanges(name ?? '', withoutTrailers(chapters));
+}
+
+extension HiddenGroups on Settings {
+  List<String> hiddenGroupsOf(int? mangaId) => [
+    for (final filter in filterScanlatorList ?? const <FilterScanlator>[])
+      if (filter.mangaId == mangaId) ...?filter.scanlators,
+  ];
 }
 
 List<Chapter> withoutTrailers(Iterable<Chapter> chapters) => [

@@ -5,11 +5,11 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
-import 'package:mangayomi/utils/constant.dart';
 import 'package:shiori/shiori.dart';
 
 import 'package:mangayomi/modules/title/tv/widgets/tv_key_utils.dart';
 import 'package:mangayomi/modules/title/widgets/words_beside_cover.dart';
+import 'package:mangayomi/utils/status_names.dart';
 
 const _coverWidth = 150.0;
 const _coverHeight = _coverWidth / 0.68;

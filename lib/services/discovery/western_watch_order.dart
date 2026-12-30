@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/discovery/media_lookup_context.dart';
 import 'package:mangayomi/services/discovery/trakt_discovery.dart';
@@ -83,7 +85,7 @@ final class WesternWatchOrderPlanner {
         )).toList()..sort(compareTraktListCandidates);
         return List<TraktListCandidate>.unmodifiable(candidates);
       } catch (_) {
-        _candidateCache.remove(key);
+        unawaited(_candidateCache.remove(key));
         rethrow;
       }
     }();
@@ -290,7 +292,7 @@ final class WesternWatchOrderPlanner {
       try {
         return await _discovery.fetchSeasons(show);
       } catch (_) {
-        _seasonCache.remove(key);
+        unawaited(_seasonCache.remove(key));
         rethrow;
       }
     }();

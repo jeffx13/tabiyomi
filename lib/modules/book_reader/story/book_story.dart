@@ -3,11 +3,13 @@ import 'dart:isolate';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/book_reader/book_page.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/book_reader/open_book.dart';
 import 'package:mangayomi/modules/book_reader/section_text.dart';
 import 'package:mangayomi/modules/book_reader/story/story_sheet.dart';
+import 'package:mangayomi/modules/book_reader/story/story_summaries.dart';
 import 'package:mangayomi/modules/book_reader/story/story_text.dart';
 import 'package:mangayomi/modules/lookup/ask_answerers.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
@@ -17,15 +19,22 @@ import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/services/web_chapter_files.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 
 typedef StoryUpTo = ({
   List<StorySection> sections,
+
+  List<double> starts,
+  List<StoryChapter> chapters,
   List<StoryPart> parts,
   Map<String, dynamic> end,
+  int section,
   int offset,
   String? chapter,
 
   bool whole,
+
+  List<Chapter>? rows,
 });
 
 class BookStory {
@@ -102,34 +111,76 @@ class BookStory {
     final got = await page.ask('storyText', [book.web]);
     final info = book.info;
     if (got is! Map || info == null) return null;
-    final current = (got['index'] as num).toInt();
-    final earlier = book.web ? await _earlier(current) : null;
+    final index = (got['index'] as num).toInt();
+    final here = book.web ? book.rows[index] : null;
+    final rows = here == null
+        ? null
+        : book.manga.wholeReadingOrder(current: here);
+    final section = rows?.indexWhere((c) => c.id == here!.id) ?? index;
+    final earlier = rows == null ? null : await _textOf(rows.take(section));
     final sections = [
       ...?earlier,
       for (final s in (got['sections'] as List).cast<List>())
         (
-          section: (s[0] as num).toInt(),
+          section: rows == null ? (s[0] as num).toInt() : section,
           text: s[1] as String,
           length: (s[2] as num).toInt(),
         ),
     ];
-    final parts = storyParts(sections, info.starts, storyChapters(info.ticks));
+    final starts = rows == null
+        ? info.starts
+        : [for (var i = 0; i <= rows.length; i++) i / rows.length];
+    final chapters = rows == null
+        ? storyChapters(info.ticks)
+        : [for (final (i, c) in rows.indexed) (f: starts[i], name: c.name!)];
+    final parts = storyParts(sections, starts, chapters);
     if (parts.isEmpty) return null;
     return (
       sections: sections,
+      starts: starts,
+      chapters: chapters,
       parts: parts,
-      end: {'index': current, 'cfi': got['cfi']},
+      end: {'index': index, 'cfi': got['cfi']},
+      section: section,
       offset: sections.lastOrNull?.text.length ?? 0,
       chapter: parts.last.chapter,
-      whole: earlier == null || earlier.length == current,
+      whole: earlier == null || earlier.length == section,
+      rows: rows,
     );
   }
 
-  Future<List<StorySection>> _earlier(int current) async {
+  Future<StorySummary?> toldBefore(StoryUpTo upTo, String language) async {
+    final told = await _told(upTo, language);
+    return told == null || isPast(told, upTo.section, upTo.offset)
+        ? null
+        : told;
+  }
+
+  Future<StorySummary?> _told(StoryUpTo upTo, String language) async {
+    final kept = await StorySummaries.of(book.storyKey, language);
+    if (kept == null) return null;
+    final section =
+        upTo.rows?.indexWhere((c) => c.id == kept.section) ?? kept.section;
+    return section < 0
+        ? null
+        : (section: section, offset: kept.offset, text: kept.text);
+  }
+
+  Future<void> keepTold(StoryUpTo upTo, String language, String text) async {
+    if (book.reading.incognitoMode) return;
+    final had = await _told(upTo, language);
+    if (had != null && isPast(had, upTo.section, upTo.offset)) return;
+    await StorySummaries.keep(book.storyKey, language, (
+      section: upTo.rows?[upTo.section].id ?? upTo.section,
+      offset: upTo.offset,
+      text: text,
+    ));
+  }
+
+  Future<List<StorySection>> _textOf(Iterable<Chapter> rows) async {
     final found = <int>[];
     final pages = <String>[];
     final cache = ChapterCache();
-    final rows = book.rows.take(current).toList();
     final downloaded = downloadRepository.getDownloadedIdsAmong([
       for (final row in rows) row.id!,
     ]);

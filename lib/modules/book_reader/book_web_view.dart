@@ -7,8 +7,9 @@ import 'package:mangayomi/modules/book_reader/book_links.dart';
 import 'package:mangayomi/modules/book_reader/book_load.dart';
 import 'package:mangayomi/modules/book_reader/book_page.dart';
 import 'package:mangayomi/modules/book_reader/book_server.dart';
-import 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/web_view.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class BookWebView extends StatelessWidget {
@@ -28,7 +29,17 @@ class BookWebView extends StatelessWidget {
   final Future<Object?> Function(List<dynamic> args) onMessage;
 
   @override
-  Widget build(BuildContext context) => InAppWebView(
+  Widget build(BuildContext context) => isIOS
+      ? Listener(
+          onPointerUp: (e) => unawaited(
+            page.call('fingerLifted', [e.localPosition.dx, e.localPosition.dy]),
+          ),
+          onPointerCancel: (_) => unawaited(page.call('fingerLifted')),
+          child: _view,
+        )
+      : _view;
+
+  Widget get _view => InAppWebView(
     webViewEnvironment: webViewEnvironment,
     initialUrlRequest: URLRequest(url: server.page(web: web)),
     initialSettings: InAppWebViewSettings(

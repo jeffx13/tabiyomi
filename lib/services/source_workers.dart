@@ -17,7 +17,7 @@ import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/http/source_answers.dart';
-import 'package:mangayomi/services/http/webview_server.dart';
+import 'package:mangayomi/services/http/webview_address.dart';
 import 'package:mangayomi/services/web_chapter_html.dart';
 import 'package:mangayomi/src/rust/frb_generated.dart';
 import 'package:mangayomi/utils/error_toast.dart';

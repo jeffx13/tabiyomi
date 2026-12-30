@@ -290,8 +290,10 @@ class CustomSeekBarState extends State<CustomSeekBar> {
                                     value.toInt() - position.inMilliseconds,
                               ),
                             );
-                            widget.player.seek(
-                              Duration(milliseconds: value.toInt()),
+                            unawaited(
+                              widget.player.seek(
+                                Duration(milliseconds: value.toInt()),
+                              ),
                             );
                             setState(() {
                               _dragging = false;

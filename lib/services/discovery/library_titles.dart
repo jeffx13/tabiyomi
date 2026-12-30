@@ -1,4 +1,3 @@
-import 'package:collection/collection.dart';
 import 'package:mangayomi/models/listed_season.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
@@ -52,14 +51,11 @@ class LibraryTitles {
     final manga = mangaRepository.findById(link.mangaId!);
     final settings = settingsRepository.current;
     if (manga == null || manga.unreadChaptersCount(settings) == 0) return 0;
-    final hidden = settings.filterScanlatorList
-        ?.firstWhereOrNull((filter) => filter.mangaId == manga.id)
-        ?.scanlators;
+    final hidden = settings.hiddenGroupsOf(manga.id);
     final seasons = _seasonsOf(manga);
     final readHere = <double, bool>{};
     for (final chapter in seasons.chapters) {
-      if ((chapter.isTrailer ?? false) ||
-          (hidden?.contains(chapter.scanlator) ?? false)) {
+      if ((chapter.isTrailer ?? false) || hidden.contains(chapter.scanlator)) {
         continue;
       }
       final number = seasons.numberOn(link, chapter);

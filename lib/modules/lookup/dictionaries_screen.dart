@@ -17,7 +17,7 @@ import 'package:mangayomi/modules/widgets/row_handle.dart';
 import 'package:mangayomi/modules/widgets/swipe_to_delete.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/router/router.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
+import 'package:mangayomi/utils/file_size.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/reorder.dart';
 import 'package:mangayomi/utils/toast.dart';

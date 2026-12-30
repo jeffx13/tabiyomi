@@ -1,13 +1,9 @@
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/oauth.dart';
 import 'package:mangayomi/models/track.dart';
-import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/services/trackers/anilist.dart';
 import 'package:mangayomi/services/trackers/base_tracker.dart';
 import 'package:mangayomi/services/trackers/kitsu.dart';
@@ -16,6 +12,7 @@ import 'package:mangayomi/services/trackers/simkl.dart';
 import 'package:mangayomi/services/trackers/tracker_response.dart';
 import 'package:mangayomi/services/trackers/trakt_tv.dart';
 
+import '../../support/trackers.dart';
 import '../../support/web_answers.dart';
 
 void _answer(Object Function(http.Request) body) {
@@ -27,58 +24,15 @@ void _answer(Object Function(http.Request) body) {
   });
 }
 
-class _Account {
-  TrackPreference read(dynamic provider) => TrackPreference(
-    username: '7',
-    oAuth: jsonEncode(
-      OAuth(
-        accessToken: 't',
-        expiresIn: DateTime(2100).millisecondsSinceEpoch,
-      ).toJson(),
-    ),
-  );
-}
+MyAnimeList _mal(ItemType itemType) => MyAnimeList(signedIn(1), itemType);
 
-final _account = _Account();
+Anilist _anilist(ItemType itemType) => Anilist(signedIn(2), itemType);
 
-T _read<T>(ProviderListenable<T> notifier) {
-  final container = ProviderContainer();
-  addTearDown(container.dispose);
-  container.listen(notifier, (_, _) {});
-  return container.read(notifier);
-}
+Kitsu _kitsu(ItemType itemType) => Kitsu(signedIn(3), itemType);
 
-MyAnimeList _mal(ItemType itemType) => _read(
-  myAnimeListProvider(
-    syncId: 1,
-    itemType: itemType,
-    widgetRef: _account,
-  ).notifier,
-);
+Simkl _simkl() => Simkl(signedIn(4), ItemType.anime);
 
-Anilist _anilist(ItemType itemType) => _read(
-  anilistProvider(syncId: 2, itemType: itemType, widgetRef: _account).notifier,
-);
-
-Kitsu _kitsu(ItemType itemType) => _read(
-  kitsuProvider(syncId: 3, itemType: itemType, widgetRef: _account).notifier,
-);
-
-TraktTv _trakt() => _read(
-  traktTvProvider(
-    syncId: 5,
-    itemType: ItemType.anime,
-    widgetRef: _account,
-  ).notifier,
-);
-
-Simkl _simkl() => _read(
-  simklProvider(
-    syncId: 4,
-    itemType: ItemType.anime,
-    widgetRef: _account,
-  ).notifier,
-);
+TraktTv _trakt() => TraktTv(signedIn(5), ItemType.anime);
 
 void main() {
   test('looking a title up never adds it to the list', () async {

@@ -19,6 +19,11 @@ import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:mangayomi/services/local_books/local_folder_providers.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/local_books/local_titles.dart';
+import 'package:mangayomi/services/local_books/scan_downloads.dart';
+import 'package:mangayomi/services/local_books/scan_run.dart';
+import 'package:mangayomi/services/local_books/scan_save.dart';
+import 'package:mangayomi/services/local_books/scan_titles.dart';
+import 'package:mangayomi/services/local_books/unreadable_books.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:path/path.dart' as p;
 
@@ -338,6 +343,43 @@ void main() {
       ..setLastModifiedSync(DateTime.now().add(const Duration(minutes: 1)));
     await scanLocalFolders(ref);
     expect(db.mangas.getSync(emma.id!)!.name, 'Emma, annotated');
+  });
+
+  test('what is changed of a title while its book is read stays', () async {
+    addFolder('Shelf');
+    final path = p.join(root.path, 'Shelf', 'Dune.epub');
+    writeEpub(path, 'Dune');
+    await scanLocalFolders(ref);
+    writeEpub(path, 'Dune', chapters: const [1, 2, 3]);
+
+    final folders = container.read(localFoldersStateProvider);
+    final saved = await SavedTitles.load(folders);
+    final MapEntry(key: link, value: dune) = saved.mangas.entries.single;
+    db.writeTxnSync(
+      () => db.mangas.putSync(
+        db.mangas.getSync(dune.id!)!
+          ..name = 'Mine'
+          ..genre = ['Desert'],
+      ),
+    );
+    await saveTitle(
+      ScanRun(
+        ref,
+        downloads: ScanDownloads(),
+        books: UnreadableBooks(),
+        lastMissing: const {},
+        asked: false,
+      ),
+      TitlePlan(dune..author = 'Herbert', link)
+        ..found.add((await foundFile(File(path), link, false))!),
+      saved,
+      folders,
+    );
+
+    final now = titles().single;
+    expect((now.name, now.author), ('Mine', 'Herbert'));
+    expect(now.genre, ['Desert']);
+    expect(chaptersOf(now), hasLength(3));
   });
 
   test('a second row someone read stays, off the Local page', () async {

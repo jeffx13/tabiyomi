@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,6 +7,7 @@ import 'package:mangayomi/eval/javascript/epub_cache.dart';
 import 'package:mangayomi/eval/javascript/js_common.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/eval/source_deadline.dart';
+import 'package:mangayomi/services/http/webview_address.dart';
 import 'package:mangayomi/src/rust/api/epub.dart';
 import 'package:path/path.dart' as p;
 import 'package:js_packer/js_packer.dart';
@@ -14,7 +16,6 @@ import 'package:mangayomi/eval/chapter_date.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/services/http/webview_server.dart';
 import 'package:mangayomi/services/http/hls_proxy.dart';
 import 'package:mangayomi/utils/cryptoaes/js_unpacker.dart';
 
@@ -182,7 +183,7 @@ async function parseEpubChapter(bookName, url, headers, chapterTitle) {
     try {
       return await pending;
     } catch (_) {
-      _books.remove(url);
+      unawaited(_books.remove(url));
       rethrow;
     }
   }

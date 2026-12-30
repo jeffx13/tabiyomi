@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/settings.dart';
@@ -39,10 +41,12 @@ class L10nLocaleState extends _$L10nLocaleState {
   }
 
   void setLocale(Locale locale) async {
-    settingsRepository.update(
-      (s) => s.locale = L10nLocale(
-        languageCode: locale.languageCode,
-        countryCode: locale.countryCode,
+    unawaited(
+      settingsRepository.update(
+        (s) => s.locale = L10nLocale(
+          languageCode: locale.languageCode,
+          countryCode: locale.countryCode,
+        ),
       ),
     );
     state = locale;

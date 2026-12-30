@@ -17,15 +17,11 @@ final danmakuSearchProvider = Provider.autoDispose
       return search;
     });
 
-final danmakuElsewhereProvider = Provider.autoDispose.family<int, Chapter>((
-  ref,
-  episode,
-) {
-  final search = ref.watch(danmakuSearchProvider(episode));
-  search.addListener(ref.invalidateSelf);
-  ref.onDispose(() => search.removeListener(ref.invalidateSelf));
-  return search.comments.length;
-});
+final danmakuElsewhereProvider = Provider.autoDispose.family<int, Chapter>(
+  (ref, episode) => (ref.watch(episodeDanmakuProvider(episode)).value ?? [])
+      .where((comment) => comment.elsewhere)
+      .length,
+);
 
 final episodeDanmakuProvider = Provider.autoDispose
     .family<AsyncValue<List<Danmaku>>, Chapter>((ref, episode) {
@@ -34,11 +30,10 @@ final episodeDanmakuProvider = Provider.autoDispose
       search.addListener(ref.invalidateSelf);
       ref.onDispose(() => search.removeListener(ref.invalidateSelf));
       final found = search.comments;
-      final ownShown = search.ownOn ? own.value : const <Danmaku>[];
-      if (found.isEmpty) {
-        return ownShown == null || search.ownOn
-            ? own
-            : const AsyncData(<Danmaku>[]);
-      }
-      return AsyncData([...?ownShown, ...found]);
+      if (found.isEmpty && search.ownOn) return own;
+      return AsyncData([
+        for (final comment in own.value ?? const <Danmaku>[])
+          if (comment.elsewhere ? found.isEmpty : search.ownOn) comment,
+        ...found,
+      ]);
     });

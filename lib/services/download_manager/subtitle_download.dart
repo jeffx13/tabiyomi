@@ -39,8 +39,9 @@ Future<bool> downloadSubtitles(
   List<Track> tracks,
   String directory,
   Future<List<int>> Function(String file) fetch,
-  void Function(String message) log,
-) async {
+  void Function(String message) log, {
+  bool Function()? wanted,
+}) async {
   final names = subtitleFileNames(tracks);
   var all = true;
   for (var i = 0; i < tracks.length; i++) {
@@ -49,6 +50,7 @@ Future<bool> downloadSubtitles(
     if (file.existsSync() && file.lengthSync() > 0) continue;
     try {
       final bytes = await fetch(track.file ?? '');
+      if (wanted?.call() == false) return false;
       if (bytes.isEmpty) {
         log('Warning: Failed to download subtitle file: ${track.label}');
         all = false;

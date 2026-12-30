@@ -79,14 +79,35 @@ class SavedTitles {
     this.chaptersByManga,
     this.chapterStamps,
     this.shadowed,
-  );
+  ) : _before = {
+        for (final m in mangas.values)
+          m.id!: Manga(
+            name: m.name,
+            author: m.author,
+            artist: m.artist,
+            description: m.description,
+            genre: m.genre,
+            status: m.status,
+            customCoverImage: m.customCoverImage,
+            coverStamp: m.coverStamp,
+            link: m.link,
+            lastUpdate: m.lastUpdate,
+            source: m.source,
+            lang: m.lang,
+            imageUrl: m.imageUrl,
+            sourceId: m.sourceId,
+          ),
+      };
 
   final Map<String, Manga> mangas;
+  final Map<int, Manga> _before;
   final Map<int, List<Chapter>> chaptersByManga;
 
   final Map<String, String?> chapterStamps;
 
   final Set<int> shadowed;
+
+  Manga? before(Manga manga) => _before[manga.id];
 
   List<Chapter> chaptersOf(Manga manga) =>
       chaptersByManga[manga.id] ?? const <Chapter>[];

@@ -6,9 +6,9 @@ import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/source_preference_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
-import 'package:mangayomi/services/http/request_headers.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/web_view.dart';
 
 class LnReaderPreferences {
   final Source source;

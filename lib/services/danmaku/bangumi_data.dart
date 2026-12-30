@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'package:mangayomi/services/danmaku/danmaku_names.dart';
 import 'package:mangayomi/services/http/service_net.dart';
 import 'package:mangayomi/utils/chinese.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -80,18 +81,14 @@ class BangumiData {
         DateTime.now().difference(await file.lastModified()).inDays < 7) {
       try {
         return jsonDecode(await file.readAsString()) as List;
-      } on FormatException {
-      }
+      } on FormatException catch (_) {}
     }
     final bytes = await net.bytes(
       Uri.parse('https://cdn.jsdelivr.net/npm/bangumi-data@0.3/dist/data.json'),
       within: const Duration(seconds: 30),
     );
     final kept = await Isolate.run(() => trimBangumiData(bytes));
-    await file.parent.create(recursive: true);
-    final written = File('${file.path}.new');
-    await written.writeAsString(kept);
-    await written.rename(file.path);
+    await file.writeWholeString(kept);
     return jsonDecode(kept) as List;
   }
 }

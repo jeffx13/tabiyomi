@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -20,6 +21,11 @@ class SynopsisTranslations {
   Future<File> _file(int mangaId) async => File(
     p.join((await _directory()).path, 'synopsis_translations', '$mangaId.json'),
   );
+
+  Future<void> forget(int mangaId) async {
+    final file = await _file(mangaId);
+    if (await file.exists()) await file.delete();
+  }
 
   Future<KeptSynopsis?> load(int mangaId) async {
     try {
@@ -44,15 +50,13 @@ class SynopsisTranslations {
   Future<void> keep(int mangaId, KeptSynopsis kept) async {
     try {
       final file = await _file(mangaId);
-      await file.parent.create(recursive: true);
-      await file.writeAsString(
+      await file.writeWholeString(
         jsonEncode({
           'source': kept.source,
           'target': kept.target,
           'text': kept.text,
           'shown': kept.shown,
         }),
-        flush: true,
       );
     } catch (e) {
       AppLogger.log('translation not kept: $e', logLevel: LogLevel.warning);

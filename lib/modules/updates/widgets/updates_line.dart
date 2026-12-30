@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/updates/update_errors_screen.dart';
+import 'package:mangayomi/modules/updates/widgets/notice_line.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/today_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
@@ -10,32 +11,6 @@ import 'package:mangayomi/services/update_errors_provider.dart';
 import 'package:mangayomi/utils/date.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
-
-class NoticeLine extends StatelessWidget {
-  const NoticeLine({super.key, required this.said, required this.actions});
-
-  final List<Widget> said;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(start: ShioriSpace.s16),
-    child: ConstrainedBox(
-      constraints: BoxConstraints(minHeight: context.shiori.density.minTarget),
-      child: Row(
-        children: [
-          Expanded(
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: said,
-            ),
-          ),
-          ...actions,
-        ],
-      ),
-    ),
-  );
-}
 
 final _checkedAtProvider = StreamProvider.autoDispose.family<int, ItemType>(
   (ref, kind) => settingsRepository

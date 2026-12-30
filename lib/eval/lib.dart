@@ -49,15 +49,23 @@ ExtensionService getCachedExtensionService(
   final service = createExtensionService(source, androidProxyServer);
   _serviceCache[key] = service;
   if (_serviceCache.length > _cachedServiceLimit) {
-    final evicted = _serviceCache.remove(_serviceCache.keys.first)!;
-    if (_callsRunning.containsKey(evicted)) {
-      _evictedWhileRunning.add(evicted);
-    } else {
-      evicted.dispose();
-    }
+    _evict(_serviceCache.keys.first);
   }
   return service;
 }
+
+void _evict(String key) {
+  final evicted = _serviceCache.remove(key)!;
+  if (_callsRunning.containsKey(evicted)) {
+    _evictedWhileRunning.add(evicted);
+  } else {
+    evicted.dispose();
+  }
+}
+
+void forgetExtensionService(int? sourceId) =>
+    [..._serviceCache.keys.where((key) => key.startsWith('$sourceId|'))]
+        .forEach(_evict);
 
 Future<T> withExtensionService<T>(
   Source source,

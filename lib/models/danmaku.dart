@@ -16,6 +16,8 @@ class Danmaku {
 
   final bool colorful;
 
+  final bool elsewhere;
+
   const Danmaku(
     this.time,
     this.text, {
@@ -23,6 +25,7 @@ class Danmaku {
     this.color = 0xFFFFFF,
     this.weight,
     this.colorful = false,
+    this.elsewhere = false,
   });
 
   factory Danmaku.fromJson(Map json) => Danmaku(
@@ -35,6 +38,7 @@ class Danmaku {
       final w => w,
     },
     colorful: json['colorful'] == true,
+    elsewhere: json['elsewhere'] == true,
   );
 
   Map<String, dynamic> toJson() => {
@@ -44,17 +48,19 @@ class Danmaku {
     if (color != 0xFFFFFF) 'color': color,
     if (weight != null) 'weight': weight,
     if (colorful) 'colorful': true,
+    if (elsewhere) 'elsewhere': true,
   };
 
   bool get scrolls => mode <= 3 || mode == 6;
 
-  Danmaku at(double time) => Danmaku(
+  Danmaku foundAt(double time) => Danmaku(
     time,
     text,
     mode: mode,
     color: color,
     weight: weight,
     colorful: colorful,
+    elsewhere: true,
   );
 }
 

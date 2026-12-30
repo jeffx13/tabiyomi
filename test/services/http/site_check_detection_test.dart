@@ -47,8 +47,7 @@ void main() {
 
         final result = await scope.run<bool>(() async {
           await Future<void>.delayed(Duration.zero);
-          await LoggerInterceptor(true)
-              .interceptResponse(response: challengeResponse());
+          hearResponse(challengeResponse(), alert: true);
           return true;
         }, hasUsableResult: (result) => result);
 
@@ -62,12 +61,12 @@ void main() {
       final scope = SiteCheckScope(onShow: shown.add);
 
       final result = await scope.run<bool>(() async {
-        await LoggerInterceptor(true).interceptResponse(
-          response: challengeResponse('https://first-blocked.example/video'),
+        hearResponse(
+          challengeResponse('https://first-blocked.example/video'),
+          alert: true,
         );
         await Future<void>.delayed(Duration.zero);
-        await LoggerInterceptor(true)
-            .interceptResponse(response: challengeResponse());
+        hearResponse(challengeResponse(), alert: true);
         return false;
       }, hasUsableResult: (result) => result);
 
@@ -83,8 +82,7 @@ void main() {
       await expectLater(
         scope.run<void>(() async {
           await Future<void>.delayed(Duration.zero);
-          await LoggerInterceptor(true)
-              .interceptResponse(response: challengeResponse());
+          hearResponse(challengeResponse(), alert: true);
           throw StateError('No playable videos');
         }, hasUsableResult: (_) => false),
         throwsStateError,
@@ -103,13 +101,11 @@ void main() {
       final results = await Future.wait([
         usableScope.run<bool>(() async {
           await Future<void>.delayed(Duration.zero);
-          await LoggerInterceptor(true)
-              .interceptResponse(response: challengeResponse());
+          hearResponse(challengeResponse(), alert: true);
           return true;
         }, hasUsableResult: (result) => result),
         failedScope.run<bool>(() async {
-          await LoggerInterceptor(true)
-              .interceptResponse(response: challengeResponse());
+          hearResponse(challengeResponse(), alert: true);
           await Future<void>.delayed(Duration.zero);
           return false;
         }, hasUsableResult: (result) => result),

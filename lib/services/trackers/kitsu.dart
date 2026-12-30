@@ -1,4 +1,4 @@
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
@@ -7,17 +7,14 @@ import 'dart:convert';
 
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/models/oauth.dart';
-import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 
 import 'base_tracker.dart';
 import 'expiring_oauth_tracker.dart';
 import 'tracker_account.dart';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/services/trackers/tracker_response.dart';
 import 'package:mangayomi/utils/error_toast.dart';
-part 'kitsu.g.dart';
 
 int? kitsuMediaId(Map<String, dynamic> entry, String type) {
   final id = entry['relationships']?[type]?['data']?['id'];
@@ -30,9 +27,10 @@ Map<int, Map<String, dynamic>> kitsuIncludedById(Map<String, dynamic> body) => {
     ?int.tryParse(e['id'].toString()): e['attributes'] as Map<String, dynamic>,
 };
 
-@riverpod
-class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+class Kitsu extends BaseTracker with ExpiringOAuthTracker {
+  Kitsu(super.signIn, [super.itemType]);
+
+  late final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   final String _clientId =
       'dd031b32d2f56c990b1425efe6c42ad847e7fe3ab46bf1299f05ecd856bdb7dd';
   final String _clientSecret =
@@ -52,13 +50,6 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
 
   String _mediaUrl(String type, int id) => 'https://kitsu.app/$type/$id';
 
-  @override
-  void build({
-    required int syncId,
-    ItemType? itemType,
-    required dynamic widgetRef,
-  }) {}
-
   Future<bool?> login(String username, String password) async {
     try {
       final request = MultipartRequest('POST', Uri.parse(_loginUrl));
@@ -69,7 +60,7 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
         'client_id': _clientId,
         'client_secret': _clientSecret,
       });
-      final response = await request.send();
+      final response = await http.send(request);
       if (response.statusCode != 200) {
         return response.statusCode == 400 || response.statusCode == 401
             ? false
@@ -83,18 +74,16 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
             .add(Duration(seconds: res['expires_in']))
             .millisecondsSinceEpoch;
       final currentUser = await _getCurrentUser(aKOAuth.accessToken!);
-      widgetRef
-          .read(tracksProvider(syncId: syncId).notifier)
-          .login(
-            TrackPreference(
-              username: currentUser.$1.id,
-              displayName: currentUser.$1.name,
-              avatarUrl: currentUser.$1.avatarUrl,
-              syncId: syncId,
-              prefs: jsonEncode({"ratingSystem": currentUser.$2}),
-              oAuth: jsonEncode(aKOAuth.toJson()),
-            ),
-          );
+      await signIn.login(
+        TrackPreference(
+          username: currentUser.$1.id,
+          displayName: currentUser.$1.name,
+          avatarUrl: currentUser.$1.avatarUrl,
+          syncId: syncId,
+          prefs: jsonEncode({"ratingSystem": currentUser.$2}),
+          oAuth: jsonEncode(aKOAuth.toJson()),
+        ),
+      );
 
       return true;
     } catch (e, stackTrace) {
@@ -426,7 +415,7 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
   }
 
   String _getUserId() {
-    final track = widgetRef.read(tracksProvider(syncId: syncId));
+    final track = account;
     return track!.username!;
   }
 
@@ -474,27 +463,6 @@ class Kitsu extends _$Kitsu with ExpiringOAuthTracker implements BaseTracker {
 
   String? _toKitsuScore(int score) {
     return score > 0 ? (score * 2).toString() : null;
-  }
-
-  @override
-  String displayScore(int score) {
-    throw UnimplementedError();
-  }
-
-  @override
-  (int, int) getScoreValue() {
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<bool> checkRefresh() async {
-    try {
-      await getAccessToken();
-      return true;
-    } catch (e, stack) {
-      recordError(e, stack: stack, source: 'kitsu');
-      return false;
-    }
   }
 }
 

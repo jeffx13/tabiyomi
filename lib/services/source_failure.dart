@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/source_answers.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/utils/web_view.dart';
 
 enum SourceProblem {
   empty,

@@ -64,7 +64,7 @@ var _arguments = const <String>[];
 
 void main(List<String> args) async {
   _arguments = args;
-  runZonedGuarded(
+  await runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
       RotationLock.start();

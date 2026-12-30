@@ -44,6 +44,21 @@ void main() {
     expect(history(), 2, reason: 'the one asked for');
   });
 
+  journey('the page is told where a finger lifts, or that the system took it', (
+    tester,
+  ) async {
+    final page = await openAndShow(tester, 1);
+    page.calls.clear();
+    final finger = await tester.startGesture(const Offset(120, 300));
+    expect(page.calls, isEmpty);
+    await finger.up();
+    await (await tester.startGesture(const Offset(120, 300))).cancel();
+    expect(
+      [for (final (name, args) in page.calls) '$name$args'],
+      ['fingerLifted[120.0, 300.0]', 'fingerLifted[]'],
+    );
+  });
+
   journey('its last screen finishes a chapter, unless turned back to', (
     tester,
   ) async {

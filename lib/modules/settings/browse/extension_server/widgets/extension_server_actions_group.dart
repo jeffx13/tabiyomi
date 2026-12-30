@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/settings/browse/extension_server/extension_server_install.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
+import 'package:mangayomi/utils/file_size.dart';
 import 'package:shiori/shiori.dart';
 
 class ExtensionServerActionsGroup extends StatelessWidget {

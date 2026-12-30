@@ -18,7 +18,7 @@ import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart'
 import 'package:mangayomi/modules/book_reader/book_reading.dart';
 import 'package:mangayomi/modules/book_reader/read_aloud_bar.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
+import 'package:mangayomi/utils/file_size.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:shiori/shiori.dart';
 

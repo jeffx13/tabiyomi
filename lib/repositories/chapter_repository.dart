@@ -113,9 +113,21 @@ class ChapterRepository {
             .isTrailerEqualTo(true)
             .countSync();
 
-  int countedByMangaId(int? mangaId) => mangaId == null
+  int countedByMangaId(int? mangaId, {List<String> without = const []}) =>
+      mangaId == null
       ? 0
-      : _of(mangaId).filter().not().isTrailerEqualTo(true).countSync();
+      : _withoutGroups(
+          _of(mangaId).filter().not().isTrailerEqualTo(true),
+          without,
+        ).countSync();
+
+  QueryBuilder<Chapter, Chapter, QAfterFilterCondition> _withoutGroups(
+    QueryBuilder<Chapter, Chapter, QAfterFilterCondition> chapters,
+    List<String> groups,
+  ) => chapters.optional(
+    groups.isNotEmpty,
+    (q) => q.not().anyOf(groups, (q, group) => q.scanlatorEqualTo(group)),
+  );
 
   int countByMangaId(int? mangaId) =>
       mangaId == null ? 0 : _of(mangaId).countSync();
@@ -135,18 +147,15 @@ class ChapterRepository {
             .count();
 
   int unreadOf(int mangaId, {List<String> without = const []}) =>
-      _of(mangaId)
-          .filter()
-          .not()
-          .isReadEqualTo(true)
-          .not()
-          .isTrailerEqualTo(true)
-          .optional(
-            without.isNotEmpty,
-            (q) =>
-                q.not().anyOf(without, (q, group) => q.scanlatorEqualTo(group)),
-          )
-          .countSync();
+      _withoutGroups(
+        _of(mangaId)
+            .filter()
+            .not()
+            .isReadEqualTo(true)
+            .not()
+            .isTrailerEqualTo(true),
+        without,
+      ).countSync();
 
   Future<int> countByFavoriteItemType(ItemType itemType) => isar.chapters
       .filter()

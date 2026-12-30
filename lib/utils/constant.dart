@@ -2,7 +2,6 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
-import 'package:mangayomi/providers/l10n_providers.dart';
 
 const defaultUserAgent =
     "Mozilla/5.0 (Linux; Android 13; 22081212UG Build/TKQ1.220829.002; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/114.0.5735.131 Mobile Safari/537.36";
@@ -17,33 +16,6 @@ const plainUserAgent = 'MediaReader/1.0';
 const appMarkAsset = 'assets/app_icons/mark.png';
 
 const transparentAsset = 'assets/transparent.png';
-
-String getMangaStatusName(Status status, BuildContext context) {
-  final l10n = l10nLocalizations(context)!;
-  return switch (status) {
-    Status.ongoing => l10n.ongoing,
-    Status.onHiatus => l10n.on_hiatus,
-    Status.canceled => l10n.canceled,
-    Status.completed => l10n.completed,
-    Status.publishingFinished => l10n.publishing_finished,
-    _ => l10n.unknown,
-  };
-}
-
-String getTrackStatus(TrackStatus status, BuildContext context) {
-  final l10n = l10nLocalizations(context)!;
-  return switch (status) {
-    TrackStatus.watching => l10n.watching,
-    TrackStatus.reWatching => l10n.re_watching,
-    TrackStatus.planToWatch => l10n.plan_to_watch,
-    TrackStatus.reading => l10n.reading,
-    TrackStatus.completed => l10n.tracker_status_completed,
-    TrackStatus.onHold => l10n.on_hold,
-    TrackStatus.dropped => l10n.dropped,
-    TrackStatus.planToRead => l10n.plan_to_read,
-    TrackStatus.reReading => l10n.re_reading,
-  };
-}
 
 TrackStatus toTrackStatus(TrackStatus status, ItemType itemType, int syncId) {
   return itemType == ItemType.anime && syncId == 2

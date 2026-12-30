@@ -32,6 +32,7 @@ import 'package:mangayomi/providers/downloads_state_provider.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -399,6 +400,37 @@ void main() {
       await restore(before);
       expect(here(), (1.0, 1, ''), reason: 'the copy takes it back');
     });
+  });
+
+  testWidgets('what waits for a tracker is in the copy to roll back to alone', (
+    tester,
+  ) async {
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
+    final waiting = <bool, (bool?, List<TrackField>?)>{};
+    await tester.runAsync(() async {
+      await trackRepository.save(
+        Track(
+            status: TrackStatus.reading,
+            syncId: 2,
+            mangaId: isar.mangas.where().findFirstSync()!.id,
+          )
+          ..pendingSync = true
+          ..changedByHand = [TrackField.score],
+      );
+      for (final safetyCopy in [true, false]) {
+        final path = await writeMangayomiBackupZip(
+          directory: directory.path,
+          encrypt: false,
+          safetyCopy: safetyCopy,
+        );
+        await ref.read(doRestoreProvider(path: path, context: ctx).future);
+        final link = isar.tracks.where().findAllSync().single;
+        waiting[safetyCopy] = (link.pendingSync, link.changedByHand);
+      }
+    });
+    expect(waiting[true]!.$1, isTrue);
+    expect(waiting[true]!.$2, [TrackField.score]);
+    expect(waiting[false], (null, null));
   });
 
   testWidgets('saved words come back once, whichever way they are restored', (

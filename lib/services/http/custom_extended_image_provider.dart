@@ -11,11 +11,11 @@ import 'package:flutter/widgets.dart';
 import 'package:http_client_helper/http_client_helper.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/http/image_cache_eviction.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
 import 'package:mangayomi/services/http/image_download.dart';
 import 'package:mangayomi/services/http/page_load_error.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
+import 'package:mangayomi/utils/web_view.dart';
 import 'package:path/path.dart';
 import 'package:extended_image_library/src/network/extended_network_image_provider.dart'
     as image_provider;
@@ -327,7 +327,7 @@ class CustomExtendedNetworkImageProvider
     try {
       return await future;
     } finally {
-      _inFlightRequests.remove(md5Key);
+      unawaited(_inFlightRequests.remove(md5Key));
     }
   }
 
@@ -338,58 +338,43 @@ class CustomExtendedNetworkImageProvider
   ) async {
     final Directory cacheImagesDirectory = await StorageProvider()
         .createCacheDirectory(imageCacheFolderName);
-    Uint8List? data;
-    final File cacheFile = File(join(cacheImagesDirectory.path, md5Key));
+    final cacheFile = File(join(cacheImagesDirectory.path, md5Key));
 
+    Uint8List? kept;
     if (await cacheFile.exists()) {
-      if (key.cacheMaxAge != null) {
-        final DateTime now = DateTime.now();
-        final DateTime lastModified = await cacheFile.lastModified();
-        if (now.difference(lastModified) > key.cacheMaxAge!) {
-          try {
-            await cacheFile.delete();
-          } catch (_) {}
-        } else {
-          data = await cacheFile.readAsBytes();
-          unawaited(cacheFile.setLastModified(now).catchError((_) {}));
-        }
-      } else {
-        data = await cacheFile.readAsBytes();
-        unawaited(cacheFile.setLastModified(DateTime.now()).catchError((_) {}));
+      final bytes = await cacheFile.readAsBytes();
+      if (bytes.isNotEmpty) kept = bytes;
+      final now = DateTime.now();
+      final age = now.difference(await cacheFile.lastModified());
+      if (kept != null &&
+          (key.cacheMaxAge == null || age <= key.cacheMaxAge!)) {
+        unawaited(cacheFile.setLastModified(now).catchError((_) {}));
+        return kept;
       }
-      if (data != null && data.isEmpty) {
-        data = null;
+    }
+
+    final existingRequest = _inFlightRequests[md5Key];
+    if (existingRequest != null) return await existingRequest;
+
+    final future = _loadNetwork(key, chunkEvents).then(
+      (data) => data ?? kept,
+      onError: (Object error, StackTrace stack) =>
+          kept ?? Error.throwWithStackTrace(error, stack),
+    );
+    _inFlightRequests[md5Key] = future;
+
+    try {
+      final data = await future;
+      if (data != null && !identical(data, kept)) {
         try {
-          await cacheFile.delete();
+          await writeImageCacheFile(cacheFile, data);
+          ImageCacheEviction.evictOldestIfNeededThrottled(cacheImagesDirectory);
         } catch (_) {}
       }
+      return data;
+    } finally {
+      unawaited(_inFlightRequests.remove(md5Key));
     }
-
-    if (data == null) {
-      final existingRequest = _inFlightRequests[md5Key];
-      if (existingRequest != null) {
-        return await existingRequest;
-      }
-
-      final future = _loadNetwork(key, chunkEvents);
-      _inFlightRequests[md5Key] = future;
-
-      try {
-        data = await future;
-        if (data != null) {
-          try {
-            await writeImageCacheFile(cacheFile, data);
-            ImageCacheEviction.evictOldestIfNeededThrottled(
-              cacheImagesDirectory,
-            );
-          } catch (_) {}
-        }
-      } finally {
-        _inFlightRequests.remove(md5Key);
-      }
-    }
-
-    return data;
   }
 
   Future<Uint8List?> _loadNetwork(

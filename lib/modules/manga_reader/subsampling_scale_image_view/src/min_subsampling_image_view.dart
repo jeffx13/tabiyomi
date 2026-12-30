@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/modules/manga_reader/utils/page_image.dart';
 import 'package:mangayomi/services/http/page_load_error.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/modules/manga_reader/utils/page_sharpen.dart';
@@ -14,7 +15,6 @@ import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/settings/reader/reader_screen.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/error_toast.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/modules/manga_reader/subsampling_scale_image_view/subsampling_scale_image_view.dart';
 import 'package:mangayomi/modules/manga_reader/subsampling_scale_image_view/src/ffi_image_decoder.dart'
     show imageFromNativePixels;
@@ -262,7 +262,7 @@ class _MinSubsamplingImageState extends ConsumerState<MinSubsamplingImage> {
         ?.recover(data, error, url);
     if (!mounted || !identical(data, widget.data)) return;
     if (again ?? false) {
-      _loadImage(refresh: true);
+      unawaited(_loadImage(refresh: true));
       return;
     }
     data.fail(error);

@@ -46,4 +46,17 @@ void main() {
     expect(built[200]!.disposed, isTrue);
     expect(built[206]!.disposed, isFalse, reason: 'still cached');
   });
+
+  test('a source is run anew once its settings changed', () async {
+    await withExtensionService(aidoku(300), '', (_) async {});
+    await withExtensionService(aidoku(30), '', (_) async {});
+    final before = built[30]!;
+
+    forgetExtensionService(30);
+    await withExtensionService(aidoku(30), '', (_) async {});
+
+    expect(before.disposed, isTrue);
+    expect(built[30], isNot(same(before)));
+    expect(built[300]!.disposed, isFalse);
+  });
 }

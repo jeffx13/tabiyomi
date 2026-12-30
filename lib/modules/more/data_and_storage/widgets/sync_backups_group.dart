@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/utils/file_size.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/auto_backup.dart';
@@ -11,7 +12,6 @@ import 'package:mangayomi/services/sync/host_backups.dart';
 import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/localized_message.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;

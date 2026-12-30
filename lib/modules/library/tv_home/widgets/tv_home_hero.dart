@@ -12,7 +12,6 @@ import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/modules/library/tv_home/tv_home_layout.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
-import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
@@ -154,9 +153,8 @@ class _HeroContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final image = resolveCoverImage(manga, ref);
-    final total = chapterRepository.countedByMangaId(manga.id);
-    final read = chapterRepository.countReadByMangaId(manga.id);
-    final unread = manga.unreadChaptersCount(settingsRepository.current);
+    final (:all, :read) = manga.chaptersRead(settingsRepository.current);
+    final unread = all - read;
     final resume =
         resumeTargetFor(
           manga,
@@ -165,9 +163,7 @@ class _HeroContent extends ConsumerWidget {
         firstUnreadChapterFor(manga);
     final posMs = int.tryParse(resume?.lastPageRead ?? '') ?? 0;
 
-    final progress = (total > 0 && read > 0 && read < total)
-        ? read / total
-        : 0.0;
+    final progress = read < all ? read / all : 0.0;
     final hasBar = progress > 0;
 
     final metaBits = <String>[
@@ -291,7 +287,7 @@ class _HeroContent extends ConsumerWidget {
                               ),
                               const SizedBox(width: 10),
                               Text(
-                                '$read / $total',
+                                '$read / $all',
                                 style: TextStyle(
                                   color: Colors.white.withValues(
                                     alpha: Alphas.secondary,

@@ -1,6 +1,6 @@
 import 'package:d4rt/d4rt.dart';
 import 'package:flutter_qjs/flutter_qjs.dart';
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/eval/http_response_extensions.dart';
 import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/services/http/m_client.dart';
@@ -12,9 +12,8 @@ class JsHttpClient {
   JsHttpClient(this.runtime, {this.site});
 
   void init() {
-    InterceptedClient? shared;
-    InterceptedClient client() =>
-        shared ??= MClient.init(useDefaultUserAgent: true);
+    Client? shared;
+    Client client() => shared ??= MClient.init(useDefaultUserAgent: true);
 
     for (final method in ['head', 'get', 'post', 'put', 'delete', 'patch']) {
       runtime.onMessage('http_$method', (dynamic args) async {

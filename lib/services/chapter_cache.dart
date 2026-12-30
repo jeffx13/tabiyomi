@@ -2,13 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:extended_image_library/extended_image_library.dart'
+    show keyToMd5;
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/page.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 
 class ChapterCache {
@@ -152,7 +154,8 @@ class ChapterCache {
             .toList(),
       };
 
-      await file.writeAsString(jsonEncode(data), flush: true);
+      await file.writeWholeString(jsonEncode(data));
+      // Don't await the trim, opening a chapter waits on this write
       unawaited(trimCache());
     } catch (error, stackTrace) {
       recordError(error, stack: stackTrace, source: 'chapter_cache');
@@ -166,10 +169,7 @@ class ChapterCache {
       final file = await _getCacheFile(chapter);
       if (!await file.exists()) return;
       final list = jsonDecode(await file.readAsString()) as Map;
-      await file.writeAsString(
-        jsonEncode({...list, 'timestamp': 0}),
-        flush: true,
-      );
+      await file.writeWholeString(jsonEncode({...list, 'timestamp': 0}));
     } catch (error, stackTrace) {
       recordError(error, stack: stackTrace, source: 'chapter_cache');
     }
@@ -222,7 +222,7 @@ class ChapterCache {
         await file.setLastModified(now());
         return;
       }
-      await file.writeAsString(jsonEncode({'text': text}), flush: true);
+      await file.writeWholeString(jsonEncode({'text': text}));
       await file.setLastModified(now());
       final mine = 'text-${chapter.mangaId}-';
       final kept = [

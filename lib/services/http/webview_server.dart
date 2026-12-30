@@ -6,23 +6,17 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart'
     as flutter_inappwebview;
-import 'package:mangayomi/services/http/cloudflare_challenge.dart';
 import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/services/http/request_headers.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
+import 'package:mangayomi/services/http/site_cookies.dart';
+import 'package:mangayomi/services/http/source_answers.dart';
+import 'package:mangayomi/services/http/webview_address.dart';
 import 'package:mangayomi/services/remote_webview/remote_webview_host.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/toast.dart';
+import 'package:mangayomi/utils/web_view.dart';
 
-int cfPort = 0;
-
-String webviewBridgeToken = '';
-
-Map<String, String> get webviewServerHeaders => {
-  HttpHeaders.contentTypeHeader: 'application/json',
-  RemoteWebViewHost.tokenHeader: webviewBridgeToken,
-};
 HttpServer? _cfServer;
 
 @visibleForTesting
@@ -127,8 +121,8 @@ Future<void> _handleResolveCf(HttpRequest request) async {
     if (url == null) {
       request.response
         ..statusCode = HttpStatus.badRequest
-        ..write(jsonEncode({'error': 'Missing url parameter'}))
-        ..close();
+        ..write(jsonEncode({'error': 'Missing url parameter'}));
+      unawaited(request.response.close());
       return;
     }
 
@@ -137,13 +131,24 @@ Future<void> _handleResolveCf(HttpRequest request) async {
         await _solveOncePerHost(url, refused);
     request.response
       ..headers.contentType = ContentType.json
-      ..write(jsonEncode({'result': solved}))
-      ..close();
+      ..write(jsonEncode({'result': solved}));
+    unawaited(request.response.close());
   } catch (e) {
     request.response
       ..statusCode = HttpStatus.badRequest
-      ..write(jsonEncode({'error': 'Invalid JSON'}))
-      ..close();
+      ..write(jsonEncode({'error': 'Invalid JSON'}));
+    unawaited(request.response.close());
+  }
+}
+
+Future<bool> siteStillAsks(String url, {Map<String, String>? headers}) async {
+  try {
+    final answer = await MClient.init(showCloudFlareError: false)
+        .get(Uri.parse(url), headers: headers)
+        .timeout(const Duration(seconds: 10));
+    return isSiteCheck(answer);
+  } catch (_) {
+    return true;
   }
 }
 
@@ -206,14 +211,14 @@ Future<bool> _solveInWebView(String url, String? refused) async {
       });
 
       if (found && !solved) {
-        await MClient.setCookie(loaded.toString(), ua, controller);
+        await SiteCookies.keep(loaded.toString(), ua, controller);
         // Set after saving, the retry reads the cookies
         solved = true;
       }
     },
   );
 
-  headlessWebView.run();
+  unawaited(headlessWebView.run());
 
   await Future.doWhile(() async {
     timeOut = time == 15;
@@ -225,7 +230,7 @@ Future<bool> _solveInWebView(String url, String? refused) async {
     return true;
   });
   try {
-    headlessWebView.dispose();
+    unawaited(headlessWebView.dispose());
   } catch (_) {}
   return solved;
 }
@@ -310,12 +315,12 @@ Future<void> _evaluateJavascriptViaWebview(HttpRequest request) async {
     }
     request.response
       ..headers.contentType = ContentType.json
-      ..write(jsonEncode({'result': response}))
-      ..close();
+      ..write(jsonEncode({'result': response}));
+    unawaited(request.response.close());
   } catch (_) {
     request.response
       ..statusCode = HttpStatus.badRequest
-      ..write(jsonEncode({'error': 'Invalid JSON'}))
-      ..close();
+      ..write(jsonEncode({'error': 'Invalid JSON'}));
+    unawaited(request.response.close());
   }
 }

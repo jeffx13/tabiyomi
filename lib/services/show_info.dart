@@ -8,6 +8,7 @@ import 'package:mangayomi/services/episode_match.dart';
 import 'package:mangayomi/services/releases/airing_store.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -77,10 +78,7 @@ class ShowInfoStore {
     _memory[mangaId] = info;
     try {
       final file = await _file(mangaId);
-      await file.parent.create(recursive: true);
-      final temporary = File('${file.path}.tmp');
-      await temporary.writeAsString(jsonEncode(info.toJson()), flush: true);
-      await temporary.rename(file.path);
+      await file.writeWholeString(jsonEncode(info.toJson()));
     } catch (error) {
       AppLogger.log('[episodes] $error', logLevel: LogLevel.warning);
     }

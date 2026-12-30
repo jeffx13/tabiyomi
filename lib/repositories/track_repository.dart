@@ -208,6 +208,20 @@ class TrackRepository {
     });
   });
 
+  Future<void> saveLink(Track link) {
+    final old = findBySyncIdAndMangaId(
+      link.syncId,
+      link.mangaId,
+      season: link.season,
+    );
+    if (old != null) {
+      link
+        ..id = old.id
+        ..clientId = old.clientId;
+    }
+    return save(link);
+  }
+
   Future<void> delete(Track track) => dbWriteQueue.run(() {
     isar.writeTxnSync(() {
       isar.tracks.deleteSync(track.id!);

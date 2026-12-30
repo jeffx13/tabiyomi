@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/sign_ins_change.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:path/path.dart' as p;
@@ -121,5 +122,5 @@ Future<List<LibrarySafetySnapshot>> _allSnapshots() async =>
 
 Future<void> _writeSnapshots(List<LibrarySafetySnapshot> kept) async {
   final list = await _snapshotList();
-  await list.writeAsString(jsonEncode([for (final s in kept) s.toJson()]));
+  await list.writeWholeString(jsonEncode([for (final s in kept) s.toJson()]));
 }

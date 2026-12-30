@@ -9,7 +9,7 @@ import 'package:mangayomi/models/listed_season.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_search.dart';
-import 'package:mangayomi/providers/track_state_providers.dart';
+import 'package:mangayomi/providers/tracker_sync.dart';
 import 'package:mangayomi/modules/title/widgets/tracker_facts.dart';
 import 'package:mangayomi/modules/widgets/count_down.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
@@ -192,15 +192,11 @@ class _TrackerWidgetSearchState extends ConsumerState<TrackerWidgetSearch> {
       _loading = true;
       _error = null;
     });
-    Future<List<TrackSearch>> ask(String query) => ref
-        .read(
-          trackStateProvider(
-            track: widget.track,
-            itemType: widget.itemType,
-            widgetRef: ref,
-          ).notifier,
-        )
-        .search(query);
+    final tracker = ref
+        .read(trackersProvider)
+        .of(widget.track.syncId!, widget.itemType);
+    Future<List<TrackSearch>> ask(String query) =>
+        tracker.search(query, tracker.isManga);
     try {
       final query = _controller.text.trim();
       var asked = query;

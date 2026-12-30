@@ -12,14 +12,9 @@ import 'package:mangayomi/repositories/vocabulary_repository.dart';
 
 /// Send after the rows, the host reuses deleted ids for new rows
 class UntoldRemovals {
-  UntoldRemovals.read() {
-    for (final part in changedPartRepository.getAll()) {
-      _parts.add(part.id!);
-      final entity = _entities[part.actionType];
-      final id = part.clientId;
-      if (entity != null && id != null) (_ids[entity] ??= {}).add(id);
-    }
-  }
+  UntoldRemovals.read()
+    : _parts = [for (final part in changedPartRepository.getAll()) part.id!],
+      _ids = _recorded();
 
   static const _entities = {
     ActionType.removeCategory: 'categories',
@@ -31,8 +26,22 @@ class UntoldRemovals {
     ActionType.removeWord: 'words',
   };
 
-  final _parts = <int>[];
-  final _ids = <String, Set<int>>{};
+  static Map<String, Set<int>> _recorded() {
+    final ids = <String, Set<int>>{};
+    for (final part in changedPartRepository.getAll()) {
+      final entity = _entities[part.actionType];
+      final id = part.clientId;
+      if (entity != null && id != null) (ids[entity] ??= {}).add(id);
+    }
+    return ids;
+  }
+
+  final List<int> _parts;
+  final Map<String, Set<int>> _ids;
+
+  late var _held = _ids;
+
+  void readAgain() => _held = _recorded();
 
   bool get anyCameBack =>
       _ids.entries.any((kind) => kind.value.any((id) => _isHere(kind.key, id)));
@@ -50,7 +59,7 @@ class UntoldRemovals {
       null;
 
   bool _gone(String entity, Object? id) =>
-      (_ids[entity]?.contains(id) ?? false) && !_isHere(entity, id as int);
+      (_held[entity]?.contains(id) ?? false) && !_isHere(entity, id as int);
 
   bool holds(String entity, Map<String, dynamic> row) =>
       _gone(entity, row['clientId']);

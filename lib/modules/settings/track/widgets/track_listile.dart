@@ -3,7 +3,7 @@ import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
-import 'package:mangayomi/providers/track_providers.dart';
+import 'package:mangayomi/providers/tracker_sync.dart';
 import 'package:mangayomi/modules/more/widgets/dialog_actions.dart';
 import 'package:mangayomi/modules/widgets/tracker_account_avatar.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -53,8 +53,7 @@ class TrackListile extends ConsumerWidget {
           ? () => showLogOutDialog(
               context,
               serviceName: trackInfos(id).$2,
-              onLogOut: () =>
-                  ref.read(tracksProvider(syncId: id).notifier).logout(),
+              onLogOut: () => ref.read(trackersProvider).of(id).signIn.logout(),
             )
           : onTap,
     );

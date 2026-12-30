@@ -3,14 +3,13 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:mangayomi/services/external_browser.dart';
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:intl/intl.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/models/oauth.dart';
-import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
@@ -18,10 +17,8 @@ import 'base_tracker.dart';
 import 'expiring_oauth_tracker.dart';
 import 'tracker_account.dart';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/services/trackers/tracker_response.dart';
 import 'package:mangayomi/utils/error_toast.dart';
-part 'myanimelist.g.dart';
 
 Uri malSearchUri(String baseApiUrl, String query, bool isManga) {
   final item = isManga ? "manga" : "anime";
@@ -72,11 +69,10 @@ List<TrackSearch> malSearchResults(
     _malTrackSearch(e["node"] as Map<String, dynamic>, isManga, syncId),
 ];
 
-@riverpod
-class MyAnimeList extends _$MyAnimeList
-    with ExpiringOAuthTracker
-    implements BaseTracker {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+class MyAnimeList extends BaseTracker with ExpiringOAuthTracker {
+  MyAnimeList(super.signIn, [super.itemType]);
+
+  late final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   static const _baseOAuthUrl = 'https://myanimelist.net/v1/oauth2';
   static const _baseApiUrl = 'https://api.myanimelist.net/v2';
   String codeVerifier = "";
@@ -88,13 +84,6 @@ class MyAnimeList extends _$MyAnimeList
   String getFallbackClientId(String usedId) {
     return usedId == _desktopClientId ? _mobileClientId : _desktopClientId;
   }
-
-  @override
-  void build({
-    required int syncId,
-    required ItemType? itemType,
-    required dynamic widgetRef,
-  }) {}
 
   Future<bool?> login() async {
     final callbackUrlScheme = _isDesktop
@@ -114,7 +103,7 @@ class MyAnimeList extends _$MyAnimeList
       final oAuthData = await _getOAuth(code);
       final oAuth = buildExpiringOAuth(oAuthData, _clientId);
       final username = await _getUserName(oAuth.accessToken!);
-      _saveOAuth(username, oAuth);
+      await _saveOAuth(username, oAuth);
 
       return true;
     } catch (error, stackTrace) {
@@ -153,19 +142,17 @@ class MyAnimeList extends _$MyAnimeList
         await tryRefresh(getFallbackClientId(primaryClientId));
   }
 
-  void _saveOAuth(TrackerAccount user, OAuth oAuth) {
-    widgetRef
-        .read(tracksProvider(syncId: syncId).notifier)
-        .login(
-          TrackPreference(
-            syncId: syncId,
-            username: user.id,
-            displayName: user.name,
-            avatarUrl: user.avatarUrl,
-            prefs: "",
-            oAuth: jsonEncode(oAuth.toJson()),
-          ),
-        );
+  Future<void> _saveOAuth(TrackerAccount user, OAuth oAuth) {
+    return signIn.login(
+      TrackPreference(
+        syncId: syncId,
+        username: user.id,
+        displayName: user.name,
+        avatarUrl: user.avatarUrl,
+        prefs: "",
+        oAuth: jsonEncode(oAuth.toJson()),
+      ),
+    );
   }
 
   @override
@@ -448,28 +435,5 @@ class MyAnimeList extends _$MyAnimeList
     );
     ensureTrackerAnswered(trackerName, response);
     return response;
-  }
-
-  @override
-  String displayScore(int score) {
-    throw UnimplementedError();
-  }
-
-  @override
-  (int, int) getScoreValue() {
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<bool> checkRefresh() async {
-    try {
-      await getAccessToken();
-      AppLogger.log("Refreshed MAL token!");
-      return true;
-    } catch (e) {
-      AppLogger.log("Failed to refresh MAL token:", logLevel: LogLevel.error);
-      AppLogger.log(e.toString(), logLevel: LogLevel.error);
-      return false;
-    }
   }
 }

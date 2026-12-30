@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
@@ -12,6 +11,7 @@ import 'package:mangayomi/modules/history/history_entry.dart';
 import 'package:mangayomi/modules/library/providers/book_progress.dart';
 import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
+import 'package:mangayomi/modules/library/providers/library_settings_provider.dart';
 import 'package:mangayomi/modules/title/chapter_bulk_actions.dart';
 import 'package:mangayomi/modules/widgets/text_lines_height.dart';
 import 'package:mangayomi/modules/widgets/whole_text.dart';
@@ -29,6 +29,7 @@ import 'package:mangayomi/services/reader/chapter_progress.dart';
 import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/router/push_router.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/toast.dart';
@@ -137,18 +138,10 @@ final _continueEntriesProvider = Provider.autoDispose
       );
       ref.watch(
         getSettingsStreamProvider.select(
-          (settings) => switch (settings.value) {
-            final s? => jsonEncode([
-              s.updatedAt,
-              s.filterScanlatorList,
-              s.chapterFilterUnreadList,
-              s.chapterFilterBookmarkedList,
-              s.chapterFilterDownloadedList,
-            ]),
-            null => null,
-          },
+          (settings) => settings.value?.updatedAt,
         ),
       );
+      ref.watch(chapterFiltersProvider);
       final onDevice = ref.watch(downloadedOnlyStateProvider)
           ? ref.watch(downloadedChapterIdsProvider).value ?? const <int>{}
           : null;
@@ -162,7 +155,7 @@ final _continueEntriesProvider = Provider.autoDispose
         chaptersByIds: chapterRepository.getAllByIds,
         mangaByIds: mangaRepository.getAllByIds,
         pickUp: (manga, last) =>
-            chapterRepository.unreadOf(manga.id!) == 0 ||
+            manga.unreadChaptersCount(settingsRepository.current) == 0 ||
                 !(manga.isLocalArchive ?? false) &&
                     !(titlesOnDevice?.contains(manga.id) ?? true)
             ? last
@@ -178,10 +171,7 @@ final _continueEntriesProvider = Provider.autoDispose
 
 double _progress(Manga manga) {
   if (isBookTitle(manga)) return (bookPercentRead(manga.chapters) ?? 0) / 100;
-  final total = chapterRepository.countedByMangaId(manga.id);
-  return total == 0
-      ? 0
-      : chapterRepository.countReadByMangaId(manga.id) / total;
+  return manga.shareRead(settingsRepository.current);
 }
 
 class ContinueShelf extends ConsumerWidget {

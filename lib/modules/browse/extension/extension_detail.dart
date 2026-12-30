@@ -6,6 +6,7 @@ import 'package:mangayomi/modules/browse/widgets/source_code_error_banner.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/services/http/site_cookies.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
@@ -18,7 +19,6 @@ import 'package:mangayomi/modules/browse/widgets/extension_server_warning_banner
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/get_source_baseurl.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/services/external_browser.dart';
@@ -140,7 +140,7 @@ class _ExtensionDetailState extends ConsumerState<ExtensionDetail> {
                       source.baseUrl ?? '',
                       ref.read(sourceBaseUrlProvider(source: source)),
                     }) {
-                      await MClient.deleteAllCookies(address);
+                      await SiteCookies.forget(address);
                     }
                     botToast(l10n.cookies_deleted);
                   },

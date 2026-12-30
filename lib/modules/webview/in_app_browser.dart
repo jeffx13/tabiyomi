@@ -2,7 +2,8 @@ import 'dart:collection';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:mangayomi/eval/lnreader/preferences.dart';
-import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/services/http/site_cookies.dart';
+import 'package:mangayomi/utils/web_view.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class MyInAppBrowser extends InAppBrowser {
@@ -54,7 +55,7 @@ Future<void> keepSignIn(InAppWebViewController controller, String url) async {
   Future<Object?> evaluate(String script) =>
       controller.evaluateJavascript(source: script);
   final ua = await evaluate('navigator.userAgent');
-  await MClient.setCookie(url, '${ua ?? ''}', controller);
+  await SiteCookies.keep(url, '${ua ?? ''}', controller);
   await LnReaderPreferences.keepWebStorage(url, evaluate);
 }
 

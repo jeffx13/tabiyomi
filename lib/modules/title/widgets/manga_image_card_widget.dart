@@ -307,7 +307,7 @@ Future<void> pushToMangaReaderDetail({
 
   final mang = await mangaRepository.findByIdAsync(mangaId);
   if (mang!.sourceId == null && !(mang.isLocalArchive ?? false)) {
-    await mangaRepository.save(mang..sourceId = sourceId);
+    await mangaRepository.bindSource(mangaId, sourceId);
   }
   if (!addToFavourite) {
     aimCoverFlight(mangaId);

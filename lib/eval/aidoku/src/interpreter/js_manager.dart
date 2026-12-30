@@ -6,9 +6,9 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart'
 import 'package:flutter_qjs/flutter_qjs.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/eval/js_runtime.dart';
-import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/services/http/webview_server.dart';
+import 'package:mangayomi/services/http/webview_address.dart';
 import 'package:mangayomi/src/rust/aidoku_wasm/host_js.dart' as rust_js;
+import 'package:mangayomi/utils/web_view.dart';
 
 import '../util/logger.dart';
 

@@ -11,6 +11,7 @@ import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/services/trackers/anilist_values.dart';
 import 'package:mangayomi/services/trackers/kitsu.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -113,20 +114,13 @@ class TitleScores {
     }
   }
 
-  Future<void> _writing = Future.value();
-
-  Future<void> _write(Map<String, dynamic> kept) =>
-      _writing = _writing.then((_) async {
-        try {
-          final file = await _file();
-          await file.parent.create(recursive: true);
-          final temporary = File('${file.path}.tmp');
-          await temporary.writeAsString(jsonEncode(kept), flush: true);
-          await temporary.rename(file.path);
-        } catch (e) {
-          AppLogger.log('scores not kept: $e', logLevel: LogLevel.warning);
-        }
-      });
+  Future<void> _write(Map<String, dynamic> kept) async {
+    try {
+      await (await _file()).writeWholeString(jsonEncode(kept));
+    } catch (e) {
+      AppLogger.log('scores not kept: $e', logLevel: LogLevel.warning);
+    }
+  }
 
   Future<double?> _ask(
     Manga manga,

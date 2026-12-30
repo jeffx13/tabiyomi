@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:d4rt/d4rt.dart';
-import 'package:http_interceptor/http_interceptor.dart';
-import 'package:mangayomi/eval/model/m_source.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/request_headers.dart';
+import 'package:mangayomi/services/http/source_client.dart';
 
 Future<T> _answer<T>(Future<T> request) => request.whenComplete(sourceAnswered);
 
@@ -15,14 +15,11 @@ class HttpBridge {
   final String? site;
 
   final clientBridgedClass = BridgedClass(
-    nativeType: InterceptedClient,
+    nativeType: SourceClient,
     name: 'Client',
     constructors: {
       '': (visitor, positionalArgs, namedArgs) {
         return MClient.init(
-          source: positionalArgs.isNotEmpty
-              ? positionalArgs[0] as MSource
-              : null,
           reqcopyWith: positionalArgs.length > 1
               ? (jsonDecode(positionalArgs[1] as String) as Map)
                     .cast<String, dynamic>()

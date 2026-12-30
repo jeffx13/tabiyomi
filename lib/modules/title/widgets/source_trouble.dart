@@ -7,11 +7,11 @@ import 'package:mangayomi/modules/title/detail_overflow_actions.dart';
 import 'package:mangayomi/modules/widgets/whole_text.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/extension_update.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
 import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/utils/utils.dart';
+import 'package:mangayomi/utils/web_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 

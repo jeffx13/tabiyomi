@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:mangayomi/modules/book_reader/own_fonts.dart';
+import 'package:mangayomi/utils/file_size.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/modules/book_reader/book_look.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
@@ -10,7 +11,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/book_reader/book_fonts.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:shiori/shiori.dart';
 
 class BookFontPicker extends ConsumerWidget {

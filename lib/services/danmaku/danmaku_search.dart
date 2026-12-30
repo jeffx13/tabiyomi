@@ -840,12 +840,10 @@ class DanmakuSearch extends ChangeNotifier {
     }
   }
 
-  static List<Danmaku> _placed(List<Danmaku> comments, int lacks) => lacks == 0
-      ? comments
-      : [
-          for (final one in comments)
-            if (one.time >= lacks) one.at(one.time - lacks),
-        ];
+  static List<Danmaku> _placed(List<Danmaku> comments, int lacks) => [
+    for (final one in comments)
+      if (one.time >= lacks) one.foundAt(one.time - lacks),
+  ];
 
   Future<void> _fetch(DanmakuResult result, int index) async {
     final parts = result._parts;

@@ -14,6 +14,7 @@ import 'package:mangayomi/modules/cast/cast_controller.dart';
 import 'package:mangayomi/modules/cast/cast_platform.dart';
 import 'package:mangayomi/modules/cast/casting.dart';
 import 'package:mangayomi/modules/player/anime_stream_page.dart';
+import 'package:mangayomi/modules/player/mixins/anime_episode_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_mpv_bridge_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_playback_failure_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_track_selection_mixin.dart';
@@ -56,6 +57,32 @@ List<List<Object?>> _orientations(WidgetTester tester) {
     },
   );
   return asked;
+}
+
+void _airPlays(WidgetTester tester) {
+  CastPlatform.debugSupported = true;
+  addTearDown(() => CastPlatform.debugSupported = null);
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(CastPlatform.channel, (call) async {
+    if (call.method == 'load') {
+      Timer.run(
+        () => messenger.handlePlatformMessage(
+          CastPlatform.channel.name,
+          const StandardMethodCodec().encodeMethodCall(
+            const MethodCall('playback', {
+              'position': 60,
+              'playing': true,
+              'buffering': false,
+              'external': true,
+              'ready': true,
+            }),
+          ),
+          null,
+        ),
+      );
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -253,29 +280,7 @@ void main() {
   testWidgets('a next episode that fails while casting keeps the cast', (
     tester,
   ) async {
-    CastPlatform.debugSupported = true;
-    addTearDown(() => CastPlatform.debugSupported = null);
-    final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(CastPlatform.channel, (call) async {
-      if (call.method == 'load') {
-        Timer.run(
-          () => messenger.handlePlatformMessage(
-            CastPlatform.channel.name,
-            const StandardMethodCodec().encodeMethodCall(
-              const MethodCall('playback', {
-                'position': 60,
-                'playing': true,
-                'buffering': false,
-                'external': true,
-                'ready': true,
-              }),
-            ),
-            null,
-          ),
-        );
-      }
-      return null;
-    });
+    _airPlays(tester);
     final page = await PlayerPage.open(
       tester,
       videos: (episode) => episode.id == 2
@@ -858,6 +863,58 @@ void main() {
     expect(page.saved(1).isRead, isTrue);
     await page.close();
   });
+
+  testWidgets('Next pressed just before a file ends still goes on', (
+    tester,
+  ) async {
+    final page = await PlayerPage.open(
+      tester,
+      videos: mp3,
+      picture: false,
+      settings: Settings()..autoPlayNextFile = false,
+    );
+    page.mpv.plays(const Duration(minutes: 24));
+    await page.away();
+    final answer = page.holdVideos();
+    final state = tester.state(find.byType(AnimeStreamPage));
+    (state as AnimeEpisodeMixin).playNextEpisode();
+    await page.settle();
+    expect(page.asked, contains(2));
+    page.mpv.ends();
+    await page.settle();
+    answer();
+    await page.until(() => page.mpv.opened.length == 2);
+    expect(page.mpv.opened.last, 'https://v.test/2.mp3');
+    await page.back();
+    await page.close();
+  });
+
+  testWidgets(
+    'a next file called off while casting leaves the TV its buttons',
+    (tester) async {
+      _airPlays(tester);
+      final page = await PlayerPage.open(tester, videos: mp3, picture: false);
+      page.mpv.plays(const Duration(minutes: 1));
+      await page.settle();
+      final state = tester.state(find.byType(AnimeStreamPage));
+      final cast = (state as AnimeCastMixin).cast;
+      unawaited(cast.startAirPlay('TV'));
+      await page.settle();
+      expect(cast.between, isFalse);
+
+      final answer = page.holdVideos();
+      state.castNext();
+      await page.settle();
+      expect(cast.between, isTrue);
+      expect((state as AnimeEpisodeMixin).stopFetching(), isTrue);
+      answer();
+      await page.settle();
+      expect((cast.active, cast.between), (true, false));
+      unawaited(cast.stop(resume: false));
+      await page.settle();
+      await page.close();
+    },
+  );
 
   testWidgets('a file of sound keeps the clock and battery, also after a '
       'double tap; a video hides them', (tester) async {

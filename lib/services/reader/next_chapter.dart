@@ -84,10 +84,7 @@ class PickUps {
       );
 
   static String _ownFilters(Settings settings, int id) => [
-    settings.filterScanlatorList
-        ?.where((e) => e.mangaId == id)
-        .firstOrNull
-        ?.scanlators,
+    settings.hiddenGroupsOf(id),
     settings.chapterFilterUnreadList
         ?.where((e) => e.mangaId == id)
         .firstOrNull

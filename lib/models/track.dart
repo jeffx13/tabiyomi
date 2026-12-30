@@ -105,11 +105,23 @@ class Track {
     updatedAt = json['updatedAt'] ?? 0;
     unlisted = json['unlisted'];
     season = json['season'];
+    pendingSync = json['pendingSync'];
+    changedByHand = [
+      for (final field in json['changedByHand'] as List? ?? const [])
+        TrackField.values[field],
+    ];
+    if (changedByHand!.isEmpty) changedByHand = null;
   }
 
-  Track copy() => Track.fromJson(toJson())
-    ..pendingSync = pendingSync
-    ..changedByHand = changedByHand;
+  Track copy() => Track.fromJson(toJsonHere());
+
+  Map<String, dynamic> toJsonHere() => {
+    ...toJson(),
+    'pendingSync': pendingSync,
+    'changedByHand': [
+      for (final field in changedByHand ?? const []) field.index,
+    ],
+  };
 
   int valueOf(TrackField field) => switch (field) {
     TrackField.status => status.index,

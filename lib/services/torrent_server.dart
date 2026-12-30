@@ -4,15 +4,17 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/backup_exclusion.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/source_failure.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/ffi/torrent_server_ffi.dart' as libmtorrentserver_ffi;
 import 'package:mangayomi/utils/platform_utils.dart';
 
@@ -290,94 +292,125 @@ class MTorrentServer {
     }();
   }
 
+  Future<(List<Video>, List<String>)> playlistsOf(
+    List<String?> urls, {
+    String? archivePath,
+  }) async {
+    (Object, StackTrace)? failure;
+    final answers = await Future.wait([
+      for (final url in urls)
+        getTorrentPlaylist(url, archivePath).then<(List<Video>, String?)?>(
+          (answer) => answer,
+          onError: (Object e, StackTrace stack) {
+            recordError(
+              e,
+              stack: stack,
+              source: 'torrent',
+              level: LogLevel.warning,
+            );
+            failure ??= (e, stack);
+            return null;
+          },
+        ),
+    ]);
+    final found = [...answers.nonNulls];
+    if (failure case (final e, final stack) when found.isEmpty) {
+      Error.throwWithStackTrace(e, stack);
+    }
+    final videos = [for (final (videos, _) in found) ...videos];
+    return (
+      videos,
+      {
+        for (final (_, hash) in found) ?hash,
+        for (final video in videos)
+          if (Uri.tryParse(video.url)?.queryParameters['infohash']
+              case final hash?)
+            _normalizeInfoHash(hash),
+      }.where((hash) => hash.isNotEmpty).toList(),
+    );
+  }
+
   Future<(List<Video>, String?)> getTorrentPlaylist(
     String? url,
     String? archivePath, {
     List<String> sources = const [],
     List<String> webseeds = const [],
   }) async {
-    try {
-      final isFilePath = archivePath?.isNotEmpty ?? false;
-      await _ensureRunning();
-      url = isFilePath ? archivePath! : url!;
-      bool isMagnet = url.startsWith("magnet:?");
-      final magnetFallbacks = _extractMagnetFallbacks(url);
-      final mergedSources = _mergeTorrentFallbacks(sources, magnetFallbacks.$1);
-      final mergedWebseeds = _mergeTorrentFallbacks(
-        webseeds,
-        magnetFallbacks.$2,
+    final isFilePath = archivePath?.isNotEmpty ?? false;
+    await _ensureRunning();
+    url = isFilePath ? archivePath! : url!;
+    bool isMagnet = url.startsWith("magnet:?");
+    final magnetFallbacks = _extractMagnetFallbacks(url);
+    final mergedSources = _mergeTorrentFallbacks(sources, magnetFallbacks.$1);
+    final mergedWebseeds = _mergeTorrentFallbacks(webseeds, magnetFallbacks.$2);
+    final remoteTorrentSources = !isMagnet && !isFilePath
+        ? _normalizeHttpUrls([url])
+        : const <String>[];
+    final effectiveSources = _mergeTorrentFallbacks(
+      mergedSources,
+      remoteTorrentSources,
+    );
+    String finalUrl = "";
+    String? infohash;
+    if (!isMagnet) {
+      infohash = await getInfohash(
+        url,
+        isFilePath,
+        sources: effectiveSources,
+        webseeds: mergedWebseeds,
       );
-      final remoteTorrentSources = !isMagnet && !isFilePath
-          ? _normalizeHttpUrls([url])
-          : const <String>[];
-      final effectiveSources = _mergeTorrentFallbacks(
-        mergedSources,
-        remoteTorrentSources,
-      );
-      String finalUrl = "";
-      String? infohash;
-      if (!isMagnet) {
-        infohash = await getInfohash(
-          url,
-          isFilePath,
-          sources: effectiveSources,
-          webseeds: mergedWebseeds,
-        );
-        finalUrl =
-            '$_baseUrl/torrent/play?${_buildQueryString({
-              'infohash': [infohash],
-              if (effectiveSources.isNotEmpty) 'source': effectiveSources,
-              if (mergedWebseeds.isNotEmpty) 'webseed': mergedWebseeds,
-            })}';
-      } else {
-        finalUrl =
-            '$_baseUrl/torrent/play?${_buildQueryString({
-              'magnet': [url],
-              if (effectiveSources.isNotEmpty) 'source': effectiveSources,
-              if (mergedWebseeds.isNotEmpty) 'webseed': mergedWebseeds,
-            })}';
-      }
+      finalUrl =
+          '$_baseUrl/torrent/play?${_buildQueryString({
+            'infohash': [infohash],
+            if (effectiveSources.isNotEmpty) 'source': effectiveSources,
+            if (mergedWebseeds.isNotEmpty) 'webseed': mergedWebseeds,
+          })}';
+    } else {
+      finalUrl =
+          '$_baseUrl/torrent/play?${_buildQueryString({
+            'magnet': [url],
+            if (effectiveSources.isNotEmpty) 'source': effectiveSources,
+            if (mergedWebseeds.isNotEmpty) 'webseed': mergedWebseeds,
+          })}';
+    }
 
-      final playlistRes = await http
-          .get(Uri.parse(finalUrl))
-          .timeout(_metadataTimeout, onTimeout: _noPeers);
-      // The server gives up on magnet metadata with a JSON 504
-      if (playlistRes.statusCode == 504) _noPeers();
-      final masterPlaylist = requireOkReply(
-        playlistRes.statusCode,
-        playlistRes.body,
-      );
-      final videoList = <Video>[];
-      const separator = "#EXTINF:";
-      for (var e in masterPlaylist.substringAfter(separator).split(separator)) {
-        final fileName = e.substringAfter("-1,").substringBefore("\n");
-        if (fileName.isMediaVideo()) {
-          var videoUrl = e.substringAfter("\n").substringBefore("\n");
-          if (!videoUrl.startsWith('$_baseUrl/torrent/')) continue;
-          videoList.add(Video(videoUrl, fileName, videoUrl));
-          if (infohash == null || infohash.isEmpty) {
-            final h = Uri.tryParse(videoUrl)?.queryParameters['infohash'];
-            if (h != null && h.isNotEmpty) {
-              infohash = _normalizeInfoHash(h);
-            }
+    final playlistRes = await http
+        .get(Uri.parse(finalUrl))
+        .timeout(_metadataTimeout, onTimeout: _noPeers);
+    // The server gives up on magnet metadata with a JSON 504
+    if (playlistRes.statusCode == 504) _noPeers();
+    final masterPlaylist = requireOkReply(
+      playlistRes.statusCode,
+      playlistRes.body,
+    );
+    final videoList = <Video>[];
+    const separator = "#EXTINF:";
+    for (var e in masterPlaylist.substringAfter(separator).split(separator)) {
+      final fileName = e.substringAfter("-1,").substringBefore("\n");
+      if (fileName.isMediaVideo()) {
+        var videoUrl = e.substringAfter("\n").substringBefore("\n");
+        if (!videoUrl.startsWith('$_baseUrl/torrent/')) continue;
+        videoList.add(Video(videoUrl, fileName, videoUrl));
+        if (infohash == null || infohash.isEmpty) {
+          final h = Uri.tryParse(videoUrl)?.queryParameters['infohash'];
+          if (h != null && h.isNotEmpty) {
+            infohash = _normalizeInfoHash(h);
           }
         }
       }
-
-      if (infohash == null || infohash.isEmpty) {
-        final match = RegExp(
-          r'urn:btih:([a-zA-Z0-9]+)',
-          caseSensitive: false,
-        ).firstMatch(url);
-        if (match != null) {
-          infohash = _normalizeInfoHash(match.group(1)!);
-        }
-      }
-
-      return (videoList, infohash);
-    } catch (e) {
-      rethrow;
     }
+
+    if (infohash == null || infohash.isEmpty) {
+      final match = RegExp(
+        r'urn:btih:([a-zA-Z0-9]+)',
+        caseSensitive: false,
+      ).firstMatch(url);
+      if (match != null) {
+        infohash = _normalizeInfoHash(match.group(1)!);
+      }
+    }
+
+    return (videoList, infohash);
   }
 }
 

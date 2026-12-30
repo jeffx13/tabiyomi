@@ -250,8 +250,10 @@ class _SyncSettingsState extends ConsumerState<SyncSettings> {
       destructive: true,
     );
     if (!confirmed || !mounted) return;
-    ref
-        .read(syncServerProvider(syncId: 1).notifier)
-        .startSync(l10n, false, upload: isUpload, download: !isUpload);
+    unawaited(
+      ref
+          .read(syncServerProvider(syncId: 1).notifier)
+          .startSync(l10n, false, upload: isUpload, download: !isUpload),
+    );
   }
 }

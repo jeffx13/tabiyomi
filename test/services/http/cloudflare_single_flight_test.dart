@@ -12,12 +12,9 @@ void main() {
       return gate.future;
     }
 
-    final a = ResolveCloudFlareChallenge.solveOncePerHost('a.example', solve);
-    final b = ResolveCloudFlareChallenge.solveOncePerHost('a.example', solve);
-    final other = ResolveCloudFlareChallenge.solveOncePerHost(
-      'b.example',
-      () async => false,
-    );
+    final a = solveOncePerHost('a.example', solve);
+    final b = solveOncePerHost('a.example', solve);
+    final other = solveOncePerHost('b.example', () async => false);
     gate.complete(true);
 
     expect(await a, isTrue);
@@ -29,8 +26,8 @@ void main() {
   test('a finished solve does not block the next challenge', () async {
     var solves = 0;
     Future<bool> solve() async => ++solves > 0;
-    await ResolveCloudFlareChallenge.solveOncePerHost('c.example', solve);
-    await ResolveCloudFlareChallenge.solveOncePerHost('c.example', solve);
+    await solveOncePerHost('c.example', solve);
+    await solveOncePerHost('c.example', solve);
     expect(solves, 2);
   });
 }

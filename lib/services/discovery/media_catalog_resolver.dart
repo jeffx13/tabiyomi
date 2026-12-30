@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/discovery/anilist_discovery.dart';
 import 'package:mangayomi/services/discovery/discovery_media.dart';
@@ -59,7 +61,7 @@ final class MediaCatalogResolver {
       try {
         return await _resolveAutomatic(media);
       } catch (_) {
-        _cache.remove(key);
+        unawaited(_cache.remove(key));
         rethrow;
       }
     }();

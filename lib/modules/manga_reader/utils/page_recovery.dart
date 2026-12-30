@@ -3,11 +3,11 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/page.dart';
+import 'package:mangayomi/modules/manga_reader/utils/page_image.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
 import 'package:mangayomi/services/http/page_load_error.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/utils/error_toast.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
 
 class PageRecovery {
   PageRecovery({

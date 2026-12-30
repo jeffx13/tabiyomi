@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/providers/track_providers.dart';
+import 'package:mangayomi/providers/tracker_sync.dart';
 import 'package:mangayomi/modules/settings/track/bangumi_token_sheet.dart';
 import 'package:mangayomi/modules/settings/track/discord_settings.dart';
 import 'package:mangayomi/modules/settings/track/kitsu_login_dialog.dart';
@@ -30,6 +31,7 @@ class TrackScreen extends ConsumerWidget {
     final updateProgressAfterReading = ref.watch(
       updateProgressAfterReadingStateProvider,
     );
+    final trackers = ref.watch(trackersProvider);
     final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tracking)),
@@ -63,14 +65,9 @@ class TrackScreen extends ConsumerWidget {
                     TrackListile(
                       onTap: () => _signIn(
                         TrackerProviders.anilist.syncId,
-                        () => ref
-                            .read(
-                              anilistProvider(
-                                syncId: TrackerProviders.anilist.syncId,
-                                widgetRef: ref,
-                              ).notifier,
-                            )
-                            .login(),
+                        () => (trackers.of(
+                          TrackerProviders.anilist.syncId,
+                        ) as Anilist).login(),
                       ),
                       id: TrackerProviders.anilist.syncId,
                       entries: entries,
@@ -78,14 +75,9 @@ class TrackScreen extends ConsumerWidget {
                     TrackListile(
                       onTap: () => showBangumiTokenSheet(
                         context,
-                        login: (token) => ref
-                            .read(
-                              bangumiTrackerProvider(
-                                syncId: TrackerProviders.bangumi.syncId,
-                                widgetRef: ref,
-                              ).notifier,
-                            )
-                            .login(token),
+                        login: (token) => (trackers.of(
+                          TrackerProviders.bangumi.syncId,
+                        ) as BangumiTracker).login(token),
                       ),
                       id: TrackerProviders.bangumi.syncId,
                       entries: entries,
@@ -93,14 +85,9 @@ class TrackScreen extends ConsumerWidget {
                     TrackListile(
                       onTap: () => showKitsuLoginDialog(
                         context,
-                        login: (email, password) => ref
-                            .read(
-                              kitsuProvider(
-                                syncId: TrackerProviders.kitsu.syncId,
-                                widgetRef: ref,
-                              ).notifier,
-                            )
-                            .login(email, password),
+                        login: (email, password) => (trackers.of(
+                          TrackerProviders.kitsu.syncId,
+                        ) as Kitsu).login(email, password),
                       ),
                       id: TrackerProviders.kitsu.syncId,
                       entries: entries,
@@ -108,15 +95,9 @@ class TrackScreen extends ConsumerWidget {
                     TrackListile(
                       onTap: () => _signIn(
                         TrackerProviders.myAnimeList.syncId,
-                        () => ref
-                            .read(
-                              myAnimeListProvider(
-                                syncId: TrackerProviders.myAnimeList.syncId,
-                                itemType: null,
-                                widgetRef: ref,
-                              ).notifier,
-                            )
-                            .login(),
+                        () => (trackers.of(
+                          TrackerProviders.myAnimeList.syncId,
+                        ) as MyAnimeList).login(),
                       ),
                       id: TrackerProviders.myAnimeList.syncId,
                       entries: entries,
@@ -124,15 +105,9 @@ class TrackScreen extends ConsumerWidget {
                     TrackListile(
                       onTap: () => _signIn(
                         TrackerProviders.simkl.syncId,
-                        () => ref
-                            .read(
-                              simklProvider(
-                                syncId: TrackerProviders.simkl.syncId,
-                                itemType: null,
-                                widgetRef: ref,
-                              ).notifier,
-                            )
-                            .login(),
+                        () => (trackers.of(
+                          TrackerProviders.simkl.syncId,
+                        ) as Simkl).login(),
                       ),
                       id: TrackerProviders.simkl.syncId,
                       entries: entries,
@@ -140,15 +115,9 @@ class TrackScreen extends ConsumerWidget {
                     TrackListile(
                       onTap: () => _signIn(
                         TrackerProviders.trakt.syncId,
-                        () => ref
-                            .read(
-                              traktTvProvider(
-                                syncId: TrackerProviders.trakt.syncId,
-                                itemType: null,
-                                widgetRef: ref,
-                              ).notifier,
-                            )
-                            .login(),
+                        () => (trackers.of(
+                          TrackerProviders.trakt.syncId,
+                        ) as TraktTv).login(),
                       ),
                       id: TrackerProviders.trakt.syncId,
                       entries: entries,
@@ -165,13 +134,9 @@ class TrackScreen extends ConsumerWidget {
                         (e) => e.syncId == TrackerProviders.local.syncId,
                       ),
                       onChanged: (on) {
-                        final local = ref.read(
-                          localTrackerProvider(
-                            syncId: TrackerProviders.local.syncId,
-                            itemType: null,
-                            widgetRef: ref,
-                          ).notifier,
-                        );
+                        final local = trackers.of(
+                          TrackerProviders.local.syncId,
+                        ) as LocalTracker;
                         on ? local.enable() : local.disable();
                       },
                     ),

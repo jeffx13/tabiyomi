@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -61,16 +62,18 @@ void main() {
     const device = MethodChannel('com.kodjodevf.mangayomi.lookup.ask');
     messenger.setMockMethodCallHandler(device, (call) async {
       if (call.method == 'listen') {
-        Future<void>(() async {
-          for (final data in [
-            const StandardMethodCodec().encodeSuccessEnvelope(
-              'The plane left the ground.',
-            ),
-            null,
-          ]) {
-            await messenger.handlePlatformMessage(device.name, data, null);
-          }
-        });
+        unawaited(
+          Future<void>(() async {
+            for (final data in [
+              const StandardMethodCodec().encodeSuccessEnvelope(
+                'The plane left the ground.',
+              ),
+              null,
+            ]) {
+              await messenger.handlePlatformMessage(device.name, data, null);
+            }
+          }),
+        );
       }
       return null;
     });

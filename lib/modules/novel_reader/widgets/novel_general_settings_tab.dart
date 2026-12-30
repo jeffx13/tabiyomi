@@ -7,10 +7,10 @@ import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/reader_common/novel_reader_controller_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/settings/reader/reader_switches.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/modules/reader_common/utils/reader_orientation.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/web_view.dart';
 
 class GeneralSettingsTab extends ConsumerWidget {
   final ValueNotifier<bool>? autoScrollPage;

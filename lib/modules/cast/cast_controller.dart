@@ -212,7 +212,7 @@ class CastController extends ChangeNotifier implements RemotePlayback {
     if (VolumeKeys.isSupported && target.volume != null) {
       _volumeKeys = true;
       unawaited(
-        VolumeKeys.enable((up) {
+        VolumeKeys.enable(VolumeKeys.casting, (up) {
           if (volume case final now?) setVolume(now + (up ? 0.05 : -0.05));
         }),
       );
@@ -477,7 +477,7 @@ class CastController extends ChangeNotifier implements RemotePlayback {
     _keepAwake();
     if (_volumeKeys) {
       _volumeKeys = false;
-      unawaited(VolumeKeys.disable());
+      unawaited(VolumeKeys.disable(VolumeKeys.casting));
     }
     BackgroundWork.end(BackgroundWorkKind.cast);
     notifyListeners();

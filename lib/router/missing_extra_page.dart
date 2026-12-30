@@ -9,13 +9,15 @@ import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:shiori/shiori.dart';
 
-/// The page of a route built without what it shows: go_router can rebuild a
-/// page it has lost the `extra` of, which a cast to the route's type turned
-/// into a crash (#997).
-///
-/// The page may not be on top, so it is not taken off the stack from here:
-/// it says something went wrong and offers the way back. The error is
-/// recorded, and in developer mode the route and what it got are on the page.
+Widget routeChild<T>({
+  required String route,
+  required Widget Function(T extra) builder,
+  required Object? extra,
+}) => extra is T
+    ? builder(extra)
+    : MissingExtraPage(route: route, expected: T, extra: extra);
+
+/// May not be on top when go_router loses extra, so don't pop
 class MissingExtraPage extends ConsumerStatefulWidget {
   const MissingExtraPage({
     super.key,
@@ -24,13 +26,10 @@ class MissingExtraPage extends ConsumerStatefulWidget {
     required this.extra,
   });
 
-  /// The route's name or path.
   final String route;
 
-  /// The type the route's builder takes.
   final Type expected;
 
-  /// What the route got instead.
   final Object? extra;
 
   String get description =>

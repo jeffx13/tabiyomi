@@ -3,14 +3,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/services/http/cf_proxy_store.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/log.dart';
 import 'package:mangayomi/utils/toast.dart';
+import 'package:mangayomi/utils/web_view.dart';
 
 const _redactedHeaders = {
   'authorization',
@@ -29,38 +29,25 @@ Map<String, String> redactHeaders(Map<String, String> headers) => {
     key: _redactedHeaders.contains(key.toLowerCase()) ? '<redacted>' : value,
 };
 
-class LoggerInterceptor extends InterceptorContract {
-  LoggerInterceptor(this.showCloudFlareError);
-  bool showCloudFlareError;
-  @override
-  Future<BaseRequest> interceptRequest({required BaseRequest request}) async {
-    final head = "----- Request -----\n${request.toString()}\nheaders: ";
+void logRequest(BaseRequest request) {
+  if (!kDebugMode && !useLogger) return;
+  final head = "----- Request -----\n$request\nheaders: ";
+  // ignore: avoid_print
+  print("$head${request.headers}");
+  Logger.add(LoggerLevel.info, "$head${redactHeaders(request.headers)}");
+}
 
-    if (kDebugMode || useLogger) {
-      // ignore: avoid_print
-      print("$head${request.headers}");
-      Logger.add(LoggerLevel.info, "$head${redactHeaders(request.headers)}");
-    }
-
-    return request;
+void hearResponse(BaseResponse response, {required bool alert}) {
+  final answer = answerOf(response, alert: alert);
+  if (alert && (kDebugMode || useLogger)) {
+    final content =
+        "----- Response -----\n${response.request?.method}: ${answer.url}, statusCode: ${answer.status} ${answer.challenged ? "The site asks for a person" : ""}";
+    // ignore: avoid_print
+    print(content);
+    Logger.add(LoggerLevel.info, content);
   }
-
-  @override
-  Future<BaseResponse> interceptResponse({
-    required BaseResponse response,
-  }) async {
-    final answer = answerOf(response, alert: showCloudFlareError);
-    if (showCloudFlareError && (kDebugMode || useLogger)) {
-      final content =
-          "----- Response -----\n${response.request?.method}: ${answer.url}, statusCode: ${answer.status} ${answer.challenged ? "The site asks for a person" : ""}";
-      // ignore: avoid_print
-      print(content);
-      Logger.add(LoggerLevel.info, content);
-    }
-    hearAnswer(answer);
-    sourceAnswered();
-    return response;
-  }
+  hearAnswer(answer);
+  sourceAnswered();
 }
 
 typedef SourceAnswer = ({String url, int status, bool challenged, bool alert});

@@ -7,8 +7,7 @@ import 'package:http/testing.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/skip_times.dart';
 import 'package:mangayomi/services/aniskip.dart';
-import 'package:mangayomi/services/http/cloudflare_challenge.dart';
-import 'package:mangayomi/services/http/source_answers.dart';
+import 'package:mangayomi/services/http/source_client.dart';
 
 void main() {
   test('an episode is asked for with the length of its video', () async {
@@ -125,11 +124,6 @@ void main() {
   });
 
   test('optional AniSkip requests do not show Cloudflare prompts', () {
-    final client = aniSkipClient();
-    final logger = client.interceptors.whereType<LoggerInterceptor>().single;
-    final retryPolicy = client.retryPolicy as ResolveCloudFlareChallenge;
-
-    expect(logger.showCloudFlareError, isFalse);
-    expect(retryPolicy.showCloudFlareError, isFalse);
+    expect((aniSkipClient() as SourceClient).passesChecks, isFalse);
   });
 }

@@ -2,31 +2,17 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/models/track_search.dart';
-import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'base_tracker.dart';
-part 'local_tracker.g.dart';
 
-@riverpod
-class LocalTracker extends _$LocalTracker implements BaseTracker {
-  @override
-  void build({
-    required int syncId,
-    required ItemType? itemType,
-    required dynamic widgetRef,
-  }) {}
+class LocalTracker extends BaseTracker {
+  LocalTracker(super.signIn, [super.itemType]);
 
-  Tracks get _tracks => widgetRef.read(tracksProvider(syncId: syncId).notifier);
+  Future<void> enable() => signIn.login(TrackPreference(syncId: syncId));
 
-  void enable() => _tracks.login(TrackPreference(syncId: syncId));
-
-  void disable() => _tracks.logout();
-
-  @override
-  Future<bool> checkRefresh() async => true;
+  Future<void> disable() => signIn.logout();
 
   @override
   Future<Track?> findLibItem(Track track, bool isManga) async =>
@@ -91,12 +77,6 @@ class LocalTracker extends _$LocalTracker implements BaseTracker {
         : mangaRepository.findById(track.mangaId!);
     return manga?.coverUrl;
   }
-
-  @override
-  (int, int) getScoreValue() => (10, 1);
-
-  @override
-  String displayScore(int score) => '$score';
 }
 
 List<TrackStatus> localTrackStatuses(bool isManga) => [

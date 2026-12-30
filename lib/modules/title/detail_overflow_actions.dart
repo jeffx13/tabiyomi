@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:mangayomi/modules/settings/downloads/pick_local_folder.dart';
@@ -106,31 +107,35 @@ Future<void> handleDetailOverflowAction({
       checkForUpdate(true);
       break;
     case DetailAction.setCategories:
-      showCategorySelectionDialog(
-        context: context,
-        ref: ref,
-        itemType: manga.itemType,
-        singleManga: manga,
+      unawaited(
+        showCategorySelectionDialog(
+          context: context,
+          ref: ref,
+          itemType: manga.itemType,
+          singleManga: manga,
+        ),
       );
       break;
     case DetailAction.share:
       final source = installedSource();
       if (source == null) return;
       final box = context.findRenderObject() as RenderBox?;
-      shareOrCopy(
-        ShareParams(
-          text: manga.link!.atSite(source.baseUrl),
-          sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
+      unawaited(
+        shareOrCopy(
+          ShareParams(
+            text: manga.link!.atSite(source.baseUrl),
+            sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
+          ),
         ),
       );
       break;
     case DetailAction.migrate:
-      context.push("/migrate", extra: manga);
+      unawaited(context.push("/migrate", extra: manga));
       break;
     case DetailAction.extensionSettings:
       final source = installedSource();
       if (source == null) return;
-      context.push('/extension_detail', extra: source);
+      unawaited(context.push('/extension_detail', extra: source));
       break;
     case DetailAction.exportMetadata:
       try {
@@ -167,7 +172,7 @@ Future<void> handleDetailOverflowAction({
       );
       break;
     case DetailAction.massMigration:
-      context.push("/massMigration", extra: (manga.itemType, manga));
+      unawaited(context.push("/massMigration", extra: (manga.itemType, manga)));
       break;
     case DetailAction.deleteFiles:
       if (!await confirmDeleteLocalFiles(context, manga)) return;

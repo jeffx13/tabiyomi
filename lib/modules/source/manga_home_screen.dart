@@ -296,7 +296,9 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
     if (value == 0) {
       final baseUrl = ref.read(sourceBaseUrlProvider(source: source));
       if (mounted) {
-        context.push("/mangawebview", extra: {'url': baseUrl, 'title': ''});
+        unawaited(
+          context.push("/mangawebview", extra: {'url': baseUrl, 'title': ''}),
+        );
       }
     } else {
       await context.push('/extension_detail', extra: source);

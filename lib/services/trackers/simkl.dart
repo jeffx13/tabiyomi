@@ -3,13 +3,11 @@ import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:mangayomi/services/external_browser.dart';
-import 'package:http_interceptor/http_interceptor.dart';
-import 'package:mangayomi/models/manga.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/models/oauth.dart';
-import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 
 import 'base_tracker.dart';
@@ -17,9 +15,7 @@ import 'tracker_account.dart';
 import 'tracker_cover.dart';
 import 'tracker_response.dart';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/utils/error_toast.dart';
-part 'simkl.g.dart';
 
 String simklMediaType(bool isManga) => isManga ? "movies" : "anime";
 
@@ -32,9 +28,10 @@ Map<String, Object> simklEpisodes(int? lastChapterRead) => {
     ],
 };
 
-@riverpod
-class Simkl extends _$Simkl implements BaseTracker {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+class Simkl extends BaseTracker {
+  Simkl(super.signIn, [super.itemType]);
+
+  late final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   static const _baseOAuthUrl = 'https://simkl.com/oauth';
   static const _baseApiUrl = 'https://api.simkl.com';
   static final _isDesktop = (Platform.isWindows || Platform.isLinux);
@@ -45,13 +42,6 @@ class Simkl extends _$Simkl implements BaseTracker {
       '1e0a52930b1bdface4e30c1a94a44641475f3c80b69a5ea939562153fccffb68';
   static const _clientSecret =
       'aed1dc0fa8b9906c493b87c513b430fde75ea5cdad0087e8d129fbc5d36f9be0';
-
-  @override
-  void build({
-    required int syncId,
-    required ItemType? itemType,
-    required dynamic widgetRef,
-  }) {}
 
   Future<bool?> login() async {
     final callbackUrlScheme = _isDesktop
@@ -71,7 +61,7 @@ class Simkl extends _$Simkl implements BaseTracker {
       final oAuthData = await _getOAuth(code);
       final oAuth = _buildOAuth(oAuthData, _clientId);
       final username = await _getUserName(oAuth.accessToken!);
-      _saveOAuth(username, oAuth);
+      await _saveOAuth(username, oAuth);
 
       return true;
     } catch (error, stackTrace) {
@@ -363,7 +353,7 @@ class Simkl extends _$Simkl implements BaseTracker {
   };
 
   Future<String> _getAccessToken() async {
-    final track = widgetRef.read(tracksProvider(syncId: syncId));
+    final track = account;
     final mALOAuth = OAuth.fromJson(
       jsonDecode(track!.oAuth!) as Map<String, dynamic>,
     );
@@ -374,19 +364,17 @@ class Simkl extends _$Simkl implements BaseTracker {
     return OAuth.fromJson(json)..clientId = clientId;
   }
 
-  void _saveOAuth(TrackerAccount user, OAuth oAuth) {
-    widgetRef
-        .read(tracksProvider(syncId: syncId).notifier)
-        .login(
-          TrackPreference(
-            syncId: syncId,
-            username: user.id,
-            displayName: user.name,
-            avatarUrl: user.avatarUrl,
-            prefs: "",
-            oAuth: jsonEncode(oAuth.toJson()),
-          ),
-        );
+  Future<void> _saveOAuth(TrackerAccount user, OAuth oAuth) {
+    return signIn.login(
+      TrackPreference(
+        syncId: syncId,
+        username: user.id,
+        displayName: user.name,
+        avatarUrl: user.avatarUrl,
+        prefs: "",
+        oAuth: jsonEncode(oAuth.toJson()),
+      ),
+    );
   }
 
   Future<TrackerAccount> _getUserName(String accessToken) async {
@@ -432,13 +420,10 @@ class Simkl extends _$Simkl implements BaseTracker {
   }
 
   Future<void> _signOutIfRefused(Response response) async {
-    if (response.statusCode != 401 ||
-        widgetRef.read(tracksProvider(syncId: syncId)) == null) {
+    if (response.statusCode != 401 || account == null) {
       return;
     }
-    await widgetRef
-        .read(tracksProvider(syncId: syncId).notifier)
-        .expired('Simkl');
+    await signIn.expired('Simkl');
   }
 
   Future<Response> _makePostRequest(
@@ -458,17 +443,4 @@ class Simkl extends _$Simkl implements BaseTracker {
     await _signOutIfRefused(response);
     return response;
   }
-
-  @override
-  String displayScore(int score) {
-    throw UnimplementedError();
-  }
-
-  @override
-  (int, int) getScoreValue() {
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<bool> checkRefresh() async => true;
 }

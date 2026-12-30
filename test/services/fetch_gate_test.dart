@@ -50,10 +50,10 @@ void main() {
       final gate = FetchGate(1);
       final release = await gate.acquire();
       var waiterIn = false;
-      gate.acquire().then((_) => waiterIn = true);
+      unawaited(gate.acquire().then((_) => waiterIn = true));
       release();
       var newcomerIn = false;
-      gate.acquire().then((_) => newcomerIn = true);
+      unawaited(gate.acquire().then((_) => newcomerIn = true));
       await pumpEventQueue();
       expect(waiterIn, isTrue);
       expect(newcomerIn, isFalse);

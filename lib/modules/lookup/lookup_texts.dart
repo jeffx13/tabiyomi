@@ -5,7 +5,7 @@ import 'package:mangayomi/modules/lookup/ask_texts.dart';
 import 'package:mangayomi/modules/lookup/own_dictionaries.dart';
 import 'package:mangayomi/modules/lookup/translations.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
+import 'package:mangayomi/utils/file_size.dart';
 import 'package:material_ui/material_ui.dart';
 
 String dictionaryLabel(BuildContext context, String id, {bool short = false}) =>

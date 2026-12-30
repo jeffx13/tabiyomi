@@ -13,7 +13,12 @@ const _ofNovels = [
   'modules/read_aloud/',
 ];
 
-const _start = ['main.dart', 'startup.dart'];
+const _start = [
+  'main.dart',
+  'startup.dart',
+  'title_memory.dart',
+  'router/pages.dart',
+];
 
 const _rules = [
   (
@@ -23,7 +28,7 @@ const _rules = [
   ),
   (
     ['utils', 'core'],
-    ['modules/', 'router/router.dart', 'repositories/db.dart', ..._start],
+    ['modules/', 'router/', 'repositories/db.dart', ..._start],
     'what every feature uses knows none of them',
   ),
   (

@@ -220,7 +220,7 @@ class ExtensionServerInstall extends ChangeNotifier {
     if (!Platform.isWindows) {
       await Process.run('chmod', ['+x', files.jre]);
     }
-    settingsRepository.update(
+    await settingsRepository.update(
       (s) => s
         ..jrePath = files.jre
         ..extensionServerPath = files.jar,

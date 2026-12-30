@@ -1,13 +1,12 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show Provider;
 import 'package:mangayomi/models/listed_season.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/models/tracker_ids.dart';
-import 'package:mangayomi/providers/track_providers.dart';
-import 'package:mangayomi/providers/track_state_providers.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
@@ -15,10 +14,12 @@ import 'package:mangayomi/repositories/tracker_library_cache_repository.dart';
 import 'package:mangayomi/services/after_undo.dart';
 import 'package:mangayomi/services/trackers/anilist.dart';
 import 'package:mangayomi/services/trackers/base_tracker.dart';
+import 'package:mangayomi/services/trackers/local_tracker.dart';
 import 'package:mangayomi/services/trackers/seasons.dart';
 import 'package:mangayomi/services/trackers/source_links.dart';
 import 'package:mangayomi/services/trackers/track_progress.dart';
 import 'package:mangayomi/services/trackers/tracker_response.dart';
+import 'package:mangayomi/services/trackers/trackers.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/localized_message.dart';
@@ -26,6 +27,13 @@ import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'tracker_sync.g.dart';
+
+final trackersProvider = Provider(
+  (ref) => Trackers(
+    onSignedIn: () =>
+        unawaited(ref.read(trackerSyncProvider.notifier).retryPending()),
+  ),
+);
 
 typedef _Key = (int?, int?, int?);
 
@@ -50,6 +58,17 @@ class TrackerSync extends _$TrackerSync {
   }) {
     final key = (syncId, mangaId, season);
     _flush(key);
+    final linked = trackRepository.findBySyncIdAndMangaId(
+      syncId,
+      mangaId,
+      season: season,
+    );
+    if (linked != null && linked.mediaId == entry.mediaId) {
+      return look(
+        linked,
+        itemType,
+      ).then((_) => trackRepository.getById(linked.id!) ?? linked);
+    }
     return _queued(key, () async {
       final local = syncId == TrackerProviders.local.syncId;
       var track = _trackOf(entry, mangaId, syncId, itemType)
@@ -57,7 +76,7 @@ class TrackerSync extends _$TrackerSync {
         ..unlisted = local ? null : true;
       // Pass a copy, the lookup writes into it
       final asked = track.copy();
-      final held = await _state(asked, itemType).findManga();
+      final held = await _find(asked, itemType);
       if (held != null) {
         track = held..unlisted = null;
       } else {
@@ -65,9 +84,7 @@ class TrackerSync extends _$TrackerSync {
           ..totalChapter = asked.totalChapter
           ..trackingUrl = asked.trackingUrl;
       }
-      await ref
-          .read(tracksProvider(syncId: syncId).notifier)
-          .updateTrackManga(track, itemType);
+      await trackRepository.saveLink(track..itemType = itemType);
       await _takeOff(mangaId, syncId, false);
       return track;
     });
@@ -82,14 +99,14 @@ class TrackerSync extends _$TrackerSync {
     waiting.run();
   }
 
-  Future<void> trackLocally(Manga manga) => _state(
-    Track(
-      syncId: TrackerProviders.local.syncId,
-      mangaId: manga.id,
-      status: TrackStatus.planToRead,
-    ),
-    manga.itemType,
-  ).trackLocally(manga);
+  Future<void> trackLocally(Manga manga) async {
+    final track = newLocalTrack(manga, await manga.chapters.count());
+    final tracker = _tracker(track, manga.itemType);
+    await trackRepository.saveLink(
+      await tracker.update(track, tracker.isManga)
+        ..itemType = manga.itemType,
+    );
+  }
 
   Future<void> advance(Track row, ItemType itemType, {int? to}) =>
       _change(row, itemType, (track) {
@@ -224,7 +241,7 @@ class TrackerSync extends _$TrackerSync {
       unawaited(
         _queued(key, () async {
           try {
-            final held = await _state(old.copy(), itemType).findManga();
+            final held = await _find(old.copy(), itemType);
             if (held != null) {
               await _tracker(
                 held,
@@ -297,7 +314,7 @@ class TrackerSync extends _$TrackerSync {
       );
 
   Future<void> look(Track row, ItemType itemType) =>
-      _look(row, itemType, (asked) => _state(asked, itemType).findManga());
+      _look(row, itemType, (asked) => _find(asked, itemType));
 
   Future<void> lookAll(List<Track> rows) async {
     const itemType = ItemType.anime;
@@ -325,7 +342,7 @@ class TrackerSync extends _$TrackerSync {
         itemType,
         (asked) async => _linked(row)?.updatedAt == asOf[i]
             ? held[i]
-            : await _state(asked, itemType).findManga(),
+            : await _find(asked, itemType),
       );
     }
   }
@@ -426,13 +443,13 @@ class TrackerSync extends _$TrackerSync {
     });
   }
 
-  TrackState _state(Track track, ItemType itemType) => ref.read(
-    trackStateProvider(
-      track: track,
-      itemType: itemType,
-      widgetRef: ref,
-    ).notifier,
-  );
+  BaseTracker _tracker(Track track, ItemType itemType) =>
+      ref.read(trackersProvider).of(track.syncId!, itemType);
+
+  Future<Track?> _find(Track asked, ItemType itemType) {
+    final tracker = _tracker(asked, itemType);
+    return tracker.findLibItem(asked, tracker.isManga);
+  }
 
   /// AniList allows only about 30 requests a minute
   Future<void> _sendAll(List<Track> rows, ItemType itemType) async {
@@ -542,7 +559,7 @@ class TrackerSync extends _$TrackerSync {
       } else {
         // Pass a copy, the lookup writes into it
         final looked = row.copy();
-        held = await _state(looked, itemType).findManga();
+        held = await _find(looked, itemType);
         asked = true;
         final wanted = _entryOf(row, held, held ?? looked, itemType);
         entry = _isThere(row, held, wanted)
@@ -602,9 +619,6 @@ class TrackerSync extends _$TrackerSync {
     }
     return wanted;
   }
-
-  BaseTracker _tracker(Track track, ItemType itemType) =>
-      _state(track, itemType).getNotifier(track.syncId!);
 
   Future<void>? _retrying;
 

@@ -274,7 +274,7 @@ void main() {
     });
 
     bool? restored;
-    performRestore(context, ref).then((value) => restored = value);
+    unawaited(performRestore(context, ref).then((value) => restored = value));
     await _see(tester, _l10n.backup_locked_keys_info);
     await tester.enterText(find.byType(TextField), 'wrong');
     await tester.pump();
@@ -335,7 +335,7 @@ void main() {
     });
 
     bool? restored;
-    performRestore(context, ref).then((value) => restored = value);
+    unawaited(performRestore(context, ref).then((value) => restored = value));
     await _see(tester, _l10n.backup_differs('AniList, DeepL'));
     await _tap(tester, _l10n.backup_keep_device);
     await _tap(tester, _l10n.import_mode_keep_existing);
@@ -371,7 +371,7 @@ void main() {
     });
 
     bool? restored;
-    performRestore(context, ref).then((value) => restored = value);
+    unawaited(performRestore(context, ref).then((value) => restored = value));
     await _tap(tester, _l10n.restore);
     await _see(tester, _l10n.backup_by_hand);
     expect(find.textContaining(_l10n.backup_came_along), findsOneWidget);
@@ -413,15 +413,17 @@ void main() {
 
     final copy = (await tester.runAsync(createLibrarySafetyBackup))!;
     var done = false;
-    ref
-        .read(
-          doRestoreProvider(
-            path: file,
-            context: context,
-            safetyCopy: copy,
-          ).future,
-        )
-        .then((_) => done = true);
+    unawaited(
+      ref
+          .read(
+            doRestoreProvider(
+              path: file,
+              context: context,
+              safetyCopy: copy,
+            ).future,
+          )
+          .then((_) => done = true),
+    );
     await pumpUntil(tester, () => done, timeout: const Duration(seconds: 30));
     expect(trackers(), {1: 'mal-secret-token', 2: 'anilist-secret-token'});
     expect(await deepl(), 'deepl-secret');
@@ -441,7 +443,7 @@ void main() {
 
     Future<void> rollBack(String copy) async {
       var done = false;
-      offerLibraryRollback(context, copy).then((_) => done = true);
+      unawaited(offerLibraryRollback(context, copy).then((_) => done = true));
       await _tap(tester, _l10n.roll_back);
       await pumpUntil(tester, () => done, timeout: const Duration(seconds: 30));
     }
@@ -520,7 +522,7 @@ void main() {
     pickFiles([file]);
 
     bool? restored;
-    performRestore(context, ref).then((value) => restored = value);
+    unawaited(performRestore(context, ref).then((value) => restored = value));
     await _see(tester, _l10n.unlock);
     await tester.enterText(find.byType(TextField), 'hunter2');
     await tester.pump();
@@ -597,7 +599,7 @@ void main() {
     });
 
     bool? restored;
-    performRestore(context, ref).then((value) => restored = value);
+    unawaited(performRestore(context, ref).then((value) => restored = value));
     await _tap(tester, _l10n.roll_back);
     await _see(tester, _l10n.roll_back_confirm_message);
     await tester.tap(find.widgetWithText(ShioriButton, _l10n.roll_back).last);
@@ -644,9 +646,11 @@ void main() {
     });
 
     var done = false;
-    ref
-        .read(doRestoreProvider(path: path, context: context).future)
-        .then((_) => done = true);
+    unawaited(
+      ref
+          .read(doRestoreProvider(path: path, context: context).future)
+          .then((_) => done = true),
+    );
     await pumpUntil(tester, () => done);
 
     expect(isar.trackPreferences.getSync(3)!.oAuth, 'kitsu-token');
@@ -671,10 +675,12 @@ void main() {
     });
 
     Object? error;
-    decodeMangayomiBackup(
-      changed,
-      context,
-    ).then<void>((_) {}, onError: (Object e) => error = e);
+    unawaited(
+      decodeMangayomiBackup(
+        changed,
+        context,
+      ).then<void>((_) {}, onError: (Object e) => error = e),
+    );
     await pumpUntil(
       tester,
       () => error != null,

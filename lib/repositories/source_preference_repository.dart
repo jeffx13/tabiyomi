@@ -104,18 +104,18 @@ class SourcePreferenceRepository {
       if ((source.sourceCodeLanguage == SourceCodeLanguage.mihon ||
               source.sourceCodeLanguage == SourceCodeLanguage.aidoku) &&
           source.preferenceList != null) {
-        final prefs = (jsonDecode(source.preferenceList!) as List)
-            .map((e) => SourcePreference.fromJson(e))
-            .toList();
+        final row = await isar.sources.get(source.id!);
+        final prefs = (jsonDecode(
+          row?.preferenceList ?? source.preferenceList!,
+        ) as List).map((e) => SourcePreference.fromJson(e)).toList();
         final idx = prefs.indexWhere((e) => e.key == sourcePreference.key);
         if (idx != -1) {
           prefs[idx] = sourcePreference..id = null;
-          await isar.sources.put(
-            source
-              ..preferenceList = jsonEncode(
-                prefs.map((e) => e.toJson()).toList(),
-              ),
-          );
+          final list = jsonEncode(prefs.map((e) => e.toJson()).toList());
+          source.preferenceList = list;
+          if (row != null) {
+            await isar.sources.put(row..preferenceList = list);
+          }
         }
       }
       final stored = isar.sourcePreferences

@@ -222,7 +222,7 @@ Future<File> cacheImageBytesToTempFile({
       }
       return file;
     } finally {
-      _pageTempWrites.remove(file.path);
+      unawaited(_pageTempWrites.remove(file.path));
     }
   }();
 }

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/services/http/site_cookies.dart';
 
 import '../../support/test_db.dart';
 
@@ -11,7 +11,7 @@ MCookie cookie(String host) => MCookie()
 void main() {
   Set<String> sentTo(String url, List<String> hosts) => {
     for (final h in hosts)
-      if (MClient.getCookiesPref(url, cookiesList: [cookie(h)]).isNotEmpty) h,
+      if (SiteCookies.header(url, [cookie(h)]).isNotEmpty) h,
   };
 
   test('a cookie goes to its host and its subdomains, not look-alikes', () {
@@ -27,11 +27,11 @@ void main() {
   });
 
   test('clearing a host keeps look-alike hosts cookies', () {
-    final kept = MClient.removeCookiesForHost([
+    final kept = SiteCookies.without('a.com', [
       cookie('a.com'),
       cookie('banana.com'),
       cookie('www.a.com'),
-    ], 'a.com');
+    ]);
     expect(kept.map((c) => c.host), ['banana.com']);
   });
 
@@ -46,12 +46,12 @@ void main() {
       );
       int kept() => db.settings.getSync(227)!.cookiesList!.length;
 
-      await MClient.signOutUnlessShared('https://en.example.com', [
+      await SiteCookies.signOutUnlessShared('https://en.example.com', [
         'https://other.net',
         'https://fr.example.com',
       ]);
       expect(kept(), 1);
-      await MClient.signOutUnlessShared('https://en.example.com', [
+      await SiteCookies.signOutUnlessShared('https://en.example.com', [
         'https://other.net',
       ]);
       expect(kept(), 0);

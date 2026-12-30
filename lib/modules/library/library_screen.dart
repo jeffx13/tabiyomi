@@ -1,3 +1,4 @@
+import 'package:mangayomi/modules/library/library_search.dart';
 import 'package:mangayomi/modules/widgets/restore_bottom_padding.dart';
 
 import 'dart:async';
@@ -33,13 +34,6 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
-
-class LibrarySearch {
-  final String query;
-  final bool ignoreFilters;
-
-  const LibrarySearch(this.query, {this.ignoreFilters = false});
-}
 
 class LibraryScreen extends ConsumerStatefulWidget {
   final ItemType itemType;

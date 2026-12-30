@@ -4,11 +4,12 @@ import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/modules/title/detail_overflow_actions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
+import 'package:mangayomi/providers/tracker_sync.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/services/title_score.dart';
 import 'package:mangayomi/services/trackers/myanimelist.dart';
-import 'package:mangayomi/utils/constant.dart';
+import 'package:mangayomi/utils/status_names.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -39,16 +40,10 @@ final titleScoreProvider = FutureProvider.autoDispose.family<double?, int>((
     tracks,
     byName: byName,
     meanOfMal: (id) {
-      final isManga = manga.itemType != ItemType.anime;
-      return ref
-          .read(
-            myAnimeListProvider(
-              syncId: TrackerProviders.myAnimeList.syncId,
-              itemType: manga.itemType,
-              widgetRef: ref,
-            ).notifier,
-          )
-          .meanOf(id, isManga);
+      final mal = ref
+          .read(trackersProvider)
+          .of(TrackerProviders.myAnimeList.syncId, manga.itemType);
+      return (mal as MyAnimeList).meanOf(id, mal.isManga);
     },
   );
 });

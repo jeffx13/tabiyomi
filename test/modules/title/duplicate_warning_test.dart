@@ -65,7 +65,7 @@ void main() {
         ),
       ),
     );
-    addToLibraryFlow(context, ref, title('One Piece (Dub)', 'New'));
+    unawaited(addToLibraryFlow(context, ref, title('One Piece (Dub)', 'New')));
     await pumpUntil(
       tester,
       () => find.byType(ShioriDialog).evaluate().isNotEmpty,

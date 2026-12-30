@@ -41,7 +41,8 @@ Future<void> fetchExtension(WidgetRef ref, Source source) {
     } catch (e, stack) {
       toastError(e, stack: stack, source: 'extension install');
     } finally {
-      extensionsInstalling.value = {...extensionsInstalling.value}..remove(id);
+      extensionsInstalling.value = {...extensionsInstalling.value}
+        ..removeWhere((key, _) => key == id);
     }
   });
   extensionsInstalling.value = {...extensionsInstalling.value, id: running};

@@ -21,7 +21,6 @@ import 'package:mangayomi/modules/widgets/tracker_logo.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/providers/track_state_providers.dart';
 import 'package:mangayomi/modules/migration/services/mass_migration_match.dart';
 import 'package:mangayomi/services/danmaku/danmaku_names.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
@@ -33,6 +32,7 @@ import 'package:mangayomi/services/trackers/seasons.dart';
 import 'package:mangayomi/services/trackers/source_links.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/status_names.dart';
 
 void openTrackingMenu({
   required BuildContext context,
@@ -431,13 +431,8 @@ class _SeasonRow extends ConsumerWidget {
               ),
             if ((row.score ?? 0) > 0)
               ref
-                  .read(
-                    trackStateProvider(
-                      track: row,
-                      itemType: manga.itemType,
-                      widgetRef: ref,
-                    ).notifier,
-                  )
+                  .read(trackersProvider)
+                  .of(row.syncId!, manga.itemType)
                   .displayScore(row.score!),
           ].join(' · ');
     final done = row.onList && row.status == TrackStatus.completed;

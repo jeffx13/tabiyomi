@@ -152,7 +152,7 @@ void main() {
         'y': 60.0,
         'isMaximized': false,
       });
-      expect(File('${file.path}.tmp').existsSync(), isFalse);
+      expect(File('${file.path}.part').existsSync(), isFalse);
     });
 
     test('leaves what was saved when the window is fullscreen', () async {

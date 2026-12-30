@@ -16,7 +16,7 @@ Future<rust.AidokuNetResponse> answerAidokuRequest(
   try {
     http.Client client;
     try {
-      client = MClient.init(source: source.toMSource());
+      client = MClient.init();
     } catch (_) {
       client = http.Client();
     }

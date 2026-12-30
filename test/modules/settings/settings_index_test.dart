@@ -163,7 +163,7 @@ void main() {
   });
 
   test('every entry opens a route there is', () {
-    final router = File('lib/router/router.dart').readAsStringSync();
+    final router = File('lib/router/pages.dart').readAsStringSync();
     final routes = {
       for (final page in SettingsPage.values) page.route,
       for (final m in RegExp(

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/book_reader/story/book_story.dart';
-import 'package:mangayomi/modules/book_reader/story/story_summaries.dart';
 import 'package:mangayomi/modules/book_reader/story/story_text.dart';
 import 'package:mangayomi/modules/lookup/ask_answer.dart';
 import 'package:mangayomi/modules/lookup/ask_answerers.dart';
@@ -97,11 +96,7 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
       if (found.isEmpty) return setState(() => _nothing = true);
       if (upTo.whole) _firstSeen = found.first.chapter;
     } else {
-      final kept = await StorySummaries.of(_story.book.storyKey, _language);
-      if (kept != null &&
-          !isPast(kept, upTo.end['index'] as int, upTo.offset)) {
-        _summary = kept;
-      }
+      _summary = await _story.toldBefore(upTo, _language);
     }
     final device =
         askServiceId(_options) == deviceService ||
@@ -114,7 +109,6 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
     final book = _story.book;
     final title = book.title;
     final author = book.manga.author ?? '';
-    final chapters = storyChapters(book.info!.ticks);
     final gaps = upTo.whole ? '' : ', with chapters missing';
     if (_name case final name?) {
       return StorySubject(
@@ -132,8 +126,8 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
       final since = partsSince(
         upTo.sections,
         before,
-        book.info!.starts,
-        chapters,
+        upTo.starts,
+        upTo.chapters,
       );
       parts = since.isEmpty ? [upTo.parts.last] : since;
     }
@@ -158,7 +152,8 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
       subject,
       turns: keptTurns(
         _name == null
-            ? 'story ${_story.book.storyKey} ${_upTo!.end['cfi']} $_language'
+            ? 'story ${_story.book.storyKey} ${_upTo!.section} '
+                  '${_upTo!.offset} $_language'
             : '${subject.context}\n$_language',
       ),
       route: () => askRoute(
@@ -199,14 +194,7 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
         !turn.running &&
         turn.heard &&
         failure == null) {
-      final upTo = _upTo!;
-      unawaited(
-        StorySummaries.keep(_story.book.storyKey, _language, (
-          section: upTo.end['index'] as int,
-          offset: upTo.offset,
-          text: turn.answer,
-        )),
-      );
+      unawaited(_story.keepTold(_upTo!, _language, turn.answer));
     }
     setState(() {});
   }

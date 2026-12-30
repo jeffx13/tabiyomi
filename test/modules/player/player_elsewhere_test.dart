@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/m_chapter.dart';
@@ -193,7 +195,7 @@ void main() {
     final history = isar.historys.where().findAllSync().single;
     expect((history.mangaId, history.chapterId), (1, 1));
 
-    page.router.push('/animePlayerView', extra: 3);
+    unawaited(page.router.push('/animePlayerView', extra: 3));
     await page.until(() => page.players.length == 3);
     expect(page.saved(page.asked.last).mangaId, copy);
     expect(page.saved(page.asked.last).name, 'Episode 3');

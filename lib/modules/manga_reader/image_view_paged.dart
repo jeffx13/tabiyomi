@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/modules/manga_reader/utils/page_image.dart';
 import 'package:mangayomi/modules/manga_reader/utils/page_sharpen.dart';
 import 'package:mangayomi/modules/manga_reader/utils/reader_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,7 +17,6 @@ import 'package:mangayomi/modules/manga_reader/words/page_marks.dart';
 import 'package:mangayomi/modules/manga_reader/words/page_texts.dart';
 import 'package:mangayomi/modules/manga_reader/words/picture_view.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
 
 class ImageViewPaged extends ConsumerStatefulWidget {
   final UChapDataPreload data;

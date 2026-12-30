@@ -7,7 +7,6 @@ import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
 import 'package:mangayomi/modules/widgets/bottom_text_widget.dart';
 import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart';
 import 'package:mangayomi/modules/widgets/cover_view_widget.dart';
-import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 
@@ -17,12 +16,9 @@ class TvHomeCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final total = chapterRepository.countedByMangaId(manga.id);
-    final read = chapterRepository.countReadByMangaId(manga.id);
-    final unread = manga.unreadChaptersCount(settingsRepository.current);
-    final progress = (total > 0 && read > 0 && read < total)
-        ? read / total
-        : 0.0;
+    final (:all, :read) = manga.chaptersRead(settingsRepository.current);
+    final unread = all - read;
+    final progress = read < all ? read / all : 0.0;
     final source = manga.source ?? '';
     return CoverViewWidget(
       isComfortableGrid: true,

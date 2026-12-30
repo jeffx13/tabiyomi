@@ -1,65 +1,42 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart' show BaseRequest;
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
-import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/services/http/site_cookies.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/same_site.dart';
+import 'package:mangayomi/utils/web_view.dart';
 
-class MCookieManager extends InterceptorContract {
-  MCookieManager(this.reqcopyWith, {this.useDefaultUserAgent = false});
-
-  Map<String, dynamic>? reqcopyWith;
-  final bool useDefaultUserAgent;
-
-  @override
-  Future<BaseRequest> interceptRequest({required BaseRequest request}) async {
-    _ownCookie[request] = (request.headers[HttpHeaders.cookieHeader],);
-    final settings = settingsRepository.currentOrNull;
-    final cookie = MClient.getCookiesPref(
-      request.url.toString(),
-      cookiesList: settings?.cookiesList ?? const <MCookie>[],
-    );
-    applyStoredRequestHeaders(
-      request,
-      cookieHeaders: cookie,
-      userAgent: settings?.userAgent ?? defaultUserAgent,
-      earnedBy: MClient.cookieAgent(
-        request.url.toString(),
-        cookiesList: settings?.cookiesList ?? const <MCookie>[],
-      ),
-      useDefaultUserAgent: useDefaultUserAgent,
-    );
-    if (reqcopyWith?['useDartHttpClient'] != true) {
-      applyDefaultUserAgent(request, plainUserAgent);
-    }
-    try {
-      if (reqcopyWith != null) {
-        if (reqcopyWith!["followRedirects"] != null) {
-          request.followRedirects = reqcopyWith!["followRedirects"];
-        }
-        if (reqcopyWith!["maxRedirects"] != null) {
-          request.maxRedirects = reqcopyWith!["maxRedirects"];
-        }
-        if (reqcopyWith!["contentLength"] != null) {
-          request.contentLength = reqcopyWith!["contentLength"];
-        }
-        if (reqcopyWith!["persistentConnection"] != null) {
-          request.persistentConnection = reqcopyWith!["persistentConnection"];
-        }
-      }
-    } catch (_) {}
-    return request;
+void dressRequest(
+  BaseRequest request, {
+  Map<String, dynamic>? options,
+  bool useDefaultUserAgent = false,
+}) {
+  _ownCookie[request] = (request.headers[HttpHeaders.cookieHeader],);
+  final settings = settingsRepository.currentOrNull;
+  final url = request.url.toString();
+  final kept = settings?.cookiesList ?? const <MCookie>[];
+  applyStoredRequestHeaders(
+    request,
+    cookieHeaders: SiteCookies.header(url, kept),
+    userAgent: settings?.userAgent ?? defaultUserAgent,
+    earnedBy: SiteCookies.agent(url, kept),
+    useDefaultUserAgent: useDefaultUserAgent,
+  );
+  // MangaDex and others refuse requests with no user agent
+  if (options?['useDartHttpClient'] != true) {
+    applyDefaultUserAgent(request, plainUserAgent);
   }
-
-  @override
-  Future<BaseResponse> interceptResponse({
-    required BaseResponse response,
-  }) async {
-    return response;
+  if (options?['followRedirects'] case final bool follow) {
+    request.followRedirects = follow;
+  }
+  if (options?['maxRedirects'] case final int most) {
+    request.maxRedirects = most;
+  }
+  if (options?['persistentConnection'] case final bool persistent) {
+    request.persistentConnection = persistent;
   }
 }
 
@@ -77,17 +54,6 @@ Map<String, String> shownHeaders(BaseRequest request, {required String? site}) {
       else
         key: ?own.$1,
   };
-}
-
-String unquoteJsString(String text) {
-  final value = text.trim();
-  if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
-    try {
-      final decoded = jsonDecode(value);
-      if (decoded is String) return decoded.trim();
-    } catch (_) {}
-  }
-  return value;
 }
 
 @visibleForTesting

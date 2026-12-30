@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -152,7 +154,7 @@ void main() {
     );
     final l10n = AppLocalizations.of(host)!;
 
-    showReaderShortcuts(host);
+    unawaited(showReaderShortcuts(host));
     await tester.pumpAndSettle();
     expect(find.text(l10n.keyboard_shortcuts), findsOneWidget);
     expect(find.text(l10n.shortcut_zoom_in), findsOneWidget);
@@ -161,7 +163,7 @@ void main() {
     await tester.tap(find.text(MaterialLocalizations.of(host).okButtonLabel));
     await tester.pumpAndSettle();
 
-    showReaderShortcuts(host, zoom: false);
+    unawaited(showReaderShortcuts(host, zoom: false));
     await tester.pumpAndSettle();
     expect(find.text(l10n.shortcut_zoom_in), findsNothing);
     expect(find.text(l10n.shortcut_wheel_zoom), findsNothing);

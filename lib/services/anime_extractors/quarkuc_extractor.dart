@@ -2,8 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/models/video.dart';
+import 'package:mangayomi/services/http/site_cookies.dart';
 import 'package:mangayomi/utils/app_identity.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 
@@ -66,18 +67,18 @@ class QuarkUcExtractor {
       _lastCookie = "https://uccookie.last";
     }
     if (cookie.isNotEmpty && getLastCookie() != cookie) {
-      await MClient.setCookie(host, null, null, cookie: cookie);
-      await MClient.setCookie(_lastCookie, null, null, cookie: cookie);
+      await SiteCookies.keep(host, null, null, cookie: cookie);
+      await SiteCookies.keep(_lastCookie, null, null, cookie: cookie);
     }
   }
 
   String getLastCookie() {
-    var cookie = MClient.getCookiesPref(_lastCookie);
+    var cookie = SiteCookies.header(_lastCookie);
     return cookie.isNotEmpty ? cookie.values.first : "";
   }
 
   String getCurrentCookie() {
-    var cookie = MClient.getCookiesPref(host);
+    var cookie = SiteCookies.header(host);
     return cookie.isNotEmpty ? cookie.values.first : "";
   }
 
@@ -95,9 +96,7 @@ class QuarkUcExtractor {
     dynamic data,
     String method,
   ) async {
-    InterceptedClient client = MClient.init(
-      reqcopyWith: {'useDartHttpClient': true},
-    );
+    Client client = MClient.init(reqcopyWith: {'useDartHttpClient': true});
     late Response resp;
     if (method != "get") {
       resp = await client.post(
@@ -112,7 +111,7 @@ class QuarkUcExtractor {
     final newPuus = setCookie == null ? null : extractPuus(setCookie);
     final currentCookie = getCurrentCookie();
     if (newPuus != null && currentCookie.isNotEmpty) {
-      await MClient.setCookie(
+      await SiteCookies.keep(
         host,
         null,
         null,

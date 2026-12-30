@@ -34,6 +34,21 @@ void main() {
     expect(isar.mangas.getSync(manga.id!)?.favorite, true);
   });
 
+  test(
+    'a source found for a title is no change for the other devices',
+    () async {
+      final manga = testManga();
+      await mangaRepository.save(manga);
+      final before = isar.mangas.getSync(manga.id!)!.updatedAt!;
+
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+      await mangaRepository.bindSource(manga.id!, 5);
+
+      expect(isar.mangas.getSync(manga.id!)!.sourceId, 5);
+      expect(mangaRepository.getChangedSince(before + 1), isEmpty);
+    },
+  );
+
   test('a title is found by a part of its name, or its pinyin', () async {
     for (final name in ['凡人修仙传', 'Frieren', '第一序列']) {
       await mangaRepository.save(testManga(name: name));

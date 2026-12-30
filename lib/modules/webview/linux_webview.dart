@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:desktop_webview_window/desktop_webview_window.dart';
 import 'package:mangayomi/eval/lnreader/preferences.dart';
-import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/services/http/request_headers.dart';
+import 'package:mangayomi/services/http/site_cookies.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/web_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The window has every site's cookies, send only this host's
@@ -65,13 +65,14 @@ class LinuxWebView {
       await _takeCookies();
       if (script != null) await _takeGiven();
     });
-    _window!
-      ..launch(url)
-      ..onClose.whenComplete(() {
+    unawaited(window.launch(url));
+    unawaited(
+      window.onClose.whenComplete(() {
         _closed = true;
         _cookieTimer?.cancel();
         onClosed();
-      });
+      }),
+    );
   }
 
   Future<void> _takeGiven() async {
@@ -93,7 +94,7 @@ class LinuxWebView {
           (await _window!.evaluateJavaScript("navigator.userAgent"))
               as String? ??
           "";
-      await MClient.setCookie(
+      await SiteCookies.keep(
         url,
         ua,
         null,

@@ -51,5 +51,5 @@ Future<void> pickDownloadLocation(BuildContext context, WidgetRef ref) async {
     );
     if (!confirmed) return;
   }
-  ref.read(downloadLocationStateProvider.notifier).set(chosen);
+  await ref.read(downloadLocationStateProvider.notifier).set(chosen);
 }

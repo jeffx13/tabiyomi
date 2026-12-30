@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/painting.dart';
@@ -25,10 +26,12 @@ class DefaultSubtitleLangState extends _$DefaultSubtitleLangState {
   }
 
   void setLocale(Locale locale) async {
-    settingsRepository.update(
-      (s) => s.defaultSubtitleLang = L10nLocale(
-        languageCode: locale.languageCode,
-        countryCode: locale.countryCode,
+    unawaited(
+      settingsRepository.update(
+        (s) => s.defaultSubtitleLang = L10nLocale(
+          languageCode: locale.languageCode,
+          countryCode: locale.countryCode,
+        ),
       ),
     );
     state = locale;

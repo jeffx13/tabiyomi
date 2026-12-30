@@ -266,7 +266,7 @@ void main() {
     );
     deepLinks.listen();
     addTearDown(deepLinks.dispose);
-    router.push('/animePlayerView');
+    unawaited(router.push('/animePlayerView'));
     await tester.pumpAndSettle();
     showDialog<void>(
       context: navigatorKey.currentContext!,

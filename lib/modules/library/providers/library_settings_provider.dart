@@ -15,3 +15,19 @@ final librarySettingsProvider = Provider.autoDispose<Settings?>((ref) {
   );
   return ref.read(getSettingsStreamProvider).value;
 });
+
+final chapterFiltersProvider = Provider.autoDispose<String?>(
+  (ref) => ref.watch(
+    getSettingsStreamProvider.select(
+      (settings) => switch (settings.value) {
+        final s? => jsonEncode([
+          s.filterScanlatorList,
+          s.chapterFilterUnreadList,
+          s.chapterFilterBookmarkedList,
+          s.chapterFilterDownloadedList,
+        ]),
+        null => null,
+      },
+    ),
+  ),
+);

@@ -19,7 +19,6 @@ import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/local_books/local_titles.dart';
 import 'package:mangayomi/services/extension_update.dart';
 import 'package:mangayomi/services/get_source_baseurl.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
 import 'package:mangayomi/services/source_check.dart';
 import 'package:mangayomi/services/source_failure.dart';
@@ -29,6 +28,7 @@ import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/browse/show_extensions.dart';
+import 'package:mangayomi/utils/web_view.dart';
 
 class SourceCheckScreen extends ConsumerStatefulWidget {
   const SourceCheckScreen({super.key});

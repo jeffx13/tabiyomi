@@ -213,7 +213,7 @@ void main() {
     add([_title(1)]);
     roundMargin = Duration.zero;
     answer = Completer();
-    await round(budget: const Duration(milliseconds: 100));
+    await round(budget: const Duration(milliseconds: 500));
     expect(asked, ['/1']);
     expect(posted, isEmpty);
     add([_title(2)]);

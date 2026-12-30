@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
+import 'package:mangayomi/services/http/site_cookies.dart';
+import 'package:mangayomi/services/http/webview_address.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/eval/http_response_extensions.dart';
@@ -41,7 +43,7 @@ class MihonExtensionService implements ExtensionService {
   late String androidProxyServer;
   @override
   late Source source;
-  late final InterceptedClient client = MClient.init();
+  late final Client client = MClient.init();
 
   MihonExtensionService(this.source, this.androidProxyServer);
 
@@ -345,14 +347,14 @@ class MihonExtensionService implements ExtensionService {
     final base = source.baseUrl ?? '';
     final cookies = base.isEmpty
         ? const <String, String>{}
-        : MClient.getCookiesPref(base);
+        : SiteCookies.header(base);
     final cfProxyUrl = CfProxyStore.url.trim();
     return {
       ...cookies,
       'user-agent': agentFor(
         cookies[HttpHeaders.cookieHeader],
         set: (rawUa != null && rawUa.isNotEmpty) ? rawUa : defaultUserAgent,
-        earnedBy: base.isEmpty ? null : MClient.cookieAgent(base),
+        earnedBy: base.isEmpty ? null : SiteCookies.agent(base),
       ),
       // The server can't compute the hashCode id below, it matches by URL
       'source-base-url': ?source.baseUrl,

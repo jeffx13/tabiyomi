@@ -78,13 +78,16 @@ object OpenedFiles {
     fun describe(context: Context, uri: Uri): Map<String, String> {
         var name = uri.lastPathSegment ?: "video"
         var size = 0L
-        context.contentResolver.query(
-            uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                cursor.getString(0)?.let { name = it }
-                size = cursor.getLong(1)
+        try {
+            context.contentResolver.query(
+                uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    cursor.getString(0)?.let { name = it }
+                    size = cursor.getLong(1)
+                }
             }
+        } catch (e: Exception) {
         }
         if (File(name).extension.isEmpty()) name = "$name.mp4"
         return mapOf("name" to name, "path" to uri.toString(), "size" to size.toString())

@@ -1,3 +1,4 @@
+import 'package:mangayomi/utils/file_size.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
@@ -20,7 +21,6 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/automatic_backups.dart';
 import 'package:mangayomi/services/backup_password_storage.dart';
 import 'package:mangayomi/utils/date.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
 
 Future<void> _share(BuildContext row, String path) async {
   final box = row.findRenderObject()! as RenderBox;

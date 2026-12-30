@@ -15,9 +15,7 @@ import 'package:mangayomi/models/tracker_ids.dart';
 import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/modules/more/statistics/statistics_provider.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
-import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/repositories/db.dart';
-import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_merge.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
@@ -794,10 +792,9 @@ void main() {
     );
     Future<void> track(SyncDevice on, int mediaId) {
       isar = on.db;
-      on.container
-          .read(tracksProvider(syncId: 2).notifier)
-          .updateTrackManga(link(on, mediaId), ItemType.manga);
-      return dbWriteQueue.run(() {});
+      return trackRepository.saveLink(
+        link(on, mediaId)..itemType = ItemType.manga,
+      );
     }
 
     final phone = await devices.add(settingsAt: 100);

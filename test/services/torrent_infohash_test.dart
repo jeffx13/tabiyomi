@@ -53,31 +53,67 @@ void main() {
     );
   });
 
-  test('a torrent nobody answers for timed out, and says so', () async {
-    await openTestDb();
-    // The test binding answers every request itself
-    final blocked = HttpOverrides.current;
-    HttpOverrides.global = null;
-    addTearDown(() => HttpOverrides.global = blocked);
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    addTearDown(() => server.close(force: true));
-    server.listen((request) {
-      final greeting = request.uri.path == '/';
-      request.response
-        ..statusCode = greeting ? 200 : 504
-        ..write(greeting ? 'Torrent server is running' : '')
-        ..close();
-    });
-    await settingsRepository.update((s) => s.btServerPort = server.port);
+  group('of the torrents of an episode', () {
+    String magnet(String hash) => 'magnet:?xt=urn:btih:$hash';
 
-    await expectLater(
-      MTorrentServer().getTorrentPlaylist('magnet:?xt=urn:btih:$hash', null),
-      throwsA(
-        isA<SourceFailure>()
-            .having((e) => '$e', 'words', 'No peers answered for this torrent')
-            .having((e) => e.problem, 'problem', SourceProblem.timedOut),
-      ),
-    );
+    Future<void> engine({String? alive}) async {
+      await openTestDb();
+      // The test binding answers every request itself
+      final blocked = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = blocked);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((request) {
+        final greeting = request.uri.path == '/';
+        final found =
+            alive != null &&
+            request.uri.queryParameters['magnet'] == magnet(alive);
+        request.response
+          ..statusCode = greeting || found ? 200 : 504
+          ..write(
+            greeting
+                ? 'Torrent server is running'
+                : found
+                ? '#EXTM3U\n#EXTINF:-1,Show 1.mkv\n'
+                      'http://127.0.0.1:${server.port}/torrent/stream'
+                      '?infohash=$alive&filename=Show 1.mkv\n'
+                : '',
+          )
+          ..close();
+      });
+      await settingsRepository.update((s) => s.btServerPort = server.port);
+    }
+
+    test('one without peers is left out', () async {
+      final alive = hash.replaceAll('0', 'f');
+      await engine(alive: alive);
+
+      final (videos, hashes) = await MTorrentServer().playlistsOf([
+        magnet(hash),
+        magnet(alive),
+      ]);
+
+      expect(videos.single.quality, 'Show 1.mkv');
+      expect(hashes, [alive]);
+    });
+
+    test('nobody answers for any: they timed out, and say so', () async {
+      await engine();
+
+      await expectLater(
+        MTorrentServer().playlistsOf([magnet(hash), magnet(hash)]),
+        throwsA(
+          isA<SourceFailure>()
+              .having(
+                (e) => '$e',
+                'words',
+                'No peers answered for this torrent',
+              )
+              .having((e) => e.problem, 'problem', SourceProblem.timedOut),
+        ),
+      );
+    });
   });
 
   test('only the torrent server\'s own greeting counts as running', () {

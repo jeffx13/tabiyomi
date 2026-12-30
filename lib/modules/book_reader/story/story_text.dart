@@ -15,6 +15,10 @@ typedef StoryChapter = ({double f, String name});
 
 typedef StorySummary = ({int section, int offset, String text});
 
+bool isPast(StorySummary summary, int section, int offset) =>
+    summary.section > section ||
+    summary.section == section && summary.offset > offset;
+
 List<StoryChapter> storyChapters(List<BookTick> ticks) => [
   for (final (i, t) in ticks.indexed)
     if (i + 1 >= ticks.length || ticks[i + 1].depth <= t.depth)

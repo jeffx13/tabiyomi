@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/app_identity.dart';
 
@@ -114,7 +117,9 @@ class AboutScreen extends ConsumerWidget {
                       onChanged: (value) async {
                         await ref.read(logsStateProvider.notifier).set(value);
                         if (value) {
-                          await AppLogger.init();
+                          await AppLogger.init(
+                            StorageProvider().getDefaultDirectory,
+                          );
                         } else {
                           await AppLogger.dispose();
                         }
@@ -190,7 +195,7 @@ class AboutScreen extends ConsumerWidget {
       botToast(l10n.new_update_available, second: 2);
       await Future.delayed(const Duration(seconds: 1));
       if (context.mounted) {
-        showUpdateDialog(context, updateInfo);
+        unawaited(showUpdateDialog(context, updateInfo));
       }
     } catch (e) {
       botToast(

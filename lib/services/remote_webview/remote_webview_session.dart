@@ -5,11 +5,11 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/remote_webview/darwin_request_interceptor.dart';
 import 'package:mangayomi/services/remote_webview/remote_webview_channel.dart';
 import 'package:mangayomi/services/remote_webview/remote_webview_config.dart';
 import 'package:mangayomi/utils/log/log.dart';
+import 'package:mangayomi/utils/web_view.dart';
 
 class RemoteWebViewSession {
   RemoteWebViewSession({

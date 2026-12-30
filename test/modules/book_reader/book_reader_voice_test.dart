@@ -153,8 +153,8 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Novel'));
     await settle(tester);
-    await VolumeKeys.enable((_) {});
-    addTearDown(VolumeKeys.disable);
+    await VolumeKeys.enable(VolumeKeys.reading, (_) {});
+    addTearDown(() => VolumeKeys.disable(VolumeKeys.reading));
     calls.clear();
     unawaited(NovelTtsService.instance.speak('<p>One.</p>'));
     await settle(tester);

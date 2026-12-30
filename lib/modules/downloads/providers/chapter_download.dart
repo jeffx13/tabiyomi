@@ -202,6 +202,6 @@ Future<PageUrl> requestOf(
   required String fileName,
 }) async {
   final request = Request('GET', Uri.parse(url))..headers.addAll(headers);
-  await MCookieManager(null).interceptRequest(request: request);
+  dressRequest(request);
   return PageUrl(url, headers: Map.of(request.headers), fileName: fileName);
 }

@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:path/path.dart' as path;
 
 class AppLogger {
+  static Future<Directory?> Function()? _folder;
   static File? _logFile;
   static IOSink? _sink;
   static bool _initialized = false;
@@ -17,7 +17,8 @@ class AppLogger {
   static const _maxPending = 200;
   static final List<String> _pending = [];
 
-  static Future<void> init() async {
+  static Future<void> init(Future<Directory?> Function() folder) async {
+    _folder = folder;
     if (_initialized || _busy) return;
     _busy = true;
     try {
@@ -27,8 +28,7 @@ class AppLogger {
         _pending.clear();
         return;
       }
-      final storage = StorageProvider();
-      final directory = await storage.getDefaultDirectory();
+      final directory = await folder();
       _logFile = File(path.join(directory!.path, 'logs.txt'));
 
       if (await _logFile!.exists() && await _logFile!.length() > _maxBytes) {
@@ -78,7 +78,8 @@ class AppLogger {
         _initialized ? _goOn(sink) : await sink.close();
       }
     }
-    final folder = (await StorageProvider().getDefaultDirectory())!.path;
+    final folder = (await _folder?.call())?.path;
+    if (folder == null) return const [];
     return [
       for (final name in const ['logs.old.txt', 'logs.txt'])
         if (File(path.join(folder, name)) case final file

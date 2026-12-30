@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
@@ -9,7 +9,7 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
 Future<String> _dalvik(
-  InterceptedClient client,
+  Client client,
   Source source,
   String androidProxyServer,
   String method,
@@ -43,7 +43,7 @@ Future<String> _dalvik(
 }
 
 Future<List> _dalvikList(
-  InterceptedClient client,
+  Client client,
   Source source,
   String androidProxyServer,
   String method,
@@ -61,7 +61,7 @@ Future<List> _dalvikList(
 }
 
 Future<Map<String, String>> fetchHeadersDalvik(
-  InterceptedClient client,
+  Client client,
   Source source,
   String androidProxyServer,
 ) async {
@@ -73,7 +73,7 @@ Future<Map<String, String>> fetchHeadersDalvik(
 }
 
 Future<bool> fetchSupportLatestDalvik(
-  InterceptedClient client,
+  Client client,
   Source source,
   String androidProxyServer,
 ) async =>
@@ -86,7 +86,7 @@ Future<bool> fetchSupportLatestDalvik(
     "true";
 
 Future<FilterList> fetchFilterListDalvik(
-  InterceptedClient client,
+  Client client,
   Source source,
   String androidProxyServer,
 ) async => FilterList(
@@ -96,7 +96,7 @@ Future<FilterList> fetchFilterListDalvik(
 );
 
 Future<List<SourcePreference>> fetchPreferencesDalvik(
-  InterceptedClient client,
+  Client client,
   Source source,
   String androidProxyServer,
 ) async =>

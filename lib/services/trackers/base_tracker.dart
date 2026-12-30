@@ -1,8 +1,22 @@
+import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
+import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/models/track_search.dart';
+import 'package:mangayomi/services/trackers/tracker_sign_in.dart';
 
 abstract class BaseTracker {
-  Future<bool> checkRefresh();
+  BaseTracker(this.signIn, [this.itemType]);
+
+  final TrackerSignIn signIn;
+  final ItemType? itemType;
+
+  int get syncId => signIn.syncId;
+  TrackPreference? get account => signIn.account;
+
+  bool get isManga => itemType != null && itemType != ItemType.anime;
+
+  Future<bool> checkRefresh() async => true;
+
   Future<Track?> findLibItem(Track track, bool isManga);
 
   Future<Track> update(
@@ -20,7 +34,15 @@ abstract class BaseTracker {
 
   Future<List<TrackSearch>> listed(TrackStatus status, bool isManga);
 
-  (int, int) getScoreValue();
+  List<TrackStatus> get statuses {
+    final known = statusList(isManga);
+    return [
+      for (final status in TrackStatus.values)
+        if (known.contains(status)) status,
+    ];
+  }
 
-  String displayScore(int score);
+  (int, int) getScoreValue() => (10, 1);
+
+  String displayScore(int score) => '$score';
 }

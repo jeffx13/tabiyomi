@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/eval/model/m_pages.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -20,14 +20,15 @@ MPages _page([int titles = 1]) => MPages(
   list: [for (var i = 0; i < titles; i++) MManga(name: 'T$i', link: '/$i')],
 );
 
-Future<void> _answered(int status, [Map<String, String> headers = const {}]) =>
-    LoggerInterceptor(true).interceptResponse(
-      response: Response(
+void _answered(int status, [Map<String, String> headers = const {}]) =>
+    hearResponse(
+      Response(
         '',
         status,
         headers: headers,
         request: Request('GET', Uri.parse('https://site.test/')),
       ),
+      alert: true,
     );
 
 void main() {
@@ -42,11 +43,11 @@ void main() {
           ? throw Exception('getPopular not implemented')
           : _page(),
       4: (_) async {
-        await _answered(403);
+        _answered(403);
         return _page(0);
       },
       5: (_) async {
-        await _answered(503, {'cf-mitigated': 'challenge'});
+        _answered(503, {'cf-mitigated': 'challenge'});
         throw Exception('Unexpected token < in JSON');
       },
       6: (_) async => throw Exception('failed host lookup: site.test'),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,7 +63,9 @@ void main() {
 
     // No writeTxnSync, the card's write may be open and needs pumping
     var written = false;
-    db.writeTxn(() => db.tracks.put(entry(9))).then((_) => written = true);
+    unawaited(
+      db.writeTxn(() => db.tracks.put(entry(9))).then((_) => written = true),
+    );
     await pumpUntil(tester, () => written, what: 'the new entry');
     row.value = entry(9);
     await tester.pump();
@@ -208,13 +211,15 @@ void main() {
     seasons[0] = seasons[0].withEntry(2, 201, 3);
     final title = db.mangas.getSync(1)!..seasons = ListedSeason.encode(seasons);
     var written = false;
-    db
-        .writeTxn(() async {
-          await db.mangas.put(title);
-          await db.tracks.delete(rows[0].id!);
-          await db.tracks.put(rows[0]..id = 99);
-        })
-        .then((_) => written = true);
+    unawaited(
+      db
+          .writeTxn(() async {
+            await db.mangas.put(title);
+            await db.tracks.delete(rows[0].id!);
+            await db.tracks.put(rows[0]..id = 99);
+          })
+          .then((_) => written = true),
+    );
     await pumpUntil(tester, () => written, what: 'the other entry');
     await pumpUntil(
       tester,

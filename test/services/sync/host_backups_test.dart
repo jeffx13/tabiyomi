@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -223,12 +224,12 @@ void main() {
     expect(host.requests, 0);
 
     connection = 'wifi';
-    phone.notifier.setCopyBackups(false);
+    unawaited(phone.notifier.setCopyBackups(false));
     await pumpEventQueue();
     await phone.copy(host);
     expect(host.requests, 0);
 
-    phone.notifier.setCopyBackups(true);
+    unawaited(phone.notifier.setCopyBackups(true));
     await pumpEventQueue();
     await phone.copy(host);
     expect(await shelf.list(), hasLength(1));

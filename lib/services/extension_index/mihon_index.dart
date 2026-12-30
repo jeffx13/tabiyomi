@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:fixnum/fixnum.dart';
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/proto/mihon_extension_store.pb.dart';
 import 'package:mangayomi/models/source.dart';
@@ -11,7 +11,7 @@ import 'package:mangayomi/services/extension_index/listing.dart';
 Future<ExtensionStoreFetchResult> parseProtobufStore(
   String indexUrl,
   List<int> bytes,
-  InterceptedClient client,
+  Client client,
 ) async {
   final store = NetworkExtensionStore.fromBuffer(bytes);
   // Unrelated bytes can parse as an empty store
@@ -60,7 +60,7 @@ List<dynamic> _extensionsOf(String url, List<int> bytes) {
 Future<ExtensionStoreFetchResult> parseMihonJsonStore(
   String indexUrl,
   Map<String, dynamic> jsonMap,
-  InterceptedClient client,
+  Client client,
 ) async {
   final meta = jsonMap['meta'] as Map<String, dynamic>?;
   final repoName =

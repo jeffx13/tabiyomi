@@ -4,12 +4,13 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:isar_community/isar.dart';
+import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/services/http/cf_proxy_store.dart';
 import 'package:mangayomi/services/http/cloudflare_challenge.dart';
-import 'package:mangayomi/services/http/webview_server.dart';
+import 'package:mangayomi/services/http/webview_address.dart';
 
 void main() {
   late Directory directory;
@@ -51,11 +52,13 @@ void main() {
         request: request,
       );
 
-      expect(
-        await ResolveCloudFlareChallenge(true)
-            .shouldAttemptRetryOnResponse(challenge),
-        isTrue,
+      var waits = 0;
+      final passed = hearingAnswers(
+        () => waits++,
+        () => passSiteCheck(request, challenge),
       );
+      expect(await passed, isTrue);
+      expect(waits, 2);
       await webview.close(force: true);
     },
     // Linux has no web view resolver to fall back to
@@ -65,11 +68,9 @@ void main() {
   test(
     'a bypass proxy that answers no connection is given up on soon',
     () async {
-      final limit = ResolveCloudFlareChallenge.cfProxyConnectLimit;
-      addTearDown(() => ResolveCloudFlareChallenge.cfProxyConnectLimit = limit);
-      ResolveCloudFlareChallenge.cfProxyConnectLimit = const Duration(
-        milliseconds: 50,
-      );
+      final limit = cfProxyConnectLimit;
+      addTearDown(() => cfProxyConnectLimit = limit);
+      cfProxyConnectLimit = const Duration(milliseconds: 50);
       final watch = Stopwatch()..start();
       await HttpOverrides.runWithHttpOverrides(() async {
         expect(

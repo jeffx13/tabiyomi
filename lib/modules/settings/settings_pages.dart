@@ -25,8 +25,8 @@ import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_general_settings_tab.dart';
 import 'package:mangayomi/modules/widgets/whole_text.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/web_view.dart';
 
 enum SettingsTab {
   display,

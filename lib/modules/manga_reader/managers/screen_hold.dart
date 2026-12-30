@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,7 +17,7 @@ import 'package:window_manager/window_manager.dart';
 
 void releaseReaderScreen() {
   readerLock.release();
-  VolumeKeys.disable();
+  VolumeKeys.disable(VolumeKeys.reading);
   releaseReaderOrientation();
   applyReaderScreenBrightness(-1);
   ReaderPosition.pickedWhileAuto = null;
@@ -80,13 +82,16 @@ class ReaderScreenHold {
   }
 
   void lifecycleChanged(AppLifecycleState state) {
-    if (state == AppLifecycleState.inactive) VolumeKeys.disable();
+    // Volume changes in Control Center or a call must not turn pages
+    if (state == AppLifecycleState.inactive) {
+      VolumeKeys.disable(VolumeKeys.reading);
+    }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       if (ref.read(keepScreenOnReaderStateProvider)) {
         KeepAwake.release(KeepAwake.reading);
       }
-      VolumeKeys.disable();
+      VolumeKeys.disable(VolumeKeys.reading);
       applyReaderScreenBrightness(-1);
     } else if (state == AppLifecycleState.resumed) {
       keepAwake();
@@ -99,7 +104,7 @@ class ReaderScreenHold {
 
   Future<void> openOver(Future<Object?> Function() push) async {
     _covered = true;
-    VolumeKeys.disable();
+    unawaited(VolumeKeys.disable(VolumeKeys.reading));
     await push();
     _covered = false;
     if (!_disposed) takeVolumeKeys();
@@ -114,10 +119,10 @@ class ReaderScreenHold {
         _covered ||
         VolumeKeys.heard.value ||
         lifecycle != null && lifecycle != AppLifecycleState.resumed) {
-      VolumeKeys.disable();
+      VolumeKeys.disable(VolumeKeys.reading);
       return;
     }
-    VolumeKeys.enable((up) {
+    VolumeKeys.enable(VolumeKeys.reading, (up) {
       if (_disposed) return;
       final inverted = ref.read(volumeKeysInvertedStateProvider);
       onVolumeKey(forward: inverted ? up : !up);

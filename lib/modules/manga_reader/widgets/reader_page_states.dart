@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_interactive_region.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/page_load_error.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/utils/retry_when_online.dart';
+import 'package:mangayomi/utils/web_view.dart';
 
 class ReaderPageLoading extends StatelessWidget {
   const ReaderPageLoading({

@@ -70,21 +70,42 @@ const menuRow = (...buttons) => {
     return div
 }
 
+let press = null
+
+const pressOn = (b, action) => {
+    const r = b.getBoundingClientRect()
+    const on = (x, y) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+    b.classList.add('pressed')
+    return {
+        b,
+        moved: (x, y) => b.classList.toggle('pressed', on(x, y)),
+        lifted: (x, y) => {
+            press = null
+            b.classList.remove('pressed')
+            if (on(x, y)) action()
+        },
+    }
+}
+
+export const fingerLifted = (x, y) => {
+    const was = press
+    if (was) setTimeout(() => { if (press === was) was.lifted(x, y) }, 100)
+}
+
 export const button = (label, action, cls) => {
     const b = document.createElement('button')
     b.type = 'button'
     b.textContent = label
     if (cls) b.className = cls
-    const press = on => b.classList.toggle('pressed', on)
-    b.addEventListener('touchstart', e => { e.preventDefault(); press(true) }, { passive: false })
-    b.addEventListener('touchmove', ({ changedTouches: [t] }) =>
-        press(b.contains(document.elementFromPoint(t.clientX, t.clientY))), { passive: true })
-    b.addEventListener('touchcancel', () => press(false))
+    b.addEventListener('touchstart', e => { e.preventDefault(); press = pressOn(b, action) }, { passive: false })
+    b.addEventListener('touchmove', ({ changedTouches: [t] }) => {
+        if (press?.b === b) press.moved(t.clientX, t.clientY)
+    }, { passive: true })
+    b.addEventListener('touchcancel', () => b.classList.remove('pressed'))
     b.addEventListener('touchend', e => {
         e.preventDefault()
-        if (!b.classList.contains('pressed')) return
-        press(false)
-        action()
+        const [t] = e.changedTouches
+        if (press?.b === b) press.lifted(t.clientX, t.clientY)
     })
     b.addEventListener('pointerdown', e => {
         e.preventDefault()

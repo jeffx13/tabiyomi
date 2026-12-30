@@ -127,7 +127,7 @@ class _LineLayerState extends ConsumerState<LineLayer> {
         lines.player.state.position != position;
     setState(() => _reading = local);
     try {
-      HapticFeedback.mediumImpact();
+      unawaited(HapticFeedback.mediumImpact());
       await ref.read(deviceReadsPicturesProvider.future);
       final frame = await lines.frame();
       if (frame == null || gone()) return;

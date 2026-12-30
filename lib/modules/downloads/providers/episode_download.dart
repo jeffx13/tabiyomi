@@ -102,6 +102,7 @@ class EpisodeDownload extends ChapterDownload {
           ref.read(androidProxyServerStateProvider),
           ref.read(danmakuSearchFactoryProvider),
         ).then((found) async {
+          if (downloadRepository.getById(chapter.id!) == null) return;
           if (found.failed) {
             await downloadRepository.change(
               chapter.id!,

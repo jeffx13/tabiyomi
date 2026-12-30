@@ -154,6 +154,7 @@ class M3u8Downloader {
         (file) =>
             fetchSubtitle(file, httpClient, video: m3u8Url, headers: headers),
         _log,
+        wanted: () => downloadRepository.getById(chapter.id!) != null,
       );
       if (!subtitled) {
         await downloadRepository.change(

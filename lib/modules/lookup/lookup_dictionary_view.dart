@@ -1,3 +1,4 @@
+import 'package:mangayomi/utils/file_size.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/modules/lookup/entry_view.dart';
 import 'package:mangayomi/modules/lookup/lookup_card_parts.dart';
@@ -6,7 +7,6 @@ import 'package:mangayomi/modules/lookup/offline_dictionary.dart';
 import 'package:mangayomi/modules/lookup/translations.dart';
 import 'package:mangayomi/modules/lookup/word_lookup.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 

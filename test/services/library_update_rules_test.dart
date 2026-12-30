@@ -1,8 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/release_plan.dart';
+import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/services/library_update_rules.dart';
+import 'package:mangayomi/services/library_updater.dart';
 
+import '../support/test_db.dart';
 import '../support/titles.dart';
 
 Manga _manga({Status status = Status.ongoing, List<int>? categories}) =>
@@ -69,8 +73,7 @@ void main() {
       expect(
         rules.allows(
           manga,
-          chapters: chapters,
-          read: read,
+          chapters: (all: chapters, read: read),
           ended: () => true,
           now: now,
         ),
@@ -78,6 +81,35 @@ void main() {
         reason: what,
       );
     }
+  });
+
+  test('a chapter of a hidden group is not one left to read', () async {
+    final db = await openTestDb();
+    final manga = _manga()..id = 1;
+    db.writeTxnSync(() {
+      db.settings.putSync(
+        db.settings.getSync(227)!
+          ..libraryUpdateSkipUnread = true
+          ..filterScanlatorList = [
+            FilterScanlator(mangaId: 1, scanlators: ['Slow']),
+          ],
+      );
+      db.mangas.putSync(manga);
+      for (final (id, group) in [(1, 'Quick'), (2, 'Slow')]) {
+        db.chapters.putSync(
+          Chapter(id: id, mangaId: 1, name: 'Chapter $id', scanlator: group)
+            ..isRead = id == 1
+            ..manga.value = manga,
+        );
+      }
+    });
+    expect(filterForUpdate([manga]), [manga]);
+    db.writeTxnSync(
+      () => db.settings.putSync(
+        db.settings.getSync(227)!..filterScanlatorList = [],
+      ),
+    );
+    expect(filterForUpdate([manga]), isEmpty);
   });
 
   test('whose new chapters are downloaded, by category', () {

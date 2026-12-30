@@ -514,6 +514,13 @@ class MangaRepository {
     }),
   );
 
+  Future<void> bindSource(int id, int? sourceId) => dbWriteQueue.run(
+    () => isar.writeTxnSync(() {
+      final manga = isar.mangas.getSync(id);
+      if (manga != null) isar.mangas.putSync(manga..sourceId = sourceId);
+    }),
+  );
+
   /// Don't set updatedAt, it beats newer edits from other devices
   bool markReadSync(int id, int time) {
     final manga = isar.mangas.getSync(id);

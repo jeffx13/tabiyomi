@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
 List<int> _unzipped(List<int> bytes) {
@@ -15,7 +15,7 @@ List<int> _unzipped(List<int> bytes) {
   return bytes;
 }
 
-Future<List<int>> fetchIndexBytes(InterceptedClient client, String url) async {
+Future<List<int>> fetchIndexBytes(Client client, String url) async {
   final response = await client
       .get(Uri.parse(url))
       .timeout(const Duration(seconds: 60));

@@ -18,7 +18,7 @@ import 'package:mangayomi/services/local_books/scan_rules.dart';
 import 'package:mangayomi/services/local_books/scan_run.dart';
 import 'package:mangayomi/services/local_books/scan_titles.dart';
 import 'package:mangayomi/services/local_books/scan_writes.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
+import 'package:mangayomi/utils/file_size.dart';
 import 'package:path/path.dart' as p;
 
 Future<void> saveTitle(
@@ -170,6 +170,7 @@ Future<void> saveTitle(
     run,
     manga,
     {...rows, ...refreshed}.toList(),
+    before: saved.before(manga),
     saveTitle: plan.changed,
     removed: removed,
   );

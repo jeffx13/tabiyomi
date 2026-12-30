@@ -164,6 +164,31 @@ void main() {
     expect(requests, 1);
   });
 
+  test('a page past its time gives way only to a new one', () async {
+    answers.add(_body(_png));
+    await bytes();
+    final file = (await CustomExtendedNetworkImageProvider.findCachedFile(
+      url,
+      'pages',
+    ))!;
+    final longAgo = DateTime.now().subtract(const Duration(days: 31));
+    file.setLastModifiedSync(longAgo);
+
+    requests = 0;
+    answers
+      ..clear()
+      ..add(_status(404));
+    expect(await bytes(), _png);
+    expect((requests, file.existsSync()), (1, true));
+
+    final newer = Uint8List.fromList([..._png, 0]);
+    answers
+      ..clear()
+      ..add(_body(newer));
+    expect(await bytes(), newer);
+    expect(file.readAsBytesSync(), newer);
+  });
+
   test('retrying keeps a whole file and drops a broken one', () async {
     answers.add(_body(_png));
     await bytes();

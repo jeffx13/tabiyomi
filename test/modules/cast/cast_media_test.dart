@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/modules/cast/cast_media.dart';
+import 'package:mangayomi/modules/cast/casting.dart';
 import 'package:mangayomi/modules/cast/ts_playlist.dart';
 import 'package:mangayomi/modules/cast/web_vtt.dart';
 import 'package:mangayomi/services/http/hls_playlist.dart';
@@ -367,4 +368,17 @@ Dialogue: 0,0:00:03.00,0:00:04.00,Default,,0,0,0,,{\\p1}m 0 0 l 1 1{\\p0}
       expect(tsPlaylist(const [], 10, Duration.zero, 'x'), isNull);
     },
   );
+
+  test('a load still at work when casting ends opens no server', () async {
+    final serving = CastServing(InternetAddress.loopbackIPv4);
+    await serving.close();
+    await expectLater(
+      serving.load(
+        CastSource(url: '${origin()}/show/index.m3u8'),
+        CastKind.airPlay,
+        own: false,
+      ),
+      throwsA(isA<CastException>()),
+    );
+  });
 }

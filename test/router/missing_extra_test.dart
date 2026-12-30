@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,7 +61,7 @@ Future<GoRouter> _pump(WidgetTester tester, {bool developer = false}) async {
 void main() {
   testWidgets('a route given its extra shows it', (tester) async {
     final router = await _pump(tester);
-    router.push('/source', extra: ('MangaDex', false));
+    unawaited(router.push('/source', extra: ('MangaDex', false)));
     await tester.pumpAndSettle();
     expect(find.text('source MangaDex'), findsOneWidget);
   });
@@ -67,7 +69,7 @@ void main() {
   testWidgets('a route without its extra says so rather than crashing, and '
       'goes back', (tester) async {
     final router = await _pump(tester);
-    router.push('/source');
+    unawaited(router.push('/source'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(MissingExtraPage), findsOneWidget);
@@ -82,7 +84,7 @@ void main() {
     tester,
   ) async {
     final router = await _pump(tester, developer: true);
-    router.push('/source');
+    unawaited(router.push('/source'));
     await tester.pumpAndSettle();
     expect(
       find.textContaining('Route "source" expected (String?, bool)'),

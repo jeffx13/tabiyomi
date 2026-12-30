@@ -118,7 +118,7 @@ Future<void> _showHiddenCategoriesDialog(
         ShioriChoice(c, c.name ?? '', icon: Symbols.visibility_rounded),
     ],
   );
-  if (category != null) categoryRepository.setHidden(category, false);
+  if (category != null) await categoryRepository.setHidden(category, false);
 }
 
 Future<void> _showAddCategoryDialog(
@@ -132,7 +132,7 @@ Future<void> _showAddCategoryDialog(
     existing: existing,
   );
   if (name == null) return;
-  categoryRepository.create(
+  await categoryRepository.create(
     Category(
       forItemType: ItemType.anime,
       name: name,

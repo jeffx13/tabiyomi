@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,7 +70,7 @@ void main() {
         builder: (_, child) => DesktopKeys(router: router, child: child!),
       ),
     );
-    router.push('/next');
+    unawaited(router.push('/next'));
     await tester.pumpAndSettle();
   }
 
@@ -118,7 +120,7 @@ void main() {
     await pump(tester);
     await altLeft(tester);
     expect(find.text('home'), findsOneWidget);
-    router.push('/next');
+    unawaited(router.push('/next'));
     await tester.pumpAndSettle();
     await mouseBack(tester);
     expect(find.text('home'), findsOneWidget);

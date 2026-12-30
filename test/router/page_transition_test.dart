@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -24,7 +26,7 @@ Future<List<double>> _fadesMidway(WidgetTester tester, GoRoute next) async {
       routerConfig: router,
     ),
   );
-  router.push('/next');
+  unawaited(router.push('/next'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 150));
   return tester
@@ -95,7 +97,7 @@ void main() {
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    router.push('/next');
+    unawaited(router.push('/next'));
     await tester.pumpAndSettle();
     built.clear();
 

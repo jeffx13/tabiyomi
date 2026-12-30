@@ -66,7 +66,9 @@ void main() {
           throw http.ClientException('blocked', request.url);
         }
         if (request.url.host == 'files.example') {
-          return http.Response.bytes(pack, 200);
+          return request.url.path == '/nothing.zip'
+              ? http.Response('<html>Come back later</html>', 200)
+              : http.Response.bytes(pack, 200);
         }
         return http.Response.bytes(
           utf8.encode(
@@ -134,6 +136,19 @@ void main() {
     final third = await next.auto();
     expect(File(third!.path).readAsStringSync(), contains('第三集'));
     expect(opened, 1);
+  });
+
+  test('a file that is no subtitle is asked for again', () async {
+    final given = ['nothing.zip', 'x.zip'];
+    var opened = 0;
+    final found = search(2)
+      ..openPage = (_) async =>
+          Uri.parse('https://files.example/${given[opened++]}');
+    await found.search();
+    expect(await found.take(found.hits.first), isNull);
+    expect(found.hits.first.problem, SubtitleProblem.broken);
+    expect(await found.take(found.hits.first), isNotNull);
+    expect(opened, 2);
   });
 
   test('a page left without the file opens no other', () async {

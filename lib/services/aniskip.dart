@@ -2,15 +2,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' show Client;
-import 'package:http_interceptor/http_interceptor.dart' show InterceptedClient;
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/skip_times.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path_provider/path_provider.dart';
 
-InterceptedClient aniSkipClient() => MClient.init(
+Client aniSkipClient() => MClient.init(
   reqcopyWith: {'useDartHttpClient': true},
   showCloudFlareError: false,
 );
@@ -60,12 +60,10 @@ Future<List<SkipSpan>> fetchSkipTimes(
   if (kept != null) {
     if (answer case {'results': final List results} when results.isNotEmpty) {
       try {
-        await kept.parent.create(recursive: true);
-        await kept.writeAsString(
+        await kept.writeWholeString(
           jsonEncode({'length': length.inSeconds, 'results': results}),
         );
-      } on FileSystemException {
-      }
+      } on FileSystemException catch (_) {}
     }
   }
   return spans;

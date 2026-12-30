@@ -504,6 +504,7 @@ void main() {
     await tester.drag(line, const Offset(-120, 0));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove').hitTestable());
+    await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 12));
     await pumpUntil(tester, () => lines() == 0, what: 'the line gone');
     expect(line, findsNothing);

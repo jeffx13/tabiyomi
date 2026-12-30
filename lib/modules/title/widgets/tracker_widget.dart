@@ -5,17 +5,18 @@ import 'package:mangayomi/modules/widgets/tracker_logo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
-import 'package:mangayomi/providers/track_state_providers.dart';
 import 'package:mangayomi/providers/tracker_links.dart';
 import 'package:mangayomi/providers/tracker_sync.dart';
 import 'package:mangayomi/modules/title/widgets/tracker_card_menu.dart';
 import 'package:mangayomi/modules/title/widgets/tracker_pickers.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/trackers/base_tracker.dart';
 import 'package:mangayomi/services/trackers/seasons.dart';
 import 'package:mangayomi/services/trackers/track_progress.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/status_names.dart';
 
 class TrackerWidget extends ConsumerStatefulWidget {
   final ItemType itemType;
@@ -100,13 +101,8 @@ class _TrackerWidgetState extends ConsumerState<TrackerWidget> {
 
   TrackerSync get _sync => ref.read(trackerSyncProvider.notifier);
 
-  TrackState _notifier([Track? track]) => ref.read(
-    trackStateProvider(
-      track: track ?? _track,
-      itemType: widget.itemType,
-      widgetRef: ref,
-    ).notifier,
-  );
+  BaseTracker get _site =>
+      ref.read(trackersProvider).of(widget.syncId, widget.itemType);
 
   Future<void> _save(void Function(Track track) change) =>
       _sync.change(_track, widget.itemType, change);
@@ -378,7 +374,7 @@ class _TrackerWidgetState extends ConsumerState<TrackerWidget> {
       context,
       tracker: _tracker,
       itemType: widget.itemType,
-      offered: _notifier().getStatusList(),
+      offered: _site.statuses,
       at: at,
     );
     if (picked != null) await sync.add(track, widget.itemType, picked, at);
@@ -416,17 +412,17 @@ class _TrackerWidgetState extends ConsumerState<TrackerWidget> {
   }
 
   String _scoreLabel(int score) {
-    final notifier = _notifier();
-    return notifier.getScoreMaxValue() == 10
+    final site = _site;
+    return site.getScoreValue().$1 == 10
         ? '$score / 10'
-        : notifier.displayScore(score);
+        : site.displayScore(score);
   }
 
   Future<void> _pickStatus() async {
     final picked = await pickTrackStatus(
       context,
       selected: toTrackStatus(_track.status, widget.itemType, widget.syncId),
-      offered: _notifier().getStatusList(),
+      offered: _site.statuses,
     );
     if (picked != null) {
       await _save(
@@ -439,7 +435,7 @@ class _TrackerWidgetState extends ConsumerState<TrackerWidget> {
     final picked = await pickTrackScore(
       context,
       selected: _track.score,
-      tracker: _notifier(),
+      tracker: _site,
     );
     if (picked != null) await _save((t) => t.score = picked);
   }

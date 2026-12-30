@@ -34,6 +34,7 @@ import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/frame_gaps.dart';
 import 'package:mangayomi/utils/item_type_filters.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -67,20 +68,18 @@ class _RoundState {
   static void change(File file, void Function(_RoundState state) change) {
     final state = read(file);
     change(state);
-    File('${file.path}.part')
-      ..writeAsStringSync(
-        jsonEncode({
-          'checked': {
-            for (final MapEntry(:key, :value) in state.checked.entries)
-              '$key': value,
-          },
-          'pending': {
-            for (final MapEntry(:key, :value) in state.pending.entries)
-              '$key': value.toList(),
-          },
-        }),
-      )
-      ..renameSync(file.path);
+    file.writeWholeStringSync(
+      jsonEncode({
+        'checked': {
+          for (final MapEntry(:key, :value) in state.checked.entries)
+            '$key': value,
+        },
+        'pending': {
+          for (final MapEntry(:key, :value) in state.pending.entries)
+            '$key': value.toList(),
+        },
+      }),
+    );
   }
 }
 

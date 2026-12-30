@@ -21,7 +21,6 @@ import 'package:mangayomi/modules/widgets/gridview_widget.dart';
 import 'package:mangayomi/modules/widgets/listview_widget.dart';
 import 'package:mangayomi/modules/widgets/whole_text.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/services/http/m_client.dart' show hasWebView;
 import 'package:mangayomi/services/local_books/file_scanner.dart';
 import 'package:mangayomi/services/local_books/local_page_rules.dart';
 import 'package:mangayomi/services/local_books/local_titles.dart';
@@ -29,6 +28,7 @@ import 'package:mangayomi/services/local_books/scan_report.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/modules/app_links/open_files.dart';
+import 'package:mangayomi/utils/web_view.dart';
 
 class LocalSourceScreen extends ConsumerStatefulWidget {
   const LocalSourceScreen({

@@ -64,6 +64,12 @@ class SettingsStore {
     }
   }
 
+  void forget(String sourceKey) {
+    for (final key in [..._storage.keys]) {
+      if (key.startsWith('$sourceKey.')) setValue(key, null);
+    }
+  }
+
   void clear() {
     _storage.clear();
   }

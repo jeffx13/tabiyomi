@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
 import 'package:mangayomi/modules/main_view/notification_actions.dart';
-import 'package:mangayomi/modules/player/utils/load_series_picks.dart';
+import 'package:mangayomi/title_memory.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
@@ -34,11 +34,11 @@ Future<void> backgroundCheck() async {
     await initializeDateFormatting();
     // Fails after a reboot until the first unlock, files are still locked
     isar = await StorageProvider().initDB(null);
-    await loadSeriesPicks();
+    await loadTitleMemory();
     sourceWorkers.size = 1;
     final container = ProviderContainer(retry: (_, _) => null);
     try {
-      await AppLogger.init();
+      await AppLogger.init(StorageProvider().getDefaultDirectory);
       if (request is Map && request['action'] != null) {
         downloadsPaused.value =
             settingsRepository.current.downloadQueuePaused ?? false;

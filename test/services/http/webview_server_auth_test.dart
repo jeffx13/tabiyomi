@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/services/http/webview_address.dart';
 import 'package:mangayomi/services/http/webview_server.dart';
 
 void main() {

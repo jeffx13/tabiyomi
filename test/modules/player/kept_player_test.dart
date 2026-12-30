@@ -507,7 +507,7 @@ void main() {
   testWidgets('a page closed by another way than Back takes a paused book '
       'along', (tester) async {
     final page = await _book(tester);
-    page.mpv.pause();
+    unawaited(page.mpv.pause());
     await page.settle();
     page.router.go('/');
     await page.settle();

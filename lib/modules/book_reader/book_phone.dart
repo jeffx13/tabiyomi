@@ -104,10 +104,10 @@ class BookPhone {
         covered ||
         lifecycle != null && lifecycle != AppLifecycleState.resumed ||
         !ref.read(volumeKeysPagingStateProvider)) {
-      VolumeKeys.disable();
+      VolumeKeys.disable(VolumeKeys.reading);
       return;
     }
-    VolumeKeys.enable((up) {
+    VolumeKeys.enable(VolumeKeys.reading, (up) {
       if (!context.mounted) return;
       final inverted = ref.read(volumeKeysInvertedStateProvider);
       turnPage(forward: inverted ? up : !up);
@@ -118,7 +118,7 @@ class BookPhone {
     VolumeKeys.heard.removeListener(volumeKeys);
     if (switching) return;
     readerLock.release();
-    VolumeKeys.disable();
+    VolumeKeys.disable(VolumeKeys.reading);
     releaseReaderOrientation();
     applyReaderScreenBrightness(-1);
     if (isDesktop) {

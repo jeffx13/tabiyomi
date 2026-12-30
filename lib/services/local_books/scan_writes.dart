@@ -18,6 +18,7 @@ Future<bool> saveRows(
   Manga scanned,
   List<Chapter> chapters, {
   required bool saveTitle,
+  Manga? before,
   Map<int, ChapterPlace> removed = const {},
 }) {
   return chapterRepository.writeTransactionAsync(() async {
@@ -26,8 +27,9 @@ Future<bool> saveRows(
     if (isStoredId(scanned.id)) {
       final stored = await mangaRepository.findByIdAsync(scanned.id!);
       if (stored == null) return false;
-      titleChanged = titleSyncedFieldsChanged(stored, scanned);
-      title = _withScan(stored, scanned);
+      titleChanged = titleSyncedFieldsChanged(before ?? stored, scanned);
+      _giveScanned(stored, scanned, before ?? stored);
+      title = stored;
     } else if (await mangaRepository.findLocalByLink(
           scanned.link!,
           scanned.itemType,
@@ -88,17 +90,24 @@ Future<bool> saveRows(
   });
 }
 
-Manga _withScan(Manga row, Manga scanned) => row
-  ..name = scanned.name
-  ..author = scanned.author
-  ..artist = scanned.artist
-  ..description = scanned.description
-  ..genre = scanned.genre
-  ..status = scanned.status
-  ..customCoverImage = scanned.customCoverImage
-  ..coverStamp = scanned.coverStamp
-  ..link = scanned.link
-  ..lastUpdate = scanned.lastUpdate;
+void _giveScanned(Manga row, Manga scanned, Manga before) {
+  T changed<T>(T Function(Manga title) of) => of(
+    const DeepCollectionEquality().equals(of(scanned), of(before))
+        ? row
+        : scanned,
+  );
+  row
+    ..name = changed((t) => t.name)
+    ..author = changed((t) => t.author)
+    ..artist = changed((t) => t.artist)
+    ..description = changed((t) => t.description)
+    ..genre = changed((t) => t.genre)
+    ..status = changed((t) => t.status)
+    ..customCoverImage = changed((t) => t.customCoverImage)
+    ..coverStamp = changed((t) => t.coverStamp)
+    ..link = changed((t) => t.link)
+    ..lastUpdate = changed((t) => t.lastUpdate);
+}
 
 List<Chapter> _freshChapters(
   List<Chapter> scanned,

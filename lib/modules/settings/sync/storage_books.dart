@@ -13,7 +13,7 @@ import 'package:mangayomi/services/sync/storage/storage_providers.dart';
 import 'package:mangayomi/services/sync/storage/sync_storage.dart';
 import 'package:mangayomi/services/sync/sync_transport.dart';
 import 'package:mangayomi/utils/error_toast.dart';
-import 'package:mangayomi/utils/extensions/others.dart' show FileFormatter;
+import 'package:mangayomi/utils/file_size.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -144,7 +144,7 @@ class _StorageBooksState extends ConsumerState<StorageBooksScreen> {
         );
         fetched++;
       }
-    } on StorageCancelled {
+    } on StorageCancelled catch (_) {
     } catch (error, stack) {
       toastError(
         error,

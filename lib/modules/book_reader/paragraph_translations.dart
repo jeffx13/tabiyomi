@@ -14,6 +14,7 @@ import 'package:mangayomi/modules/lookup/keyed_translators.dart';
 import 'package:mangayomi/modules/lookup/ai_translator.dart';
 import 'package:mangayomi/modules/lookup/wiktionary.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -223,13 +224,13 @@ Future<Map<String, String>> readTranslations(File file) async {
   }
 }
 
-Future<void> saveTranslations(File file, Map<String, String> more) async {
-  final all = {...await readTranslations(file), ...more};
-  await file.parent.create(recursive: true);
-  final temporary = File('${file.path}.tmp');
-  await temporary.writeAsString(jsonEncode(all), flush: true);
-  await temporary.rename(file.path);
-}
+Future<void> _saving = Future.value();
+
+Future<void> saveTranslations(File file, Map<String, String> more) =>
+    _saving = _saving.catchError((_) {}).then((_) async {
+      final all = {...await readTranslations(file), ...more};
+      await file.writeWholeString(jsonEncode(all));
+    });
 
 Future<void> deleteStrayTranslations(
   Directory support,

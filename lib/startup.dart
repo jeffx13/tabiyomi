@@ -1,5 +1,5 @@
 import 'package:mangayomi/modules/lookup/own_dictionaries.dart';
-import 'package:mangayomi/modules/player/utils/load_series_picks.dart';
+import 'package:mangayomi/title_memory.dart';
 import 'package:mangayomi/services/http/webview_server.dart';
 
 import 'dart:async';
@@ -20,8 +20,9 @@ import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 import 'package:mangayomi/services/downloads_by_title.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart'
     show setAsideArchivePages;
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/new_chapters/notification_channel.dart';
+import 'package:mangayomi/router/pages.dart';
+import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/src/rust/frb_generated.dart';
 import 'package:mangayomi/utils/client_id.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -30,6 +31,7 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/provider_error_observer.dart';
 import 'package:mangayomi/utils/tv_keys.dart';
 import 'package:mangayomi/utils/url_protocol/windows_protocol.dart';
+import 'package:mangayomi/utils/web_view.dart';
 import 'package:mangayomi/utils/window_geometry.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:path/path.dart' as p;
@@ -76,7 +78,7 @@ Future<void> startApp(Widget app) async {
         _openDatabase,
         _loadRust,
         if (!isMobile) _openWindow,
-        loadSeriesPicks,
+        loadTitleMemory,
       ].map(_once),
     );
   } catch (e, st) {
@@ -100,6 +102,7 @@ Future<void> startApp(Widget app) async {
   }
   runApp(
     ProviderScope(
+      overrides: [routerProvider.overrideWith(appRouter)],
       observers: [ProviderErrorObserver()],
       retry: (retryCount, error) => null,
       child: app,
@@ -109,7 +112,10 @@ Future<void> startApp(Widget app) async {
 }
 
 Future<void> _postLaunchInit() async {
-  await launchStep('logger', AppLogger.init);
+  await launchStep(
+    'logger',
+    () => AppLogger.init(StorageProvider().getDefaultDirectory),
+  );
   if (isWindows && kReleaseMode) {
     unawaited(
       launchStep('links', () {

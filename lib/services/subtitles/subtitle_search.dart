@@ -29,6 +29,7 @@ import 'package:mangayomi/services/subtitles/xunlei_source.dart';
 import 'package:mangayomi/src/rust/api/rar.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/text_decoder.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -369,12 +370,12 @@ class SubtitleSearch extends ChangeNotifier {
         '${_pageName(hit)}$ending',
       ),
     );
-    await file.parent.create(recursive: true);
-    await file.writeAsBytes(bytes);
+    await file.writeWhole(bytes);
     return (bytes, ending);
   }
 
   Future<SubtitleFile?> fetch(SubtitleHit hit) async {
+    var usable = false;
     try {
       final given = await _bytesOf(hit);
       if (given == null) return null;
@@ -384,6 +385,7 @@ class SubtitleSearch extends ChangeNotifier {
         '${hit.name}$ending',
         rar: _rar,
       );
+      usable = files.length > 1;
       final file = _ofEpisode(files, hit.language);
       if (file == null) return _spoiled(hit, SubtitleProblem.broken);
       final text = decodeText(file.bytes);
@@ -392,6 +394,7 @@ class SubtitleSearch extends ChangeNotifier {
       if (lines.length < _fewestLines) {
         return _spoiled(hit, SubtitleProblem.fragment);
       }
+      usable = true;
       final said = languageOfText(
         [for (final l in lines) '${l.text}\n${l.second ?? ''}'].join('\n'),
       );
@@ -428,6 +431,7 @@ class SubtitleSearch extends ChangeNotifier {
         lines: lines,
       );
     } finally {
+      if (!usable) await (await keptOf(hit))?.delete();
       _changed();
     }
   }

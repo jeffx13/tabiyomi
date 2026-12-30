@@ -1,75 +1,8 @@
-import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/track.dart';
-import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/providers/settings_invalidation.dart';
-import 'package:mangayomi/providers/tracker_sync.dart';
-import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
-import 'package:mangayomi/services/trackers/source_links.dart';
-import 'package:mangayomi/repositories/track_repository.dart';
-import 'package:mangayomi/repositories/tracker_library_cache_repository.dart';
-import 'package:mangayomi/utils/localized_message.dart';
-import 'package:mangayomi/utils/toast.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'dart:async';
 part 'track_providers.g.dart';
-
-@riverpod
-class Tracks extends _$Tracks {
-  @override
-  TrackPreference? build({required int? syncId}) {
-    return trackRepository.getPreferenceById(syncId!);
-  }
-
-  Future<void> login(TrackPreference trackPreference) async {
-    final sync = ref.read(trackerSyncProvider.notifier);
-    final previous = trackRepository.getPreferenceById(syncId!);
-    await trackRepository.savePreference(trackPreference);
-    if (previous != null && previous.username != trackPreference.username) {
-      await _clearLibraryCache();
-    }
-    if (ref.mounted) state = trackPreference;
-    if (previous == null) {
-      await linkBySourceIds(mangaRepository.getFavorites());
-    }
-    unawaited(sync.retryPending());
-  }
-
-  Future<void> expired(String tracker) async {
-    final out = logout();
-    botToast(localizedMessage((l10n) => l10n.tracker_token_expired(tracker)));
-    await out;
-  }
-
-  Future<void> logout() async {
-    await trackRepository.deletePreference(syncId!);
-    await _clearLibraryCache();
-    if (ref.mounted) state = null;
-  }
-
-  Future<void> _clearLibraryCache() =>
-      trackerLibraryCacheRepository.deleteByTracker(syncId!);
-
-  Future<void> updateTrackManga(Track track, ItemType itemType) {
-    final old = trackRepository.findBySyncIdAndMangaId(
-      syncId,
-      track.mangaId,
-      season: track.season,
-    );
-    if (old != null) {
-      track
-        ..id = old.id
-        ..clientId = old.clientId;
-    }
-
-    return trackRepository.save(
-      track
-        ..syncId = syncId
-        ..itemType = itemType,
-    );
-  }
-}
 
 @riverpod
 class UpdateProgressAfterReadingState

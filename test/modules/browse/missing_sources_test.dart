@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -64,7 +66,7 @@ void main() {
         ),
       ),
     );
-    offerMissingSources(context);
+    unawaited(offerMissingSources(context));
     await tester.pumpAndSettle();
     expect(find.text('Install 1 source'), findsOneWidget);
     expect(find.text('Manga · English · 2 titles'), findsOneWidget);

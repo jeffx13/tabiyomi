@@ -251,7 +251,7 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   void _setFullScreen() async {
     final isOn = await windowManager.isFullScreen();
     if (!mounted) return;
-    setFullScreen(value: !isOn);
+    unawaited(setFullScreen(value: !isOn));
     ref.read(fullScreenReaderStateProvider.notifier).set(!isOn);
   }
 

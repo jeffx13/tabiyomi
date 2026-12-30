@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/title/widgets/split_chapters_dialog.dart';
@@ -19,10 +21,12 @@ void main() {
     );
     bool? result = true;
     var done = false;
-    showSplitChaptersDialog(context).then((value) {
-      result = value;
-      done = true;
-    });
+    unawaited(
+      showSplitChaptersDialog(context).then((value) {
+        result = value;
+        done = true;
+      }),
+    );
     await tester.pumpAndSettle();
     await act();
     await tester.pumpAndSettle();

@@ -505,7 +505,7 @@ class AzureSpeechClient {
     } finally {
       idle?.cancel();
       await sub.cancel();
-      ws.close();
+      unawaited(ws.close());
     }
     if (audio.isEmpty) throw const _SocketFailure('no audio');
     return AzureAudio(audio.takeBytes(), words);

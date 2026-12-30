@@ -4,10 +4,11 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/modules/tracker_library/tracker_shelf.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/providers/track_state_providers.dart';
+import 'package:mangayomi/providers/tracker_sync.dart';
 import 'package:mangayomi/repositories/tracker_library_cache_repository.dart';
+import 'package:mangayomi/services/trackers/base_tracker.dart';
 import 'package:mangayomi/services/trackers/simkl.dart';
-import 'package:mangayomi/utils/constant.dart';
+import 'package:mangayomi/utils/status_names.dart';
 
 List<TrackerShelf> accountShelves(
   BuildContext context, {
@@ -40,7 +41,10 @@ List<TrackerShelf> accountShelves(
         title: l10n.shelf_search_results,
         syncId: tracker.syncId,
         itemType: itemType,
-        load: () => account.state().search(query),
+        load: () {
+          final tracker = account.asked();
+          return tracker.search(query, tracker.isManga);
+        },
       ),
     ...doing,
     ...switch (tracker) {
@@ -118,13 +122,10 @@ class _Account {
 
   int get _syncId => _tracker.syncId;
 
-  TrackState state({bool films = false}) => _container.read(
-    trackStateProvider(
-      track: Track(syncId: _syncId, status: TrackStatus.completed),
-      itemType: films ? ItemType.manga : _itemType,
-      widgetRef: _container,
-    ).notifier,
-  );
+  // Simkl and Trakt take films under the manga type
+  BaseTracker asked({bool films = false}) => _container
+      .read(trackersProvider)
+      .of(_syncId, films ? ItemType.manga : _itemType);
 
   TrackerShelf own(TrackStatus status, {String? title, bool films = false}) =>
       TrackerShelf(
@@ -136,7 +137,10 @@ class _Account {
         maxAge: _tracker == TrackerProviders.local
             ? null
             : const Duration(minutes: 10),
-        load: () => state(films: films).listed(status),
+        load: () {
+          final tracker = asked(films: films);
+          return tracker.listed(status, tracker.isManga);
+        },
       );
 
   TrackerShelf public(String title, String by, {bool films = false}) =>
@@ -146,18 +150,14 @@ class _Account {
         syncId: _syncId,
         itemType: _itemType,
         maxAge: publicShelfAge,
-        load: () => state(films: films).ranked(by),
+        load: () {
+          final tracker = asked(films: films);
+          return tracker.ranked(by, tracker.isManga);
+        },
       );
 
   String _kind(bool films) => films ? 'film' : _itemType.name;
 }
 
-Future<void> renewAccount(ProviderContainer container, int syncId) => container
-    .read(
-      trackStateProvider(
-        track: Track(syncId: syncId, status: TrackStatus.completed),
-        itemType: null,
-        widgetRef: container,
-      ).notifier,
-    )
-    .checkRefresh();
+Future<void> renewAccount(ProviderContainer container, int syncId) =>
+    container.read(trackersProvider).of(syncId).checkRefresh();

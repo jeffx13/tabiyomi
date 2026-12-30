@@ -8,7 +8,6 @@ import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
-import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/services/discovery/bangumi.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/trackers/base_tracker.dart';
@@ -16,9 +15,7 @@ import 'package:mangayomi/services/trackers/source_links.dart';
 import 'package:mangayomi/services/trackers/tracker_response.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/toast.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shiori/shiori.dart' show ShioriToastAction;
-part 'bangumi_tracker.g.dart';
 
 const bangumiTokenPage = 'https://next.bgm.tv/demo/access-token';
 
@@ -44,16 +41,10 @@ OAuth? _oAuthOf(TrackPreference? account) => switch (account?.oAuth) {
 
 bool _warned = false;
 
-@riverpod
-class BangumiTracker extends _$BangumiTracker implements BaseTracker {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+class BangumiTracker extends BaseTracker {
+  BangumiTracker(super.signIn, [super.itemType]);
 
-  @override
-  void build({
-    required int syncId,
-    ItemType? itemType,
-    required dynamic widgetRef,
-  }) {}
+  late final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
 
   Future<bool> login(String token) async {
     final response = await _call('GET', '/v0/me', token: token);
@@ -70,25 +61,18 @@ class BangumiTracker extends _$BangumiTracker implements BaseTracker {
       if (expires is int) until = expires * 1000;
     } catch (_) {}
     _warned = false;
-    await widgetRef
-        .read(tracksProvider(syncId: syncId).notifier)
-        .login(
-          TrackPreference(
-            syncId: syncId,
-            username: user['username'] as String,
-            displayName: user['nickname'] as String?,
-            avatarUrl: (user['avatar'] as Map?)?['large'] as String?,
-            prefs: '',
-            oAuth: jsonEncode(
-              OAuth(accessToken: token, expiresIn: until).toJson(),
-            ),
-          ),
-        );
+    await signIn.login(
+      TrackPreference(
+        syncId: syncId,
+        username: user['username'] as String,
+        displayName: user['nickname'] as String?,
+        avatarUrl: (user['avatar'] as Map?)?['large'] as String?,
+        prefs: '',
+        oAuth: jsonEncode(OAuth(accessToken: token, expiresIn: until).toJson()),
+      ),
+    );
     return true;
   }
-
-  TrackPreference get _account =>
-      widgetRef.read(tracksProvider(syncId: syncId))!;
 
   Future<Response> _call(
     String method,
@@ -99,7 +83,7 @@ class BangumiTracker extends _$BangumiTracker implements BaseTracker {
   }) async {
     var key = token;
     if (key == null) {
-      final oAuth = _oAuthOf(_account)!;
+      final oAuth = _oAuthOf(account)!;
       final until = oAuth.expiresIn;
       if (until != null && DateTime.now().millisecondsSinceEpoch > until) {
         await _signOut();
@@ -125,13 +109,11 @@ class BangumiTracker extends _$BangumiTracker implements BaseTracker {
         : jsonDecode(utf8.decode(response.bodyBytes));
   }
 
-  Future<void> _signOut() => widgetRef
-      .read(tracksProvider(syncId: syncId).notifier)
-      .expired('Bangumi');
+  Future<void> _signOut() => signIn.expired('Bangumi');
 
   @override
   Future<bool> checkRefresh() async {
-    final days = bangumiTokenDaysLeft(_account);
+    final days = bangumiTokenDaysLeft(account);
     if (days != null && days < 0) {
       await _signOut();
       return false;
@@ -180,12 +162,6 @@ class BangumiTracker extends _$BangumiTracker implements BaseTracker {
     isManga ? TrackStatus.planToRead : TrackStatus.planToWatch,
   ];
 
-  @override
-  String displayScore(int score) => '$score';
-
-  @override
-  (int, int) getScoreValue() => (10, 1);
-
   Future<Map<String, dynamic>> _subject(int id) async =>
       _answer(await _call('GET', '/v0/subjects/$id')) as Map<String, dynamic>;
 
@@ -204,7 +180,7 @@ class BangumiTracker extends _$BangumiTracker implements BaseTracker {
     final id = track.mediaId!;
     final response = await _call(
       'GET',
-      '/v0/users/${_account.username}/collections/$id',
+      '/v0/users/${account!.username}/collections/$id',
     );
     track.trackingUrl = entryUrl(syncId, id, track.itemType);
     // Bangumi answers 404 for uncollected subjects too
@@ -455,7 +431,7 @@ class BangumiTracker extends _$BangumiTracker implements BaseTracker {
       final answer = _answer(
         await _call(
           'GET',
-          '/v0/users/${_account.username}/collections',
+          '/v0/users/${account!.username}/collections',
           query: {
             'subject_type': '$type',
             'type': '${_typeOf(status)}',

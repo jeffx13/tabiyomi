@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:mangayomi/eval/aidoku/package.dart';
 import 'package:mangayomi/eval/kept_value.dart';
+import 'package:mangayomi/eval/lib.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/source_preference_repository.dart';
@@ -18,26 +19,10 @@ void setPreferenceSetting(SourcePreference sourcePreference, Source source) {
     sourcePreference.key,
   );
   unawaited(
-    sourcePreferenceRepository
-        .save(sourcePreference, source, sourcePref)
-        .then((_) {
-          if (sourcePref != null || _fillsInChoices(source)) {
-            forgetSourceHeaders(source.id);
-          }
-        })
-        .catchError(
-          (Object e, StackTrace st) => _logSaveFailure(source.id, e, st),
-        ),
+    _store(sourcePreference, source, sourcePref).catchError(
+      (Object e, StackTrace st) => _logSaveFailure(source.id, e, st),
+    ),
   );
-
-  if (source.sourceCodeLanguage == SourceCodeLanguage.aidoku) {
-    unawaited(
-      sourcePreferenceRepository.deleteStringValueByKey(
-        source.id,
-        sourcePreference.key,
-      ),
-    );
-  }
 
   if ((source.sourceCodeLanguage == SourceCodeLanguage.aidoku ||
           source.sourceCodeLanguage == SourceCodeLanguage.lnreader) &&
@@ -78,6 +63,25 @@ void setPreferenceSetting(SourcePreference sourcePreference, Source source) {
         );
       }
     }
+  }
+}
+
+Future<void> _store(
+  SourcePreference preference,
+  Source source,
+  SourcePreference? existing,
+) async {
+  await Future.wait([
+    sourcePreferenceRepository.save(preference, source, existing),
+    if (source.sourceCodeLanguage == SourceCodeLanguage.aidoku)
+      sourcePreferenceRepository.deleteStringValueByKey(
+        source.id,
+        preference.key,
+      ),
+  ]);
+  if (existing != null || _fillsInChoices(source)) {
+    forgetSourceHeaders(source.id);
+    forgetExtensionService(source.id);
   }
 }
 

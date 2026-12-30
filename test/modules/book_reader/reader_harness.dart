@@ -51,7 +51,7 @@ class _WebView extends PlatformInAppWebViewWidget {
   Widget build(BuildContext context) => Builder(
     builder: (_) {
       page.begin();
-      return const SizedBox.expand();
+      return const AbsorbPointer(child: SizedBox.expand());
     },
   );
 
@@ -195,6 +195,7 @@ Future<FakePage> open(
   int id, {
   String? options,
   bool incognito = false,
+  Future<void> Function()? prepare,
 }) async {
   await tester.runAsync(() async {
     dir = testFolder();
@@ -228,6 +229,7 @@ Future<FakePage> open(
         await row.manga.save();
       }
     });
+    await prepare?.call();
   });
   platform.page = null;
   router = GoRouter(

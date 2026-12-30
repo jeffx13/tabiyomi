@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:archive/archive.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/aidoku/defaults.dart';
 import 'package:mangayomi/eval/aidoku/package.dart';
@@ -11,6 +12,7 @@ import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/source_preference_repository.dart';
 import 'package:mangayomi/services/extension_preferences_service.dart';
+import 'package:mangayomi/services/uninstall_source.dart';
 
 import '../support/test_db.dart';
 
@@ -180,5 +182,36 @@ void main() {
       sourcePreferenceRepository.findStringValueByKey(8, 'token')?.value,
       'its own',
     );
+  });
+
+  test('a source uninstalled comes back without its sign-in', () async {
+    final package = Archive()
+      ..addFile(
+        ArchiveFile.string(
+          'source.json',
+          jsonEncode({
+            'info': {'id': 'signed', 'name': 'Signed', 'version': 1},
+          }),
+        ),
+      );
+    final source = Source()
+      ..id = 11
+      ..name = 'Signed'
+      ..lang = 'en'
+      ..isAdded = true
+      ..sourceCodeLanguage = SourceCodeLanguage.aidoku
+      ..sourceCode = base64Encode(ZipEncoder().encode(package));
+    isar.writeTxnSync(() => isar.sources.putSync(source));
+    final key = AidokuPackage.settingsKeyOf(source)!;
+    AidokuDefaults(source).keep(key, '$key.token', 'abc');
+    await dbWriteQueue.run(() async {});
+    expect(SettingsStore.shared.object('$key.token'), 'abc');
+
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await uninstallSource(container, source);
+
+    expect(SettingsStore.shared.object('$key.token'), isNull);
+    expect(sourcePreferenceRepository.getStringValuesOf(11), isEmpty);
   });
 }

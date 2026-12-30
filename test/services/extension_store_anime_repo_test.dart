@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/proto/mihon_extension_store.pb.dart';
 import 'package:mangayomi/services/extension_store_service.dart';
@@ -11,22 +10,19 @@ import 'package:mangayomi/services/extension_store_service.dart';
 void main() {
   test('an index named by the repo.json beside it is read once', () async {
     final asked = <String>[];
-    final client = InterceptedClient.build(
-      client: MockClient((request) async {
-        asked.add(request.url.path);
-        return request.url.path.endsWith('repo.json')
-            ? http.Response(
-                '{"name": "Mock", "index_v2": "https://a.test/new.json"}',
-                200,
-              )
-            : http.Response(
-                '[{"name": "One", "pkg": "a.b", "apk": "a.apk", "lang": "en", '
-                '"code": 1, "version": "1.0.0", "nsfw": 0}]',
-                200,
-              );
-      }),
-      interceptors: [],
-    );
+    final client = MockClient((request) async {
+      asked.add(request.url.path);
+      return request.url.path.endsWith('repo.json')
+          ? http.Response(
+              '{"name": "Mock", "index_v2": "https://a.test/new.json"}',
+              200,
+            )
+          : http.Response(
+              '[{"name": "One", "pkg": "a.b", "apk": "a.apk", "lang": "en", '
+              '"code": 1, "version": "1.0.0", "nsfw": 0}]',
+              200,
+            );
+    });
 
     final result = await ExtensionStoreService.fetchStore(
       'https://a.test/index.json',
@@ -67,10 +63,7 @@ void main() {
         return http.Response(legacyPayload, 200);
       });
 
-      final client = InterceptedClient.build(
-        client: mockClient,
-        interceptors: [],
-      );
+      final client = mockClient;
 
       final result = await ExtensionStoreService.fetchStore(
         'https://example.com/repo/index.min.json',
@@ -93,35 +86,32 @@ void main() {
     });
 
     test('sources of a JSON list behind a store keep their own ids', () async {
-      final client = InterceptedClient.build(
-        client: MockClient((request) async {
-          if (request.url.path.endsWith('index.pb')) {
-            return http.Response.bytes(
-              NetworkExtensionStore(
-                name: 'Store',
-                extensionListUrl: 'list.json',
-              ).writeToBuffer(),
-              200,
-            );
-          }
-          return http.Response(
-            jsonEncode({
-              'extensions': [
-                {
-                  'packageName': 'eu.kanade.tachiyomi.extension.en.two',
-                  'versionName': '1.0.0',
-                  'sources': [
-                    {'id': '111', 'name': 'One', 'language': 'en'},
-                    {'id': 222, 'name': 'Two', 'language': 'en'},
-                  ],
-                },
-              ],
-            }),
+      final client = MockClient((request) async {
+        if (request.url.path.endsWith('index.pb')) {
+          return http.Response.bytes(
+            NetworkExtensionStore(
+              name: 'Store',
+              extensionListUrl: 'list.json',
+            ).writeToBuffer(),
             200,
           );
-        }),
-        interceptors: [],
-      );
+        }
+        return http.Response(
+          jsonEncode({
+            'extensions': [
+              {
+                'packageName': 'eu.kanade.tachiyomi.extension.en.two',
+                'versionName': '1.0.0',
+                'sources': [
+                  {'id': '111', 'name': 'One', 'language': 'en'},
+                  {'id': 222, 'name': 'Two', 'language': 'en'},
+                ],
+              },
+            ],
+          }),
+          200,
+        );
+      });
       final result = await ExtensionStoreService.fetchStore(
         'https://example.com/repo/index.pb',
         client,
@@ -163,10 +153,7 @@ void main() {
           return http.Response(legacyPayload, 200);
         });
 
-        final client = InterceptedClient.build(
-          client: mockClient,
-          interceptors: [],
-        );
+        final client = mockClient;
 
         final result = await ExtensionStoreService.fetchStore(
           'https://example.com/repo/index.min.json',

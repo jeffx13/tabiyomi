@@ -12,6 +12,7 @@ import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/utils/chapter_marks.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 
 typedef BookText = ({String source, List<Sentence> sentences});
@@ -75,10 +76,7 @@ class BookVoice extends ChangeNotifier {
     final file = _file(title, kind);
     if (file != null) {
       try {
-        file.parent.createSync(recursive: true);
-        File('${file.path}.tmp')
-          ..writeAsStringSync(jsonEncode(cache[title]), flush: true)
-          ..renameSync(file.path);
+        file.writeWholeStringSync(jsonEncode(cache[title]));
       } catch (error, stack) {
         recordError(error, stack: stack, source: 'book_voice');
       }
@@ -370,8 +368,7 @@ Future<(List<Sentence>, List<HeardWord>)> _lineUpHeard({
   if (file != null && file.existsSync()) {
     try {
       all = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-    } on FormatException {
-    }
+    } on FormatException catch (_) {}
     final entry = all[id];
     if (entry is Map && BookVoice._isOf(entry['stamp'], stamp)) {
       kept = [
@@ -399,10 +396,7 @@ Future<(List<Sentence>, List<HeardWord>)> _lineUpHeard({
         ],
       };
     }
-    file.parent.createSync(recursive: true);
-    File('${file.path}.tmp')
-      ..writeAsStringSync(jsonEncode(all), flush: true)
-      ..renameSync(file.path);
+    file.writeWholeStringSync(jsonEncode(all));
   }
   return (sentences, path == null && !whole ? words : const <HeardWord>[]);
 });

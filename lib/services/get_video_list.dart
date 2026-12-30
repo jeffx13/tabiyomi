@@ -23,6 +23,7 @@ import 'package:mangayomi/services/torrent_server.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:path/path.dart' as p;
 
@@ -74,7 +75,6 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
         : archivePath.isEmpty
         ? null
         : await resolveLocalArchivePath(archivePath);
-    List<String> infoHashes = [];
     if (downloadedDirectory != null || isLocalArchive) {
       final animeDir =
           resolvedArchivePath != null && episode.manga.value?.source == "local"
@@ -116,7 +116,7 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
           ),
         ],
         true,
-        infoHashes,
+        const <String>[],
         mpvDirectory,
       );
     }
@@ -134,28 +134,15 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
     if ((source?.isTorrent ?? false) ||
         episode.manga.value!.source == "torrent" ||
         isMihonTorrent) {
-      List<Video> list = [];
-
-      List<Video> torrentList = [];
       if (episode.archivePath?.isNotEmpty ?? false) {
-        final (videos, infohash) = await MTorrentServer().getTorrentPlaylist(
+        final (videos, hashes) = await MTorrentServer().playlistsOf([
           episode.url,
-          episode.archivePath,
-        );
+        ], archivePath: episode.archivePath);
         keepAlive.close();
-        final hashes = <String>{};
-        if (infohash != null && infohash.isNotEmpty) {
-          hashes.add(infohash);
-        }
-        for (var video in videos) {
-          final h = Uri.tryParse(video.url)?.queryParameters['infohash'];
-          if (h != null && h.isNotEmpty) {
-            hashes.add(h);
-          }
-        }
-        return (videos, false, hashes.toList(), mpvDirectory);
+        return (videos, false, hashes, mpvDirectory);
       }
 
+      List<Video> list;
       try {
         list = await sourceWorkers.getVideoList(
           source: source!,
@@ -167,31 +154,19 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
         list = [Video(episode.url!, episode.name!, episode.url!)];
       }
 
-      for (var v in list) {
-        final (videos, infohash) = await MTorrentServer().getTorrentPlaylist(
-          v.url,
-          episode.archivePath,
-        );
-        if (infohash != null &&
-            infohash.isNotEmpty &&
-            !infoHashes.contains(infohash)) {
-          infoHashes.add(infohash);
-        }
-        for (var video in videos) {
-          torrentList.add(
-            video..quality = video.quality.substringBeforeLast("."),
-          );
-          final videoHash = Uri.tryParse(video.url)
-              ?.queryParameters['infohash'];
-          if (videoHash != null &&
-              videoHash.isNotEmpty &&
-              !infoHashes.contains(videoHash)) {
-            infoHashes.add(videoHash);
-          }
-        }
-      }
+      final (videos, hashes) = await MTorrentServer().playlistsOf([
+        for (final video in list) video.url,
+      ]);
       keepAlive.close();
-      return (torrentList, false, infoHashes, mpvDirectory);
+      return (
+        [
+          for (final video in videos)
+            video..quality = video.quality.substringBeforeLast("."),
+        ],
+        false,
+        hashes,
+        mpvDirectory,
+      );
     }
 
     final checks = SiteCheckScope();
@@ -223,7 +198,7 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
       return videos;
     }, hasUsableResult: (videos) => videos.isNotEmpty);
 
-    result = (videos, false, infoHashes, mpvDirectory);
+    result = (videos, false, const <String>[], mpvDirectory);
 
     keepAlive.close();
     return result;
@@ -306,28 +281,31 @@ Future<({List<Danmaku> comments, bool failed})> danmakuToKeep(
   String proxyServer,
   DanmakuSearch Function(Chapter episode) searchOf,
 ) async {
+  var own = const <Danmaku>[];
   var ownFailed = false;
   try {
-    final own = await loadDanmaku(episode, proxyServer, quiet: false);
-    if (own.isNotEmpty) return (comments: own, failed: false);
+    own = await loadDanmaku(episode, proxyServer, quiet: false);
   } catch (_) {
     ownFailed = true;
   }
   final search = searchOf(episode);
-  final length = int.tryParse(episode.duration ?? '') ?? 0;
-  if (length >= Duration.millisecondsPerMinute) {
-    search.videoLength = Duration(milliseconds: length);
-  }
   try {
-    final comments = await search.everything();
+    if (own.isNotEmpty && !await search.chosen()) {
+      return (comments: own, failed: false);
+    }
+    final length = int.tryParse(episode.duration ?? '') ?? 0;
+    if (length >= Duration.millisecondsPerMinute) {
+      search.videoLength = Duration(milliseconds: length);
+    }
+    final found = await search.everything();
     return (
-      comments: comments,
+      comments: [...own, ...found],
       failed:
-          ownFailed || (comments.isEmpty ? search.incomplete : search.cutShort),
+          ownFailed || (found.isEmpty ? search.incomplete : search.cutShort),
     );
   } catch (e, stack) {
     recordError(e, stack: stack, source: 'get_danmaku');
-    return (comments: const <Danmaku>[], failed: true);
+    return (comments: own, failed: true);
   } finally {
     search.dispose();
   }
@@ -341,9 +319,7 @@ Future<void> saveDanmaku(
   if (comments.isEmpty) return;
   try {
     final file = File(p.join(dir.path, danmakuFileName(name)));
-    final partial = File('${file.path}.part');
-    await partial.writeAsString(jsonEncode(comments));
-    await partial.rename(file.path);
+    await file.writeWholeString(jsonEncode(comments));
   } catch (e, stack) {
     recordError(e, stack: stack, source: 'save_danmaku');
   }

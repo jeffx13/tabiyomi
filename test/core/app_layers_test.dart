@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,7 +62,7 @@ void main() {
         ),
       ),
     );
-    router.push('/source', extra: ('Demo', false));
+    unawaited(router.push('/source', extra: ('Demo', false)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Demo 0'));
     await tester.pump();

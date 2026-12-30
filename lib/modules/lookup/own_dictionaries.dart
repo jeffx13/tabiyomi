@@ -10,6 +10,7 @@ import 'package:mangayomi/modules/lookup/japanese_forms.dart';
 import 'package:mangayomi/modules/lookup/translations.dart' show hasCjk;
 import 'package:mangayomi/modules/lookup/yomitan.dart';
 import 'package:mangayomi/services/backup_exclusion.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// id comes from the title so the order syncs across devices
@@ -196,7 +197,7 @@ class OwnDictionaries extends ChangeNotifier {
         ranks: message.ranks,
       );
       File('${folder.path}/$id.json')
-          .writeAsStringSync(jsonEncode(added.toJson()));
+          .writeWholeStringSync(jsonEncode(added.toJson()));
       _all
         ..removeWhere((d) => d.id == id)
         ..add(added);
@@ -209,8 +210,7 @@ class OwnDictionaries extends ChangeNotifier {
       for (final left in [part, '$part.data', stop.path]) {
         try {
           if (File(left).existsSync()) File(left).deleteSync();
-        } on FileSystemException {
-        }
+        } on FileSystemException catch (_) {}
       }
     }
   }

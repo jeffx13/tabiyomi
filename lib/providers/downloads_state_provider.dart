@@ -100,7 +100,7 @@ class DownloadLocationState extends _$DownloadLocationState {
   }
 
   Future<void> set(String location) async {
-    settingsRepository.update((s) {
+    await settingsRepository.update((s) {
       s.earlierDownloadLocations = earlierLocationsAfterMove(
         s.earlierDownloadLocations ?? const [],
         from: s.downloadLocation ?? '',

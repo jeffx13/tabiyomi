@@ -6,7 +6,7 @@ import { bookEl, toBase64 } from './dom.js'
 import { closeNote } from './footnotes.js'
 import { setOptions } from './look.js'
 import { endLookup, holdLookup } from './lookup.js'
-import { hideMenu, showAnnotationMenu } from './menu.js'
+import { fingerLifted, hideMenu, showAnnotationMenu } from './menu.js'
 import { glossAgain } from './gloss.js'
 import { goToPlace, placeOf, toFull } from './places.js'
 import { namePage, sendRelocate } from './position.js'
@@ -101,6 +101,7 @@ for (const [name, fn] of Object.entries(globalThis.reader)) {
         return fn(...args)
     }
 }
+globalThis.reader.fingerLifted = fingerLifted
 
 bindTouches(bookEl, document)
 addEventListener('online', () => globalThis.reader.retry())

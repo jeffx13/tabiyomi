@@ -6,6 +6,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
@@ -179,19 +180,6 @@ class WindowGeometryStore {
     }
   }
 
-  static Future<void> _lastWrite = Future.value();
-
-  static Future<void> _write(WindowGeometry geometry) {
-    final run = _lastWrite.then((_) => _writeNow(geometry));
-    _lastWrite = run.then((_) {}, onError: (_) {});
-    return run;
-  }
-
-  static Future<void> _writeNow(WindowGeometry geometry) async {
-    final saved = await file();
-    await saved.parent.create(recursive: true);
-    final next = File('${saved.path}.tmp');
-    await next.writeAsString(jsonEncode(geometry.toJson()), flush: true);
-    await next.rename(saved.path);
-  }
+  static Future<void> _write(WindowGeometry geometry) async =>
+      (await file()).writeWholeString(jsonEncode(geometry.toJson()));
 }

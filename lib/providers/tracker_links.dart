@@ -7,7 +7,6 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/models/tracker_ids.dart';
-import 'package:mangayomi/providers/track_state_providers.dart';
 import 'package:mangayomi/providers/tracker_sync.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
@@ -251,15 +250,10 @@ class TrackerLinks {
               )
             : null;
         if (entry == null && syncId > 2) {
-          final results = await _ref
-              .read(
-                trackStateProvider(
-                  track: query,
-                  itemType: manga.itemType,
-                  widgetRef: _ref,
-                ).notifier,
-              )
-              .search(name);
+          final tracker = _ref
+              .read(trackersProvider)
+              .of(syncId, manga.itemType);
+          final results = await tracker.search(name, tracker.isManga);
           entry = results.firstWhereOrNull(
             (r) => [
               ?r.title,

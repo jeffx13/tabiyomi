@@ -101,6 +101,7 @@ void main() {
     hide(['Group 2']);
     rebuild.value++;
     await pumpUntil(tester, () => find.text('Chapter 3').evaluate().isNotEmpty);
+    expect(progress(), closeTo(1 / 2, 0.001));
     hide([]);
     rebuild.value++;
     await pumpUntil(tester, () => find.text('Chapter 2').evaluate().isNotEmpty);

@@ -15,13 +15,14 @@ import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/providers/general_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/external_browser.dart';
-import 'package:mangayomi/services/http/cloudflare_challenge.dart';
-import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/services/http/site_cookies.dart';
+import 'package:mangayomi/services/http/webview_server.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/share.dart';
 import 'package:mangayomi/utils/toast.dart';
+import 'package:mangayomi/utils/web_view.dart';
 
 class MangaWebView extends ConsumerStatefulWidget {
   final String url;
@@ -241,7 +242,7 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
             if (didPop) return _keepSignIn();
             final canGoback = await _webViewController?.canGoBack();
             if (canGoback ?? false) {
-              _webViewController?.goBack();
+              unawaited(_webViewController?.goBack());
             } else if (context.mounted) {
               context.pop();
             }
@@ -371,8 +372,10 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                           icon: Symbols.cookie_rounded,
                           destructive: true,
                           onSelected: () async {
-                            if (Platform.isLinux) WebviewWindow.clearAll();
-                            await MClient.deleteAllCookies(_url);
+                            if (Platform.isLinux) {
+                              await WebviewWindow.clearAll();
+                            }
+                            await SiteCookies.forget(_url);
                             botToast(l10n.cookies_deleted);
                           },
                         ),

@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/manga_reader/managers/reader_position.dart';
+import 'package:mangayomi/modules/manga_reader/utils/page_image.dart';
 import 'package:mangayomi/modules/manga_reader/utils/page_recovery.dart';
 import 'package:mangayomi/modules/manga_reader/utils/reading_kind.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
@@ -17,7 +18,6 @@ import 'package:mangayomi/services/reader/tall_image_slices.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/utils/chapter_gaps.dart';
 import 'package:mangayomi/utils/error_toast.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
 class PageFeed {

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mangayomi/modules/lookup/lookup_http.dart';
 import 'package:mangayomi/modules/lookup/model_ratings.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path_provider/path_provider.dart';
 
 @visibleForTesting
@@ -52,7 +53,7 @@ Future<bool> _renew(File file, Future<List<Object?>> Function() ask) async {
   try {
     final list = await ask();
     if (list.isEmpty) return false;
-    file.writeAsStringSync(jsonEncode(list));
+    file.writeWholeStringSync(jsonEncode(list));
     return true;
   } catch (e) {
     AppLogger.log('model ratings: $e', logLevel: LogLevel.warning);

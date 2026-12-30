@@ -20,7 +20,7 @@ import 'package:mangayomi/services/downloads_by_title.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
+import 'package:mangayomi/utils/file_size.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/pinyin.dart';
 import 'package:mangayomi/utils/platform_utils.dart';

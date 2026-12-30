@@ -95,7 +95,9 @@ class AirPlayTarget implements CastTarget {
     _noScreen = null;
     _play = play;
     _sound = load.sound;
-    final loading = _loading = Completer();
+    _loading?.completeError(const CastException('replaced'));
+    // May fail before anyone awaits it if replaced or closed
+    final loading = _loading = Completer()..future.ignore();
     await CastPlatform.invoke('load', {
       'url': load.url,
       'position': start.inMilliseconds / 1000,
@@ -105,7 +107,7 @@ class AirPlayTarget implements CastTarget {
     await loading.future.timeout(
       const Duration(seconds: 25),
       onTimeout: () {
-        _loading = null;
+        if (identical(_loading, loading)) _loading = null;
         throw const CastException('no answer to the load');
       },
     );

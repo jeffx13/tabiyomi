@@ -8,6 +8,7 @@ import 'package:mangayomi/services/filler/filler_list.dart';
 import 'package:mangayomi/services/filler/filler_match.dart';
 import 'package:mangayomi/services/releases/airing_store.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -176,13 +177,9 @@ class FillerStore {
       _ => null,
     };
     final file = await _file(name);
-    await file.parent.create(recursive: true);
-    final temporary = File('${file.path}.tmp');
-    await temporary.writeAsString(
+    await file.writeWholeString(
       jsonEncode({'asked': page.asked, 'value': value}),
-      flush: true,
     );
-    await temporary.rename(file.path);
   }
 }
 

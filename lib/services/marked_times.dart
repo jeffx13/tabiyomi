@@ -8,6 +8,7 @@ import 'package:mangayomi/services/episode_query.dart';
 import 'package:mangayomi/services/http/service_net.dart';
 import 'package:mangayomi/services/subtitles/cinemeta.dart';
 import 'package:mangayomi/services/subtitles/picked_title.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 
 typedef _Place = ({
   SkipSeries series,
@@ -84,8 +85,7 @@ class MarkedTimes {
     );
     if (whole && _saysAnything(said)) {
       try {
-        await keptIn.create(recursive: true);
-        await file.writeAsString(
+        await file.writeWholeString(
           jsonEncode({
             'of': names,
             'imdb': place.series.imdb,
@@ -96,8 +96,7 @@ class MarkedTimes {
             if (guessed) 'guessed': true,
           }),
         );
-      } on FileSystemException {
-      }
+      } on FileSystemException catch (_) {}
     }
     return (
       place.series,
@@ -279,8 +278,7 @@ class MarkedTimes {
           guessed: kept['guessed'] == true,
         );
       }
-    } catch (_) {
-    }
+    } catch (_) {}
     return null;
   }
 }

@@ -20,7 +20,7 @@ import 'package:mangayomi/services/download_manager/download_limits.dart';
 import 'package:mangayomi/services/download_manager/download_queue_order.dart';
 import 'package:mangayomi/services/download_manager/download_round.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
+import 'package:mangayomi/utils/file_size.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';

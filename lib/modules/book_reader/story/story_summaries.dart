@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:mangayomi/modules/book_reader/story/story_text.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -10,6 +11,15 @@ class StorySummaries {
   static Future<File> _file(String book, String language) async {
     final support = await getApplicationSupportDirectory();
     return File(p.join(support.path, 'story', '$book-$language.json'));
+  }
+
+  static Future<void> forget(int mangaId) async {
+    final support = await getApplicationSupportDirectory();
+    final folder = Directory(p.join(support.path, 'story'));
+    if (!await folder.exists()) return;
+    await for (final file in folder.list()) {
+      if (p.basename(file.path).startsWith('$mangaId-')) await file.delete();
+    }
   }
 
   static Future<StorySummary?> of(String book, String language) async {
@@ -34,11 +44,8 @@ class StorySummaries {
     StorySummary summary,
   ) async {
     try {
-      final had = await of(book, language);
-      if (had != null && isPast(had, summary.section, summary.offset)) return;
       final file = await _file(book, language);
-      await file.parent.create(recursive: true);
-      await file.writeAsString(
+      await file.writeWholeString(
         jsonEncode({
           'section': summary.section,
           'offset': summary.offset,
@@ -50,7 +57,3 @@ class StorySummaries {
     }
   }
 }
-
-bool isPast(StorySummary summary, int section, int offset) =>
-    summary.section > section ||
-    summary.section == section && summary.offset > offset;

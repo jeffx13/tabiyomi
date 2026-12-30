@@ -3,6 +3,7 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/modules/activity/activity_download.dart';
 import 'package:mangayomi/modules/activity/activity_filters.dart';
 import 'package:mangayomi/modules/activity/activity_selection.dart';
+import 'package:mangayomi/modules/library/providers/library_settings_provider.dart';
 import 'package:mangayomi/modules/title/chapter_bulk_actions.dart';
 import 'package:mangayomi/modules/updates/widgets/update_menu.dart';
 import 'package:mangayomi/modules/updates/widgets/updates_line.dart';
@@ -363,7 +364,8 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
         : null;
     final asked =
         '${ref.watch(incognitoModeStateProvider)} '
-        '${ref.watch(updatesRuleProvider)} ${identityHashCode(onDevice)}';
+        '${ref.watch(updatesRuleProvider)} ${identityHashCode(onDevice)} '
+        '${ref.watch(chapterFiltersProvider)}';
     final filters = ref.watch(
       updatesFiltersProvider.select(
         (all) => all[widget.itemType] ?? const HistoryFilters(),

@@ -22,11 +22,11 @@ import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/providers/theme_mode_state_provider.dart';
 import 'package:mangayomi/providers/tint_surfaces_state_provider.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
-import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/screen_brightness.dart';
 import 'package:mangayomi/services/new_chapters/notification_channel.dart';
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/utils/web_view.dart';
 
 typedef SettingsText = String Function(AppLocalizations l10n);
 

@@ -78,7 +78,7 @@ class PanelReading {
       try {
         final file = await words.picture(page);
         if (file == null || _disposed) {
-          _asked.remove(key);
+          unawaited(_asked.remove(key));
           return const <Rect>[];
         }
         final pixels = await picturePixels(file, maxWidth: 700);
@@ -100,7 +100,7 @@ class PanelReading {
         ];
       } catch (error, stack) {
         recordError(error, stack: stack, source: 'reader_panels');
-        _asked.remove(key);
+        unawaited(_asked.remove(key));
         return const <Rect>[];
       }
     }();

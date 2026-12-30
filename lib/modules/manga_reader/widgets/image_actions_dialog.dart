@@ -3,13 +3,13 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
+import 'package:mangayomi/modules/manga_reader/utils/page_image.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/utils/manga_cover_actions.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/modules/widgets/image_actions_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/services/saved_photos.dart';
 
 class ImageActionsDialog {
@@ -94,8 +94,7 @@ class ImageActionsDialog {
     Uint8List? imageBytes;
     try {
       imageBytes = await data.getImageBytes;
-    } on FileSystemException {
-    }
+    } on FileSystemException catch (_) {}
     if (!context.mounted) return null;
     if (imageBytes == null) {
       if (say) botToast(context.l10n.picture_not_available, second: 3);

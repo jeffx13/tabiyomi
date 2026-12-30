@@ -80,7 +80,7 @@ void main() {
   });
 
   test('a manual order still comes first', () async {
-    DownloadQueueOrder.setOrder([109]);
+    unawaited(DownloadQueueOrder.setOrder([109]));
     await dbWriteQueue.run(() {});
     final granted = await runThroughGate([101], lateArrivals: [110, 108, 109]);
     expect(granted, [101, 109, 108, 110]);

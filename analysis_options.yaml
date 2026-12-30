@@ -25,3 +25,4 @@ linter:
     test_types_in_equals: true
     throw_in_finally: true
     no_adjacent_strings_in_list: true
+    unawaited_futures: true

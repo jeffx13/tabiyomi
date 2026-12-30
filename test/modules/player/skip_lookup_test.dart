@@ -113,7 +113,7 @@ void main() {
     tester,
   ) async {
     final state = await pumpHost(tester, await openShow(tester, Settings()));
-    state.lookUpSkips();
+    unawaited(state.lookUpSkips());
     await pumpUntil(tester, () => state.asked.isNotEmpty);
     expect(state.asked, [(5, 3)]);
     await unmountAndClose(tester, isar);
@@ -133,9 +133,11 @@ void main() {
       ..show = null
       ..foundShow = (malId: 5, title: 'Show');
 
-    http.runWithClient(
-      state.lookUpSkips,
-      () => MockClient((_) => throw const SocketException('offline')),
+    unawaited(
+      http.runWithClient(
+        state.lookUpSkips,
+        () => MockClient((_) => throw const SocketException('offline')),
+      ),
     );
     await pumpUntil(tester, () => state.asked.isNotEmpty);
     expect(state.asked, [(5, 3)]);

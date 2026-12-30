@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:extended_image_library/extended_image_library.dart'
+    show keyToMd5;
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/services/source_workers.dart';
@@ -7,7 +9,6 @@ import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
-import 'package:mangayomi/utils/extensions/others.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';

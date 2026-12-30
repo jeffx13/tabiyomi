@@ -20,7 +20,6 @@ import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/models/tracker_ids.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
-import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/services/trackers/seasons.dart';
 import 'package:mangayomi/services/trackers/source_links.dart';
 import 'package:mangayomi/modules/title/add_to_library.dart';
@@ -362,6 +361,26 @@ void main() {
     });
     expect(only().status, TrackStatus.onHold);
     expect(only().lastChapterRead, 12);
+    expect(only().pendingSync, isFalse);
+  });
+
+  test('linking the entry it has already keeps what waits', () async {
+    var offline = true;
+    final sent = myAnimeList(onSite(5), offline: () => offline);
+    final tracker = sync();
+    await tracker.advance(store(1, 5), ItemType.manga, to: 8);
+    expect(only().pendingSync, isTrue);
+
+    offline = false;
+    await tracker.link(
+      TrackSearch(mediaId: only().mediaId, title: 'Monster'),
+      1,
+      ItemType.manga,
+      1,
+    );
+
+    expect(sent.single['num_chapters_read'], '8');
+    expect(only().lastChapterRead, 8);
     expect(only().pendingSync, isFalse);
   });
 
@@ -742,10 +761,11 @@ void main() {
     db.writeTxnSync(() => db.mangas.putSync(manga));
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    container.listen(tracksProvider(syncId: 1), (_, _) {});
 
     await container
-        .read(tracksProvider(syncId: 1).notifier)
+        .read(trackersProvider)
+        .of(1)
+        .signIn
         .login(TrackPreference(syncId: 1, username: '7', oAuth: '{}'));
 
     expect(only().mangaId, manga.id);

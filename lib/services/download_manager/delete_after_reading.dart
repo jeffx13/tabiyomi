@@ -9,6 +9,7 @@ import 'package:mangayomi/services/reader/chapter_progress.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 
 Chapter? chapterToDeleteAfterReading(
   List<Chapter> readingOrder,
@@ -66,7 +67,7 @@ class PendingDownloadDeletions {
 
   static void _keep() {
     try {
-      _file?.writeAsStringSync(jsonEncode(_chapters.keys.toList()));
+      _file?.writeWholeStringSync(jsonEncode(_chapters.keys.toList()));
     } catch (error) {
       AppLogger.log('pending deletions: $error', logLevel: LogLevel.warning);
     }

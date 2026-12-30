@@ -96,6 +96,26 @@ class DefaultExtension extends MProvider {
     expect(source.preferenceList, isNot(contains('last')));
   });
 
+  test("a setting is saved into the source's row as that is by now", () async {
+    SourcePreference setting(String value) => SourcePreference(
+      sourceId: 1064,
+      key: 'password',
+      editTextPreference: EditTextPreference(title: 'Password', value: value),
+    );
+    Source row() => listed()
+      ..sourceCodeLanguage = SourceCodeLanguage.mihon
+      ..preferenceList = jsonEncode([setting('').toJson()]);
+    final opened = row()..version = '1.0.0';
+    isar.writeTxnSync(() => isar.sources.putSync(row()..version = '1.1.0'));
+
+    setPreferenceSetting(setting('new'), opened);
+    await dbWriteQueue.run(() async {});
+
+    final now = isar.sources.getSync(opened.id!)!;
+    expect(now.version, '1.1.0');
+    expect(now.preferenceList, contains('new'));
+  });
+
   test(
     'an update brings stored settings to its code, keeping choices',
     () async {

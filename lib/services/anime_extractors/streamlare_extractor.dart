@@ -1,5 +1,4 @@
 import 'package:http/http.dart' as http;
-import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/services/anime_extractors/hls_master_playlist.dart';
 import 'package:mangayomi/services/http/m_client.dart';
@@ -8,7 +7,7 @@ import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
 class StreamlareExtractor {
-  final InterceptedClient client = MClient.init(
+  final http.Client client = MClient.init(
     reqcopyWith: {'useDartHttpClient': true},
   );
 

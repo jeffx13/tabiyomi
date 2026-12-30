@@ -10,7 +10,10 @@ class VolumeKeys {
 
   static const _channel = MethodChannel('com.kodjodevf.mangayomi.volume_keys');
 
-  static void Function(bool up)? _onPress;
+  static const reading = 'reading';
+  static const casting = 'casting';
+
+  static final _owners = <String, void Function(bool up)>{};
 
   static final heard = ValueNotifier(false);
   static final _sounding = <Object>{};
@@ -26,18 +29,22 @@ class VolumeKeys {
   static bool get isSupported =>
       debugSupported ?? (Platform.isAndroid || Platform.isIOS);
 
-  static Future<void> enable(void Function(bool up) onPress) async {
+  static Future<void> enable(String who, void Function(bool up) onPress) async {
     if (!isSupported) return;
-    _onPress = onPress;
+    _owners
+      ..remove(who)
+      ..[who] = onPress;
     _channel.setMethodCallHandler((call) async {
-      if (call.method == 'press') _onPress?.call(call.arguments == 'up');
+      if (call.method == 'press') {
+        _owners.values.lastOrNull?.call(call.arguments == 'up');
+      }
     });
     try {
       await _channel.invokeMethod('enable');
     } on MissingPluginException {
-      _onPress = null;
+      _owners.remove(who);
     } on PlatformException {
-      _onPress = null;
+      _owners.remove(who);
     }
   }
 
@@ -46,17 +53,14 @@ class VolumeKeys {
     if (!isIOS) return;
     try {
       await _channel.invokeMethod('showVolume');
-    } on MissingPluginException {
-    }
+    } on MissingPluginException catch (_) {}
   }
 
-  static Future<void> disable() async {
-    if (!isSupported || _onPress == null) return;
-    _onPress = null;
+  static Future<void> disable(String who) async {
+    if (_owners.remove(who) == null || _owners.isNotEmpty) return;
     try {
       await _channel.invokeMethod('disable');
-    } on MissingPluginException {
-    } on PlatformException {
-    }
+    } on MissingPluginException catch (_) {
+    } on PlatformException catch (_) {}
   }
 }

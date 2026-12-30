@@ -14,6 +14,7 @@ import 'package:mangayomi/services/releases/release_history.dart';
 import 'package:mangayomi/services/trackers/source_links.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -301,16 +302,12 @@ class BangumiStore extends ChangeNotifier {
   Future<void> _write() async {
     try {
       final file = await _file();
-      final temporary = File('${file.path}.tmp');
-      await temporary.parent.create(recursive: true);
-      await temporary.writeAsString(
+      await file.writeWholeString(
         jsonEncode({
           for (final MapEntry(:key, :value) in _kept!.entries)
             '$key': _json(value),
         }),
-        flush: true,
       );
-      await temporary.rename(file.path);
     } catch (error) {
       _log(error);
     }

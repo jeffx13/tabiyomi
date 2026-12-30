@@ -10,7 +10,6 @@ import 'dart:convert';
 
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/models/oauth.dart';
-import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/services/discovery/anilist_limit.dart';
@@ -21,15 +20,14 @@ import 'anilist_values.dart';
 import 'base_tracker.dart';
 import 'tracker_account.dart';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/services/trackers/tracker_response.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
-part 'anilist.g.dart';
 
-@riverpod
-class Anilist extends _$Anilist implements BaseTracker {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+class Anilist extends BaseTracker {
+  Anilist(super.signIn, [super.itemType]);
+
+  late final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   static final _isDesktop = Platform.isWindows || Platform.isLinux;
   final String _clientId = _isDesktop ? '13587' : '13588';
   static const String _baseApiUrl = "https://graphql.anilist.co/";
@@ -39,13 +37,6 @@ class Anilist extends _$Anilist implements BaseTracker {
   final String _clientSecret = _isDesktop
       ? 'tJA13cAR2tCCXrJCwwvmwEDbWRoIaahFiJTXToHd'
       : 'G2fFUiGtgFd60D0lCkhgGKvMmrCfDmZXADQIzWXr';
-
-  @override
-  void build({
-    required int syncId,
-    ItemType? itemType,
-    required dynamic widgetRef,
-  }) {}
 
   Future<bool?> login() async {
     final callbackUrlScheme = _isDesktop
@@ -79,18 +70,16 @@ class Anilist extends _$Anilist implements BaseTracker {
             .add(Duration(seconds: res['expires_in']))
             .millisecondsSinceEpoch;
       final currenUser = await _getCurrentUser(aLOAuth.accessToken!);
-      widgetRef
-          .read(tracksProvider(syncId: syncId).notifier)
-          .login(
-            TrackPreference(
-              syncId: syncId,
-              username: currenUser.$1.id,
-              displayName: currenUser.$1.name,
-              avatarUrl: currenUser.$1.avatarUrl,
-              prefs: jsonEncode({"scoreFormat": currenUser.$2}),
-              oAuth: jsonEncode(aLOAuth.toJson()),
-            ),
-          );
+      await signIn.login(
+        TrackPreference(
+          syncId: syncId,
+          username: currenUser.$1.id,
+          displayName: currenUser.$1.name,
+          avatarUrl: currenUser.$1.avatarUrl,
+          prefs: jsonEncode({"scoreFormat": currenUser.$2}),
+          oAuth: jsonEncode(aLOAuth.toJson()),
+        ),
+      );
 
       return true;
     } catch (e, stackTrace) {
@@ -213,9 +202,7 @@ class Anilist extends _$Anilist implements BaseTracker {
 
   @override
   Future<Track?> findLibItem(Track track, bool isManga) async {
-    final userId = int.parse(
-      widgetRef.read(tracksProvider(syncId: syncId))!.username!,
-    );
+    final userId = int.parse(account!.username!);
     final type = isManga ? "MANGA" : "ANIME";
     final typeVar = isManga ? "manga_id" : "anime_id";
     final contentUnit = isManga ? "chapters" : "episodes";
@@ -266,9 +253,7 @@ class Anilist extends _$Anilist implements BaseTracker {
     }
     ''',
       {
-        "id": int.parse(
-          widgetRef.read(tracksProvider(syncId: syncId))!.username!,
-        ),
+        "id": int.parse(account!.username!),
         "ids": [for (final track in tracks) track.mediaId],
       },
       needs: ['Page', 'all'],
@@ -380,9 +365,7 @@ averageScore
 
   @override
   Future<List<TrackSearch>> listed(TrackStatus status, bool isManga) async {
-    final userId = int.parse(
-      widgetRef.read(tracksProvider(syncId: syncId))!.username!,
-    );
+    final userId = int.parse(account!.username!);
     final type = isManga ? "MANGA" : "ANIME";
 
     final query =
@@ -519,12 +502,10 @@ averageScore
     );
   }
 
-  Future<void> _signOut() => widgetRef
-      .read(tracksProvider(syncId: syncId).notifier)
-      .expired('AniList');
+  Future<void> _signOut() => signIn.expired('AniList');
 
   Future<String> _getAccessToken() async {
-    final track = widgetRef.read(tracksProvider(syncId: syncId));
+    final track = account;
     final mALOAuth = OAuth.fromJson(
       jsonDecode(track!.oAuth!) as Map<String, dynamic>,
     );
@@ -557,7 +538,4 @@ averageScore
 
   @override
   (int, int) getScoreValue() => anilistScoreRange(_scoreFormat);
-
-  @override
-  Future<bool> checkRefresh() async => true;
 }

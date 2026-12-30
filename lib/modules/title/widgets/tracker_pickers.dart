@@ -3,9 +3,9 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/modules/more/widgets/dialog_actions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/providers/track_state_providers.dart';
-import 'package:mangayomi/utils/constant.dart';
+import 'package:mangayomi/services/trackers/base_tracker.dart';
 import 'package:mangayomi/services/trackers/track_progress.dart';
+import 'package:mangayomi/utils/status_names.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:numberpicker/numberpicker.dart';
 import 'package:shiori/shiori.dart';
@@ -64,16 +64,16 @@ Future<TrackStatus?> pickTrackStatus(
 Future<int?> pickTrackScore(
   BuildContext context, {
   required int? selected,
-  required TrackState tracker,
+  required BaseTracker tracker,
 }) {
-  final step = tracker.getScoreStep();
+  final (highest, step) = tracker.getScoreValue();
   return showShioriChoice<int>(
     context,
     title: context.l10n.score,
     selected: selected,
     options: [
-      for (var v = 0; v <= tracker.getScoreMaxValue(); v += step)
-        ShioriChoice(v, v == 0 ? '–' : tracker.getTextMapper('$v')),
+      for (var v = 0; v <= highest; v += step)
+        ShioriChoice(v, v == 0 ? '–' : tracker.displayScore(v)),
     ],
   );
 }

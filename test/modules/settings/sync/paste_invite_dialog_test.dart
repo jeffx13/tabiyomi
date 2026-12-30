@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -90,13 +92,15 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(testApp(const Scaffold(), navigatorKey: navigator));
     PairingInvite? scanned;
-    navigator.currentState!
-        .push<PairingInvite>(
-          MaterialPageRoute(
-            builder: (_) => PairingScannerScreen(paste: (_) async => invite),
-          ),
-        )
-        .then((value) => scanned = value);
+    unawaited(
+      navigator.currentState!
+          .push<PairingInvite>(
+            MaterialPageRoute(
+              builder: (_) => PairingScannerScreen(paste: (_) async => invite),
+            ),
+          )
+          .then((value) => scanned = value),
+    );
     final paste = find.text('Paste a pairing link');
     await pumpUntil(tester, () => paste.evaluate().isNotEmpty);
     await tester.tap(paste);

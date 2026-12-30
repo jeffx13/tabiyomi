@@ -125,6 +125,45 @@ test('a finger on the menu acts as it lifts, though its touch took the selection
     assert.deepEqual(r, { slidOff: 0, passedOn: false, sent: ['copy:left London at'] })
 })
 
+test('a press iOS keeps to itself counts once the app hears the finger lift', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        reader.setOptions({ instantLookup: false })
+        const doc = t.doc(0)
+        const press = async ({ says = [], dx = 0, anew = false }) => {
+            t.select(doc, 'left London at')
+            await t.until(() => !t.menu().hidden, 'the menu')
+            const ask = [...t.menu().querySelectorAll('button')].find(b => b.textContent === 'Ask AI')
+            const { left, top } = ask.getBoundingClientRect()
+            const [x, y] = [left + 8 + dx, top + 8]
+            const at = t.at()
+            for (const type of ['touchstart', ...says]) {
+                if (anew && type !== 'touchstart') t.menu().replaceChildren(ask.cloneNode(true))
+                ask.dispatchEvent(new TouchEvent(type, {
+                    bubbles: true, cancelable: true,
+                    changedTouches: [new Touch({ identifier: 1, target: ask, clientX: x, clientY: y })],
+                }))
+            }
+            reader.fingerLifted(x, y)
+            await t.sleep(200)
+            const sent = t.since(at, 'lookup').map(m => m.ask)
+            reader.endLookup()
+            await t.sleep(400)
+            return { sent, dark: ask.classList.contains('pressed') }
+        }
+        return {
+            nothing: await press({}),
+            cancelled: await press({ says: ['touchmove', 'touchcancel'] }),
+            anew: await press({ says: ['touchmove', 'touchend'], anew: true }),
+            once: await press({ says: ['touchend'] }),
+            beside: await press({ dx: 300 }),
+        }
+    })
+    const asked = { sent: [true], dark: false }
+    assert.deepEqual(r, {
+        nothing: asked, cancelled: asked, anew: asked, once: asked, beside: { sent: [], dark: false },
+    })
+})
+
 test("the menu leaves room for iOS's selection handles, and keeps off the card", async (page, assert) => {
     const r = await page.evaluate(async () => {
         const doc = t.doc(0)

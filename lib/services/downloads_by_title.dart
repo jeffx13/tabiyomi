@@ -14,6 +14,7 @@ import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/services/reader/chapter_progress.dart';
 import 'package:mangayomi/utils/chapter_order.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 
 typedef DownloadedTitle = ({Manga manga, List<Chapter> chapters});
@@ -257,7 +258,7 @@ class DownloadRemoval {
     if (file == null) return;
     try {
       if (_waiting.isEmpty) return file.deleteSync();
-      file.writeAsStringSync(
+      file.writeWholeStringSync(
         jsonEncode([
           for (final removal in _waiting)
             for (final search in removal._searches)

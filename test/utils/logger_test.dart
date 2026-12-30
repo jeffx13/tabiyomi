@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
@@ -10,7 +11,7 @@ void main() {
     useTestFolders();
     await openTestDb();
     await settingsRepository.update((s) => s.enableLogs = true);
-    await AppLogger.init();
+    await AppLogger.init(StorageProvider().getDefaultDirectory);
     addTearDown(AppLogger.dispose);
 
     AppLogger.log('before');

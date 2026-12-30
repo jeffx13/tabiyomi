@@ -275,7 +275,7 @@ Map<String, dynamic> _rowsOf(_Backup backup) {
     "tracks": trackRepository
         .getAll()
         .where((t) => exported(t.mangaId))
-        .map((e) => e.toJson())
+        .map((e) => safetyCopy ? e.toJsonHere() : e.toJson())
         .toList(),
     "history": historyRepository
         .getAll()

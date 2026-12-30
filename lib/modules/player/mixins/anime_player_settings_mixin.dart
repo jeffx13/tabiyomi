@@ -754,7 +754,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
     final covered = controlsHasPicture && !playerSettingsOpenBeside(context);
     if (covered) {
       pausedWhileCovered = trackPlayer.state.playing;
-      trackPlayer.pause();
+      unawaited(trackPlayer.pause());
     }
     await showUnifiedPlayerSettings(
       context,
@@ -764,7 +764,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
     );
     if (!mounted) return;
     setState(() {});
-    if (covered && pausedWhileCovered) trackPlayer.play();
+    if (covered && pausedWhileCovered) unawaited(trackPlayer.play());
     pausedWhileCovered = false;
   }
 

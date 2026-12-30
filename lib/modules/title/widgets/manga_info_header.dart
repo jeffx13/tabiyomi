@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
-import 'package:mangayomi/modules/library/library_screen.dart';
+import 'package:mangayomi/modules/library/library_search.dart';
 import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/modules/title/counting.dart';
 import 'package:mangayomi/modules/title/detail_overflow_actions.dart';

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:http_interceptor/http_interceptor.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/services/extension_index/aidoku_index.dart';
 import 'package:mangayomi/services/extension_index/index_bytes.dart';
 import 'package:mangayomi/services/extension_index/listing.dart';
@@ -13,12 +13,12 @@ class ExtensionStoreService {
   /// Must throw, an empty index would withdraw every source
   static Future<ExtensionStoreFetchResult> fetchStore(
     String indexUrl,
-    InterceptedClient client,
+    Client client,
   ) => _read(indexUrl, client, follow: true);
 
   static Future<ExtensionStoreFetchResult> _read(
     String indexUrl,
-    InterceptedClient client, {
+    Client client, {
     required bool follow,
   }) async {
     final bytes = await fetchIndexBytes(client, indexUrl);
@@ -47,7 +47,7 @@ class ExtensionStoreService {
 
   static Future<ExtensionStoreFetchResult?> _followIndex(
     String url,
-    InterceptedClient client,
+    Client client,
   ) async {
     try {
       final result = await _read(url, client, follow: false);
@@ -61,7 +61,7 @@ class ExtensionStoreService {
   static Future<ExtensionStoreFetchResult> _parseList(
     String indexUrl,
     List<dynamic> list,
-    InterceptedClient client, {
+    Client client, {
     required bool follow,
   }) async {
     String? repoName;
@@ -103,7 +103,7 @@ class ExtensionStoreService {
   static Future<ExtensionStoreFetchResult> _parseObject(
     String indexUrl,
     Map<String, dynamic> jsonMap,
-    InterceptedClient client, {
+    Client client, {
     required bool follow,
   }) async {
     final indexV2 = jsonMap['index_v2'];

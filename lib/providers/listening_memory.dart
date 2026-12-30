@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -87,14 +88,12 @@ class ListeningMemoryNotifier extends Notifier<ListeningMemory> {
       _file.then((file) {
         if (file == null) return;
         try {
-          File('${file.path}.tmp')
-            ..writeAsStringSync(
-              jsonEncode({
-                'last': _json(state.last),
-                'slept': _json(state.slept),
-              }),
-            )
-            ..renameSync(file.path);
+          file.writeWholeStringSync(
+            jsonEncode({
+              'last': _json(state.last),
+              'slept': _json(state.slept),
+            }),
+          );
         } catch (error) {
           AppLogger.log('read aloud: $error', logLevel: LogLevel.warning);
         }

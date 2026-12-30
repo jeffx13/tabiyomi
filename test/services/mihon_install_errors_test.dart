@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/l10n/generated/app_localizations_en.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
@@ -14,14 +13,11 @@ void main() {
     ('preferences', fetchPreferencesDalvik),
   ]) {
     test("a server's error is not taken for a source's $what", () {
-      final client = InterceptedClient.build(
-        interceptors: [],
-        client: MockClient(
-          (_) async => http.Response(
-            '{"error": "Internal Server Error", "status": 500}',
-            500,
-            headers: {'content-type': 'application/json'},
-          ),
+      final client = MockClient(
+        (_) async => http.Response(
+          '{"error": "Internal Server Error", "status": 500}',
+          500,
+          headers: {'content-type': 'application/json'},
         ),
       );
       final source = Source(

@@ -3,25 +3,20 @@ import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:mangayomi/services/external_browser.dart';
-import 'package:http_interceptor/http_interceptor.dart';
-import 'package:mangayomi/models/manga.dart';
+import 'package:http/http.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/models/oauth.dart';
-import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/discovery/trakt_discovery.dart';
-import 'package:mangayomi/utils/log/logger.dart';
 
 import 'base_tracker.dart';
 import 'expiring_oauth_tracker.dart';
 import 'tracker_cover.dart';
 import 'tracker_response.dart';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/utils/error_toast.dart';
-part 'trakt_tv.g.dart';
 
 typedef TraktEpisode = (int season, int number);
 
@@ -70,11 +65,10 @@ List<Map<String, dynamic>> traktSeasonPayload(
     },
 ];
 
-@riverpod
-class TraktTv extends _$TraktTv
-    with ExpiringOAuthTracker
-    implements BaseTracker {
-  final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
+class TraktTv extends BaseTracker with ExpiringOAuthTracker {
+  TraktTv(super.signIn, [super.itemType]);
+
+  late final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   static const _baseOAuthUrl = 'https://api.trakt.tv/oauth';
   static const _baseApiUrl = 'https://api.trakt.tv';
   static final _isDesktop = (Platform.isWindows || Platform.isLinux);
@@ -84,13 +78,6 @@ class TraktTv extends _$TraktTv
   static const _clientId = traktClientId;
   static const _clientSecret =
       'b512565ad92d4179290de257b6e435d03ee47b2e4371b3bd918081beb6121734';
-
-  @override
-  void build({
-    required int syncId,
-    required ItemType? itemType,
-    required dynamic widgetRef,
-  }) {}
 
   Future<bool?> login() async {
     final callbackUrlScheme = _isDesktop
@@ -110,7 +97,7 @@ class TraktTv extends _$TraktTv
       final oAuthData = await _getOAuth(code);
       final oAuth = buildExpiringOAuth(oAuthData, _clientId);
       final username = await _getUserName(oAuth.accessToken!);
-      _saveOAuth(username, oAuth);
+      await _saveOAuth(username, oAuth);
 
       return true;
     } catch (error, stackTrace) {
@@ -410,17 +397,15 @@ class TraktTv extends _$TraktTv
     return buildExpiringOAuth(body, cid);
   }
 
-  void _saveOAuth(String username, OAuth oAuth) {
-    widgetRef
-        .read(tracksProvider(syncId: syncId).notifier)
-        .login(
-          TrackPreference(
-            syncId: syncId,
-            username: username,
-            prefs: "",
-            oAuth: jsonEncode(oAuth.toJson()),
-          ),
-        );
+  Future<void> _saveOAuth(String username, OAuth oAuth) {
+    return signIn.login(
+      TrackPreference(
+        syncId: syncId,
+        username: username,
+        prefs: "",
+        oAuth: jsonEncode(oAuth.toJson()),
+      ),
+    );
   }
 
   Future<String> _getUserName(String accessToken) async {
@@ -482,31 +467,5 @@ class TraktTv extends _$TraktTv
     );
     ensureTrackerUpdateAccepted('Trakt', response);
     return response;
-  }
-
-  @override
-  String displayScore(int score) {
-    return score.toString();
-  }
-
-  @override
-  (int, int) getScoreValue() {
-    return (10, 1);
-  }
-
-  @override
-  Future<bool> checkRefresh() async {
-    try {
-      await getAccessToken();
-      AppLogger.log("Refreshed Trakt.tv token!");
-      return true;
-    } catch (e) {
-      AppLogger.log(
-        "Failed to refresh Trakt.tv token:",
-        logLevel: LogLevel.error,
-      );
-      AppLogger.log(e.toString(), logLevel: LogLevel.error);
-      return false;
-    }
   }
 }
