@@ -622,22 +622,22 @@ class TrackerSync extends _$TrackerSync {
 
   Future<void>? _retrying;
 
-  Future<void> retryPending() => _retrying ??= () async {
-    try {
-      final waiting = [
-        for (final row in trackRepository.getPendingSync())
-          if (trackRepository.findPreferenceBySyncId(row.syncId) != null) row,
-      ];
-      for (final MapEntry(key: (_, itemType), value: rows)
-          in waiting
-              .groupListsBy((row) => (row.syncId, row.itemType))
-              .entries) {
-        await _sendAll(rows, itemType);
-      }
-    } finally {
-      _retrying = null;
+  Future<void> retryPending() =>
+      // Not finally, with nothing waiting it runs before the assignment
+      _retrying ??= _resend().whenComplete(() => _retrying = null);
+
+  Future<void> _resend() async {
+    final waiting = [
+      for (final row in trackRepository.getPendingSync())
+        if (trackRepository.findPreferenceBySyncId(row.syncId) != null) row,
+    ];
+    for (final MapEntry(key: (_, itemType), value: rows)
+        in waiting
+            .groupListsBy((row) => (row.syncId, row.itemType))
+            .entries) {
+      await _sendAll(rows, itemType);
     }
-  }();
+  }
 }
 
 Track seasonRow(Manga manga, ListedSeason season, int place, int syncId) =>

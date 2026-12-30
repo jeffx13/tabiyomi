@@ -277,6 +277,53 @@ void main() {
     expect(asked, isEmpty);
   });
 
+  test("Trakt's lists and history are read to the last page", () async {
+    final asked = <Uri>[];
+    _answer((request) {
+      asked.add(request.url);
+      final page = int.parse(request.url.queryParameters['page'] ?? '1');
+      final rows = switch (request.url.path) {
+        '/sync/history/shows/9' => [
+          for (var i = 0; i < 2; i++)
+            {
+              'type': 'episode',
+              'episode': {'season': 1, 'number': page * 2 - i},
+            },
+        ],
+        '/sync/watched/shows' => [
+          {
+            'show': {
+              'title': 'Show $page',
+              'ids': {'trakt': page},
+            },
+            'seasons': const [],
+          },
+        ],
+        '/shows/9' => {'status': 'returning series'},
+        final path => http.Response('$path is not asked', 404),
+      };
+      return rows is http.Response
+          ? rows
+          : http.Response(
+              jsonEncode(rows),
+              200,
+              headers: {'x-pagination-page-count': '3'},
+            );
+    });
+    final long = await _trakt().findLibItem(
+      Track(
+        mediaId: 9,
+        trackingUrl: 'https://trakt.tv/shows/x',
+        status: TrackStatus.watching,
+      ),
+      false,
+    );
+    expect(long!.lastChapterRead, 6);
+    final shows = await _trakt().listed(TrackStatus.watching, false);
+    expect({for (final show in shows) show.mediaId}, {1, 2, 3});
+    expect(asked.last.queryParameters['extended'], 'full,progress');
+  });
+
   test('a list of books holds the manga or the novels', () async {
     _answer((request) {
       if (request.url.host.contains('kitsu')) {

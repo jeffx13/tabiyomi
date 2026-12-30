@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,6 +36,7 @@ class ShelfCover extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    unawaited(contents.findCover(entry));
     final l10n = context.l10n;
     final library = ref.watch(libraryTitlesProvider);
     final link = _shelf.onDevice

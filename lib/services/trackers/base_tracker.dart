@@ -34,6 +34,8 @@ abstract class BaseTracker {
 
   Future<List<TrackSearch>> listed(TrackStatus status, bool isManga);
 
+  Future<String?> coverOf(TrackSearch entry) async => null;
+
   List<TrackStatus> get statuses {
     final known = statusList(isManga);
     return [

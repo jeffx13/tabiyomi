@@ -63,6 +63,16 @@ const onSelection = (doc, index) => {
     }, lookup && !collapsed ? 400 : 140)
 }
 
+export const menuAgain = (doc, { x, y }) => {
+    const selection = doc.getSelection()
+    if (!menu.hidden || lookup || (selection?.isCollapsed ?? true)) return
+    const near = 10
+    if (![...selection.getRangeAt(0).getClientRects()].some(r =>
+        x >= r.left - near && x <= r.right + near && y >= r.top - near && y <= r.bottom + near)) return
+    const content = view.renderer.getContents().find(c => c.doc === doc)
+    if (content) onSelection(doc, content.index)
+}
+
 const menuRow = (...buttons) => {
     const div = document.createElement('div')
     div.className = 'row'
@@ -72,24 +82,30 @@ const menuRow = (...buttons) => {
 
 let press = null
 
-const pressOn = (b, action) => {
+const pressOn = b => {
     const r = b.getBoundingClientRect()
     const on = (x, y) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
     b.classList.add('pressed')
+    menuTapAt = performance.now()
+    const ended = () => {
+        press = null
+        b.classList.remove('pressed')
+    }
     return {
         b,
         moved: (x, y) => b.classList.toggle('pressed', on(x, y)),
         lifted: (x, y) => {
-            press = null
-            b.classList.remove('pressed')
-            if (on(x, y)) action()
+            ended()
+            if (on(x, y)) b.click()
         },
+        cancelled: ended,
     }
 }
 
-export const fingerLifted = (x, y) => {
-    const was = press
-    if (was) setTimeout(() => { if (press === was) was.lifted(x, y) }, 100)
+export const menuFinger = (does, x, y) => {
+    if (does !== 'down') return press?.[does](x, y)
+    const b = document.elementFromPoint(x, y)?.closest('#menu button')
+    press = b ? pressOn(b) : null
 }
 
 export const button = (label, action, cls) => {
@@ -97,11 +113,12 @@ export const button = (label, action, cls) => {
     b.type = 'button'
     b.textContent = label
     if (cls) b.className = cls
-    b.addEventListener('touchstart', e => { e.preventDefault(); press = pressOn(b, action) }, { passive: false })
+    // A tap drops the selection and the menu before click fires
+    b.addEventListener('touchstart', e => { e.preventDefault(); press = pressOn(b) }, { passive: false })
     b.addEventListener('touchmove', ({ changedTouches: [t] }) => {
         if (press?.b === b) press.moved(t.clientX, t.clientY)
     }, { passive: true })
-    b.addEventListener('touchcancel', () => b.classList.remove('pressed'))
+    b.addEventListener('touchcancel', () => { if (press?.b === b) press.cancelled() })
     b.addEventListener('touchend', e => {
         e.preventDefault()
         const [t] = e.changedTouches
@@ -133,6 +150,7 @@ const place = (rects, gap = 10, under = false) => {
     const x = Math.min(Math.max(8, cx - m.width / 2), innerWidth - m.width - 8)
     menu.style.left = `${Math.round(x)}px`
     menu.style.top = `${Math.round(y)}px`
+    post('menuAt', { at: [Math.round(x), Math.round(y), m.width, m.height] })
 }
 
 const showSelectionMenu = (doc, index, range) => {
@@ -141,22 +159,22 @@ const showSelectionMenu = (doc, index, range) => {
     const noted = inNote(doc)
     menuFor = { doc, index, range }
     menu.classList.remove('stack')
-    const forCard = hasWords(text) && !isLookedUp(doc, range)
+    const words = hasWords(text)
     menu.replaceChildren(...[
         button(l.copy, () => {
             post('copy', { text: copyText(range) })
             closeLookup()
             clearSelection(doc)
         }),
-        forCard && button(isShort(text) ? l.lookup : l.translate, () => lookUp(doc, index, range)),
-        forCard && button(l.ask, () => lookUp(doc, index, range, { ask: true })),
+        words && !isLookedUp(doc, range) && button(isShort(text) ? l.lookup : l.translate, () => lookUp(doc, index, range)),
+        words && button(l.ask, () => lookUp(doc, index, range, { ask: true })),
         !noted && button(l.highlight, () => {
             const a = highlight(doc, index, range)
             closeLookup()
             clearSelection(doc)
             if (a) showAnnotationMenu(a)
         }),
-        !noted && l.readAloud && hasWords(text) && button(l.readAloud, () => {
+        !noted && l.readAloud && words && button(l.readAloud, () => {
             post('readFrom', { index, ...textFrom(doc, range.startContainer, range.startOffset) })
             closeLookup()
             clearSelection(doc)
@@ -224,7 +242,10 @@ const clearSelection = doc => {
 
 export const hideMenu = () => {
     const shown = !menu.hidden
-    if (shown) changed('shown')
+    if (shown) {
+        changed('shown')
+        post('menuAt', {})
+    }
     menu.hidden = true
     menu.classList.remove('stack')
     menuFor = null

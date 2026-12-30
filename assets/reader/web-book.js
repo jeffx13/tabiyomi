@@ -16,6 +16,9 @@ let onDevice = new Set()
 
 let waiting = null
 
+let covered = false
+export const cover = on => { covered = on }
+
 export const hideLoading = () => {
     clearTimeout(waiting?.timer)
     waiting = null
@@ -24,7 +27,7 @@ export const hideLoading = () => {
 }
 
 const watchLoading = (title, turn) => {
-    if (waiting) return
+    if (waiting || covered) return
     const mine = waiting = {
         timer: setTimeout(() => {
             loading.querySelector('.title').textContent = title ?? ''

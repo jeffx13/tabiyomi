@@ -99,6 +99,7 @@ class BookPageFeed {
     _writing = _writingOf(options);
     await page.call('open', [
       {
+        'covered': !load.ready,
         if (book.web) ...{
           'sections': [
             for (final r in book.rows) {'title': r.name ?? ''},

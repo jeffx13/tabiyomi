@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/lookup/book_lookup_card.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_view.dart';
+import 'package:mangayomi/modules/book_reader/book_status_line.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_lock.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -620,5 +621,26 @@ void main() {
     await tester.tap(find.text('12 min · 8 pages left in chapter'));
     await settle(tester);
     expect(find.text('1 h 30 min left in book'), findsOne);
+  });
+
+  journey('a footnote has the foot of the page to itself', (tester) async {
+    final page = await openAndShow(tester, 1);
+    final line = find.byType(BookStatusLine);
+    final chip = find.text('Back to page 12').hitTestable();
+    page.send('jumped', {'cfi': 'a', 'page': '12'});
+    await settle(tester);
+    expect((line.evaluate().length, chip.evaluate().length), (1, 1));
+    page.send('chrome');
+    await settle(tester);
+    expect(find.byTooltip('Lock').hitTestable(), findsOne);
+
+    page.send('footnote', {'open': true});
+    await settle(tester);
+    expect(find.byTooltip('Lock').hitTestable(), findsNothing);
+    expect((line.evaluate().length, chip.evaluate().length), (0, 0));
+
+    page.send('footnote', {'open': false});
+    await settle(tester);
+    expect((line.evaluate().length, chip.evaluate().length), (1, 1));
   });
 }

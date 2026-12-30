@@ -3,10 +3,12 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' show WebUri;
 import 'package:mangayomi/modules/book_reader/book_fonts.dart';
 import 'package:mangayomi/modules/book_reader/own_fonts.dart';
+import 'package:mangayomi/services/http/loopback_server.dart';
 import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:path/path.dart' as p;
 
@@ -16,13 +18,24 @@ class BookServer {
     _listen();
   }
 
-  static Future<BookServer>? _instance;
+  static BookServer? _instance;
+  static Future<BookServer>? _starting;
 
-  static Future<BookServer> get instance =>
-      _instance ??= _start().catchError((Object e, StackTrace s) {
-        _instance = null;
-        return Future<BookServer>.error(e, s);
-      });
+  static Future<BookServer> get instance async {
+    final server = _instance;
+    if (server != null &&
+        (await serves(server._server) || await server._bindAgain())) {
+      return server;
+    }
+    return _starting ??= _start().whenComplete(() => _starting = null);
+  }
+
+  static Future<void> keepServing() async {
+    if (_instance != null) await instance;
+  }
+
+  @visibleForTesting
+  static Future<bool> Function(HttpServer server) serves = stillServes;
 
   HttpServer _server;
   final int _port; // Read once, a closed server's port may throw
@@ -60,22 +73,46 @@ class BookServer {
       24,
       (_) => random.nextInt(36).toRadixString(36),
     ).join();
-    return BookServer._(server, token);
+    return _instance = BookServer._(server, token);
   }
 
-  void _listen() => _server.listen(
-    (r) => unawaited(_handle(r)),
-    onError: (Object _) {},
-    onDone: () => unawaited(_bindAgain()),
-  );
+  /// iOS can reclaim the socket in the background: rebind the same port
+  void _listen() {
+    final server = _server;
+    server.listen(
+      (r) => unawaited(_handle(r)),
+      onError: (Object _) {},
+      onDone: () {
+        if (identical(server, _server)) unawaited(_bindAgain());
+      },
+    );
+  }
 
-  Future<void> _bindAgain() async {
+  Future<bool>? _binding;
+
+  Future<bool> _bindAgain() =>
+      _binding ??= _bind().whenComplete(() => _binding = null);
+
+  Future<bool> _bind() async {
+    try {
+      await _server.close(force: true);
+    } catch (_) {}
     try {
       _server = await HttpServer.bind(InternetAddress.loopbackIPv4, _port);
       _listen();
+      return true;
     } catch (_) {
-      _instance = null;
+      return false;
     }
+  }
+
+  @visibleForTesting
+  Future<void> debugCutOff({bool portTaken = false}) async {
+    final dead = _server;
+    _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    await dead.close(force: true);
+    await _server.close(force: true);
+    if (portTaken) await HttpServer.bind(InternetAddress.loopbackIPv4, _port);
   }
 
   Future<void> _handle(HttpRequest request) async {

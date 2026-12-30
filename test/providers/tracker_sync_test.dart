@@ -344,6 +344,7 @@ void main() {
     final held = onSite(9);
     final sent = myAnimeList(held, offline: () => offline);
     final tracker = sync();
+    await tracker.retryPending();
 
     await tracker.change(store(1, 9), ItemType.manga, (t) => t.score = 6);
     expect(only().score, 6);

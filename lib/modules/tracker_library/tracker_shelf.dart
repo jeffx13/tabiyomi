@@ -22,6 +22,7 @@ class TrackerShelf {
     required this.load,
     this.status,
     this.maxAge,
+    this.cover,
     this.onTap,
   });
 
@@ -35,6 +36,8 @@ class TrackerShelf {
   final TrackStatus? status;
 
   final Duration? maxAge;
+
+  final Future<String?> Function(TrackSearch entry)? cover;
 
   final FutureOr<void> Function(BuildContext context, TrackSearch entry)? onTap;
 
@@ -60,10 +63,42 @@ class ShelfContents extends ChangeNotifier {
   bool _asking = false;
   bool _closed = false;
 
+  final _covers = <int?>{};
+  final _found = <int, String>{};
+  Timer? _keeping;
+
   @override
   void dispose() {
     _closed = true;
+    _keepCovers();
     super.dispose();
+  }
+
+  Future<void> findCover(TrackSearch entry) async {
+    final find = shelf.cover;
+    final id = entry.mediaId;
+    if (find == null || id == null || (entry.coverUrl ?? '').isNotEmpty) return;
+    if (!_covers.add(id)) return;
+    final String? url;
+    try {
+      url = await find(entry);
+    } catch (_) {
+      return;
+    }
+    if (url == null || url.isEmpty) return;
+    entry.coverUrl = url;
+    _found[id] = url;
+    if (_closed) return _keepCovers();
+    _keeping ??= Timer(const Duration(seconds: 1), _keepCovers);
+    notifyListeners();
+  }
+
+  void _keepCovers() {
+    _keeping?.cancel();
+    _keeping = null;
+    if (_found.isEmpty) return;
+    unawaited(trackerLibraryCacheRepository.putCovers(shelf.key, {..._found}));
+    _found.clear();
   }
 
   Future<void> look() async {
@@ -122,6 +157,13 @@ class ShelfContents extends ChangeNotifier {
     try {
       final found = await Future.sync(shelf.load);
       if (_closed || mine != _asked) return;
+      final had = {for (final entry in entries) entry.mediaId: entry.coverUrl};
+      for (final entry in found) {
+        if ((entry.coverUrl ?? '').isEmpty) {
+          entry.coverUrl = had[entry.mediaId];
+        }
+      }
+      _covers.clear();
       entries = found;
       came = DateTime.now();
       notifyListeners();

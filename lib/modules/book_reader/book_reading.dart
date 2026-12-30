@@ -238,6 +238,7 @@ class BookReading {
 
   void pageReset() {
     page.held = null;
+    page.menuAt.value = null;
     glosses.reset();
     finds.reset();
     auto.reset();

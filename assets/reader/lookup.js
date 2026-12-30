@@ -40,15 +40,18 @@ export const lookUp = (doc, index, range, { ask = false } = {}) => {
     hideMenu()
     const text = selectionText(range)
     if (!hasWords(text)) return
-    if (isLookedUp(doc, range)) return
+    const open = isLookedUp(doc, range)
+    if (open && !ask) return
     // Throws on an unloaded section, then no card shows
     const rects = tryOr(() => [...range.getClientRects()]
         .filter(r => r.width || r.height).map(r => outerRect(doc, r)), [])
     const { context, contextAt, paragraph } =
         tryOr(() => sentenceOf(range), { context: text, contextAt: 0, paragraph: text })
     const cfi = inNote(doc) ? null : tryOr(() => toStored(view.getCFI(index, range), index, range), null)
-    unmarkLookup()
-    lookup = { doc, text, range, marked: null }
+    if (!open) {
+        unmarkLookup()
+        lookup = { doc, text, range, marked: null }
+    }
     const top = rects[0]?.top, bottom = rects.at(-1)?.bottom
     post('lookup', {
         text, context, contextAt, paragraph,

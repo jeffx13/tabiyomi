@@ -148,7 +148,8 @@ class _BookLookupCardState extends ConsumerState<BookLookupCard>
     _motion.stay();
     if (l.text != was.text ||
         l.sentence != was.sentence ||
-        l.book.cfi != was.book.cfi) {
+        l.book.cfi != was.book.cfi ||
+        l.ask && _back.isNotEmpty) {
       _back.clear();
       _asks.close();
       _session

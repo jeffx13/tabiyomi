@@ -83,6 +83,17 @@ class BookMessages {
         readerLock.showPadlock();
       case 'menu' || 'edgeTap':
         chrome.hide();
+      case 'menuAt':
+        page.menuAt.value = switch (m['at']) {
+          [final num x, final num y, final num width, final num height] =>
+            Rect.fromLTWH(
+              x.toDouble(),
+              y.toDouble(),
+              width.toDouble(),
+              height.toDouble(),
+            ),
+          _ => null,
+        };
       case 'pinch':
         chrome.pinch(on: m['on'] == true);
       case 'footnote':

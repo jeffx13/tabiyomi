@@ -44,19 +44,41 @@ void main() {
     expect(history(), 2, reason: 'the one asked for');
   });
 
-  journey('the page is told where a finger lifts, or that the system took it', (
+  journey('a finger on the page\'s menu is the app\'s, which tells the page', (
     tester,
   ) async {
     final page = await openAndShow(tester, 1);
-    page.calls.clear();
-    final finger = await tester.startGesture(const Offset(120, 300));
-    expect(page.calls, isEmpty);
-    await finger.up();
-    await (await tester.startGesture(const Offset(120, 300))).cancel();
+    Future<List<String>> told(Future<void> Function() touch) async {
+      page.calls.clear();
+      await touch();
+      return [
+        for (final (name, args) in page.calls)
+          if (name == 'menuFinger') args.join(' '),
+      ];
+    }
+
+    expect(await told(() => tester.tapAt(const Offset(120, 300))), isEmpty);
+    page.send('menuAt', {
+      'at': [100, 280, 200, 44],
+    });
+    await tester.pump();
+    expect(await told(() => tester.tapAt(const Offset(120, 300))), [
+      'down 120.0 300.0',
+      'lifted 120.0 300.0',
+    ]);
     expect(
-      [for (final (name, args) in page.calls) '$name$args'],
-      ['fingerLifted[120.0, 300.0]', 'fingerLifted[]'],
+      await told(() async {
+        final first = await tester.startGesture(const Offset(120, 300));
+        final second = await tester.startGesture(const Offset(150, 300));
+        await second.up();
+        page.send('menuAt', const {});
+        await tester.pump();
+        await first.moveTo(const Offset(120, 400));
+        await first.cancel();
+      }),
+      ['down 120.0 300.0', 'moved 120.0 400.0', 'cancelled 120.0 400.0'],
     );
+    expect(await told(() => tester.tapAt(const Offset(120, 300))), isEmpty);
   });
 
   journey('its last screen finishes a chapter, unless turned back to', (

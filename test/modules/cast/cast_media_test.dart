@@ -145,6 +145,22 @@ void main() {
     await expectLater(client.get(url), throwsA(isA<http.ClientException>()));
   });
 
+  test(
+    'a proxy cut off without a word is noticed before the next video',
+    () async {
+      final proxy = HlsProxyService.at(InternetAddress.loopbackIPv4);
+      Future<String> text(String name) =>
+          proxy.createTextUrl(name, ContentType.text, () async => name);
+      final before = Uri.parse(await text('a.txt'));
+      await proxy.debugCutOff(told: false);
+      final after = Uri.parse(await text('b.txt'));
+      expect(after.port, before.port);
+      expect((await client.get(before)).body, 'a.txt');
+      expect((await client.get(after)).body, 'b.txt');
+      await proxy.stop();
+    },
+  );
+
   test('a proxy that was cut off listens again where it did', () async {
     final proxy = HlsProxyService.at(InternetAddress.loopbackIPv4);
     final url = Uri.parse(

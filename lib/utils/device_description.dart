@@ -38,6 +38,11 @@ String appVersion(PackageInfo info) => _releaseTag.startsWith(RegExp(r'v\d'))
     ? _releaseTag.substring(1)
     : info.version;
 
+Future<String>? _version;
+
+Future<String> appVersionNumber() => _version ??= PackageInfo.fromPlatform()
+    .then(appVersion, onError: (Object _) => '0');
+
 Future<String> appVersionDescription() async {
   try {
     final info = await PackageInfo.fromPlatform();

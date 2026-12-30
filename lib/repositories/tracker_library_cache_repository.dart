@@ -21,6 +21,18 @@ class TrackerLibraryCacheRepository {
     ),
   );
 
+  Future<void> putCovers(String key, Map<int, String> covers) =>
+      dbWriteQueue.run(
+        () => isar.writeTxn(() async {
+          final kept = await isar.trackerLibraryCaches.get(fastHash(key));
+          if (kept == null) return;
+          for (final track in kept.tracks) {
+            track.coverUrl = covers[track.mediaId] ?? track.coverUrl;
+          }
+          await isar.trackerLibraryCaches.put(kept);
+        }),
+      );
+
   Future<void> expire(Iterable<String> keys) => _expire(
     () async => [
       ...await isar.trackerLibraryCaches.getAll([

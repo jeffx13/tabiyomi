@@ -50,6 +50,18 @@ void main() {
     expect(await solve(), 400);
   });
 
+  test('a socket taken without a word is listened on again', () async {
+    final port = cfPort;
+    await debugCutOffWebviewServer();
+    await expectLater(
+      post('/resolve_cf', webviewServerHeaders),
+      throwsA(isA<Exception>()),
+    );
+    await keepWebviewServer();
+    expect(cfPort, port);
+    expect(await post('/resolve_cf', webviewServerHeaders), 400);
+  });
+
   test('a socket the system took is listened on again', () async {
     final port = cfPort;
     final taken = webviewServerSocket!;

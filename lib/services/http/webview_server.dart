@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart'
     as flutter_inappwebview;
+import 'package:mangayomi/services/http/loopback_server.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
 import 'package:mangayomi/services/http/site_cookies.dart';
@@ -67,15 +68,38 @@ void _serveWebviews(HttpServer server) {
 }
 
 Future<void> _bindCfAgain(HttpServer ended) async {
-  if (!identical(_cfServer, ended)) return;
+  if (identical(_cfServer, ended)) await _bindCf();
+}
+
+Future<void> _bindCf() async {
   try {
     _cfServer = await HttpServer.bind(InternetAddress.loopbackIPv4, cfPort);
     _serveWebviews(_cfServer!);
   } catch (e, stack) {
+    recordError(e, stack: stack, source: 'm_client');
     _cfServer = null;
     cfPort = 0;
-    recordError(e, stack: stack, source: 'm_client');
+    await webviewServer();
   }
+}
+
+Future<void> keepWebviewServer() async {
+  final server = _cfServer;
+  if (server == null) return webviewServer();
+  if (await stillServes(server) || !identical(server, _cfServer)) return;
+  _cfServer = null;
+  try {
+    await server.close(force: true);
+  } catch (_) {}
+  await _bindCf();
+}
+
+@visibleForTesting
+Future<void> debugCutOffWebviewServer() async {
+  final server = _cfServer!;
+  _cfServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  await _cfServer!.close(force: true);
+  await server.close(force: true);
 }
 
 Future<void> webviewServer() async {

@@ -137,6 +137,7 @@ class _Account {
         maxAge: _tracker == TrackerProviders.local
             ? null
             : const Duration(minutes: 10),
+        cover: (entry) => asked(films: films).coverOf(entry),
         load: () {
           final tracker = asked(films: films);
           return tracker.listed(status, tracker.isManga);

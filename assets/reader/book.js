@@ -16,7 +16,7 @@ import { onLoad } from './touch.js'
 import { autoScroll, changed, touched } from './turns.js'
 import { ttsClear, ttsMoving } from './voice.js'
 import { mayBeVertical, takesVertical } from './vertical.js'
-import { makeWebBook } from './web-book.js'
+import { cover, makeWebBook } from './web-book.js'
 
 const tocOf = items => (items ?? []).map(({ label, href, subitems }) => ({
     label: (label ?? '').trim(), href: href ?? '',
@@ -45,7 +45,8 @@ export const open = async book => {
 }
 
 const openBook = async ({ url, sections, title, language, position, textStart,
-    annotations: list, options: next } = {}) => {
+    annotations: list, options: next, covered = false } = {}) => {
+    cover(covered)
     setKind(sections ? 'web' : 'book')
     autoScroll.stop()
     translations.reset()
@@ -158,6 +159,7 @@ const openBook = async ({ url, sections, title, language, position, textStart,
         linear: book.sections.map(s => s?.linear !== 'no'),
         starts: fractions,
     })
+    cover(false)
     placeTicks(places, view)
 }
 

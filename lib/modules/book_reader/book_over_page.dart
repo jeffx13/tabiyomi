@@ -75,7 +75,7 @@ List<Widget> bookOverPage(
           reading.turnPage(forward: forward);
         },
       ),
-    if (away)
+    if (away && !chrome.footnote)
       Positioned(
         bottom: pad.bottom,
         left: pad.left + 20,

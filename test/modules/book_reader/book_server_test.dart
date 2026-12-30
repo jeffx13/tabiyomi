@@ -135,5 +135,23 @@ void main() {
       await web.drain<void>();
       expect(web.headers.value('content-security-policy'), isNull);
     });
+
+    // iOS silently takes the socket of a suspended app
+    test('a server that no longer answers is started again', () async {
+      final url = Uri.parse(server.register('t2', book));
+      await server.debugCutOff();
+      await expectLater(status(url), throwsA(isA<IOException>()));
+      final again = await BookServer.instance;
+      expect(again, same(server), reason: 'open pages go on');
+      expect(await status(url), 200);
+    });
+
+    test('where its port is taken another one takes over', () async {
+      await server.debugCutOff(portTaken: true);
+      final other = await BookServer.instance;
+      expect(other, isNot(same(server)));
+      expect(await status(Uri.parse(other.register('t3', book))), 200);
+      expect(await BookServer.instance, same(other));
+    });
   });
 }

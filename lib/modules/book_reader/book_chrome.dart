@@ -41,6 +41,7 @@ class BookChrome {
 
   void footnoteOpen({required bool open}) {
     footnote = open;
+    if (open) bars = false;
     changed();
   }
 }

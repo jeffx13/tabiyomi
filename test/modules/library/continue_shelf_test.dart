@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
@@ -14,14 +12,12 @@ import 'package:shiori/shiori.dart';
 import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
-import '../../support/test_paths.dart';
 import '../../support/titles.dart';
 
 void main() {
   testWidgets('moves on as chapters are read, until none is left', (
     tester,
   ) async {
-    late Directory dir;
     late Isar db;
     final chapters = [
       for (var n = 1; n <= 3; n++)
@@ -49,7 +45,6 @@ void main() {
       );
     });
     await tester.runAsync(() async {
-      dir = testFolder();
       db = await openTestDb();
       final manga = Manga(
         id: 1,
@@ -119,7 +114,6 @@ void main() {
     db.writeTxnSync(() => db.chapters.putSync(chapters[2]..lastPageRead = '7'));
     await pumpUntil(tester, () => find.text('Chapter 3').evaluate().isNotEmpty);
     await unmountAndClose(tester, db);
-    await tester.runAsync(() => dir.delete(recursive: true));
   });
   testWidgets('an episode begun says what is left, and a low page has no row', (
     tester,

@@ -32,7 +32,7 @@ test('a long-pressed word opens its card at once, and the menu shows', async (pa
     await page.shot('selection-menu')
     assert.equal(r.lookup.text, 'coaches')
     assert.match(r.lookup.context, /^The coaches left London at dawn, and by noon/)
-    assert.deepEqual(r.buttons, ['Copy', 'Highlight'], 'the card is the look-up')
+    assert.deepEqual(r.buttons, ['Copy', 'Ask AI', 'Highlight'], 'the card is the look-up')
     assert.ok(r.lookup.top < r.lookup.bottom, 'where the words are')
 })
 
@@ -125,43 +125,87 @@ test('a finger on the menu acts as it lifts, though its touch took the selection
     assert.deepEqual(r, { slidOff: 0, passedOn: false, sent: ['copy:left London at'] })
 })
 
-test('a press iOS keeps to itself counts once the app hears the finger lift', async (page, assert) => {
+test('a finger on the menu that the app takes acts as one the page hears', async (page, assert) => {
     const r = await page.evaluate(async () => {
         reader.setOptions({ instantLookup: false })
         const doc = t.doc(0)
-        const press = async ({ says = [], dx = 0, anew = false }) => {
+        const places = at => t.since(at, 'menuAt').map(m => m.at)
+        const press = async ({ ends = 'lifted', dx = 0, anew = false } = {}) => {
+            const shown = t.at()
             t.select(doc, 'left London at')
             await t.until(() => !t.menu().hidden, 'the menu')
             const ask = [...t.menu().querySelectorAll('button')].find(b => b.textContent === 'Ask AI')
             const { left, top } = ask.getBoundingClientRect()
-            const [x, y] = [left + 8 + dx, top + 8]
-            const at = t.at()
-            for (const type of ['touchstart', ...says]) {
-                if (anew && type !== 'touchstart') t.menu().replaceChildren(ask.cloneNode(true))
-                ask.dispatchEvent(new TouchEvent(type, {
-                    bubbles: true, cancelable: true,
-                    changedTouches: [new Touch({ identifier: 1, target: ask, clientX: x, clientY: y })],
+            const [x, y] = [left + 8, top + 8]
+            const box = t.menu().getBoundingClientRect()
+            const [at] = places(shown).slice(-1)
+            const right = at.every((n, i) => Math.abs(n - [box.left, box.top, box.width, box.height][i]) < 1)
+            const down = t.at()
+            reader.menuFinger('down', x, y)
+            const dark = [ask.classList.contains('pressed')]
+            if (anew) t.menu().replaceChildren(ask.cloneNode(true))
+            reader.menuFinger('moved', x + dx, y)
+            dark.push(ask.classList.contains('pressed'))
+            reader.menuFinger(ends, x + dx, y)
+            dark.push(ask.classList.contains('pressed'))
+            await t.sleep(200)
+            const sent = t.since(down, 'lookup').map(m => m.ask)
+            reader.endLookup()
+            reader.hideMenu()
+            await t.sleep(400)
+            return { right, dark: dark.map(Number).join(''), sent, gone: places(down).at(-1) === undefined }
+        }
+        const result = {
+            on: await press(), anew: await press({ anew: true }), beside: await press({ dx: 300 }),
+            cancelled: await press({ ends: 'cancelled' }),
+        }
+        reader.menuFinger('down', 5, 5)
+        for (const does of ['moved', 'lifted', 'cancelled']) reader.menuFinger(does, 5, 5)
+        return result
+    })
+    const did = { right: true, dark: '110', sent: [true], gone: true }
+    assert.deepEqual(r, {
+        on: did, anew: did, beside: { ...did, dark: '100', sent: [] }, cancelled: { ...did, sent: [] },
+    })
+})
+
+test('holding words chosen already brings their menu again', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        reader.setOptions({ instantLookup: false })
+        const doc = t.doc(0)
+        const again = async (through, { chosen = true, dx = 0 } = {}) => {
+            t.select(doc, 'left London at')
+            const { left, top } = doc.getSelection().getRangeAt(0).getClientRects()[0]
+            const x = left + 5 + dx, middle = top + 8
+            await t.until(() => !t.menu().hidden, 'the menu')
+            if (!chosen) doc.getSelection().removeAllRanges()
+            await t.sleep(200)
+            reader.hideMenu()
+            const touch = (type, y, scrolled = 0) => {
+                const at = [new Touch({
+                    identifier: 1, target: doc.body,
+                    clientX: x, clientY: middle + y - scrolled, screenX: x, screenY: middle + y,
+                })]
+                doc.body.dispatchEvent(new TouchEvent(type, {
+                    bubbles: true, touches: type === 'touchend' ? [] : at, changedTouches: at,
                 }))
             }
-            reader.fingerLifted(x, y)
+            touch('touchstart', 0)
+            for (const step of through) touch(...step)
+            await t.sleep(700)
+            const back = !t.menu().hidden
+            touch('touchend', 0)
+            doc.getSelection().removeAllRanges()
             await t.sleep(200)
-            const sent = t.since(at, 'lookup').map(m => m.ask)
-            reader.endLookup()
-            await t.sleep(400)
-            return { sent, dark: ask.classList.contains('pressed') }
+            return back
         }
         return {
-            nothing: await press({}),
-            cancelled: await press({ says: ['touchmove', 'touchcancel'] }),
-            anew: await press({ says: ['touchmove', 'touchend'], anew: true }),
-            once: await press({ says: ['touchend'] }),
-            beside: await press({ dx: 300 }),
+            held: await again([['touchmove', 6]]), moved: await again([['touchmove', 30]]),
+            scrolled: await again([['touchmove', 30, 30]]), taken: await again([['pointercancel', 6]]), beside: await again([], { dx: 200 }),
+            tapped: await again([['touchend', 0]]), none: await again([], { chosen: false }),
         }
     })
-    const asked = { sent: [true], dark: false }
-    assert.deepEqual(r, {
-        nothing: asked, cancelled: asked, anew: asked, once: asked, beside: { sent: [], dark: false },
-    })
+    assert.deepEqual(r, { held: true, moved: false, scrolled: false, taken: false, beside: false, tapped: false, none: false })
 })
 
 test("the menu leaves room for iOS's selection handles, and keeps off the card", async (page, assert) => {
@@ -235,16 +279,22 @@ test('Ask AI opens the card on it, a look-up does not', async (page, assert) => 
         t.select(doc, 'coaches')
         await t.sleep(600)
         const open = t.buttons()
+        const again = t.at()
+        t.press('Ask AI')
+        const turned = await t.until(() => t.since(again, 'lookup')[0], 'the open card')
+        t.select(doc, 'coaches')
+        await t.until(() => !t.menu().hidden, 'the menu')
         t.press('Copy')
         t.select(doc, 'left London at')
         await t.until(() => t.buttons().includes('Look up'), 'the next menu')
         const next = t.at()
         t.press('Look up')
         const looked = await t.until(() => t.since(next, 'lookup')[0], 'the look-up')
-        return { buttons, open, asked: [asked.text, asked.ask], looked: !!looked.ask }
+        return { buttons, open, asked: [asked.text, asked.ask], turned: [turned.text, turned.ask], looked: !!looked.ask }
     })
     assert.deepEqual(r.buttons, ['Copy', 'Look up', 'Ask AI', 'Highlight', 'Read aloud'])
-    assert.deepEqual(r.open, ['Copy', 'Highlight', 'Read aloud'])
+    assert.deepEqual(r.open, ['Copy', 'Ask AI', 'Highlight', 'Read aloud'])
+    assert.deepEqual(r.turned, ['coaches', true])
     assert.deepEqual(r.asked, ['coaches', true])
     assert.equal(r.looked, false)
 })
@@ -422,7 +472,30 @@ test('a word in a footnote card can be looked up, but not highlighted', async (p
     assert.equal(r.lookup.text, 'ended')
     assert.match(r.lookup.context, /^The war had ended a year before/)
     assert.equal(r.lookup.cfi, null)
-    assert.deepEqual(r.buttons, ['Copy'])
+    assert.deepEqual(r.buttons, ['Copy', 'Ask AI'])
+})
+
+test('the menu of a footnote\'s words lies over the note, and goes with it', async (page, assert) => {
+    const r = await page.evaluate(async () => {
+        reader.setOptions({ instantLookup: false })
+        const noteDoc = () => document.querySelector('#note foliate-view')?.renderer?.getContents()[0]?.doc
+        t.select(t.doc(0), 'coaches')
+        await t.until(() => !t.menu().hidden, 'the menu of the page')
+        t.doc(0).querySelector('#r1').click()
+        await t.until(() => __messages.some(m => m.type === 'footnote' && m.open) && noteDoc(), 'the note')
+        const before = t.menu().hidden
+        await t.sleep(300)
+        t.select(noteDoc(), 'ended')
+        await t.until(() => !t.menu().hidden, 'the menu of the note')
+        const reached = [...t.menu().querySelectorAll('button')].map(b => {
+            const { left, top, width, height } = b.getBoundingClientRect()
+            return document.elementFromPoint(left + width / 2, top + height / 2) === b
+        })
+        const note = document.getElementById('note')
+        note.click()
+        return { before, reached: reached.length > 0 && reached.every(Boolean), after: [note.hidden, t.menu().hidden] }
+    })
+    assert.deepEqual(r, { before: true, reached: true, after: [true, true] })
 })
 
 test('the selection menu is placed the same wherever the last one was', async (page, assert) => {

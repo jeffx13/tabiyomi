@@ -4,7 +4,7 @@ import { menu, outerRect, pagePoint } from './dom.js'
 import { closeNote } from './footnotes.js'
 import { translations } from './look.js'
 import { closeLookup, lookup, lookupEnding } from './lookup.js'
-import { bindSelection, hideMenu, selectionCleared } from './menu.js'
+import { bindSelection, hideMenu, menuAgain, selectionCleared } from './menu.js'
 import { onPinchEnd, onPinchMove, onPinchStart, zoomImage } from './pinch.js'
 import { unmarkPlace } from './places.js'
 import { appCurl, options, view } from './state.js'
@@ -33,21 +33,23 @@ export const bindTouches = (target, doc) => {
     target.addEventListener('touchstart', e => {
         endPress()
         held = false
-        if (!options.locked || e.touches.length !== 1) return
-        const { clientX: x, clientY: y } = e.touches[0]
+        if (e.touches.length !== 1) return
+        const { clientX: x, clientY: y, screenX, screenY } = e.touches[0]
         press = {
-            x, y,
+            screenX, screenY,
             timer: setTimeout(() => {
+                if (!options.locked) return menuAgain(doc, { x, y })
                 held = true
                 post('locked')
             }, 500),
         }
     }, { passive: true })
     target.addEventListener('touchmove', e => {
-        const { clientX: x, clientY: y } = e.touches[0]
-        if (press && Math.hypot(x - press.x, y - press.y) > 10) endPress()
+        const { screenX, screenY } = e.touches[0]
+        if (press && Math.hypot(screenX - press.screenX, screenY - press.screenY) > 10) endPress()
     }, { passive: true })
-    for (const type of ['touchend', 'touchcancel'])
+    // The browser cancels the pointer when scrolling starts, touch events continue
+    for (const type of ['touchend', 'touchcancel', 'pointercancel'])
         target.addEventListener(type, endPress, { passive: true })
     target.addEventListener('touchstart', e => {
         setFingers(e.touches.length)

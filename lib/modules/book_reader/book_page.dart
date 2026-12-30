@@ -12,6 +12,8 @@ class BookPage {
 
   List<Map<String, dynamic>>? held;
 
+  final menuAt = ValueNotifier<Rect?>(null);
+
   ui.Image? _grabbed;
 
   Future<void> call(String name, [List<Object?> args = const []]) async {
@@ -118,5 +120,8 @@ class BookPage {
     return (image: null, none: seen == 'none');
   }
 
-  void dispose() => _grabbed?.dispose();
+  void dispose() {
+    menuAt.dispose();
+    _grabbed?.dispose();
+  }
 }

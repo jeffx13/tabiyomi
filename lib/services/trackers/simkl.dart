@@ -15,6 +15,8 @@ import 'tracker_account.dart';
 import 'tracker_cover.dart';
 import 'tracker_response.dart';
 
+import 'package:mangayomi/utils/app_identity.dart';
+import 'package:mangayomi/utils/device_description.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 
 String simklMediaType(bool isManga) => isManga ? "movies" : "anime";
@@ -47,11 +49,18 @@ class Simkl extends BaseTracker {
     final callbackUrlScheme = _isDesktop
         ? 'http://localhost:43824'
         : 'mangayomi';
-    final loginUrl = _authUrl();
+    final loginUrl = await _signed(
+      Uri.parse('$_baseOAuthUrl/authorize').replace(
+        queryParameters: {
+          'response_type': 'code',
+          'redirect_uri': _redirectUri,
+        },
+      ),
+    );
 
     try {
       final uri = await ExternalBrowser.openOAuth(
-        "$loginUrl&redirect_uri=$_redirectUri",
+        '$loginUrl',
         port: 43824,
         callbackUrlScheme: callbackUrlScheme,
       );
@@ -102,9 +111,8 @@ class Simkl extends BaseTracker {
       final url = Uri.https(
         'data.simkl.in',
         '/discover/trending/$type/week_100.json',
-        {'client_id': _clientId},
       );
-      final response = await http.get(url);
+      final response = await http.get(await _signed(url), headers: await _agent());
       ensureTrackerAnswered('Simkl', response);
       found = jsonDecode(utf8.decode(response.bodyBytes)) as List?;
     } else {
@@ -385,10 +393,6 @@ class Simkl extends BaseTracker {
     return simklAccount(jsonDecode(response.body) as Map<String, dynamic>);
   }
 
-  String _authUrl() {
-    return '$_baseOAuthUrl/authorize?client_id=$_clientId&response_type=code';
-  }
-
   Future<dynamic> _getOAuth(String code) async {
     final params = {
       'code': code,
@@ -398,20 +402,33 @@ class Simkl extends BaseTracker {
       'grant_type': 'authorization_code',
     };
     final response = await http.post(
-      Uri.parse('$_baseApiUrl/oauth/token'),
-      headers: {'Content-Type': 'application/json'},
+      await _signed(Uri.parse('$_baseApiUrl/oauth/token')),
+      headers: {'Content-Type': 'application/json', ...await _agent()},
       body: jsonEncode(params),
     );
     return jsonDecode(response.body);
   }
 
+  static Future<Uri> _signed(Uri url) async => url.replace(
+    queryParameters: {
+      ...url.queryParameters,
+      'client_id': _clientId,
+      'app-name': appName.toLowerCase(),
+      'app-version': await appVersionNumber(),
+    },
+  );
+
+  static Future<Map<String, String>> _agent() async => {
+    'User-Agent': '$appName/${await appVersionNumber()}',
+  };
+
   Future<Response> _makeGetRequest(Uri url, String accessToken) async {
     final response = await http.get(
-      url,
+      await _signed(url),
       headers: {
         'Authorization': 'Bearer $accessToken',
-        'simkl-api-key': _clientId,
         'Content-Type': 'application/json',
+        ...await _agent(),
       },
     );
     await _signOutIfRefused(response);
@@ -432,11 +449,11 @@ class Simkl extends BaseTracker {
     Object? body,
   ) async {
     final response = await http.post(
-      url,
+      await _signed(url),
       headers: {
         'Authorization': 'Bearer $accessToken',
-        'simkl-api-key': _clientId,
         'Content-Type': 'application/json',
+        ...await _agent(),
       },
       body: jsonEncode(body),
     );

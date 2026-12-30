@@ -59,7 +59,7 @@ class BookOverBar extends ConsumerWidget {
           ? readerBarGap(context)
           : BookBottomBar.topOf(context, ref),
       child: Visibility(
-        visible: !chrome.locked,
+        visible: !chrome.locked && !chrome.footnote,
         maintainSize: true,
         maintainAnimation: true,
         maintainState: true,

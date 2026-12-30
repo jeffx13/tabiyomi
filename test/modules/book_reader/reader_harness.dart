@@ -51,7 +51,7 @@ class _WebView extends PlatformInAppWebViewWidget {
   Widget build(BuildContext context) => Builder(
     builder: (_) {
       page.begin();
-      return const AbsorbPointer(child: SizedBox.expand());
+      return const SizedBox.expand();
     },
   );
 
@@ -303,7 +303,6 @@ void journey(String name, Future<void> Function(WidgetTester) steps) =>
         // The write queue outlives the test, end it on the real clock
         await tester.runAsync(() async => unawaited(dbWriteQueue.run(() {})));
         await unmountAndClose(tester, db);
-        await tester.runAsync(() => dir.delete(recursive: true));
       }
     });
 
@@ -328,6 +327,7 @@ void useReader() {
     KeepAwake.apply = (_) async {};
     debugPlatformOverride = TargetPlatform.iOS;
 
+    BookServer.serves = (_) async => true;
     await BookServer.instance;
   });
   tearDownAll(() => debugPlatformOverride = null);

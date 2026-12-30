@@ -12,6 +12,7 @@ import 'package:mangayomi/services/download_manager/video_choice.dart'
 import 'package:mangayomi/services/download_manager/m3u8/m3u8_playlist.dart';
 import 'package:mangayomi/services/http/hls_ads.dart';
 import 'package:mangayomi/services/http/hls_playlist.dart';
+import 'package:mangayomi/services/http/loopback_server.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/http/part_headers.dart';
 import 'package:mangayomi/services/http/response_url.dart';
@@ -265,25 +266,28 @@ class HlsProxyService {
     await response.close();
   }
 
-  Future<HttpServer> _ensureServer() {
-    final existing = _server;
-    if (existing != null) return Future.value(existing);
-    final starting = _startingServer;
-    if (starting != null) return starting;
+  Future<HttpServer> _ensureServer() =>
+      _startingServer ??= _serving().whenComplete(() => _startingServer = null);
 
-    final future = _bindServer();
-    _startingServer = future;
-    unawaited(
-      future.then<void>(
-        (_) {
-          if (identical(_startingServer, future)) _startingServer = null;
-        },
-        onError: (Object _, StackTrace _) {
-          if (identical(_startingServer, future)) _startingServer = null;
-        },
-      ),
-    );
-    return future;
+  Future<HttpServer> _serving() async {
+    if (_server case final server?) {
+      if (await stillServes(server)) return server;
+      _server = null;
+      try {
+        await server.close(force: true);
+      } catch (_) {}
+    }
+    try {
+      return await _bindServer();
+    } on SocketException {
+      if (_port == null) rethrow;
+      _port = null;
+      return _bindServer();
+    }
+  }
+
+  Future<void> keepServing() async {
+    if (_server != null) await _ensureServer();
   }
 
   Future<HttpServer> _bindServer() async {
@@ -306,12 +310,18 @@ class HlsProxyService {
     try {
       await _ensureServer();
     } on SocketException {
-      _port = null;
     }
   }
 
   @visibleForTesting
-  Future<void> debugCutOff() async => _server?.close(force: true);
+  Future<void> debugCutOff({bool told = true}) async {
+    final server = _server!;
+    if (!told) {
+      _server = await HttpServer.bind(_address, 0);
+      await _server!.close(force: true);
+    }
+    await server.close(force: true);
+  }
 
   Future<void> _handleRequest(HttpRequest request) async {
     try {

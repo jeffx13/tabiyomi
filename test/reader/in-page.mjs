@@ -22,7 +22,7 @@ export const helpers = () => {
         if (!Number.isInteger(index)) throw new Error(`no section ${id}`)
         return t.view().renderer.goTo({ index, anchor: () => fraction })
     }
-    t.since = (at, type) => __messages.slice(at).filter(m => type ? m.type === type : m.type !== 'relocate')
+    t.since = (at, type) => __messages.slice(at).filter(m => type ? m.type === type : !['relocate', 'menuAt'].includes(m.type))
     t.select = (doc, text, nth = 0) => {
         const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT)
         let seen = 0

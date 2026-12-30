@@ -2,7 +2,7 @@ import { FootnoteHandler } from './foliate/footnotes.js'
 import { post } from './app.js'
 import { note } from './dom.js'
 import { closeLookup, lookup } from './lookup.js'
-import { bindSelection, button } from './menu.js'
+import { bindSelection, button, hideMenu } from './menu.js'
 import { kind, options, view } from './state.js'
 import { bookStyles, markAlignment } from './styles.js'
 
@@ -41,6 +41,7 @@ let noteAsked = 0
 footnotes.addEventListener('before-render', e => {
     const { view: nv } = e.detail
     closeNote()
+    hideMenu()
     noteView = nv
     nv.addEventListener('load', ({ detail: { doc } }) => {
         markAlignment(doc)
@@ -87,6 +88,7 @@ export const inNote = doc => !!doc && !!noteView?.renderer?.getContents?.().some
 export const closeNote = () => {
     if (note.hidden) return false
     if (lookup && inNote(lookup.doc)) closeLookup()
+    hideMenu()
     note.hidden = true
     noteView?.close?.()
     note.querySelector('.body').replaceChildren()

@@ -1,11 +1,11 @@
 import { test } from './registry.mjs'
 
 const slowHelpers = () => {
-    t.slowBook = async (titles, answers) => {
+    t.slowBook = async (titles, answers, more) => {
         const body = n => `<!DOCTYPE html><html><body><p>Chapter ${n}. Some text.</p></body></html>`
         globalThis.__answer = m => m.type === 'section' ? answers(m.index, body) ?? body(m.index) : null
         const at = t.at()
-        await reader.open({ sections: titles.map(title => ({ title })), title: 'Web', language: 'en' })
+        await reader.open({ sections: titles.map(title => ({ title })), title: 'Web', language: 'en', ...more })
         await t.until(() => t.since(at, 'relocate')[0], 'the first page')
         return at
     }
@@ -341,6 +341,22 @@ test('a chapter still being fetched shows its title after a moment, in the theme
     assert.equal(r.bg, 'rgb(255, 255, 255)')
     assert.equal(after.dark, 'rgb(0, 0, 0)')
     assert.equal(after.gone, null)
+})
+
+test('the first chapter shows no mark of its own under the app\'s', async (page, assert) => {
+    await page.evaluate(slowHelpers)
+    const seen = await page.evaluate(async () => {
+        const first = async covered => {
+            const opening = t.slowBook(['One'],
+                (i, body) => new Promise(r => setTimeout(() => r(body(0)), 900)), { covered })
+            await t.sleep(700)
+            const seen = t.mark()
+            await opening
+            return seen
+        }
+        return [await first(true), await first(false)]
+    })
+    assert.deepEqual(seen, [null, 'One'])
 })
 
 test('the loading mark goes when the chapter turns out to have failed', async (page, assert) => {

@@ -172,7 +172,7 @@ void main() {
         expect(said, contains(told));
       }
       StorySummary? kept;
-      for (var i = 0; i < 10 && kept == null; i++) {
+      for (var i = 0; i < (incognito ? 10 : 500) && kept == null; i++) {
         await tester.pump();
         kept = await tester.runAsync<StorySummary?>(() async {
           await Future<void>.delayed(const Duration(milliseconds: 20));

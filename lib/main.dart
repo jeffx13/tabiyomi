@@ -1,3 +1,4 @@
+import 'package:mangayomi/services/http/hls_proxy.dart';
 import 'package:mangayomi/services/http/webview_server.dart';
 import 'package:mangayomi/services/sync_host/sync_host_controller.dart';
 
@@ -16,6 +17,7 @@ import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
 import 'package:mangayomi/modules/app_links/deep_links.dart';
 import 'package:mangayomi/modules/app_links/open_files.dart';
+import 'package:mangayomi/modules/book_reader/book_server.dart';
 import 'package:mangayomi/modules/book_reader/paragraph_translations.dart';
 import 'package:mangayomi/modules/main_view/app_background_work.dart';
 import 'package:mangayomi/modules/main_view/app_frame.dart';
@@ -276,6 +278,14 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
       unawaited(wasAway ? syncIfIdle(ref) : autoSyncIfDue(ref));
       if (wasAway) {
         if (isIOS) {
+          // iOS may have closed their sockets in the background
+          for (final keep in [
+            keepWebviewServer,
+            HlsProxyService.instance.keepServing,
+            BookServer.keepServing,
+          ]) {
+            unawaited(launchStep('local server', keep));
+          }
           unawaited(
             ref.read(syncHostControllerProvider.notifier).listenAgain(),
           );
