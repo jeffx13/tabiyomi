@@ -596,6 +596,30 @@ void main() {
     expect(only().changedByHand, isNull);
   });
 
+  test('progress a tracker turns away for now goes later', () async {
+    var status = 403;
+    final held = onSite(5);
+    _answer((request) {
+      if (request.method != 'PUT') {
+        return _json({'num_chapters': 20, 'my_list_status': held});
+      }
+      return status == 200
+          ? _json(onSite(6))
+          : _json({'error': 'forbidden'}, status);
+    });
+    signIn(1);
+    final tracker = sync();
+
+    await tracker.advance(store(1, 5), ItemType.manga, to: 6);
+
+    expect(only().lastChapterRead, 6);
+    expect(only().pendingSync, isTrue);
+
+    status = 200;
+    await tracker.retryPending();
+    expect(only().pendingSync, isFalse);
+  });
+
   test('a finished entry set back is being read again', () async {
     final sent = myAnimeList(onSite(20, status: 'completed'));
     final row = store(1, 20)
@@ -720,6 +744,42 @@ void main() {
     itemType: itemType ?? ItemType.manga,
     favorite: true,
   )..trackerIds = withSourceIds(null, ids);
+
+  test('what is read while signed out goes after the next sign-in', () async {
+    final sent = myAnimeList(onSite(4));
+    db.writeTxnSync(() => db.trackPreferences.clearSync());
+    final manga = named('Monster', {});
+    late final Chapter chapter;
+    db.writeTxnSync(() {
+      db.mangas.putSync(manga);
+      chapter = Chapter(mangaId: manga.id, name: 'Chapter 9')
+        ..isRead = true
+        ..manga.value = manga;
+      db.chapters.putSync(chapter);
+      chapter.manga.saveSync();
+    });
+    final row = store(1, 4)..mangaId = manga.id;
+    db.writeTxnSync(() => db.tracks.putSync(row));
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    chapter.updateTrackChapterRead(container);
+    await waitUntil(
+      () =>
+          (only().pendingSync ?? false) &&
+          container.read(trackerSyncProvider).isEmpty,
+      what: 'the chapter kept',
+    );
+
+    expect(only().lastChapterRead, 9);
+    expect(sent, isEmpty, reason: 'nothing without an account');
+
+    signIn(1);
+    await container.read(trackerSyncProvider.notifier).retryPending();
+
+    expect(sent.single['num_chapters_read'], '9');
+    expect(only().pendingSync, isFalse);
+  });
 
   test(
     'a source\'s ids link without asking, but not where taken off',

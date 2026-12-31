@@ -60,6 +60,12 @@ class ChapterSelectionBar extends ConsumerWidget {
       for (final c in chap)
         if (pending?.containsKey(c.id) ?? false) c,
     };
+    final before = <Chapter>[];
+    if (chap.length == 1) {
+      final all = manga.chaptersInOrder();
+      final at = all.indexWhere((c) => c.id == chap.single.id);
+      before.addAll(all.take(max(at, 0)).where((c) => !(c.isRead ?? false)));
+    }
     final selection = BottomSelectBar(
       isVisible: isLongPressed,
       actions: [
@@ -110,16 +116,9 @@ class ChapterSelectionBar extends ConsumerWidget {
           label: l10n.bar_mark_previous,
           tooltip: itemType.markPrevious(l10n, heard: heard),
           icon: const Icon(Symbols.done_rounded),
-          onPressed: chap.length != 1
+          onPressed: before.isEmpty
               ? null
-              : () {
-                  final all = manga.chaptersInOrder();
-                  final at = all.indexWhere((c) => c.id == chap.single.id);
-                  _mark(context, ref, [
-                    for (final c in all.take(max(at, 0)))
-                      if (!(c.isRead ?? false)) c,
-                  ], read: true);
-                },
+              : () => _mark(context, ref, before, read: true),
         ),
         if (sourceRepository.hasSourceOf(manga) && !isTv)
           ShioriBarAction(

@@ -2,6 +2,7 @@
 import 'dart:math';
 
 import 'package:isar_community/isar.dart';
+import 'package:mangayomi/services/local_books/txt_book.dart';
 import 'package:mangayomi/services/sync/pulled_places.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/reading_day.dart';
@@ -279,6 +280,8 @@ class SyncEntityApplier {
       }
       return;
     }
+    final ownPlace =
+        existing?.chapterUrl != null && isTxtPath(existing?.archivePath);
     vocabularyRepository.putSync(
       (existing ?? VocabularyWord(word: ''))
         ..clientId = id
@@ -293,9 +296,11 @@ class SyncEntityApplier {
         ..bookTitle = wire['bookTitle'] as String? ?? ''
         ..source = wire['source'] as String?
         ..link = wire['link'] as String?
-        ..chapterUrl = wire['chapterUrl'] as String?
+        ..chapterUrl = ownPlace
+            ? existing!.chapterUrl
+            : wire['chapterUrl'] as String?
         ..archivePath = wire['archivePath'] as String? ?? existing?.archivePath
-        ..cfi = wire['cfi'] as String?
+        ..cfi = ownPlace ? existing!.cfi : wire['cfi'] as String?
         ..createdAt = (wire['createdAt'] as num?)?.toInt() ?? incoming
         ..updatedAt = incoming
         ..takeProgress(wire, newer: true),

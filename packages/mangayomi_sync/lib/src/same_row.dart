@@ -12,6 +12,20 @@ class SameRows {
       ? null
       : _store.liveByNaturalKey(entity, naturalKey).firstOrNull;
 
+  /// Text file section ids are positions, so match the name too
+  StoredRow? chapterAt(String? key, Map<String, dynamic> row) {
+    final file = row['archivePath'] as String? ?? '';
+    if (key == null || !file.toLowerCase().endsWith('.txt')) {
+      return byKey('chapters', key);
+    }
+    for (final stored in _store.liveByNaturalKey('chapters', key)) {
+      if ((jsonDecode(stored.data!) as Map)['name'] == row['name']) {
+        return stored;
+      }
+    }
+    return null;
+  }
+
   StoredRow? titleLike(Map<String, dynamic> row) {
     String language(Map row) => row['lang'] as String? ?? '';
     final wanted = language(row);

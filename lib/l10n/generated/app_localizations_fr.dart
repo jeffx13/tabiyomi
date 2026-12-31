@@ -1896,9 +1896,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get backup_and_restore => 'Sauvegarder et restaurer';
 
   @override
-  String get create_backup => 'Créer une sauvegarde';
-
-  @override
   String get backup_contents => 'Contenu de la sauvegarde';
 
   @override
@@ -2522,10 +2519,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get backup_lock_info =>
       'Personne ne peut ouvrir le fichier sans ce mot de passe, pas même pour récupérer votre bibliothèque. Conservez-le en lieu sûr.';
-
-  @override
-  String get backup_use_saved_password =>
-      'Utiliser mon mot de passe de sauvegarde';
 
   @override
   String get backup_creating => 'Création de la sauvegarde…';
@@ -3453,7 +3446,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Cela retire de votre bibliothèque les titres issus de dossiers et d’archives locaux. Les titres de dossiers gardent leur historique et leur progression de lecture et la prochaine analyse ne les rajoute pas. Les titres importés sont supprimés avec leur historique et les copies de leurs fichiers conservées par l’application ; les fichiers de vos dossiers sont conservés.';
+      'Cela retire de votre bibliothèque les titres issus de dossiers et d’archives locaux. Les titres de dossiers gardent leur historique et leur progression de lecture et la prochaine analyse ne les rajoute pas. Les titres importés sont supprimés définitivement, avec leur historique et les copies de leurs fichiers conservées par l’application ; les fichiers de vos dossiers sont conservés.';
 
   @override
   String get custom => 'Personnalisé';
@@ -5282,6 +5275,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sound_text_bad => 'Aucun texte trouvé dans ce fichier';
+
+  @override
+  String sound_text_over(String names) {
+    return 'Plus de fichier pour : $names';
+  }
 
   @override
   String get sound_text_show => 'Afficher le texte';

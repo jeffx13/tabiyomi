@@ -112,7 +112,8 @@ class _ContentsState extends State<BookContentsTab> {
         final current = item['href'] == _current;
         final chapter = _chapterAt(item['href'] as String?);
         final locked = current || chapter == null ? null : lockOf(chapter);
-        final read = !current && (i < here || (chapter?.isRead ?? false));
+        final passed = !widget.book.web && i < here;
+        final read = !current && (passed || (chapter?.isRead ?? false));
         final page = current
             ? _pageInChapter(context) ?? item['page']
             : item['page'];

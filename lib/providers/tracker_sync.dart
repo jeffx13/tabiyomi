@@ -549,6 +549,11 @@ class TrackerSync extends _$TrackerSync {
     final row = trackRepository.getById(id);
     if (row == null || !(row.pendingSync ?? false)) return;
     final syncId = row.syncId!;
+    if (syncId != TrackerProviders.local.syncId &&
+        trackRepository.findPreferenceBySyncId(syncId) == null) {
+      state = {...state}..remove(id);
+      return;
+    }
     final isManga = itemType != ItemType.anime;
     var asked = false;
     Track? held, next;

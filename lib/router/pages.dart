@@ -35,7 +35,7 @@ import 'package:mangayomi/modules/migration/mass_migration_source_selection_scre
 import 'package:mangayomi/modules/more/about/error_reports_screen.dart';
 import 'package:mangayomi/modules/more/about/licenses_screen.dart';
 import 'package:mangayomi/modules/more/categories/categories_screen.dart';
-import 'package:mangayomi/modules/more/data_and_storage/create_backup.dart';
+import 'package:mangayomi/modules/more/data_and_storage/backup_contents.dart';
 import 'package:mangayomi/modules/more/more_screen.dart';
 import 'package:mangayomi/modules/more/statistics/statistics_screen.dart';
 import 'package:mangayomi/modules/more/vocabulary/review_screen.dart';
@@ -141,6 +141,12 @@ class RouterNotifier extends ChangeNotifier {
       builder: (id) => isLocalSource(id.$1!)
           ? LocalSourceScreen(source: id.$1!, isLatest: id.$2)
           : MangaHomeScreen(source: id.$1!, isLatest: id.$2),
+    ),
+    _genericRoute<(ItemType, LibrarySearch)>(
+      name: "librarySearch",
+      fullWidth: true,
+      builder: (asked) =>
+          LibraryScreen(itemType: asked.$1, search: asked.$2, pushed: true),
     ),
     _genericRoute<(Source?, String)>(
       name: "mangaHomeGenre",
@@ -293,10 +299,7 @@ class RouterNotifier extends ChangeNotifier {
       name: "createExtension",
       builder: (source) => CreateExtension(editSource: source),
     ),
-    _genericRoute<bool?>(
-      name: "createBackup",
-      builder: (choiceOnly) => CreateBackup(choiceOnly: choiceOnly ?? false),
-    ),
+    _genericRoute(name: "backupContents", child: const BackupContents()),
     _settingsSubpage(
       "customNavigationSettings",
       const CustomNavigationSettings(),

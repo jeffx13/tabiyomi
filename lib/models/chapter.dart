@@ -1,4 +1,5 @@
 import 'package:isar_community/isar.dart';
+import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/models/manga.dart';
 part 'chapter.g.dart';
@@ -107,6 +108,12 @@ class Chapter {
     this.isTrailer = false,
     this.locked,
   });
+
+  @ignore
+  bool get hasBookmark =>
+      (isBookmarked ?? false) ||
+      (annotations?.contains('bookmark') ?? false) &&
+          decodeAnnotations(annotations).any((a) => a.isBookmark && !a.deleted);
 
   /// "1" marks it as changed, or sync brings the bookmark back
   void setBookmarked(bool value) {

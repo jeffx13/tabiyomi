@@ -1793,9 +1793,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get backup_and_restore => '백업 및 복원';
 
   @override
-  String get create_backup => '백업 생성';
-
-  @override
   String get backup_contents => '백업 내용';
 
   @override
@@ -2397,9 +2394,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get backup_lock_info =>
       '이 비밀번호가 없으면 누구도 파일을 열 수 없으며 보관함도 되찾을 수 없습니다. 안전한 곳에 보관하세요.';
-
-  @override
-  String get backup_use_saved_password => '설정한 백업 비밀번호 사용';
 
   @override
   String get backup_creating => '백업 만드는 중…';
@@ -3242,7 +3236,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      '로컬 폴더와 압축 파일의 작품이 보관함에서 제거됩니다. 폴더의 작품은 기록과 읽기 진행 상황이 유지되며 다음 스캔에서 다시 추가되지 않습니다. 가져온 작품은 기록과 앱에 저장된 파일 사본과 함께 삭제됩니다. 폴더에 있는 파일은 그대로 남습니다.';
+      '로컬 폴더와 압축 파일의 작품이 보관함에서 제거됩니다. 폴더의 작품은 기록과 읽기 진행 상황이 유지되며 다음 스캔에서 다시 추가되지 않습니다. 가져온 작품은 기록과 앱에 저장된 파일 사본과 함께 영구적으로 삭제됩니다. 폴더에 있는 파일은 그대로 남습니다.';
 
   @override
   String get custom => '사용자 정의';
@@ -4817,6 +4811,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sound_text_bad => '이 파일에서 텍스트를 찾을 수 없습니다';
+
+  @override
+  String sound_text_over(String names) {
+    return '연결할 파일이 없습니다: $names';
+  }
 
   @override
   String get sound_text_show => '텍스트 표시';

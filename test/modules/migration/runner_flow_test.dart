@@ -49,7 +49,7 @@ void main() {
     favorite: true,
   );
 
-  testWidgets('two titles are matched at once, the screen stays on, and '
+  testPage('two titles are matched at once, the screen stays on, and '
       'leaving goes back where the migration began', (tester) async {
     final titles = [title('One'), title('Two'), title('Three')];
     db.writeTxnSync(() => db.mangas.putAllSync(titles));
@@ -137,7 +137,7 @@ void main() {
     expect(navigator.currentState!.canPop(), isFalse);
   });
 
-  testWidgets('what needs help stands first, and a title whose place the new '
+  testPage('what needs help stands first, and a title whose place the new '
       'source lacks is not ticked', (tester) async {
     tester.view.physicalSize =
         const Size(800, 2400) * tester.view.devicePixelRatio;
@@ -208,9 +208,7 @@ void main() {
     );
   });
 
-  testWidgets('a second try that would lose something asks first', (
-    tester,
-  ) async {
+  testPage('a second try that would lose something asks first', (tester) async {
     useTestFolders();
     useScreen(tester, const Size(800, 3000));
     final late = title('Late');
@@ -281,7 +279,7 @@ void main() {
     await handOverQueue(tester);
   });
 
-  testWidgets('only what stays ticked changes its source, and what fails is '
+  testPage('only what stays ticked changes its source, and what fails is '
       'named', (tester) async {
     useTestFolders();
     useScreen(tester, const Size(800, 3000));
@@ -368,7 +366,7 @@ void main() {
     await handOverQueue(tester);
   });
 
-  testWidgets('of several sources, what is at the new one already stays, and two '
+  testPage('of several sources, what is at the new one already stays, and two '
       'that are one title there become one', (tester) async {
     useTestFolders();
     useScreen(tester, const Size(800, 3000));
@@ -483,7 +481,7 @@ void main() {
     await handOverQueue(tester);
   });
 
-  testWidgets('a title makes room before another one goes where it stood, and '
+  testPage('a title makes room before another one goes where it stood, and '
       "one is known by its own page's address", (tester) async {
     useTestFolders();
     useScreen(tester, const Size(800, 3000));

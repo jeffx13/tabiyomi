@@ -39,6 +39,8 @@ Future<void> showSourceCompareDialog(
 
   bool compare = true,
 
+  bool saysTwin = true,
+
   bool needsChapters = true,
 }) => showDialog<void>(
   context: context,
@@ -50,6 +52,7 @@ Future<void> showSourceCompareDialog(
     confirmLabel: confirmLabel,
     onConfirm: onConfirm,
     compare: compare,
+    saysTwin: saysTwin,
     needsChapters: needsChapters,
   ),
 );
@@ -63,6 +66,7 @@ class _CompareDialog extends ConsumerStatefulWidget {
     required this.confirmLabel,
     required this.onConfirm,
     required this.compare,
+    required this.saysTwin,
     required this.needsChapters,
   });
 
@@ -73,6 +77,7 @@ class _CompareDialog extends ConsumerStatefulWidget {
   final String confirmLabel;
   final Future<void> Function(BuildContext, MManga, MManga) onConfirm;
   final bool compare;
+  final bool saysTwin;
   final bool needsChapters;
 
   @override
@@ -128,6 +133,9 @@ class _CompareDialogState extends ConsumerState<_CompareDialog> {
         SourceCodeErrors.report(widget.source, 'Detail', error, stackTrace);
       }
     });
+    final twin = widget.compare && widget.saysTwin
+        ? twinInLibrary(widget.manga, widget.source, _picked.link)
+        : null;
     return PopScope(
       canPop: !_busy,
       child: ShioriDialog(
@@ -163,6 +171,8 @@ class _CompareDialogState extends ConsumerState<_CompareDialog> {
                   color: context.shiori.color.error.foreground,
                 ),
               ),
+            if (twin != null)
+              Text(becomesOneInWords(l10n, widget.manga.itemType, twin)),
             if (widget.compare)
               if (preview case AsyncData(value: final preview)) ...[
                 Text(_compared(preview), style: context.shiori.caption),

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
@@ -11,6 +12,8 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/models/vocabulary_word.dart';
+import 'package:mangayomi/modules/more/vocabulary/saved_word_actions.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/default_category.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
@@ -412,6 +415,181 @@ void main() {
     LocalDirectoryAccess.notDownloaded.remove(one.path);
     await scanLocalFolders(ref);
     expect(db.mangas.getSync(title.id!)!.customCoverImage, [1, 1, 1]);
+  });
+
+  test('a text file replaced by one with more in front keeps every mark, '
+      'place and word with its chapter', () async {
+    addFolder('Shelf');
+    final file = File(p.join(root.path, 'Shelf', 'Novel.txt'));
+    const chapters = 'Chapter 1\nFirst.\nChapter 2\nSecond.\nChapter 3\nThird.';
+    file.writeAsStringSync(chapters);
+    await scanLocalFolders(ref);
+    final novel = titles().single;
+    final second = chaptersOf(novel).singleWhere((c) => c.name == 'Chapter 2');
+    expect(second.url, 's1');
+    const cfi = 'epubcfi(/6/4!/4/2,/1:0,/1:4)';
+    db.writeTxnSync(() {
+      db.chapters.putSync(
+        second
+          ..isRead = true
+          ..position = '{"cfi":"$cfi","section":"s1","spoken":{"section":"s1"}}'
+          ..annotations =
+              '[{"id":"h","cfi":"$cfi","sectionId":"s1","created":1,'
+              '"updated":1}]',
+      );
+      db.vocabularyWords.putSync(
+        VocabularyWord(
+          word: 'second',
+          source: 'local',
+          link: novel.link,
+          chapterUrl: 's1',
+          archivePath: second.archivePath,
+          cfi: cfi,
+          createdAt: 1,
+          updatedAt: 1,
+        ),
+      );
+    });
+
+    file.writeAsStringSync('About this book.\nMore about it.\n$chapters');
+    await scanLocalFolders(ref);
+
+    final rows = chaptersOf(novel)
+      ..sort((a, b) => a.number!.compareTo(b.number!));
+    expect(rows.map((c) => (c.name, c.url)), [
+      ('Novel', 's0'),
+      ('Chapter 1', 's1'),
+      ('Chapter 2', 's2'),
+      ('Chapter 3', 's3'),
+    ]);
+    final kept = rows[2];
+    expect((kept.id, kept.isRead), (second.id, true));
+    expect(rows.where((c) => c.isRead ?? false), hasLength(1));
+    const now = 'epubcfi(/6/6!/4/2,/1:0,/1:4)';
+    expect(jsonDecode(kept.position!), {
+      'cfi': now,
+      'section': 's2',
+      'spoken': {'section': 's2'},
+    });
+    final highlight = decodeAnnotations(kept.annotations).single;
+    expect(
+      (highlight.cfi, highlight.sectionId, highlight.updated),
+      (now, 's2', 1),
+    );
+    final word = db.vocabularyWords.where().findFirstSync()!;
+    expect((word.chapterUrl, word.cfi, word.updatedAt), ('s2', now, 1));
+  });
+
+  for (final (what, before, after, was, now) in [
+    (
+      'a corrected name',
+      'Chapter 1\nA.\nChapter 2\nB.\nChapter 3\nC.',
+      'Preface\nP.\nChapter 1\nA.\nChapter 2: Rain\nB.\nChapter 3\nC.',
+      's1',
+      's2',
+    ),
+    (
+      'names that each volume repeats',
+      'Volume 1\nA.\nChapter 1\nB.\nVolume 2\nC.\nChapter 1\nD.',
+      'Preface\nP.\nVolume 1\nA.\nChapter 1\nB.\nVolume 2\nC.\n'
+          'Chapter 1\nD.\nVolume 3\nE.\nChapter 1\nF.',
+      's3',
+      's4',
+    ),
+  ]) {
+    test('a text file moved on under $what keeps the chapter read', () async {
+      addFolder('Shelf');
+      final file = File(p.join(root.path, 'Shelf', 'Novel.txt'))
+        ..writeAsStringSync(before);
+      await scanLocalFolders(ref);
+      final novel = titles().single;
+      final read = chaptersOf(novel).singleWhere((c) => c.url == was);
+      db.writeTxnSync(() => db.chapters.putSync(read..isRead = true));
+
+      file.writeAsStringSync(after);
+      await scanLocalFolders(ref);
+
+      expect(
+        [
+          for (final c in chaptersOf(novel))
+            if (c.isRead ?? false) (c.id, c.url),
+        ],
+        [(read.id, now)],
+      );
+    });
+  }
+
+  test('a saved word follows its book and its file through a rename', () async {
+    addFolder('Shelf');
+    final series = p.join(root.path, 'Shelf', 'Series');
+    writeEpub(p.join(series, 'Volume 1.epub'), 'V1');
+    final two = writeEpub(p.join(series, 'Volume 2.epub'), 'V2');
+    await scanLocalFolders(ref);
+    final title = titles().single;
+    final chapter = chaptersOf(title)
+        .firstWhere((c) => c.archivePath!.endsWith('Volume 2.epub'));
+    db.writeTxnSync(
+      () => db.vocabularyWords.putSync(
+        VocabularyWord(
+          word: 'w',
+          source: 'local',
+          link: title.link,
+          chapterUrl: chapter.url,
+          archivePath: chapter.archivePath,
+          createdAt: 1,
+          updatedAt: 1,
+        ),
+      ),
+    );
+    VocabularyWord word() => db.vocabularyWords.where().findFirstSync()!;
+
+    two.renameSync(p.join(series, 'Volume 2 (fixed).epub'));
+    await scanLocalFolders(ref);
+
+    expect(word().archivePath, 'Shelf/Series/Volume 2 (fixed).epub');
+    expect(word().updatedAt, greaterThan(1));
+    expect(whereFound(word()).$2?.id, chapter.id);
+
+    Directory(series).renameSync(p.join(root.path, 'Shelf', 'The Series'));
+    await scanLocalFolders(ref);
+
+    expect(word().link, 'Shelf/The Series');
+    expect(word().archivePath, startsWith('Shelf/The Series/'));
+    expect(whereFound(word()).$2?.id, chapter.id);
+  });
+
+  test("a comic's own cover follows its first volume, and a chosen one "
+      'stays', () async {
+    addFolder('Comics');
+    final saga = p.join(root.path, 'Comics', 'Saga');
+    writeCbz(p.join(saga, 'Vol 2.cbz'), [2, 2, 2]);
+    final alone = File(p.join(root.path, 'Comics', 'Alone.cbz'));
+    writeCbz(alone.path, [5, 5, 5]);
+    await scanLocalFolders(ref);
+    Manga named(String name) => titles().singleWhere((m) => m.name == name);
+    List<int>? cover(String name) => named(name).customCoverImage;
+    expect(cover('Saga'), [2, 2, 2]);
+
+    final one = writeCbz(p.join(saga, 'Vol 1.cbz'), [1, 1, 1]);
+    writeCbz(alone.path, [6, 6, 6, 6]);
+    await scanLocalFolders(ref);
+    expect(cover('Saga'), [1, 1, 1]);
+    expect(cover('Alone'), [6, 6, 6, 6]);
+
+    writeCbz(one.path, [3, 3, 3, 3]);
+    await scanLocalFolders(ref);
+    expect(cover('Saga'), [3, 3, 3, 3]);
+
+    db.writeTxnSync(
+      () => db.mangas.putSync(
+        named('Saga')
+          ..customCoverImage = [9]
+          ..coverStamp = null,
+      ),
+    );
+    writeCbz(one.path, [4, 4, 4, 4, 4]);
+    await scanLocalFolders(ref);
+    expect(cover('Saga'), [9]);
   });
 
   test('a copy of a book is a title of its own', () async {

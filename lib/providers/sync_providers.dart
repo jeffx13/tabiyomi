@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/repositories/sync_preference_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -111,6 +113,7 @@ class Synching extends _$Synching {
       ..since = 0
       ..rowsSince = null
       ..restoredAt = null
+      ..aheadRows = null
       ..uploadedFrom = null
       ..wordsSince = null
       ..picksSince = null
@@ -134,13 +137,24 @@ class Synching extends _$Synching {
     int? picksSince,
     int? daysSince,
     int? rowsSince,
+    bool sentAll = false,
+    Map<String, List<int>> ahead = const {},
   }) async {
     final sentFrom = uploadedFrom ?? state.uploadedFrom ?? state.since ?? 0;
+    final held = {
+      if (state.aheadRows case final rows?)
+        for (final MapEntry(:key, :value)
+            in (jsonDecode(rows) as Map<String, dynamic>).entries)
+          if (uploadedFrom == null || (value as List).first > uploadedFrom)
+            key: value,
+      ...ahead,
+    };
     await syncPreferenceRepository.save(
       state
+        ..aheadRows = held.isEmpty ? null : jsonEncode(held)
         ..since = since
         ..rowsSince = rowsSince
-        ..restoredAt = null
+        ..restoredAt = sentAll ? null : state.restoredAt
         ..uploadedFrom = sentFrom
         ..wordsSince = wordsSince ?? state.wordsSince
         ..picksSince = picksSince ?? state.picksSince

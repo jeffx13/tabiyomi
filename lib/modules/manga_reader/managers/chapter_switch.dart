@@ -46,6 +46,7 @@ class ReaderChapterSwitch {
         at.pages.indexWhere((page) => page.chapter?.id == chapterId);
     final over = placeOf(previous.chapter.id) < placeOf(next.id);
     final pageUrls = at.urlModel.pageUrls;
+    previous.endPeek(pageUrls);
     previous.setPageIndex(
       over ? previous.getCachedPageLength(pageUrls) - 1 : number,
       true,

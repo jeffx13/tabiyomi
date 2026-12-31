@@ -140,7 +140,7 @@ class ChapterListTileWidget extends ConsumerWidget {
       enabled: !isLongPressed && locked == null,
       builder: (context) {
         final isRead = part?.heard ?? chapter.isRead!;
-        final bookmarked = marked && (chapter.isBookmarked ?? false);
+        final bookmarked = marked && chapter.hasBookmark;
         final flashed = ref.watch(
           flashedChapterProvider.select((id) => id == chapter.id),
         );

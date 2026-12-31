@@ -22,6 +22,8 @@ class SyncPreference {
 
   int? restoredAt;
 
+  String? aheadRows;
+
   String? server;
 
   String? storage;

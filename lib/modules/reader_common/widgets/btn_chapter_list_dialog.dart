@@ -278,8 +278,8 @@ class _ChapterListTileState extends State<ChapterListTile> {
   }
 
   void _open() {
-    if (widget.currentChap) return;
     Navigator.pop(context);
+    if (widget.currentChap) return;
     if (widget.onPick case final pick?) return pick(chapter);
     ReaderChapterNavigation.markNavigatingToChapter();
     pushReplacementMangaReaderView(context: context, chapter: chapter);

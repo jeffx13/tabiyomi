@@ -120,7 +120,11 @@ class TrackerLinks {
         if (total != null && total > 0) end = last.begins + total - 1;
       }
     }
-    if (end != null && number > end) {
+    if (end != null &&
+        number > end &&
+        syncIds.any(
+          (id) => trackRepository.findPreferenceBySyncId(id) != null,
+        )) {
       // Block body, or whenComplete awaits the future remove returns
       await (_linedUp[manga.id!] ??= _lineUpAgain(manga, seasons.listed.last)
           .whenComplete(() {

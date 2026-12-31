@@ -1885,9 +1885,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get backup_and_restore => 'Sichern und Wiederherstellen';
 
   @override
-  String get create_backup => 'Backup erstellen';
-
-  @override
   String get backup_contents => 'Inhalt des Backups';
 
   @override
@@ -2511,9 +2508,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get backup_lock_info =>
       'Ohne dieses Passwort kann niemand die Datei öffnen, nicht einmal um deine Bibliothek zurückzuholen. Bewahre es gut auf.';
-
-  @override
-  String get backup_use_saved_password => 'Mein Backup-Passwort verwenden';
 
   @override
   String get backup_creating => 'Backup wird erstellt…';
@@ -3439,7 +3433,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Dadurch werden die Titel aus lokalen Ordnern und Archiven aus deiner Bibliothek entfernt. Titel aus Ordnern behalten ihren Verlauf und Lesefortschritt und kommen beim nächsten Scan nicht zurück. Importierte Titel werden mitsamt Verlauf und den Kopien ihrer Dateien in der App entfernt; Dateien in deinen Ordnern bleiben erhalten.';
+      'Dadurch werden die Titel aus lokalen Ordnern und Archiven aus deiner Bibliothek entfernt. Titel aus Ordnern behalten ihren Verlauf und Lesefortschritt und kommen beim nächsten Scan nicht zurück. Importierte Titel werden endgültig gelöscht, mitsamt Verlauf und den Kopien ihrer Dateien in der App; Dateien in deinen Ordnern bleiben erhalten.';
 
   @override
   String get custom => 'Benutzerdefiniert';
@@ -5269,6 +5263,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get sound_text_bad => 'Kein Text in dieser Datei gefunden';
+
+  @override
+  String sound_text_over(String names) {
+    return 'Keine Datei mehr für: $names';
+  }
 
   @override
   String get sound_text_show => 'Text anzeigen';

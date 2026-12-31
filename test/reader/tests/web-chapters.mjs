@@ -135,6 +135,20 @@ test('a jump to a refused chapter leaves the page and its way back as they are',
     assert.deepEqual(r, { same: true, refused: [3, 3], asked: 3 })
 })
 
+test('a highlight in a refused chapter opens no menu over the page', async (page, assert) => {
+    await page.evaluate(refusingHelpers)
+    const r = await page.evaluate(async () => {
+        await t.refusing(['One', 'Two', 'Three', 'Four'], [3])
+        const note = { id: 'h', kind: 'highlight', cfi: 'epubcfi(/4/2,/1:0,/1:7)', index: 3,
+            text: 'Chapter', note: '', color: 'yellow' }
+        reader.addAnnotation(note)
+        await reader.goToStored(note.cfi, note.index, note.id)
+        await t.sleep(200)
+        return { menu: !t.menu().hidden, here: t.here().index }
+    })
+    assert.deepEqual(r, { menu: false, here: 0 })
+})
+
 test('a refusal that comes after another jump is not told', async (page, assert) => {
     await page.evaluate(refusingHelpers)
     const r = await page.evaluate(async () => {

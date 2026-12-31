@@ -122,6 +122,43 @@ void main() {
     expect((withSource, without), (1, 0));
   });
 
+  testWidgets('a tap on the chapter one is in closes the list', (tester) async {
+    late Isar db;
+    late Chapter chapter;
+    await tester.runAsync(() async {
+      db = await openTestDb();
+      final manga = testManga(favorite: false);
+      db.writeTxnSync(() {
+        db.settings.putSync(Settings());
+        db.mangas.putSync(manga);
+        chapter = Chapter(mangaId: manga.id, name: 'Chapter 1')
+          ..manga.value = manga;
+        db.chapters.putSync(chapter);
+      });
+    });
+    await _show(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showChapterListPanel(
+            context,
+            title: 'Chapters',
+            chapter: chapter,
+          ),
+          child: const Text('open'),
+        ),
+      ),
+      const Size(393, 700),
+    );
+    await tester.tap(find.text('open'));
+    await settle(tester, times: 4);
+    await tester.tap(find.text('Chapter 1'));
+    await settle(tester, times: 4);
+    final left = find.byType(ChapterListWidget).evaluate().length;
+    await unmountAndClose(tester, db);
+    expect(left, 0);
+  });
+
   testWidgets('an episode under way says how much of it is left', (
     tester,
   ) async {

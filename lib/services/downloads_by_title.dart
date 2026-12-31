@@ -63,8 +63,7 @@ List<Chapter> downloadsOf(Set<int> ids) => [
 ];
 
 bool isDoneWith(Chapter chapter) =>
-    !(chapter.isBookmarked ?? false) &&
-    isFinished(chapter.manga.value!.itemType, chapter);
+    !chapter.hasBookmark && isFinished(chapter.manga.value!.itemType, chapter);
 
 Future<List<TitleSearch>> searchesFor(List<DownloadedTitle> titles) async => [
   for (final (:manga, :chapters) in titles)
@@ -171,16 +170,14 @@ Future<void> _deleteInBackground(List<TitleSearch> searches) => Isolate.run(() {
         } else {
           File(file.path).deleteSync();
         }
-      } on FileSystemException {
-      }
+      } on FileSystemException catch (_) {}
     }
   }
   for (final search in searches) {
     for (final folder in search.folders) {
       try {
         Directory(folder).deleteSync();
-      } on FileSystemException {
-      }
+      } on FileSystemException catch (_) {}
     }
   }
 });

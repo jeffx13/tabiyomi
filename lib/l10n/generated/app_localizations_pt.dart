@@ -1882,9 +1882,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get backup_and_restore => 'Backup e restauração';
 
   @override
-  String get create_backup => 'Criar backup';
-
-  @override
   String get backup_contents => 'Conteúdo do backup';
 
   @override
@@ -2506,10 +2503,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get backup_lock_info =>
       'Ninguém consegue abrir o ficheiro sem esta palavra-passe, nem sequer para recuperar a sua biblioteca. Guarde-a num local seguro.';
-
-  @override
-  String get backup_use_saved_password =>
-      'Usar a minha palavra-passe de backup';
 
   @override
   String get backup_creating => 'A criar o backup…';
@@ -3441,7 +3434,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Isto remove da biblioteca os títulos de pastas e arquivos comprimidos locais. Os títulos das pastas mantêm o histórico e o progresso de leitura e não voltam na próxima análise. Os títulos importados são removidos juntamente com o histórico e as cópias dos ficheiros guardadas pela aplicação; os ficheiros das suas pastas mantêm-se.';
+      'Isto remove da biblioteca os títulos de pastas e arquivos comprimidos locais. Os títulos das pastas mantêm o histórico e o progresso de leitura e não voltam na próxima análise. Os títulos importados são eliminados definitivamente, juntamente com o histórico e as cópias dos ficheiros guardadas pela aplicação; os ficheiros das suas pastas mantêm-se.';
 
   @override
   String get custom => 'Personalizado';
@@ -5282,6 +5275,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get sound_text_bad => 'Não foi encontrado texto nesse ficheiro';
+
+  @override
+  String sound_text_over(String names) {
+    return 'Não resta nenhum ficheiro para: $names';
+  }
 
   @override
   String get sound_text_show => 'Mostrar o texto';
@@ -13897,9 +13895,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get backup_and_restore => 'Backup e restauração';
 
   @override
-  String get create_backup => 'Criar backup';
-
-  @override
   String get backup_contents => 'Conteúdo do backup';
 
   @override
@@ -14520,9 +14515,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get backup_lock_info =>
       'Ninguém consegue abrir o arquivo sem esta senha, nem mesmo para recuperar sua biblioteca. Guarde-a em um lugar seguro.';
-
-  @override
-  String get backup_use_saved_password => 'Usar a minha senha de backup';
 
   @override
   String get backup_creating => 'Criando o backup…';
@@ -15465,7 +15457,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get clear_local_library_msg =>
-      'Isso remove da sua biblioteca os títulos de pastas e arquivos compactados locais. Os títulos das pastas mantêm o histórico e o progresso de leitura e não voltam na próxima varredura. Os títulos importados são removidos junto com o histórico e as cópias dos arquivos guardadas pelo app; os arquivos das suas pastas permanecem.';
+      'Isso remove da sua biblioteca os títulos de pastas e arquivos compactados locais. Os títulos das pastas mantêm o histórico e o progresso de leitura e não voltam na próxima varredura. Os títulos importados são excluídos definitivamente, junto com o histórico e as cópias dos arquivos guardadas pelo app; os arquivos das suas pastas permanecem.';
 
   @override
   String get custom => 'Personalizado';
@@ -17305,6 +17297,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get sound_text_bad => 'Nenhum texto encontrado nesse arquivo';
+
+  @override
+  String sound_text_over(String names) {
+    return 'Não sobrou arquivo para: $names';
+  }
 
   @override
   String get sound_text_show => 'Mostrar o texto';

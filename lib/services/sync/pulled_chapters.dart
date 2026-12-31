@@ -8,6 +8,7 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/local_books/local_identity.dart';
 import 'package:mangayomi/services/local_books/local_sync.dart';
 import 'package:mangayomi/services/local_books/open_rules.dart';
+import 'package:mangayomi/services/local_books/txt_book.dart';
 import 'package:mangayomi/utils/client_id.dart';
 import 'package:mangayomi_sync/mangayomi_sync.dart';
 
@@ -43,6 +44,14 @@ class PulledChapters {
         : path;
   }
 
+  bool _isTaken(Manga manga, String path, String url) => _chaptersOf(manga).any(
+    (r) =>
+        r.url == url &&
+        r.path.isNotEmpty &&
+        mayBeOneFile(r.path, path) &&
+        chapterRepository.findByIdSync(r.id)?.fileStamp != null,
+  );
+
   static LocalChapterRow _row(Chapter c) => (
     id: c.id!,
     path: c.archivePath ?? '',
@@ -58,7 +67,7 @@ class PulledChapters {
     );
     if (mangaLocal == null) return false;
 
-    final url = wire['url'] as String? ?? '';
+    var url = wire['url'] as String? ?? '';
     final archivePath = wire['archivePath'] as String? ?? '';
     final holder = chapterRepository.getByClientId(clientId);
     final taken =
@@ -74,6 +83,23 @@ class PulledChapters {
           ? rows.where((r) => r.url == url).firstOrNull?.id
           : matchLocalChapter(rows, path: '', url: '', name: name);
       if (id != null) existing = chapterRepository.findByIdSync(id);
+    }
+    // Text section ids shift between file versions, keep local count
+    if (existing != null &&
+        isTxtPath(existing.archivePath) &&
+        existing.fileStamp != null &&
+        existing.name == name) {
+      final from = txtSectionNumber(url), to = txtSectionNumber(existing.url);
+      if (from != null && to != null && from != to) {
+        url = existing.url!;
+        wire = {
+          ...wire,
+          'url': url,
+          for (final field in ['position', 'annotations'])
+            if (wire.containsKey(field))
+              field: shiftTxtPlaces(wire[field] as String?, to - from),
+        };
+      }
     }
     // A missing field (old host, long list) must not clear highlights
     final hasNotes = wire.containsKey('annotations');
@@ -120,6 +146,12 @@ class PulledChapters {
           ..updatedAt = now;
       }
       chapterRepository.putSync(existing);
+      return true;
+    }
+
+    if (existing == null &&
+        isTxtPath(archivePath) &&
+        _isTaken(mangaLocal, archivePath, url)) {
       return true;
     }
 
@@ -180,7 +212,6 @@ class PulledChapters {
     }
     chapterRepository.putSync(chapter);
     chapter.manga.saveSync();
-    // Text section ids shift between file versions, keep local count
     if (existing != null &&
         (chapter.lastPageRead, chapter.position) != placeWas) {
       places.moved(

@@ -258,6 +258,7 @@ class MyAnimeList extends BaseTracker with ExpiringOAuthTracker {
       TrackStatus.watching when !isManga => "watching",
       // MAL keeps a rewatch or re-read as completed, with a flag
       TrackStatus.reWatching when !isManga => "completed",
+      TrackStatus.reReading when isManga => "completed",
       TrackStatus.completed => "completed",
       TrackStatus.onHold => "on_hold",
       TrackStatus.dropped => "dropped",

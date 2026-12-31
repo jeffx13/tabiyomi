@@ -51,6 +51,7 @@ class ReaderWayBack extends ConsumerWidget {
 
   final ValueListenable<int?> dragged;
   final bool barsShown;
+
   final ValueChanged<int> onBack;
 
   @override
@@ -77,10 +78,7 @@ class ReaderWayBack extends ConsumerWidget {
             ),
             child: ReaderBackChip(
               page: back + 1,
-              onBack: () {
-                wayBack.drop();
-                onBack(back);
-              },
+              onBack: () => onBack(back),
               onClose: wayBack.drop,
             ),
           ),

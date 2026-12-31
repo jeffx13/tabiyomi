@@ -30,10 +30,10 @@ void main() {
 
   test('only a 4xx the tracker will never accept is a refusal', () {
     bool refusal(int status) => TrackerHttpException('x', status).isRefusal;
-    for (final status in [400, 403, 404, 422]) {
+    for (final status in [400, 404, 422]) {
       expect(refusal(status), isTrue, reason: '$status');
     }
-    for (final status in [401, 408, 429, 500, 503]) {
+    for (final status in [401, 403, 408, 420, 423, 429, 500, 503]) {
       expect(refusal(status), isFalse, reason: '$status');
     }
   });

@@ -548,6 +548,27 @@ void main() {
     expect(form['is_rewatching'], 'true');
   });
 
+  test('a manga being re-read on MyAnimeList stays completed', () async {
+    var form = <String, String>{};
+    _answer((request) {
+      form = request.bodyFields;
+      return {
+        'status': 'completed',
+        'is_rereading': true,
+        'num_chapters_read': 2,
+        'score': 0,
+      };
+    });
+
+    await _mal(ItemType.manga).update(
+      Track(mediaId: 4, lastChapterRead: 2, status: TrackStatus.reReading),
+      true,
+    );
+
+    expect(form['status'], 'completed');
+    expect(form['is_rereading'], 'true');
+  });
+
   test('each tracker is asked its own way to take a title off', () async {
     final sent = <String>[];
     var status = 200;

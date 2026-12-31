@@ -19,6 +19,8 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/reader_common/widgets/episode_picture.dart';
+import 'package:mangayomi/modules/library/library_screen.dart';
+import 'package:mangayomi/modules/library/library_search.dart';
 import 'package:mangayomi/modules/title/manga_detail_main.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_count_header.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_list_tile_widget.dart';
@@ -194,6 +196,50 @@ void main() {
     final left = find.text('Chapter 3').evaluate().length;
     await unmountAndClose(tester, db);
     expect(left, 0);
+  });
+
+  testWidgets('an opened description and opened tags stay open while the '
+      'list is scrolled away', (tester) async {
+    await tester.runAsync(
+      () => db.writeTxn(() async {
+        final manga = (await db.mangas.where().findFirst())!;
+        await db.mangas.put(
+          manga
+            ..description = List.filled(60, 'A long story.').join(' ')
+            ..genre = [for (var i = 1; i <= 10; i++) 'Genre $i'],
+        );
+        for (var i = 4; i <= 60; i++) {
+          final chapter = Chapter(mangaId: manga.id, name: 'Chapter $i');
+          await db.chapters.put(chapter);
+          chapter.manga.value = manga;
+          await chapter.manga.save();
+        }
+      }),
+    );
+    await open(tester, const Size(400, 900));
+    final description = find.byType(SelectableText);
+    await pumpUntil(tester, () => description.evaluate().isNotEmpty);
+    await tester.tap(find.text('+4'));
+    await tester.pumpAndSettle();
+    await tester.tap(description);
+    await tester.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final place = tester
+        .widget<CustomScrollView>(find.byType(CustomScrollView).first)
+        .controller!;
+    place.jumpTo(3000);
+    await tester.pumpAndSettle();
+    place.jumpTo(0);
+    await tester.pumpAndSettle();
+    final shown = tester
+        .widget<SelectableText>(description)
+        .textSpan!
+        .toPlainText(includeSemanticsLabels: false);
+    final tag = find.text('Genre 10').evaluate().length;
+    await unmountAndClose(tester, db);
+    expect(shown, endsWith('Less'));
+    expect(tag, 1);
   });
 
   testWidgets('Go to names the chapter the button opens, and follows it', (
@@ -627,6 +673,57 @@ void main() {
     });
   }
 
+  testWidgets('a tag searched in the library leaves its title a Back away', (
+    tester,
+  ) async {
+    useScreen(tester, const Size(400, 900));
+    final id = db.mangas.where().findFirstSync()!.id!;
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const Text('Library page')),
+        GoRoute(
+          path: '/title',
+          builder: (_, _) => MangaReaderDetail(mangaId: id),
+        ),
+        GoRoute(
+          path: '/librarySearch',
+          builder: (_, state) {
+            final (kind, search) = state.extra! as (ItemType, LibrarySearch);
+            return LibraryScreen(itemType: kind, search: search, pushed: true);
+          },
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(ProviderScope(child: testRouterApp(router)));
+    unawaited(router.push('/title'));
+    Future<void> search() async {
+      final tag = find.text('Drama').hitTestable();
+      await pumpUntil(tester, () => tag.evaluate().isNotEmpty);
+      await tester.pumpAndSettle();
+      await tester.tap(tag);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Search genre in library'));
+      await pumpUntil(
+        tester,
+        () => find.text('MANGA · 1').hitTestable().evaluate().isNotEmpty,
+      );
+    }
+
+    for (final back in <Future<void> Function()>[
+      () => tester.tap(find.byTooltip('Back').hitTestable()),
+      () => tester.binding.handlePopRoute(),
+    ]) {
+      await search();
+      expect(tester.testTextInput.isVisible, isFalse, reason: 'the keyboard');
+      await back();
+      await tester.pumpAndSettle();
+      expect(find.byType(LibraryScreen), findsNothing);
+      expect(find.text('Drama').hitTestable(), findsOneWidget);
+    }
+    await unmountAndClose(tester, db);
+  });
+
   testWidgets('an imported title takes its page along, with Undo left', (
     tester,
   ) async {
@@ -749,6 +846,68 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
     await tester.pumpAndSettle();
     await unmountAndClose(tester, db);
+  });
+
+  testWidgets('Mark previous is gray with nothing before to mark', (
+    tester,
+  ) async {
+    await open(tester, const Size(400, 900));
+    await pumpUntil(tester, () => find.text('Chapter 3').evaluate().isNotEmpty);
+    bool on() =>
+        tester
+            .widget<InkWell>(
+              find.ancestor(
+                of: find.text('Mark previous'),
+                matching: find.byType(InkWell),
+              ),
+            )
+            .onTap !=
+        null;
+    await tester.longPress(find.text('Chapter 2'));
+    await tester.pump(const Duration(seconds: 1));
+    final afterRead = on();
+    await tester.tap(find.text('Chapter 3'));
+    await tester.pump();
+    await tester.tap(find.text('Chapter 2'));
+    await tester.pump(const Duration(seconds: 1));
+    final afterUnread = on();
+    await unmountAndClose(tester, db);
+    expect(afterRead, isFalse);
+    expect(afterUnread, isTrue);
+  });
+
+  testWidgets('a bookmarked page counts its chapter under Saved', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => db.writeTxn(() async {
+        await db.chapters.put(
+          (await db.chapters.filter().nameEqualTo('Chapter 2').findFirst())!
+            ..annotations = '[{"id":"a","kind":"bookmark"}]',
+        );
+      }),
+    );
+    await open(tester, const Size(400, 900));
+    final chip = find.textContaining('Saved', skipOffstage: false);
+    await pumpUntil(tester, () => find.text('Chapter 2').evaluate().isNotEmpty);
+    await tester.ensureVisible(chip);
+    await tester.pump();
+    final counted = find
+        .text('Saved \u00b7 1', skipOffstage: false)
+        .evaluate()
+        .length;
+    final marked = find
+        .descendant(
+          of: find.byType(ChapterListTileWidget),
+          matching: find.byIcon(Symbols.bookmark_rounded),
+        )
+        .evaluate()
+        .length;
+    await tester.tap(chip);
+    await pumpUntil(tester, () => find.text('Chapter 3').evaluate().isEmpty);
+    final kept = find.text('Chapter 2').evaluate().length;
+    await unmountAndClose(tester, db);
+    expect((counted, marked, kept), (1, 1, 1));
   });
 
   testWidgets('the download menu counts what it takes, and has what failed and '

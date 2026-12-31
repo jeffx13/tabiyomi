@@ -57,7 +57,7 @@ class ChapterQuickFilters extends ConsumerWidget {
         ),
       (
         l10n.saved,
-        chapters.where((c) => c.isBookmarked ?? false).length,
+        chapters.where((c) => c.hasBookmark).length,
         ref.watch(bookmarked),
         () => ref.read(bookmarked.notifier).update(),
       ),

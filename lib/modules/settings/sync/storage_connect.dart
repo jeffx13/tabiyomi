@@ -35,6 +35,7 @@ Future<void> useStorage(
 Future<void> connectStorage(
   BuildContext context,
   WidgetRef ref, {
+  required String kind,
   required Future<void> Function(Future<void> Function()? onWorks) connect,
   required ValueChanged<bool> onBusy,
   required ValueChanged<String?> onError,
@@ -51,7 +52,7 @@ Future<void> connectStorage(
       destructive: true,
     );
     if (!stop || !context.mounted) return;
-  } else if (prefs.isConnected && prefs.storage == null) {
+  } else if (prefs.storage != kind) {
     if (!await confirmSyncTargetChange(context, prefs) || !context.mounted) {
       return;
     }

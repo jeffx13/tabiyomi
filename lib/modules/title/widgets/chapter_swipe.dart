@@ -40,13 +40,32 @@ class ChapterSwipe extends ConsumerStatefulWidget {
 class _ChapterSwipeState extends ConsumerState<ChapterSwipe> {
   Chapter get chapter => widget.chapter;
 
+  bool _queued = false;
+
+  @override
+  void initState() {
+    super.initState();
+    scheduledDownloads.addListener(_onQueue);
+  }
+
+  @override
+  void dispose() {
+    scheduledDownloads.removeListener(_onQueue);
+    super.dispose();
+  }
+
+  void _onQueue() {
+    if (isDownloadScheduled(chapter.id) != _queued) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
+    _queued = isDownloadScheduled(chapter.id);
     const off = ChapterSwipeAction.disabled;
     ChapterSwipeAction usable(ChapterSwipeAction action) =>
         action == ChapterSwipeAction.download &&
             !_isDownloaded(chapter) &&
-            !_canDownload(chapter)
+            (_queued || !_canDownload(chapter))
         ? off
         : action;
     final start = usable(ref.watch(chapterSwipeStartActionStateProvider));

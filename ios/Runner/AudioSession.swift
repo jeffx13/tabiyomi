@@ -125,7 +125,7 @@ extension Data {
     let bytes = rate * 2
     var file = Data()
     func add<T: FixedWidthInteger>(_ value: T) {
-      withUnsafeBytes(of: value.littleEndian) { file.append(contentsOf: $0) }
+      Swift.withUnsafeBytes(of: value.littleEndian) { file.append(contentsOf: $0) }
     }
     file.append(contentsOf: "RIFF".utf8)
     add(36 + bytes)

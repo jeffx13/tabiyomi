@@ -1874,9 +1874,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get backup_and_restore => 'پشتیبان‌گیری و بازیابی';
 
   @override
-  String get create_backup => 'ایجاد پشتیبان';
-
-  @override
   String get backup_contents => 'محتوای پشتیبان';
 
   @override
@@ -2496,9 +2493,6 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get backup_lock_info =>
       'بدون این رمز عبور هیچ‌کس نمی‌تواند فایل را باز کند، حتی برای بازگرداندن کتابخانه‌تان. آن را جای امنی نگه دارید.';
-
-  @override
-  String get backup_use_saved_password => 'استفاده از رمز عبور پشتیبان من';
 
   @override
   String get backup_creating => 'در حال ایجاد پشتیبان…';
@@ -3381,7 +3375,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'عنوان‌های پوشه‌ها و آرشیوهای محلی از کتابخانهٔ شما برداشته می‌شوند. عنوان‌های پوشه‌ها تاریخچه و پیشرفت خواندنشان را نگه می‌دارند و اسکن بعدی آن‌ها را برنمی‌گرداند. عنوان‌های واردشده همراه با تاریخچه و نسخه‌ای که برنامه از فایل‌هایشان نگه داشته حذف می‌شوند؛ فایل‌های داخل پوشه‌های شما می‌مانند.';
+      'عنوان‌های پوشه‌ها و آرشیوهای محلی از کتابخانهٔ شما برداشته می‌شوند. عنوان‌های پوشه‌ها تاریخچه و پیشرفت خواندنشان را نگه می‌دارند و اسکن بعدی آن‌ها را برنمی‌گرداند. عنوان‌های واردشده برای همیشه حذف می‌شوند، همراه با تاریخچه و نسخه‌ای که برنامه از فایل‌هایشان نگه داشته است؛ فایل‌های داخل پوشه‌های شما می‌مانند.';
 
   @override
   String get custom => 'سفارشی';
@@ -5183,6 +5177,11 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get sound_text_bad => 'در آن فایل متنی پیدا نشد';
+
+  @override
+  String sound_text_over(String names) {
+    return 'فایلی برای این‌ها نمانده است: $names';
+  }
 
   @override
   String get sound_text_show => 'نمایش متن';

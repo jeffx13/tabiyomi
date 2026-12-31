@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/modules/title/widgets/go_to_number_sheet.dart';
+import 'package:mangayomi/utils/chapter_order.dart';
 
 void main() {
   List<Chapter> named(List<String> names) => [

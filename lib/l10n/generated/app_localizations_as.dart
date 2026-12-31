@@ -1870,9 +1870,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get backup_and_restore => 'বেকআপ আৰু পুনৰুদ্ধাৰ';
 
   @override
-  String get create_backup => 'বেকআপ সৃষ্টি কৰক';
-
-  @override
   String get backup_contents => 'বেকআপৰ বিষয়বস্তু';
 
   @override
@@ -2488,9 +2485,6 @@ class AppLocalizationsAs extends AppLocalizations {
   @override
   String get backup_lock_info =>
       'এই পাছৱৰ্ড নহ\'লে কোনেও ফাইলটো খুলিব নোৱাৰে, আপোনাৰ পুথিভঁৰাল ঘূৰাই পাবলৈও নহয়। ইয়াক সুৰক্ষিত ঠাইত ৰাখক।';
-
-  @override
-  String get backup_use_saved_password => 'মোৰ বেকআপ পাছৱৰ্ড ব্যৱহাৰ কৰক';
 
   @override
   String get backup_creating => 'বেকআপ সৃষ্টি কৰা হৈছে…';
@@ -3371,7 +3365,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'ই স্থানীয় ফ\'ল্ডাৰ আৰু আৰ্কাইভৰ শিৰোনামবোৰ আপোনাৰ পুথিভঁৰালৰ পৰা আঁতৰায়। ফ\'ল্ডাৰৰ শিৰোনামবোৰে ইতিহাস আৰু পঢ়াৰ অগ্ৰগতি ৰাখে আৰু পৰৱৰ্তী স্কেনে সেইবোৰ পুনৰ যোগ নকৰে। ইমপৰ্ট কৰা শিৰোনামবোৰ ইতিহাস আৰু এপে ৰখা ফাইলৰ কপিৰ সৈতে আঁতৰে; আপোনাৰ ফ\'ল্ডাৰৰ ফাইলবোৰ থাকি যায়।';
+      'ই স্থানীয় ফ\'ল্ডাৰ আৰু আৰ্কাইভৰ শিৰোনামবোৰ আপোনাৰ পুথিভঁৰালৰ পৰা আঁতৰায়। ফ\'ল্ডাৰৰ শিৰোনামবোৰে ইতিহাস আৰু পঢ়াৰ অগ্ৰগতি ৰাখে আৰু পৰৱৰ্তী স্কেনে সেইবোৰ পুনৰ যোগ নকৰে। ইমপৰ্ট কৰা শিৰোনামবোৰ ইতিহাস আৰু এপে ৰখা ফাইলৰ কপিৰ সৈতে চিৰদিনৰ বাবে আঁতৰে; আপোনাৰ ফ\'ল্ডাৰৰ ফাইলবোৰ থাকি যায়।';
 
   @override
   String get custom => 'স্বনিৰ্বাচিত';
@@ -5173,6 +5167,11 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get sound_text_bad => 'সেই ফাইলত কোনো পাঠ পোৱা নগ\'ল';
+
+  @override
+  String sound_text_over(String names) {
+    return 'ইয়াৰ বাবে কোনো ফাইল বাকী নাই: $names';
+  }
 
   @override
   String get sound_text_show => 'পাঠ দেখুৱাওক';

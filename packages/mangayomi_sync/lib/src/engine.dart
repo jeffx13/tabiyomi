@@ -106,7 +106,7 @@ class SyncEngine {
       final manga = _liveParent(row);
       if (manga == null) continue;
       final key = SameRows.chapterKey(manga, row);
-      _adopt('chapters', row, () => _same.byKey('chapters', key), remaps);
+      _adopt('chapters', row, () => _same.chapterAt(key, row), remaps);
       if (_upsert('chapters', row, naturalKey: key, parent: manga)) {
         applied['chapters']!.add(row['clientId']);
       }

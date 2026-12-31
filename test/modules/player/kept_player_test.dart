@@ -640,48 +640,53 @@ void main() {
     await page.close();
   });
 
-  testWidgets('after the app was closed the bar says the chapter it was in, and '
-      'a tap opens it paused there', (tester) async {
-    BookVoice.instance.directory = null;
-    addTearDown(() => BookVoice.instance.directory = null);
-    final page = await _book(
-      tester,
-      seed: () =>
-          isar.mangas.putSync(isar.mangas.getSync(1)!..isLocalArchive = true),
-    );
-    await page.leave(paused: true);
-    final file = page.saved(2)
-      ..lastPageRead = '900000'
-      ..duration = '2400000';
-    await tester.runAsync(
-      () => isar.writeTxn(() => isar.chapters.put(file)),
-    );
-    BookVoice.instance.keepMarks({
-      file: [('One', 0), ('Two', 600000), ('Three', 1200000)],
-    });
-    ProviderScope.containerOf(
-          tester.element(find.byType(ListeningBar)),
-          listen: false,
-        )
-        .read(listeningMemoryProvider.notifier)
-        .keepLast((chapterId: 2, place: const {}));
-    await page.settle();
-    expect(_inBar(find.text('Two')), findsOneWidget);
-    expect(
-      tester
-          .widget<LinearProgressIndicator>(
-            _inBar(find.byType(LinearProgressIndicator)),
-          )
-          .value,
-      0.5,
-    );
+  testWidgets(
+    'after the app was closed the bar says the chapter it was in, and '
+    'a tap opens it paused there',
+    (tester) async {
+      BookVoice.instance.directory = null;
+      addTearDown(() => BookVoice.instance.directory = null);
+      final page = await _book(
+        tester,
+        seed: () =>
+            isar.mangas.putSync(isar.mangas.getSync(1)!..isLocalArchive = true),
+      );
+      await page.leave(paused: true);
+      final file = page.saved(2)
+        ..lastPageRead = '900000'
+        ..duration = '2400000';
+      await whilePumping(
+        tester,
+        () => isar.writeTxn(() => isar.chapters.put(file)),
+      );
+      BookVoice.instance.keepMarks({
+        file: [('One', 0), ('Two', 600000), ('Three', 1200000)],
+      });
+      ProviderScope.containerOf(
+        tester.element(find.byType(ListeningBar)),
+        listen: false,
+      ).read(listeningMemoryProvider.notifier).keepLast((
+        chapterId: 2,
+        place: const {},
+      ));
+      await page.settle();
+      expect(_inBar(find.text('Two')), findsOneWidget);
+      expect(
+        tester
+            .widget<LinearProgressIndicator>(
+              _inBar(find.byType(LinearProgressIndicator)),
+            )
+            .value,
+        0.5,
+      );
 
-    await tester.tap(_inBar(find.text('Two')));
-    await page.until(() => page.players.length == 2);
-    expect(page.mpv.starts, [const Duration(minutes: 15)]);
-    expect(page.mpv.state.playing, isFalse);
-    await page.close();
-  });
+      await tester.tap(_inBar(find.text('Two')));
+      await page.until(() => page.players.length == 2);
+      expect(page.mpv.starts, [const Duration(minutes: 15)]);
+      expect(page.mpv.state.playing, isFalse);
+      await page.close();
+    },
+  );
 
   testWidgets('after the app was closed the bar is there, paused, and plays on '
       'without a page', (tester) async {

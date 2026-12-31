@@ -3,15 +3,19 @@ import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/models/vocabulary_word.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:mangayomi/services/local_books/book_chapters.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
+import 'package:mangayomi/services/local_books/local_identity.dart';
 import 'package:mangayomi/services/local_books/local_sync.dart';
 import 'package:mangayomi/services/local_books/scan_books.dart';
 import 'package:mangayomi/services/local_books/scan_rules.dart';
 import 'package:mangayomi/services/local_books/scan_run.dart';
+import 'package:mangayomi/services/local_books/txt_book.dart';
 
 Future<bool> saveRows(
   ScanRun run,
@@ -24,9 +28,11 @@ Future<bool> saveRows(
   return chapterRepository.writeTransactionAsync(() async {
     var title = scanned;
     var titleChanged = false;
+    String? linkWas;
     if (isStoredId(scanned.id)) {
       final stored = await mangaRepository.findByIdAsync(scanned.id!);
       if (stored == null) return false;
+      linkWas = stored.link;
       titleChanged = titleSyncedFieldsChanged(before ?? stored, scanned);
       _giveScanned(stored, scanned, before ?? stored);
       title = stored;
@@ -48,6 +54,21 @@ Future<bool> saveRows(
       ]))
         ?c?.id: ?c,
     };
+    // Run before the scan overwrites the rows
+    final moves = [
+      for (final c in chapters)
+        if (stored[c.id] case final row?)
+          if (row.archivePath != c.archivePath || _sectionsOn(row, c) != 0)
+            (
+              path: row.archivePath ?? '',
+              url: row.url ?? '',
+              toPath: c.archivePath ?? '',
+              toUrl: _sectionsOn(row, c) == 0 ? row.url ?? '' : c.url ?? '',
+            ),
+    ];
+    if (linkWas != null) {
+      await _followWords(title, linkWas, moves);
+    }
     final rows = _freshChapters(chapters, stored, stampAt: now);
     final handedOn = <int, Chapter>{};
     for (final MapEntry(key: id, value: cover) in removed.entries) {
@@ -57,10 +78,14 @@ Future<bool> saveRows(
       );
       if (gone == null || into == null) continue;
       handedOn[id] = into;
-      final notes = mergeAnnotations(into.annotations, gone.annotations);
+      final by = _sectionsOn(gone, into);
+      final notes = mergeAnnotations(
+        into.annotations,
+        shiftTxtPlaces(gone.annotations, by),
+      );
       final marks = gone.isBookmarked == true && into.isBookmarked != true;
       final read = await historyRepository.findByChapterIdAsync(id) != null;
-      final place = read ? gone.position : null;
+      final place = read ? shiftTxtPlaces(gone.position, by) : null;
       if (identical(notes, into.annotations) && !marks && place == null) {
         continue;
       }
@@ -90,6 +115,47 @@ Future<bool> saveRows(
   });
 }
 
+typedef _Move = ({String path, String url, String toPath, String toUrl});
+
+Future<void> _followWords(Manga title, String from, List<_Move> moved) async {
+  final to = title.link ?? '';
+  final key = relativeKey(from);
+  final renamed = key != relativeKey(to);
+  if (key.isEmpty || (!renamed && moved.isEmpty)) return;
+  final changed = <VocabularyWord>[];
+  for (final word in await vocabularyRepository.findLocalAsync()) {
+    final link = word.link ?? '';
+    if (relativeKey(link) != key ||
+        link != from &&
+            await mangaRepository.findLocalByLink(link, title.itemType) !=
+                null) {
+      continue;
+    }
+    final file = relativeKey(word.archivePath ?? '');
+    final ofFile = moved.where((m) => relativeKey(m.path) == file);
+    final move = ofFile.where((m) => m.url == word.chapterUrl).firstOrNull;
+    final path = (move ?? ofFile.firstOrNull)?.toPath;
+    final elsewhere = path != null && relativeKey(path) != file;
+    final sections = move == null
+        ? 0
+        : (txtSectionNumber(move.toUrl) ?? 0) -
+              (txtSectionNumber(move.url) ?? 0);
+    if (!renamed && !elsewhere && sections == 0) continue;
+    if (renamed) word.link = to;
+    if (elsewhere) word.archivePath = path;
+    if (sections != 0) {
+      word
+        ..chapterUrl = move!.toUrl
+        ..cfi = shiftTxtCfi(word.cfi, sections);
+    }
+    if (renamed || elsewhere) {
+      word.updatedAt = DateTime.now().millisecondsSinceEpoch;
+    }
+    changed.add(word);
+  }
+  await vocabularyRepository.putAllAsync(changed);
+}
+
 void _giveScanned(Manga row, Manga scanned, Manga before) {
   T changed<T>(T Function(Manga title) of) => of(
     const DeepCollectionEquality().equals(of(scanned), of(before))
@@ -109,6 +175,12 @@ void _giveScanned(Manga row, Manga scanned, Manga before) {
     ..lastUpdate = changed((t) => t.lastUpdate);
 }
 
+int _sectionsOn(Chapter row, Chapter scanned) {
+  if (!isTxtPath(scanned.archivePath)) return 0;
+  final from = txtSectionNumber(row.url), to = txtSectionNumber(scanned.url);
+  return from == null || to == null ? 0 : to - from;
+}
+
 List<Chapter> _freshChapters(
   List<Chapter> scanned,
   Map<int, Chapter> stored, {
@@ -118,7 +190,7 @@ List<Chapter> _freshChapters(
     if (!isStoredId(c.id))
       c..updatedAt = stampAt ?? c.updatedAt
     else if (stored[c.id] case final row?)
-      row
+      _moved(row, _sectionsOn(row, c), c.url)
         ..updatedAt = stampAt != null && chapterSyncedFieldsChanged(row, c)
             ? stampAt
             : row.updatedAt
@@ -130,6 +202,13 @@ List<Chapter> _freshChapters(
         ..depth = c.depth
         ..dateUpload = c.dateUpload,
 ];
+
+Chapter _moved(Chapter row, int by, String? url) => by == 0
+    ? row
+    : (row
+        ..url = url
+        ..position = shiftTxtPlaces(row.position, by)
+        ..annotations = shiftTxtPlaces(row.annotations, by));
 
 Future<void> numberBookFilesAsOne(
   Manga manga,

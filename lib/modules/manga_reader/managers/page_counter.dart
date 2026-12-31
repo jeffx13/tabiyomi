@@ -12,6 +12,9 @@ class PageCounter {
   PageCounter(this.at, this.views, this.place) {
     number.addListener(_announce);
     number.addListener(_countSinceJump);
+    wayBack.addListener(() {
+      if (wayBack.value == null) _endPeek();
+    });
   }
 
   final ReaderPosition at;
@@ -27,12 +30,19 @@ class PageCounter {
 
   final wayBack = WayBack();
 
+  int? _jumpedTo;
+
   void offerWayBack() {
     wayBack.offer(at.readingPlace, shown: number.value);
   }
 
   void update() {
-    final index = at.page?.index;
+    final page = at.page;
+    if (page == null) return;
+    final index = page.index;
+    if (_jumpedTo case final to? when to != index && to != at.lastPageShown) {
+      _endPeek();
+    }
     if (index == null) return;
     if (number.value == index && _chapterId == at.chapter.id) return;
     _chapterId = at.chapter.id;
@@ -62,8 +72,29 @@ class PageCounter {
 
   void jumpTo(int target, {int? from}) {
     final left = from ?? number.value;
+    _jumpedTo = null;
+    at.controller.peek();
     goTo(target);
     wayBack.jumped(from: left, to: target, shown: number.value);
+    if (wayBack.value == null) return _endPeek();
+    unawaited(_settle());
+  }
+
+  Future<void> _settle() async {
+    await WidgetsBinding.instance.endOfFrame;
+    await WidgetsBinding.instance.endOfFrame;
+    if (at.context.mounted) _jumpedTo = number.value;
+  }
+
+  void goBack(int target) {
+    _endPeek(counts: false);
+    wayBack.drop();
+    goTo(target);
+  }
+
+  void _endPeek({bool counts = true}) {
+    _jumpedTo = null;
+    at.controller.endPeek(at.urlModel.pageUrls, counts: counts);
   }
 
   void drag(int value) {

@@ -12,9 +12,7 @@ class TrackerHttpException implements Exception {
   bool get isRefusal =>
       statusCode >= 400 &&
       statusCode < 500 &&
-      statusCode != 401 &&
-      statusCode != 408 &&
-      statusCode != 429;
+      !const {401, 403, 408, 420, 423, 429}.contains(statusCode);
 
   @override
   String toString() => message;

@@ -316,6 +316,7 @@ class _HostState extends ConsumerState<_Host>
     if (goesOn) ended++;
     return goesOn;
   }
+
   @override
   bool get skipsNothing => false;
 

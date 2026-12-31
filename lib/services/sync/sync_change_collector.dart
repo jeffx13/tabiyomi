@@ -39,6 +39,21 @@ int uploadFloor(int? uploadedFrom, int? hubSince, {required int now}) {
       : max(0, from - _resendWindow.inMilliseconds);
 }
 
+typedef AheadRow = List<int>;
+
+Map<String, AheadRow> datedAhead(
+  Map<String, dynamic> response, {
+  required int now,
+}) => {
+  for (final entity in [...syncEntities, 'settings'])
+    for (final row
+        in entity == 'settings'
+            ? [?response[entity]]
+            : response[entity] as List? ?? const [])
+      if ((row as Map)['updatedAt'] case final int at when at > now)
+        '$entity:${row['clientId']}': [at],
+};
+
 class ChangedRows {
   final List<Map<String, dynamic>> categories;
   final List<Map<String, dynamic>> manga;
@@ -159,22 +174,62 @@ class ChangedRows {
           ? settings
           : null,
       removals: UntoldRemovals.read(),
-    );
+    ).._dateAfter(prefs.aheadRows);
   }
 
-  factory ChangedRows.collectAll({required int from}) => ChangedRows._of(
-    categories: categoryRepository.getAll(),
-    manga: mangaRepository.getAll(),
-    chapters: chapterRepository.getAll(),
-    tracks: trackRepository.getAll(),
-    histories: historyRepository.getAll(),
-    updates: updateRepository.getAll(),
-    words: vocabularyRepository.getAll(),
-    picks: TitleChoices.store?.changedSince(0) ?? const {},
-    readingDays: readingDayRepository.getAll(),
-    settings: settingsRepository.current,
-    from: from,
-  );
+  final dated = <String, AheadRow>{};
+
+  /// Date it after the held one, or the host takes it for older
+  void _dateAfter(String? held) {
+    if (held == null) return;
+    final dates = jsonDecode(held) as Map<String, dynamic>;
+    for (final (entity, rows) in [
+      ..._byEntity,
+      ('settings', [?settings]),
+    ]) {
+      for (final row in rows) {
+        final key = '$entity:${row['clientId']}';
+        final other = (dates[key] as List?)?.cast<int>();
+        final own = row['updatedAt'] as int;
+        if (other == null || own >= other.first) continue;
+        final at = other.length > 1 && other[1] == own
+            ? other.first
+            : other.first + 1;
+        dated[key] = [at, own];
+        row['updatedAt'] = at;
+        if (row['data'] case final Map data when entity == 'settings') {
+          data['updatedAt'] = at;
+        }
+      }
+    }
+  }
+
+  List<(String, List<Map<String, dynamic>>)> get _byEntity => [
+    ('categories', categories),
+    ('manga', manga),
+    ('chapters', chapters),
+    ('tracks', tracks),
+    ('updates', updates),
+    ('histories', histories),
+    ('words', words),
+    ('picks', picks),
+    ('readingDays', readingDays),
+  ];
+
+  factory ChangedRows.collectAll({required int from, String? ahead}) =>
+      ChangedRows._of(
+        categories: categoryRepository.getAll(),
+        manga: mangaRepository.getAll(),
+        chapters: chapterRepository.getAll(),
+        tracks: trackRepository.getAll(),
+        histories: historyRepository.getAll(),
+        updates: updateRepository.getAll(),
+        words: vocabularyRepository.getAll(),
+        picks: TitleChoices.store?.changedSince(0) ?? const {},
+        readingDays: readingDayRepository.getAll(),
+        settings: settingsRepository.current,
+        from: from,
+      ).._dateAfter(ahead);
 
   factory ChangedRows._of({
     required List<Category> categories,
@@ -231,17 +286,7 @@ class ChangedRows {
     var chunk = <String, dynamic>{'settings': ?settings};
     var bytes = settings == null ? 0 : encoder.convert(settings).length;
     final chunks = [chunk];
-    for (final (key, rows) in [
-      ('categories', categories),
-      ('manga', manga),
-      ('chapters', chapters),
-      ('tracks', tracks),
-      ('updates', updates),
-      ('histories', histories),
-      ('words', words),
-      ('picks', picks),
-      ('readingDays', readingDays),
-    ]) {
+    for (final (key, rows) in _byEntity) {
       for (final row in rows) {
         final size = encoder.convert(row).length;
         final full = (chunk[key] as List?)?.length == maxRows;

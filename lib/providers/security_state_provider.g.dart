@@ -62,25 +62,22 @@ abstract class _$AppLockEnabledState extends $Notifier<bool> {
   }
 }
 
-/// Tracks whether the app is currently unlocked.
-/// Resets to false when app goes to background (if lock is enabled).
+/// keepAlive: rebuilt as the lock turns on, it would read locked
 
 @ProviderFor(AppUnlockedState)
 final appUnlockedStateProvider = AppUnlockedStateProvider._();
 
-/// Tracks whether the app is currently unlocked.
-/// Resets to false when app goes to background (if lock is enabled).
+/// keepAlive: rebuilt as the lock turns on, it would read locked
 final class AppUnlockedStateProvider
     extends $NotifierProvider<AppUnlockedState, bool> {
-  /// Tracks whether the app is currently unlocked.
-  /// Resets to false when app goes to background (if lock is enabled).
+  /// keepAlive: rebuilt as the lock turns on, it would read locked
   AppUnlockedStateProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'appUnlockedStateProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -101,10 +98,9 @@ final class AppUnlockedStateProvider
   }
 }
 
-String _$appUnlockedStateHash() => r'2499c5d44ffbb889517ac8a87e6aa42a129edaa1';
+String _$appUnlockedStateHash() => r'a603f5644ca223570b76886fd0c15341aebfcbdf';
 
-/// Tracks whether the app is currently unlocked.
-/// Resets to false when app goes to background (if lock is enabled).
+/// keepAlive: rebuilt as the lock turns on, it would read locked
 
 abstract class _$AppUnlockedState extends $Notifier<bool> {
   bool build();

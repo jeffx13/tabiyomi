@@ -182,7 +182,7 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('filters learned late leave a search for words as it is', (
+  testPage('filters learned late leave a search for words as it is', (
     tester,
   ) async {
     answerWeb(
@@ -202,9 +202,7 @@ void main() {
     await closeThen(tester, () => db.sources.putSync(source));
   });
 
-  testWidgets('a source without a Latest list opens on Popular', (
-    tester,
-  ) async {
+  testPage('a source without a Latest list opens on Popular', (tester) async {
     await show(
       tester,
       MangaHomeScreen(source: source, isLatest: true),
@@ -214,7 +212,7 @@ void main() {
     expect(asked, ['popular 1']);
   });
 
-  testWidgets('a search opened and closed unused leaves the list alone', (
+  testPage('a search opened and closed unused leaves the list alone', (
     tester,
   ) async {
     await show(tester, MangaHomeScreen(source: source, isLatest: true));
@@ -240,7 +238,7 @@ void main() {
     expect(find.text('Popular title'), findsOneWidget);
   });
 
-  testWidgets('words that find nothing here can be tried everywhere', (
+  testPage('words that find nothing here can be tried everywhere', (
     tester,
   ) async {
     final router = GoRouter(
@@ -277,7 +275,7 @@ void main() {
     expect(find.text('everywhere nothing manga'), findsOneWidget);
   });
 
-  testWidgets('a page that repeats the last one adds only what is new', (
+  testPage('a page that repeats the last one adds only what is new', (
     tester,
   ) async {
     await show(
@@ -310,7 +308,7 @@ void main() {
     expect(asked, ['popular 1', 'popular 2', 'popular 3']);
   });
 
-  testWidgets("leaving the source's settings asks for its list again", (
+  testPage("leaving the source's settings asks for its list again", (
     tester,
   ) async {
     var domain = 'Old';
@@ -351,7 +349,7 @@ void main() {
     expect(find.text('Old title'), findsNothing);
   });
 
-  testWidgets('a source uninstalled in its settings closes its page too', (
+  testPage('a source uninstalled in its settings closes its page too', (
     tester,
   ) async {
     final router = GoRouter(
@@ -391,7 +389,7 @@ void main() {
     expect(find.text('Browse'), findsOneWidget);
   });
 
-  testWidgets("a creator's works come from the source's filter for them, else "
+  testPage("a creator's works come from the source's filter for them, else "
       'from a search by name, and can be looked for everywhere', (
     tester,
   ) async {
@@ -433,7 +431,7 @@ void main() {
     expect(find.text('everywhere Murata'), findsOneWidget);
   });
 
-  testWidgets('a list that fails says what to do, on any of its pages', (
+  testPage('a list that fails says what to do, on any of its pages', (
     tester,
   ) async {
     await show(
@@ -463,7 +461,7 @@ void main() {
     expect(find.text(l10n.source_advice_site_not_found), findsOneWidget);
   });
 
-  testWidgets("what is added from a source's own page of a tracker's search "
+  testPage("what is added from a source's own page of a tracker's search "
       'is linked to the entry', (tester) async {
     final links = _Links();
     await show(
@@ -483,7 +481,7 @@ void main() {
     await handOverQueue(tester);
   });
 
-  testWidgets('so is what is added from the page of a source that answered '
+  testPage('so is what is added from the page of a source that answered '
       'the search with nothing', (tester) async {
     final links = _Links();
     await show(
@@ -508,7 +506,7 @@ void main() {
     await handOverQueue(tester);
   });
 
-  testWidgets('a global search notices the pinned switch and new sources', (
+  testPage('a global search notices the pinned switch and new sources', (
     tester,
   ) async {
     db.writeTxnSync(
@@ -547,7 +545,7 @@ void main() {
     await closeThen(tester, () => db.settings.putSync(Settings()));
   });
 
-  testWidgets('a global search asks again for the same words', (tester) async {
+  testPage('a global search asks again for the same words', (tester) async {
     await show(tester, const GlobalSearchScreen(itemType: ItemType.manga));
     expect(asked, ['popular 1']);
     await submit(tester, ' down ');
@@ -559,7 +557,7 @@ void main() {
     expect(asked.where((a) => a == 'search slime'), hasLength(2));
   });
 
-  testWidgets('a source whose site checks for a person is asked again once '
+  testPage('a source whose site checks for a person is asked again once '
       'it lets one in', (tester) async {
     addTearDown(siteChecks.forget);
     await show(tester, const GlobalSearchScreen(itemType: ItemType.manga));
@@ -573,7 +571,7 @@ void main() {
     expect(find.textContaining('with no results'), findsNothing);
   }, variant: onIPhone);
 
-  testWidgets('one tap asks the sources that failed again, and only those', (
+  testPage('one tap asks the sources that failed again, and only those', (
     tester,
   ) async {
     final others = [
@@ -612,7 +610,7 @@ void main() {
     await closeThen(tester, () => db.sources.deleteAllSync([2, 3]));
   });
 
-  testWidgets('a search asks only for the covers near sight', (tester) async {
+  testPage('a search asks only for the covers near sight', (tester) async {
     useTestFolders();
     final asksCovers = <String>{};
     answerWeb((request) async {
@@ -642,7 +640,7 @@ void main() {
     expect(asksCovers.length, lessThan(14));
   });
 
-  testWidgets('a source that answers late does not push the results down', (
+  testPage('a source that answers late does not push the results down', (
     tester,
   ) async {
     final other = Source(
@@ -670,7 +668,7 @@ void main() {
     await closeThen(tester, () => db.sources.deleteSync(2));
   });
 
-  testWidgets('a global search keeps what has answered above what has not', (
+  testPage('a global search keeps what has answered above what has not', (
     tester,
   ) async {
     final others = [

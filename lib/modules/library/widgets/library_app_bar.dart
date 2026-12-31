@@ -137,6 +137,7 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
           ? SearchInBar(
               controller: query,
               onBack: onSearchClosed,
+              autofocus: query.text.isEmpty,
               onChanged: (_) => onQuery(),
             )
           : IconButton(

@@ -222,6 +222,7 @@ void main() {
     int news() => container.read(updatesBadgeProvider);
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
 
+    await pumpUntil(tester, () => news() > 0, what: 'the news');
     container.read(activityKindProvider.notifier).show(ItemType.manga);
     location.go('/updates');
     await pumpUntil(

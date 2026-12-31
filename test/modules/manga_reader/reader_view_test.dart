@@ -975,6 +975,7 @@ void main() {
     bool incognito = false,
     bool online = false,
     Future<void>? arriving,
+    bool shortStrip = false,
   }) async {
     final manga = testManga(
       source: 'src',
@@ -1003,7 +1004,9 @@ void main() {
           ..personalReaderModeList = [
             PersonalReaderMode()
               ..mangaId = manga.id
-              ..readerMode = ReaderMode.ltr,
+              ..readerMode = shortStrip
+                  ? ReaderMode.verticalContinuous
+                  : ReaderMode.ltr,
           ]
           ..personalPageModeList = [
             if (pageMode != null)
@@ -1026,7 +1029,11 @@ void main() {
       }
       final image = await recorder.endRecording().toImage(
         panels ? 600 : 20,
-        panels ? 900 : 30,
+        panels
+            ? 900
+            : shortStrip
+            ? 2
+            : 30,
       );
       return (await image.toByteData(format: ui.ImageByteFormat.png))!;
     });
@@ -1098,7 +1105,8 @@ void main() {
       ),
     );
     unawaited(router.push('/mangaReaderView', extra: ids[at]));
-    await pumpUntil(tester, () => find.byType(PageView).evaluate().isNotEmpty);
+    final view = shortStrip ? ImageViewVertical : PageView;
+    await pumpUntil(tester, () => find.byType(view).evaluate().isNotEmpty);
     await tester.pump(const Duration(seconds: 1));
     return ids;
   }
@@ -1316,6 +1324,66 @@ void main() {
     await tapAt(tester, next);
     expect(find.text('Back to page 3'), findsNothing);
     await tester.pump(const Duration(seconds: 5));
+    await close(tester);
+  });
+
+  for (final (then, read) in [
+    ('gone back from', false),
+    ('turned on from', true),
+    ('closed on', true),
+    ('kept by closing the way back', true),
+  ]) {
+    testWidgets('the last page jumped to and $then', (tester) async {
+      final ids = await openSeries(tester, chapters: [12]);
+      await tapAt(tester, middle);
+      final bar = tester.widget<ReaderBottomBar>(find.byType(ReaderBottomBar));
+      bar.onSliderChanged(11);
+      await tester.pump();
+      bar.onSliderChangeEnd(11);
+      await tester.pump(const Duration(seconds: 5));
+      await written(tester);
+      expect(isReadStored(ids[0]), isFalse);
+
+      if (then == 'gone back from') {
+        await tester.tap(find.text('Back to page 1'));
+        await tester.pump(const Duration(seconds: 5));
+      } else if (then == 'turned on from') {
+        await tapAt(tester, middle);
+        await tapAt(tester, previous);
+        expect(shownPage(tester), 10);
+      } else if (then == 'kept by closing the way back') {
+        await tester.tap(find.byTooltip('Delete'));
+        await tester.pump(const Duration(seconds: 1));
+      } else {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await written(tester);
+      expect(isReadStored(ids[0]), read);
+      await close(tester);
+    });
+  }
+
+  testWidgets('in a strip too, the last page jumped to is only looked at', (
+    tester,
+  ) async {
+    final ids = await openSeries(tester, chapters: [12], shortStrip: true);
+    await tapAt(tester, middle);
+    final bar = tester.widget<ReaderBottomBar>(find.byType(ReaderBottomBar));
+    bar.onSliderChanged(11);
+    await tester.pump();
+    bar.onSliderChangeEnd(11);
+    // No file can be read yet, so no page has its height
+    for (var i = 0; i < 5; i++) {
+      await aMoment(tester);
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await written(tester);
+    expect(isReadStored(ids[0]), isFalse);
+    await tester.tap(find.byTooltip('Delete'));
+    await tester.pump(const Duration(seconds: 1));
+    await written(tester);
+    expect(isReadStored(ids[0]), isTrue);
     await close(tester);
   });
 

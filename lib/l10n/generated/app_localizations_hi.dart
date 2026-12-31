@@ -1870,9 +1870,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get backup_and_restore => 'बैकअप और पुनर्स्थापना';
 
   @override
-  String get create_backup => 'बैकअप बनाएँ';
-
-  @override
   String get backup_contents => 'बैकअप में क्या शामिल है';
 
   @override
@@ -2488,9 +2485,6 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get backup_lock_info =>
       'इस पासवर्ड के बिना फ़ाइल कोई नहीं खोल सकता, आपकी लाइब्रेरी वापस पाने के लिए भी नहीं। इसे सुरक्षित जगह रखें।';
-
-  @override
-  String get backup_use_saved_password => 'मेरा बैकअप पासवर्ड इस्तेमाल करें';
 
   @override
   String get backup_creating => 'बैकअप बन रहा है…';
@@ -3370,7 +3364,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'इससे लोकल फ़ोल्डरों और आर्काइव के शीर्षक आपकी लाइब्रेरी से हट जाते हैं। फ़ोल्डर वाले शीर्षकों का इतिहास और पढ़ने की प्रगति बनी रहती है और अगला स्कैन उन्हें वापस नहीं जोड़ता। इंपोर्ट किए गए शीर्षक अपने इतिहास और ऐप में रखी उनकी फ़ाइलों की कॉपी के साथ हट जाते हैं; आपके फ़ोल्डरों की फ़ाइलें बनी रहती हैं।';
+      'इससे लोकल फ़ोल्डरों और आर्काइव के शीर्षक आपकी लाइब्रेरी से हट जाते हैं। फ़ोल्डर वाले शीर्षकों का इतिहास और पढ़ने की प्रगति बनी रहती है और अगला स्कैन उन्हें वापस नहीं जोड़ता। इंपोर्ट किए गए शीर्षक अपने इतिहास और ऐप में रखी उनकी फ़ाइलों की कॉपी के साथ हमेशा के लिए हट जाते हैं; आपके फ़ोल्डरों की फ़ाइलें बनी रहती हैं।';
 
   @override
   String get custom => 'कस्टम';
@@ -5179,6 +5173,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get sound_text_bad => 'उस फ़ाइल में कोई पाठ नहीं मिला';
+
+  @override
+  String sound_text_over(String names) {
+    return 'इनके लिए कोई फ़ाइल नहीं बची: $names';
+  }
 
   @override
   String get sound_text_show => 'पाठ दिखाएँ';

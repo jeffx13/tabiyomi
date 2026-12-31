@@ -143,7 +143,7 @@ class ReaderOverPage extends ConsumerWidget {
                 wayBack: counter.wayBack,
                 dragged: counter.dragged,
                 barsShown: chrome.barsShown,
-                onBack: counter.goTo,
+                onBack: counter.goBack,
               ),
               ReaderAutoScrollButton(
                 isContinuousMode: mode.isVerticalContinuous,

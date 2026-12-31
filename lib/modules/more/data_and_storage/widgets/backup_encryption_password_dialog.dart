@@ -21,19 +21,14 @@ Widget _eye(AppLocalizations l10n, bool obscure, VoidCallback onPressed) =>
       onPressed: onPressed,
     );
 
-Future<({String? password})?> showBackupLockDialog(
-  BuildContext context, {
-  required bool offerStored,
-}) {
-  return showDialog<({String? password})>(
-    context: context,
-    builder: (context) => _BackupLockDialog(offerStored: offerStored),
-  );
-}
+Future<String?> showBackupLockDialog(BuildContext context) =>
+    showDialog<String>(
+      context: context,
+      builder: (context) => const _BackupLockDialog(),
+    );
 
 class _BackupLockDialog extends StatefulWidget {
-  final bool offerStored;
-  const _BackupLockDialog({required this.offerStored});
+  const _BackupLockDialog();
 
   @override
   State<_BackupLockDialog> createState() => _BackupLockDialogState();
@@ -42,7 +37,6 @@ class _BackupLockDialog extends StatefulWidget {
 class _BackupLockDialogState extends State<_BackupLockDialog> {
   final _password = TextEditingController();
   final _again = TextEditingController();
-  late bool _stored = widget.offerStored;
   bool _obscure = true;
 
   @override
@@ -52,12 +46,11 @@ class _BackupLockDialogState extends State<_BackupLockDialog> {
     super.dispose();
   }
 
-  bool get _ready =>
-      _stored || (_password.text.isNotEmpty && _password.text == _again.text);
+  bool get _ready => _password.text.isNotEmpty && _password.text == _again.text;
 
   void _submit() {
     if (!_ready) return;
-    Navigator.pop(context, (password: _stored ? null : _password.text));
+    Navigator.pop(context, _password.text);
   }
 
   @override
@@ -70,44 +63,35 @@ class _BackupLockDialogState extends State<_BackupLockDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(l10n.backup_lock_info),
-          if (widget.offerStored)
-            ShioriSwitchRow(
-              title: l10n.backup_use_saved_password,
-              value: _stored,
-              onChanged: (value) => setState(() => _stored = value),
-            ),
-          if (!_stored) ...[
-            const SizedBox(height: ShioriSpace.s8),
-            TextField(
-              controller: _password,
-              obscureText: _obscure,
-              autofocus: true,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: l10n.password,
-                suffixIcon: _eye(
-                  l10n,
-                  _obscure,
-                  () => setState(() => _obscure = !_obscure),
-                ),
+          const SizedBox(height: ShioriSpace.s8),
+          TextField(
+            controller: _password,
+            obscureText: _obscure,
+            autofocus: true,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              labelText: l10n.password,
+              suffixIcon: _eye(
+                l10n,
+                _obscure,
+                () => setState(() => _obscure = !_obscure),
               ),
-              onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: ShioriSpace.s8),
-            TextField(
-              controller: _again,
-              obscureText: _obscure,
-              decoration: InputDecoration(
-                labelText: l10n.confirm_password,
-                errorText:
-                    _again.text.isNotEmpty && _again.text != _password.text
-                    ? l10n.passwords_do_not_match
-                    : null,
-              ),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _submit(),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: ShioriSpace.s8),
+          TextField(
+            controller: _again,
+            obscureText: _obscure,
+            decoration: InputDecoration(
+              labelText: l10n.confirm_password,
+              errorText: _again.text.isNotEmpty && _again.text != _password.text
+                  ? l10n.passwords_do_not_match
+                  : null,
             ),
-          ],
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _submit(),
+          ),
         ],
       ),
       actions: [

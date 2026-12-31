@@ -378,6 +378,7 @@ class _ChangeSourceScreenState extends ConsumerState<ChangeSourceScreen> {
             ? l10n.ok
             : l10n.migrate,
         compare: !adds,
+        saysTwin: !widget.pick,
         needsChapters: !adds,
         onConfirm: (dialog, picked, preview) async {
           if (adds) return _add(dialog, match.source, picked);

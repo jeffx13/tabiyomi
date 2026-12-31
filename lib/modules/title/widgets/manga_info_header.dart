@@ -7,7 +7,6 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/modules/library/library_search.dart';
-import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/modules/title/counting.dart';
 import 'package:mangayomi/modules/title/detail_overflow_actions.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
@@ -57,7 +56,8 @@ class MangaInfoHeader extends ConsumerStatefulWidget {
   ConsumerState<MangaInfoHeader> createState() => _MangaInfoHeaderState();
 }
 
-class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
+class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader>
+    with AutomaticKeepAliveClientMixin {
   late final _tracks = trackRepository.watchByMangaId(widget.manga.id!);
   bool _expanded = false;
   bool _allGenres = false;
@@ -68,7 +68,11 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
       : math.min(6, widget.manga.genre!.length);
 
   @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
     final l10n = l10nLocalizations(context)!;
     final ink = context.shiori.color.ink0;
     final selecting = ref.watch(isLongPressedStateProvider);
@@ -175,23 +179,21 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
 
   void _selectGenre(int index, int value, AppLocalizations l10n) {
     final genre = widget.manga.genre![index];
-    if (value == 0) {
-      context.go(
-        libraryRouteFor(widget.manga.itemType),
-        extra: LibrarySearch(genre),
-      );
-      return;
-    }
-
+    final inLibrary = value == 0;
     final source = sourceOf(widget.manga, installedOnly: false);
-    if (source == null) {
+    if (!inLibrary && source == null) {
       botToast(l10n.source_not_installed_named(widget.manga.source ?? ''));
       return;
     }
     // Clear the selection, or the next page keeps its bars
     ref.read(isLongPressedStateProvider.notifier).update(false);
     ref.read(chaptersListStateProvider.notifier).clear();
-    context.push('/mangaHomeGenre', extra: (source, genre));
+    inLibrary
+        ? context.push(
+            '/librarySearch',
+            extra: (widget.manga.itemType, LibrarySearch(genre)),
+          )
+        : context.push('/mangaHomeGenre', extra: (source, genre));
   }
 
   ImageProvider _fullCover() => widget.manga.customCoverImage != null

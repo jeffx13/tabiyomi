@@ -61,6 +61,7 @@ class PlaceKeeper {
     _soon?.cancel();
     if (_left.overtaken(at.chapter, at.readIndex)) return;
     writeHistory(leaving: switching);
+    at.controller.endPeek(at.urlModel.pageUrls);
     savePage();
   }
 

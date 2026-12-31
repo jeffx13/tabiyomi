@@ -297,4 +297,48 @@ void main() {
     await tester.pumpAndSettle();
     await unmountAndClose(tester, db);
   });
+
+  testWidgets('the comparison says that two titles of the library become one', (
+    tester,
+  ) async {
+    useScreen(tester, const Size(400, 900));
+    final manga = seed(['Demo']);
+    db.writeTxnSync(
+      () => db.mangas.putSync(
+        testManga(id: 2, name: 'Kept', sourceId: 10, link: '/another'),
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          searchProvider.overrideWith(
+            (ref, args) async => MPages(
+              list: [MManga(name: 'Another', link: '/another')],
+            ),
+          ),
+          getDetailProvider.overrideWith(
+            (ref, args) async => MManga(chapters: upTo(3)),
+          ),
+        ],
+        child: testApp(ChangeSourceScreen(manga: manga)),
+      ),
+    );
+    await pumpUntil(
+      tester,
+      () => find.text('Demo · English').evaluate().isNotEmpty,
+      what: 'the source',
+    );
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(ChangeSourceScreen)),
+    )!;
+    await tester.tap(find.text('Demo · English'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(l10n.mass_migration_becomes_one('Kept', 'Demo')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text(l10n.cancel));
+    await tester.pumpAndSettle();
+    await unmountAndClose(tester, db);
+  });
 }

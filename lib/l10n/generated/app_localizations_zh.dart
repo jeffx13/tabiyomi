@@ -1775,9 +1775,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backup_and_restore => '备份和恢复';
 
   @override
-  String get create_backup => '创建备份';
-
-  @override
   String get backup_contents => '备份内容';
 
   @override
@@ -2373,9 +2370,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backup_lock_info => '没有这个密码，任何人都打不开此文件，连书架也无法找回。请妥善保管。';
-
-  @override
-  String get backup_use_saved_password => '使用我的备份密码';
 
   @override
   String get backup_creating => '正在创建备份…';
@@ -3209,7 +3203,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      '这将从书架中移除本地文件夹和压缩包中的作品。文件夹中的作品会保留历史记录和阅读进度，下次扫描时不会重新添加。导入的作品会连同历史记录和应用保存的文件副本一起删除；你文件夹里的文件不会删除。';
+      '这将从书架中移除本地文件夹和压缩包中的作品。文件夹中的作品会保留历史记录和阅读进度，下次扫描时不会重新添加。导入的作品会连同历史记录和应用保存的文件副本一起永久删除；你文件夹里的文件不会删除。';
 
   @override
   String get custom => '自定义';
@@ -4749,6 +4743,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sound_text_bad => '该文件中没有找到文本';
+
+  @override
+  String sound_text_over(String names) {
+    return '没有可对应的文件：$names';
+  }
 
   @override
   String get sound_text_show => '显示文本';

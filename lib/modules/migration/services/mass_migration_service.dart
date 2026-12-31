@@ -266,6 +266,11 @@ List<String> lossesInWords(
     l10n.migrate_loses_marks(countOfChapters(l10n, kind, lost.marks)),
 ];
 
+Manga? twinInLibrary(Manga title, Source source, String? link) =>
+    mangaRepository
+        .titlesAt(source, {?link, ?title.link})
+        .firstWhereOrNull((t) => t.id != title.id && (t.favorite ?? false));
+
 String becomesOneInWords(AppLocalizations l10n, ItemType kind, Manga other) =>
     (kind == ItemType.anime
     ? l10n.mass_migration_becomes_one_episodes

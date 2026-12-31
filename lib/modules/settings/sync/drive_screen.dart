@@ -71,6 +71,7 @@ class _DriveScreenState extends ConsumerState<DriveScreen> {
     await connectStorage(
       context,
       ref,
+      kind: SyncPreference.googleDrive,
       connect: (onWorks) => connectDrive(
         ref,
         client,

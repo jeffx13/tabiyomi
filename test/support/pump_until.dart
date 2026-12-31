@@ -78,3 +78,15 @@ Future<void> unmountAndClose(WidgetTester tester, Isar db) async {
     what: 'the database to close',
   );
 }
+
+/// Page reads must finish inside the test or closing the DB hangs forever
+void testPage(
+  String name,
+  WidgetTesterCallback body, {
+  TestVariant<Object?> variant = const DefaultTestVariant(),
+}) => testWidgets(name, (tester) async {
+  await body(tester);
+  await tester.pumpWidget(const SizedBox());
+  await handOverQueue(tester);
+  await pumpFrames(tester, 6);
+}, variant: variant);

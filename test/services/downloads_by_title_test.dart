@@ -136,6 +136,13 @@ void main() {
     expect(isDoneWith(chapter()), isTrue);
     expect(isDoneWith(chapter(read: false)), isFalse);
     expect(isDoneWith(chapter(kept: true)), isFalse);
+    for (final (mark, goes) in [
+      ('{"id":"a","kind":"bookmark"}', false),
+      ('{"id":"a","kind":"bookmark","deleted":true}', true),
+      ('{"id":"a","kind":"highlight","text":"bookmark"}', true),
+    ]) {
+      expect(isDoneWith(chapter()..annotations = '[$mark]'), goes);
+    }
     expect(isDoneWith(chapter(page: '7')), isFalse);
   });
 

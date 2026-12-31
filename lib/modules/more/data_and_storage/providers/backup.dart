@@ -86,7 +86,6 @@ Future<void> createBackup(
   bool scheduled = false,
   bool signIns = false,
   String? password,
-  bool closes = true,
 }) async {
   final compression = container.read(backupCompressionLevelProvider);
   final compressionLevel = compression.clamp(0, 9).toInt();
@@ -124,7 +123,6 @@ Future<void> createBackup(
       final origin = box == null
           ? null
           : box.localToGlobal(Offset.zero) & box.size;
-      if (closes) Navigator.pop(context);
       botToast(
         l10n.backup_created,
         tone: ShioriToastTone.success,

@@ -67,7 +67,7 @@ Future<BookText?> bookTextOf(Chapter file, Video sound, Track? given) async {
 
 typedef Picked = ({String path, String name});
 
-Future<bool> keepBookTexts(
+Future<({bool bad, List<String> over})> keepBookTexts(
   List<Picked> picked, {
   required List<Chapter> files,
   required Chapter playing,
@@ -75,29 +75,41 @@ Future<bool> keepBookTexts(
   String base(String path) => p.basenameWithoutExtension(path).toLowerCase();
   final ordered = [...picked]
     ..sort((a, b) => base(a.name).compareTo(base(b.name)));
-  var all = true, replaced = false;
-  for (final (i, one) in ordered.indexed) {
-    final named = files
-        .where((f) => base(f.archivePath ?? f.name ?? '') == base(one.name))
-        .firstOrNull;
-    final file =
-        named ??
-        (ordered.length == files.length && files.length > 1
-            ? files[i]
-            : playing);
+  final named = {
+    for (final one in ordered)
+      one: files
+          .where((f) => base(f.archivePath ?? f.name ?? '') == base(one.name))
+          .firstOrNull,
+  };
+  final taken = {for (final file in named.values) ?file?.id};
+  final from = files.indexWhere((f) => f.id == playing.id);
+  final free = [
+    for (final f in files.skip(
+      ordered.length == files.length || from < 0 ? 0 : from,
+    ))
+      if (!taken.contains(f.id)) f,
+  ].iterator;
+  var bad = false, replaced = false;
+  final over = <String>[];
+  for (final one in ordered) {
     final text = isTextFile(one.name)
         ? await readBookText(one.path, name: one.name)
         : null;
     if (text == null) {
-      all = false;
-    } else {
-      if (!replaced) {
-        BookListening.instance.cancel();
-        BookVoice.instance.keepBook(playing.mangaId!, null);
-        replaced = true;
-      }
-      BookVoice.instance.keepText(file, text);
+      bad = true;
+      continue;
     }
+    final file = named[one] ?? (free.moveNext() ? free.current : null);
+    if (file == null) {
+      over.add(one.name);
+      continue;
+    }
+    if (!replaced) {
+      BookListening.instance.cancel();
+      BookVoice.instance.keepBook(playing.mangaId!, null);
+      replaced = true;
+    }
+    BookVoice.instance.keepText(file, text);
   }
-  return all;
+  return (bad: bad, over: over);
 }

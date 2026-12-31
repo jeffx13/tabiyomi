@@ -1915,9 +1915,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backup_and_restore => 'Резервное копирование и восстановление';
 
   @override
-  String get create_backup => 'Создать резервную копию';
-
-  @override
   String get backup_contents => 'Содержимое резервной копии';
 
   @override
@@ -2537,9 +2534,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get backup_lock_info =>
       'Без этого пароля файл никто не откроет, даже чтобы вернуть вашу библиотеку. Сохраните его в надёжном месте.';
-
-  @override
-  String get backup_use_saved_password => 'Мой пароль резервных копий';
 
   @override
   String get backup_creating => 'Создание резервной копии…';
@@ -3481,7 +3475,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Тайтлы из локальных папок и архивов будут убраны из библиотеки. История и прогресс чтения тайтлов из папок сохраняются, и следующее сканирование не добавит их снова. Импортированные тайтлы удаляются вместе с историей и копиями их файлов, хранящимися в приложении; файлы в ваших папках останутся.';
+      'Тайтлы из локальных папок и архивов будут убраны из библиотеки. История и прогресс чтения тайтлов из папок сохраняются, и следующее сканирование не добавит их снова. Импортированные тайтлы удаляются навсегда вместе с историей и копиями их файлов, хранящимися в приложении; файлы в ваших папках останутся.';
 
   @override
   String get custom => 'Пользовательский';
@@ -5267,6 +5261,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get sound_text_bad => 'В этом файле текст не найден';
+
+  @override
+  String sound_text_over(String names) {
+    return 'Не осталось файла для: $names';
+  }
 
   @override
   String get sound_text_show => 'Показать текст';

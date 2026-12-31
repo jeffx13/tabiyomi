@@ -31,6 +31,8 @@ class BookNotes {
 
   bool _toldIncognito = false;
 
+  final removedInList = <String, (BookAnnotation, int)>{};
+
   VoidCallback? _closeUndo;
 
   List<(BookAnnotation, int)> get all => [

@@ -1875,9 +1875,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get backup_and_restore => 'Cadangan dan Pulihkan';
 
   @override
-  String get create_backup => 'Buat cadangan';
-
-  @override
   String get backup_contents => 'Isi cadangan';
 
   @override
@@ -2496,9 +2493,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get backup_lock_info =>
       'Tanpa kata sandi ini, tidak ada yang bisa membuka file-nya, bahkan untuk mengembalikan perpustakaan Anda. Simpan di tempat yang aman.';
-
-  @override
-  String get backup_use_saved_password => 'Pakai kata sandi cadangan saya';
 
   @override
   String get backup_creating => 'Membuat cadangan…';
@@ -3386,7 +3380,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Ini mengeluarkan judul dari folder dan arsip lokal dari perpustakaan Anda. Judul folder tetap menyimpan riwayat dan progres membacanya dan tidak ditambahkan lagi oleh pemindaian berikutnya. Judul yang diimpor dihapus beserta riwayatnya dan salinan file yang disimpan aplikasi; file di folder Anda tetap ada.';
+      'Ini mengeluarkan judul dari folder dan arsip lokal dari perpustakaan Anda. Judul folder tetap menyimpan riwayat dan progres membacanya dan tidak ditambahkan lagi oleh pemindaian berikutnya. Judul yang diimpor dihapus permanen beserta riwayatnya dan salinan file yang disimpan aplikasi; file di folder Anda tetap ada.';
 
   @override
   String get custom => 'Kustom';
@@ -5196,6 +5190,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get sound_text_bad => 'Tidak ada teks di berkas itu';
+
+  @override
+  String sound_text_over(String names) {
+    return 'Tidak ada berkas tersisa untuk: $names';
+  }
 
   @override
   String get sound_text_show => 'Tampilkan teks';

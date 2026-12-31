@@ -333,6 +333,7 @@ class SyncServer extends _$SyncServer {
     String? sessionToken;
     var chunkIndex = 0;
     final waiting = <String, List<Map<String, dynamic>>>{};
+    final ahead = <String, AheadRow>{};
     // Older hosts leave words, title choices and reading days out of responses
     var tookWords = false, tookPicks = false, tookDays = false;
 
@@ -366,6 +367,9 @@ class SyncServer extends _$SyncServer {
         }
       }
       _trackDownloadProgress(progress, response);
+      ahead.addAll(
+        datedAhead(response, now: DateTime.now().millisecondsSinceEpoch),
+      );
 
       if (over != null || since == 0) {
         final dropped = response.remove('tombstones') as Map?;
@@ -422,11 +426,16 @@ class SyncServer extends _$SyncServer {
         if (syncedAt != null) {
           final hold =
               (over != null || keepsDeletions) && passedOver && heldSince > 0;
+          for (final MapEntry(:key, :value) in {...?changed?.dated}.entries) {
+            if ((ahead[key]?.first ?? 0) <= value.first) ahead[key] = value;
+          }
           await ref
               .read(synchingProvider(syncId: syncId).notifier)
               .setSynced(
                 since: hold ? heldSince : syncedAt,
                 rowsSince: hold ? syncedAt : null,
+                sentAll: over != null,
+                ahead: ahead,
                 lastSync: DateTime.now().millisecondsSinceEpoch,
                 uploadedFrom: startedAt,
                 wordsSince: startedAt != null && tookWords ? startedAt : null,
@@ -476,7 +485,7 @@ class SyncServer extends _$SyncServer {
     final prefs = ref.read(synchingProvider(syncId: syncId));
     return _syncLoop(
       since: prefs.since ?? 0,
-      changed: ChangedRows.collectAll(from: at),
+      changed: ChangedRows.collectAll(from: at, ahead: prefs.aheadRows),
       startedAt: DateTime.now().millisecondsSinceEpoch,
       over: at,
     );

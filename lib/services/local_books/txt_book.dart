@@ -266,6 +266,39 @@ String txtSectionId(int i) => 's$i';
 
 String txtSectionPath(int i) => 'text/s$i.xhtml';
 
+bool isTxtPath(String? path) => (path ?? '').toLowerCase().endsWith('.txt');
+
+int? txtSectionNumber(String? id) =>
+    int.tryParse(RegExp(r'^s(\d+)$').firstMatch(id ?? '')?[1] ?? '');
+
+String? shiftTxtCfi(String? cfi, int by) => cfi?.replaceFirstMapped(
+  RegExp(r'^epubcfi\(/6/(\d+)(\[[^\]]*\])?!'),
+  (m) => 'epubcfi(/6/${int.parse(m[1]!) + 2 * by}!',
+);
+
+String? shiftTxtPlaces(String? json, int by) {
+  if (json == null || by == 0) return json;
+  Object? moved(Object? value, [String? field]) => switch (value) {
+    Map<String, dynamic>() => {
+      for (final MapEntry(:key, :value) in value.entries)
+        key: moved(value, key),
+    },
+    List() => [for (final each in value) moved(each)],
+    String() when field == 'cfi' => shiftTxtCfi(value, by),
+    String() when field == 'section' || field == 'sectionId' =>
+      switch (txtSectionNumber(value)) {
+        final n? when n + by >= 0 => txtSectionId(n + by),
+        _ => value,
+      },
+    _ => value,
+  };
+  try {
+    return jsonEncode(moved(jsonDecode(json)));
+  } on FormatException {
+    return json;
+  }
+}
+
 String _escape(String s) => s
     .replaceAll(RegExp('[\u0000-\u0008\u000b\u000c\u000e-\u001f]'), '')
     .replaceAll('&', '&amp;')

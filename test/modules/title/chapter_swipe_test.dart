@@ -6,6 +6,8 @@ import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_swipe.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
+import '../../support/titles.dart';
 
 void main() {
   late Isar db;
@@ -56,6 +59,44 @@ void main() {
     busy.complete();
     await handOverQueue(tester);
     expect(db.chapters.getSync(1)?.isRead, isTrue);
+  });
+
+  testWidgets('a chapter waiting for its download offers none', (tester) async {
+    final manga = testManga(id: 1, source: 'Demo', sourceId: 1);
+    final chapter = Chapter(id: 1, mangaId: 1, name: 'Chapter 1')
+      ..manga.value = manga;
+    db.writeTxnSync(() {
+      db.sources.putSync(
+        Source(id: 1, name: 'Demo', lang: 'en', isAdded: true),
+      );
+      db.mangas.putSync(manga);
+      db.chapters.putSync(chapter);
+      db.settings.putSync(
+        Settings()..chapterSwipeStartAction = ChapterSwipeAction.download.index,
+      );
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        child: testApp(
+          Scaffold(
+            body: ChapterSwipe(
+              chapter: chapter,
+              builder: (_) => const SizedBox(width: 400, height: 60),
+            ),
+          ),
+        ),
+      ),
+    );
+    DismissDirection offered() =>
+        tester.widget<Dismissible>(find.byType(Dismissible)).direction;
+    expect(offered(), DismissDirection.horizontal);
+    scheduleDownload(1);
+    addTearDown(() => unscheduleDownload(1));
+    await tester.pump();
+    expect(offered(), DismissDirection.endToStart);
+    unscheduleDownload(1);
+    await tester.pump();
+    expect(offered(), DismissDirection.horizontal);
   });
 
   testWidgets('a swipe saves the title too, whose badges count it', (

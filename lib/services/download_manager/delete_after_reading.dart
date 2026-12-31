@@ -27,7 +27,7 @@ Chapter? chapterToDeleteAfterReading(
     final kind = current.manga.value?.itemType ?? ItemType.manga;
     if (!isFinished(kind, target)) return null;
   }
-  if (!deleteBookmarked && (target.isBookmarked ?? false)) return null;
+  if (!deleteBookmarked && target.hasBookmark) return null;
   return target;
 }
 
@@ -97,7 +97,7 @@ class PendingDownloadDeletions {
     for (final chapter in chapters) {
       try {
         if (!bookmarkedToo &&
-            (chapterRepository.findByIdSync(chapter.id!)?.isBookmarked ??
+            (chapterRepository.findByIdSync(chapter.id!)?.hasBookmark ??
                 false)) {
           continue;
         }

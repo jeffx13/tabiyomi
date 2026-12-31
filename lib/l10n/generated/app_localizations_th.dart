@@ -1861,9 +1861,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get backup_and_restore => 'การสำรองและกู้คืนข้อมูล';
 
   @override
-  String get create_backup => 'สร้างข้อมูลสำรอง';
-
-  @override
   String get backup_contents => 'สิ่งที่สำรองไว้';
 
   @override
@@ -2479,9 +2476,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get backup_lock_info =>
       'ไม่มีใครเปิดไฟล์ได้หากไม่มีรหัสผ่านนี้ แม้แต่เพื่อนำชั้นหนังสือของคุณกลับมา เก็บไว้ในที่ปลอดภัย';
-
-  @override
-  String get backup_use_saved_password => 'ใช้รหัสผ่านสำรองข้อมูลของฉัน';
 
   @override
   String get backup_creating => 'กำลังสร้างข้อมูลสำรอง…';
@@ -3358,7 +3352,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'การนี้จะนำเรื่องจากโฟลเดอร์ในเครื่องและไฟล์บีบอัดออกจากชั้นหนังสือ เรื่องจากโฟลเดอร์จะยังเก็บประวัติและความคืบหน้าการอ่านไว้ และการสแกนครั้งต่อไปจะไม่เพิ่มกลับมา เรื่องที่นำเข้าจะถูกลบพร้อมประวัติและสำเนาไฟล์ที่แอปเก็บไว้ ส่วนไฟล์ในโฟลเดอร์ของคุณจะยังอยู่';
+      'การนี้จะนำเรื่องจากโฟลเดอร์ในเครื่องและไฟล์บีบอัดออกจากชั้นหนังสือ เรื่องจากโฟลเดอร์จะยังเก็บประวัติและความคืบหน้าการอ่านไว้ และการสแกนครั้งต่อไปจะไม่เพิ่มกลับมา เรื่องที่นำเข้าจะถูกลบอย่างถาวรพร้อมประวัติและสำเนาไฟล์ที่แอปเก็บไว้ ส่วนไฟล์ในโฟลเดอร์ของคุณจะยังอยู่';
 
   @override
   String get custom => 'กำหนดเอง';
@@ -5143,6 +5137,11 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get sound_text_bad => 'ไม่พบข้อความในไฟล์นั้น';
+
+  @override
+  String sound_text_over(String names) {
+    return 'ไม่เหลือไฟล์สำหรับ: $names';
+  }
 
   @override
   String get sound_text_show => 'แสดงข้อความ';

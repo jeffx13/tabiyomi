@@ -3220,12 +3220,6 @@ abstract class AppLocalizations {
   /// **'Backup and restore'**
   String get backup_and_restore;
 
-  /// No description provided for @create_backup.
-  ///
-  /// In en, this message translates to:
-  /// **'Create backup'**
-  String get create_backup;
-
   /// No description provided for @backup_contents.
   ///
   /// In en, this message translates to:
@@ -4359,12 +4353,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nobody can open the file without this password, not even to get your library back. Keep it somewhere safe.'**
   String get backup_lock_info;
-
-  /// No description provided for @backup_use_saved_password.
-  ///
-  /// In en, this message translates to:
-  /// **'Use my backup password'**
-  String get backup_use_saved_password;
 
   /// No description provided for @backup_creating.
   ///
@@ -5790,7 +5778,7 @@ abstract class AppLocalizations {
   /// No description provided for @clear_local_library_msg.
   ///
   /// In en, this message translates to:
-  /// **'This removes the titles of local folders and archives from your library. Folder titles keep their history and reading progress and are not added back by the next scan. Imported titles are removed along with their history and the app\'s copies of their files; files in your folders stay.'**
+  /// **'This removes the titles of local folders and archives from your library. Folder titles keep their history and reading progress and are not added back by the next scan. Imported titles are removed for good, along with their history and the app\'s copies of their files; files in your folders stay.'**
   String get clear_local_library_msg;
 
   /// No description provided for @custom.
@@ -8444,6 +8432,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No text found in that file'**
   String get sound_text_bad;
+
+  /// No description provided for @sound_text_over.
+  ///
+  /// In en, this message translates to:
+  /// **'No file left for: {names}'**
+  String sound_text_over(String names);
 
   /// No description provided for @sound_text_show.
   ///

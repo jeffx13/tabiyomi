@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/models/book_annotation.dart';
+import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/lookup/book_lookup_card.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_view.dart';
 import 'package:mangayomi/modules/book_reader/book_status_line.dart';
@@ -393,6 +395,106 @@ void main() {
     await settle(tester);
     expect(page.calls.last.$1, 'goTo');
     expect(page.calls.last.$2, ['2']);
+  });
+
+  journey('a web novel goes to a chapter by the number in its name', (
+    tester,
+  ) async {
+    final page = await openAndShow(
+      tester,
+      2,
+      prepare: () => db.writeTxn(() async {
+        for (final (i, name) in [
+          'Prologue',
+          'Chapter 1',
+          'Chapter 2',
+        ].indexed) {
+          final row = (await db.chapters.get(i + 1))!..name = name;
+          await db.chapters.put(row);
+        }
+      }),
+    );
+    page.send('relocate', {
+      'index': 1,
+      'fraction': 0.4,
+      'reason': 'navigation',
+    });
+    page.send('chrome');
+    await settle(tester);
+    await tester.tap(find.textContaining('Ch. '));
+    await settle(tester);
+    expect(find.text('\u20661 – 2\u2069'), findsOne);
+    await tester.enterText(find.byType(TextField), '1');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(ShioriButton, 'Go'));
+    await settle(tester);
+    expect(page.calls.last.$1, 'goTo');
+    expect(page.calls.last.$2, ['1']);
+  });
+
+  journey('a web novel\'s contents gray only what is read', (tester) async {
+    final page = await openAndShow(tester, 3);
+    page.send('relocate', {
+      'index': 2,
+      'fraction': 0.8,
+      'toc': {'label': 'Chapter 3', 'href': '2'},
+      'reason': 'navigation',
+    });
+    page.send('chrome');
+    await settle(tester);
+    await tester.tap(find.byTooltip('Contents'));
+    await settle(tester);
+    Color? color(String name) => tester
+        .widget<Text>(
+          find.descendant(
+            of: find.widgetWithText(ListTile, name),
+            matching: find.text(name),
+          ),
+        )
+        .style
+        ?.color;
+    expect(color('Chapter 2'), color('Chapter 3'));
+  });
+
+  journey('a mark deleted in the list can be undone until the book is closed', (
+    tester,
+  ) async {
+    final page = await openAndShow(
+      tester,
+      1,
+      prepare: () => db.writeTxn(() async {
+        final row = (await db.chapters.get(1))!
+          ..annotations = encodeAnnotations([
+            BookAnnotation(
+              id: 'h',
+              kind: 'highlight',
+              cfi: 'epubcfi(/4/2,/1:0,/1:5)',
+              text: 'First',
+              created: 1,
+              updated: 1,
+            ),
+          ]);
+        await db.chapters.put(row);
+      }),
+    );
+    bool deleted() => decodeAnnotations(stored(1).annotations).single.deleted;
+    page.send('chrome');
+    await settle(tester);
+    await tester.tap(find.byTooltip('Contents'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(Tab, 'Marks'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Delete'));
+    await settle(tester);
+    expect(deleted(), isTrue);
+    await tester.tap(find.widgetWithText(Tab, 'Contents'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(Tab, 'Marks'));
+    await settle(tester);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(deleted(), isFalse);
+    expect(find.byTooltip('Delete'), findsOne);
   });
 
   journey('a long contents list has chips to jump by', (tester) async {

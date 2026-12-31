@@ -26,8 +26,8 @@ globalThis.reader = {
     goTo: target => view.goTo(target, { focus: true }),
     goToStored: async (cfi, index, id) => {
         const found = [...annotations.values()].find(a => a.id === id)
-        await view.goTo(toFull(found?.cfi ?? cfi, index), { focus: true })
-        if (found?.kind === 'highlight') showAnnotationMenu(found)
+        const went = await view.goTo(toFull(found?.cfi ?? cfi, index), { focus: true })
+        if (went && found?.kind === 'highlight') showAnnotationMenu(found)
     },
     showPlace: async position => {
         const place = await placeOf(position)

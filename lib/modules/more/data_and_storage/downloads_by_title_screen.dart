@@ -311,7 +311,7 @@ class _DownloadedTitleScreenState extends ConsumerState<DownloadedTitleScreen> {
                         : Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (chapter.isBookmarked ?? false)
+                              if (chapter.hasBookmark)
                                 Icon(
                                   Symbols.bookmark_rounded,
                                   fill: 1,

@@ -1,5 +1,6 @@
 library;
 
+import 'package:mangayomi/services/local_books/txt_book.dart';
 import 'package:collection/collection.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -65,6 +66,10 @@ int? matchLocalChapter(
   }
 
   if (key.isNotEmpty) {
+    if (isTxtPath(path)) {
+      return only(rows.where((r) => _keyOf(r.path) == key && r.name == name)) ??
+          only(rows.where((r) => r.path.isEmpty && r.name == name));
+    }
     final byPath = only(
       rows.where((r) => _keyOf(r.path) == key && r.url == url),
     );

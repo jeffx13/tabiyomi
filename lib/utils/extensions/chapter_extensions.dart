@@ -10,6 +10,7 @@ import 'package:mangayomi/services/trackers/seasons.dart';
 import 'package:mangayomi/services/trackers/source_links.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/providers/tracker_sync.dart';
 import 'package:mangayomi/providers/tracker_links.dart';
@@ -163,13 +164,16 @@ extension ChapterExtension on Chapter {
       updateProgressAfterReadingStateProvider,
     );
     if (!updateProgressAfterReading || (isExtra ?? false)) return;
+    bool signedIn(int? syncId) =>
+        trackRepository.findPreferenceBySyncId(syncId) != null;
     final tracks = [
       for (final track in trackRepository.getAllByMangaIdItemType(
         manga.id!,
         manga.itemType,
       ))
         if (tracksKind(track.syncId!, manga.itemType) &&
-            trackRepository.findPreferenceBySyncId(track.syncId) != null)
+            (track.syncId != TrackerProviders.local.syncId ||
+                signedIn(track.syncId)))
           track,
     ];
     if (tracks.isEmpty) return;
@@ -201,7 +205,9 @@ extension ChapterExtension on Chapter {
     if (!seasons.all.skip(1).contains(season)) return;
     final without = {
       for (final track in tracks)
-        if (!countsAllSeasons(track) && !ofSeason.contains(track.syncId))
+        if (signedIn(track.syncId) &&
+            !countsAllSeasons(track) &&
+            !ofSeason.contains(track.syncId))
           track.syncId!,
     };
     if (without.isNotEmpty) {

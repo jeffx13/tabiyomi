@@ -210,6 +210,41 @@ extension SameRowCases on SyncSuite {
       );
     });
 
+    test('a chapter in front of a newer text file is one of its own', () {
+      Map<String, dynamic> section(int id, String name, int at, int date) => {
+        ...chapter(id, id < 20 ? 1 : 2, url: 's$at'),
+        'name': name,
+        'archivePath': 'Books/Novel.txt',
+        'updatedAt': date,
+      };
+      Map<String, dynamic> novel(int id) => {
+        ...manga(id, link: 'Books/Novel'),
+        'source': 'local',
+        'itemType': 'NOVEL',
+        'isLocalArchive': true,
+        'favorite': true,
+      };
+      engine.handle({
+        'manga': [novel(1)],
+        'chapters': [section(11, 'One', 0, 20), section(12, 'Two', 1, 20)],
+      });
+      final newer = engine.handle({
+        'chapters': [
+          section(13, 'Preface', 0, 30),
+          section(12, 'Two', 2, 30),
+          {...section(11, 'One', 1, 31), 'isRead': true},
+        ],
+      });
+      expect(newer['chapterClientIdRemap'], isNull);
+      expect(ids(engine.handle({}), 'chapters'), unorderedEquals([11, 12, 13]));
+
+      final other = engine.handle({
+        'manga': [novel(2)],
+        'chapters': [section(23, 'Preface', 0, 30), section(21, 'One', 1, 30)],
+      });
+      expect(other['chapterClientIdRemap'], {'23': 13, '21': 11});
+    });
+
     test('the volumes of a local title keep their chapters apart', () {
       Map<String, dynamic> series(int id, String folder) => {
         ...manga(id, link: '$folder/Series'),

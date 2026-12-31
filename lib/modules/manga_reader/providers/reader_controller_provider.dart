@@ -119,6 +119,22 @@ class ReaderController extends _$ReaderController
 
   bool visiting = false;
 
+  bool _peeking = false;
+  bool _endPeeked = false;
+
+  void peek() {
+    _peeking = true;
+    _endPeeked = false;
+  }
+
+  void endPeek(List pageUrls, {bool counts = true}) {
+    if (!_peeking) return;
+    _peeking = false;
+    if (counts && _endPeeked) {
+      setPageIndex(getCachedPageLength(pageUrls) - 1, true, pageUrls);
+    }
+  }
+
   void saveSpot(int page, double spot) {
     if (_keepsStart || onlyEndShown || visiting || incognitoMode) return;
     unawaited(
@@ -139,7 +155,9 @@ class ReaderController extends _$ReaderController
     if (_keepsStart || onlyEndShown || visiting || incognitoMode) return;
     final pageLength = getCachedPageLength(pageUrls);
     if (pageLength == 0) return;
-    final isRead = whole && reachedChapterEnd(newIndex, pageLength);
+    final atEnd = whole && reachedChapterEnd(newIndex, pageLength);
+    if (atEnd && _peeking) _endPeeked = true;
+    final isRead = atEnd && !_peeking;
     if (isRead || save) {
       void executeSave() {
         if (_keepsStart || incognitoMode || !ref.mounted) return;

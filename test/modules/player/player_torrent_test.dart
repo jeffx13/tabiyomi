@@ -36,7 +36,8 @@ void main() {
       request.response.close();
     });
 
-    final episode = Chapter(id: 1, mangaId: 1, name: 'Episode 1', url: '/1');
+    // An earlier player can leave another chapter under the same id
+    final episode = Chapter(id: 4711, mangaId: 1, name: 'Episode 1', url: '/1');
     isar.writeTxnSync(() {
       isar.settings.putSync(Settings()..btServerPort = server.port);
       final manga = Manga(
@@ -69,7 +70,7 @@ void main() {
       ],
       child: testApp(page, theme: testTheme(brightness: Brightness.dark)),
     );
-    await tester.pumpWidget(app(const AnimePlayerView(episodeId: 1)));
+    await tester.pumpWidget(app(const AnimePlayerView(episodeId: 4711)));
     await tester.pump();
     await tester.pumpWidget(app(const SizedBox()));
     expect(removed, isEmpty);

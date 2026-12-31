@@ -56,7 +56,6 @@ const _notIndexed = {
   'remove_local_folder',
   'no_tracker_connected',
   'roll_back',
-  'backup_use_saved_password',
   'rename',
   'login_into',
   'auto_scroll',

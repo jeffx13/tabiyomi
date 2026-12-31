@@ -816,6 +816,33 @@ void main() {
     expect(isar.vocabularyWords.countSync(), 0);
   });
 
+  test("a saved word keeps its place in this device's edition of a text "
+      'file', () async {
+    const applier = SyncEntityApplier();
+    Map<String, dynamic> word(int at, String section, String note) => {
+      'clientId': 7,
+      'word': 'walked',
+      'meaning': 'went',
+      'note': note,
+      'sentence': 'She walked home.',
+      'archivePath': 'Books/Novel.txt',
+      'chapterUrl': section,
+      'cfi': 'epubcfi($section)',
+      'createdAt': 1,
+      'updatedAt': at,
+    };
+    for (final sent in [word(1, 's1', 'first'), word(2, 's2', 'second')]) {
+      await applier.apply({
+        'words': [sent],
+      });
+    }
+    final kept = isar.vocabularyWords.where().findFirstSync()!;
+    expect(
+      (kept.note, kept.chapterUrl, kept.cfi),
+      ('second', 's1', 'epubcfi(s1)'),
+    );
+  });
+
   test(
     'a deleted title takes its chapters, history and updates with it',
     () async {

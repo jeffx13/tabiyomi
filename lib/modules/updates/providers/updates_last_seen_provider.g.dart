@@ -42,7 +42,7 @@ final class UpdatesLastSeenStateProvider
 }
 
 String _$updatesLastSeenStateHash() =>
-    r'f7e9c187a55db30daca03c18c958fc6e7a169f2a';
+    r'0d9ea415cbeed2217a98fb3c63a54c353a1bae69';
 
 abstract class _$UpdatesLastSeenState extends $Notifier<int> {
   int build();

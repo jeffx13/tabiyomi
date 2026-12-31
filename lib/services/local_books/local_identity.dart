@@ -221,6 +221,8 @@ bool readFolderCover({
 }) =>
     coverStamp == null ? !hasCover : coverStamp != folderCoverTag(folderStamp);
 
+String derivedCoverTag(String file, String stamp) => 'derived:$file:$stamp';
+
 String? epubCoverFile(String? coverStamp) {
   if (coverStamp == null || !coverStamp.startsWith('epub:')) return null;
   final rest = coverStamp.substring('epub:'.length);

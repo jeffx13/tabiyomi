@@ -57,7 +57,7 @@ final class SyncServerProvider extends $NotifierProvider<SyncServer, void> {
   }
 }
 
-String _$syncServerHash() => r'b6e227dfe8446c1d7a9c1b6f44ef187558058e7d';
+String _$syncServerHash() => r'c2834486c11ccac03dc301dd9433b0511f8a6325';
 
 final class SyncServerFamily extends $Family
     with $ClassFamilyOverride<SyncServer, void, void, void, int> {

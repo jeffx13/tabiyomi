@@ -20,7 +20,8 @@ class AppLockEnabledState extends _$AppLockEnabledState {
   }
 }
 
-@riverpod
+/// keepAlive, or turning the lock on rebuilds it as locked
+@Riverpod(keepAlive: true)
 class AppUnlockedState extends _$AppUnlockedState {
   // Don't watch settings, a sync would lock the app while in use
   @override
@@ -29,10 +30,7 @@ class AppUnlockedState extends _$AppUnlockedState {
     return !lockEnabled;
   }
 
-  void unlock() {
-    ref.keepAlive();
-    state = true;
-  }
+  void unlock() => state = true;
 
   void lock() => state = false;
 }

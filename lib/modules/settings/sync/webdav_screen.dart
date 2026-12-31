@@ -90,6 +90,7 @@ class _WebDavScreenState extends ConsumerState<WebDavScreen> {
     await connectStorage(
       context,
       ref,
+      kind: SyncPreference.webDav,
       connect: (onWorks) => widget.connect(
         ref,
         WebDavSignIn(

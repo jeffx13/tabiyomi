@@ -160,8 +160,10 @@ class ListeningBar extends ConsumerWidget {
   return (
     part: index == null ? null : chapterName(l10n, marks, index),
     progress: end > start
-        ? ((at - start).inMilliseconds / (end - start).inMilliseconds)
-              .clamp(0, 1)
+        ? ((at - start).inMilliseconds / (end - start).inMilliseconds).clamp(
+            0,
+            1,
+          )
         : null,
   );
 }

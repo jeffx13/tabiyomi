@@ -1788,9 +1788,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get backup_and_restore => 'バックアップと復元';
 
   @override
-  String get create_backup => 'バックアップを作成';
-
-  @override
   String get backup_contents => 'バックアップの内容';
 
   @override
@@ -2393,9 +2390,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get backup_lock_info =>
       'このパスワードがなければ、誰もファイルを開けません。ライブラリを戻すこともできません。安全な場所に控えてください。';
-
-  @override
-  String get backup_use_saved_password => '保存済みのパスワードを使う';
 
   @override
   String get backup_creating => 'バックアップを作成中…';
@@ -3237,7 +3231,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'ローカルフォルダとアーカイブの作品がライブラリから削除されます。フォルダの作品の履歴と読書の進み具合は保持され、次回のスキャンでも再追加されません。インポートした作品は、履歴とアプリが保存したファイルのコピーも削除されます。フォルダ内のファイルは残ります。';
+      'ローカルフォルダとアーカイブの作品がライブラリから削除されます。フォルダの作品の履歴と読書の進み具合は保持され、次回のスキャンでも再追加されません。インポートした作品は、履歴とアプリが保存したファイルのコピーとともに完全に削除されます。フォルダ内のファイルは残ります。';
 
   @override
   String get custom => 'カスタム';
@@ -4805,6 +4799,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get sound_text_bad => 'このファイルにテキストがありません';
+
+  @override
+  String sound_text_over(String names) {
+    return '対応するファイルがありません: $names';
+  }
 
   @override
   String get sound_text_show => 'テキストを表示';

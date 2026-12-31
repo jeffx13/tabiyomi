@@ -93,6 +93,12 @@ class VocabularyRepository {
     isar.vocabularyWords.putAllSync(words);
   }
 
+  Future<List<VocabularyWord>> findLocalAsync() =>
+      isar.vocabularyWords.filter().sourceEqualTo('local').findAll();
+
+  Future<void> putAllAsync(List<VocabularyWord> words) =>
+      isar.vocabularyWords.putAll(words);
+
   void putSync(VocabularyWord word) => isar.vocabularyWords.putSync(word);
   void deleteSync(int id) => isar.vocabularyWords.deleteSync(id);
 

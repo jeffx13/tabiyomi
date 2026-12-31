@@ -917,6 +917,126 @@ void main() {
     expect(word(phone).archivePath, 'Books/Series/Vol 1.epub');
   });
 
+  test('a newer text file on one device leaves the places of the older one '
+      'on the other in their sections', () async {
+    Iterable<Chapter> rows(SyncDevice on) =>
+        on.db.chapters.where().findAllSync();
+    Chapter row(SyncDevice on, String name) =>
+        rows(on).singleWhere((c) => c.name == name);
+    final phone = await devices.add(settingsAt: 100);
+    final manga =
+        Manga(
+            source: 'local',
+            author: '',
+            artist: '',
+            genre: const [],
+            imageUrl: '',
+            lang: '',
+            link: 'Books/Novel',
+            name: 'Novel',
+            status: Status.unknown,
+            description: '',
+            sourceId: null,
+            isLocalArchive: true,
+            itemType: ItemType.novel,
+            favorite: true,
+          )
+          ..clientId = 7
+          ..updatedAt = 100;
+    Chapter chapter(int id, String name, String url) =>
+        Chapter(
+            mangaId: manga.id,
+            name: name,
+            url: url,
+            archivePath: 'Books/Novel.txt',
+            updatedAt: 100,
+          )
+          ..clientId = id
+          ..manga.value = manga;
+    phone.db.writeTxnSync(() {
+      phone.db.mangas.putSync(manga);
+      for (final c in [
+        chapter(11, 'Chapter 1', 's0'),
+        chapter(12, 'Chapter 2', 's1'),
+      ]) {
+        phone.db.chapters.putSync(c);
+        c.manga.saveSync();
+      }
+    });
+    await phone.sync();
+    final tablet = await devices.add(settingsAt: 100);
+    await tablet.sync();
+    tablet.db.writeTxnSync(
+      () => tablet.db.chapters.putAllSync([
+        for (final c in rows(tablet)) c..fileStamp = 'old',
+      ]),
+    );
+
+    String place(int s) =>
+        '{"cfi":"epubcfi(/6/${2 * s + 2}!/4/2)","section":"s$s"}';
+    final second = row(phone, 'Chapter 2');
+    final first = row(phone, 'Chapter 1');
+    phone.db.writeTxnSync(() {
+      final intro = chapter(13, 'Novel', 's0')
+        ..isRead = true
+        ..updatedAt = today;
+      phone.db.chapters.putSync(intro);
+      intro.manga.saveSync();
+      phone.db.chapters.putSync(
+        first
+          ..url = 's1'
+          ..updatedAt = today,
+      );
+      phone.db.chapters.putSync(
+        second
+          ..url = 's2'
+          ..isRead = true
+          ..position = place(2)
+          ..updatedAt = today,
+      );
+    });
+    await phone.sync();
+    await tablet.sync();
+
+    expect(
+      {for (final c in rows(tablet)) c.name: c.url},
+      {'Chapter 1': 's0', 'Chapter 2': 's1'},
+    );
+    final there = row(tablet, 'Chapter 2');
+    expect((there.isRead, there.position), (true, place(1)));
+
+    tablet.db.writeTxnSync(() {
+      final manga = tablet.db.mangas.where().findFirstSync()!;
+      for (final (c, url) in [
+        (chapter(23, 'Novel', 's0')..mangaId = manga.id, 's0'),
+        (row(tablet, 'Chapter 1'), 's1'),
+        (there, 's2'),
+      ]) {
+        tablet.db.chapters.putSync(
+          c
+            ..url = url
+            ..fileStamp = 'new'
+            ..updatedAt = today + 1,
+        );
+        c.manga
+          ..value = manga
+          ..saveSync();
+      }
+    });
+    await tablet.sync();
+    await phone.sync();
+    for (final each in [phone, tablet]) {
+      expect(
+        {for (final c in rows(each)) c.name: (c.url, c.isRead ?? false)},
+        {
+          'Novel': ('s0', true),
+          'Chapter 1': ('s1', false),
+          'Chapter 2': ('s2', true),
+        },
+      );
+    }
+  });
+
   test('what is deleted and made again before a sync stays', () async {
     final phone = await devices.add(settingsAt: 100);
     phone.categorise(
@@ -1028,6 +1148,63 @@ void main() {
       expect(each.library(), {'/a': 1, '/b': 1});
     }
     expect(phone.stored.restoredAt, isNull);
+  });
+
+  test('"Download" leaves the upload a restore still owes', () async {
+    final phone = await devices.add(settingsAt: 100);
+    phone.add('/a', at: 100, favorite: true, readUpTo: 2);
+    await phone.sync();
+    final tablet = await devices.add(settingsAt: 100);
+    await tablet.sync();
+
+    phone.read('/a', 3, at: today - 3000);
+    await phone.prefs.sendAllNext(restoredAt: today - 2000);
+    expect(await phone.sync(download: true), isTrue);
+    expect(phone.stored.restoredAt, isNotNull);
+
+    for (final each in [phone, tablet]) {
+      expect(await each.sync(), isTrue);
+    }
+    expect(tablet.library(), {'/a': 3});
+    expect(phone.stored.restoredAt, isNull);
+  });
+
+  test("a change made here after a sync with a device whose clock is ahead "
+      'still reaches it', () async {
+    final pc = await devices.add(settingsAt: 100);
+    final ahead = today + const Duration(minutes: 10).inMilliseconds;
+    pc.add('/a', at: 100, favorite: true);
+    await pc.sync();
+    final phone = await devices.add(settingsAt: 100);
+    await phone.sync();
+    pc.read('/a', 1, at: ahead);
+    await pc.sync();
+    await phone.sync();
+    expect(phone.library(), {'/a': 1});
+
+    Future<void> mark(bool read) async {
+      final chapter = phone.db.chapters
+          .filter()
+          .nameEqualTo('Chapter 1')
+          .findFirstSync()!;
+      phone.db.writeTxnSync(
+        () => phone.db.chapters.putSync(
+          chapter
+            ..isRead = read
+            ..lastPageRead = '1'
+            ..updatedAt = DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
+      expect(await phone.sync(), isTrue);
+      expect(await pc.sync(), isTrue);
+    }
+
+    for (final read in [false, true, false]) {
+      await mark(read);
+      for (final each in [phone, pc]) {
+        expect(each.library(), {'/a': read ? 1 : 0});
+      }
+    }
   });
 
   test('reading on takes nothing back of what was changed elsewhere', () async {

@@ -38,9 +38,8 @@ Future<void> _backUpNow(BuildContext context, WidgetRef ref) async {
       !(ref.read(backupEncryptionEnabledProvider) &&
           await BackupPasswordStorage.get() != null)) {
     if (!context.mounted) return;
-    final lock = await showBackupLockDialog(context, offerStored: false);
-    if (lock == null) return;
-    password = lock.password;
+    password = await showBackupLockDialog(context);
+    if (password == null) return;
   }
   if (!context.mounted) return;
   final container = ProviderScope.containerOf(context, listen: false);
@@ -56,7 +55,6 @@ Future<void> _backUpNow(BuildContext context, WidgetRef ref) async {
       context: context,
       signIns: signIns,
       password: password,
-      closes: false,
     );
   } catch (error, stack) {
     toastBackupFailure(error, stack);
@@ -107,8 +105,7 @@ class BackupSettings extends ConsumerWidget {
                       ),
                       ShioriButton.quiet(
                         label: l10n.change,
-                        onPressed: () =>
-                            context.push('/createBackup', extra: true),
+                        onPressed: () => context.push('/backupContents'),
                       ),
                     ],
                   ),

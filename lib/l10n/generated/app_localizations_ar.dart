@@ -1908,9 +1908,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get backup_and_restore => 'النسخ الاحتياطي والاستعادة';
 
   @override
-  String get create_backup => 'إنشاء نسخة احتياطية';
-
-  @override
   String get backup_contents => 'محتوى النسخة الاحتياطية';
 
   @override
@@ -2527,9 +2524,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get backup_lock_info =>
       'لا يمكن لأحد فتح الملف دون كلمة المرور هذه، ولا حتى لاستعادة مكتبتك. احفظها في مكان آمن.';
-
-  @override
-  String get backup_use_saved_password => 'استخدام كلمة مرور النسخ الاحتياطي';
 
   @override
   String get backup_creating => 'جارٍ إنشاء النسخة الاحتياطية…';
@@ -3467,7 +3461,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'يزيل هذا عناوين المجلدات والأرشيفات المحلية من مكتبتك. تحتفظ عناوين المجلدات بسجلها وتقدم قراءتها ولا يعيدها الفحص التالي. تُزال العناوين المستوردة مع سجلها ونسخ ملفاتها المحفوظة في التطبيق، أما الملفات الموجودة في مجلداتك فتبقى.';
+      'يزيل هذا عناوين المجلدات والأرشيفات المحلية من مكتبتك. تحتفظ عناوين المجلدات بسجلها وتقدم قراءتها ولا يعيدها الفحص التالي. تُحذف العناوين المستوردة نهائيًا مع سجلها ونسخ ملفاتها المحفوظة في التطبيق، أما الملفات الموجودة في مجلداتك فتبقى.';
 
   @override
   String get custom => 'مخصص';
@@ -5300,6 +5294,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sound_text_bad => 'لم يُعثر على نص في ذلك الملف';
+
+  @override
+  String sound_text_over(String names) {
+    return 'لم يبقَ ملف لـ: $names';
+  }
 
   @override
   String get sound_text_show => 'عرض النص';

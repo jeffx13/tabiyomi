@@ -46,7 +46,7 @@ class BookMarksTab extends ConsumerStatefulWidget {
 }
 
 class _MarksState extends ConsumerState<BookMarksTab> {
-  final _removed = <String, (BookAnnotation, int)>{};
+  late final _removed = widget.notes.removedInList;
   late var _shown = widget.initial;
 
   @override

@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 
@@ -288,3 +289,54 @@ bool setPlaces(String mangaTitle, List<Chapter> listed) {
   }
   return oldestFirst;
 }
+
+int _named(int season) => season == 0 ? 1 : season;
+
+List<int> seasonsOf(String title, List<Chapter> chapters) {
+  final recognition = ChapterRecognition();
+  final numbers = [
+    for (final chapter in chapters)
+      recognition.seasonAndNumberOf(title, chapter),
+  ];
+  if (!seasonsStartOver(numbers)) return const [];
+  return {
+    for (final (season, number) in numbers)
+      if (number != null) _named(season),
+  }.toList()..sort();
+}
+
+({Chapter chapter, bool exact})? nearestChapter(
+  String title,
+  List<Chapter> chapters,
+  double number, {
+  int? season,
+}) {
+  final recognition = ChapterRecognition();
+  Chapter? best;
+  (int, double, double)? rank;
+  for (final chapter in chapters) {
+    final (s, n) = recognition.seasonAndNumberOf(title, chapter);
+    if (n == null || n >= ChapterRecognition.largestChapterNumber) continue;
+    if (season != null && _named(s) != season) continue;
+    final aside =
+        (chapter.isTrailer ?? false) ||
+        ChapterRecognition.namesSpecial(title, chapter.name ?? '');
+    final away = recognition
+        .numbersOf(title, chapter)
+        .map((own) => (own - number).abs())
+        .min;
+    final next = (aside ? 1 : 0, away, n);
+    if (rank == null ||
+        next.$1 < rank.$1 ||
+        next.$1 == rank.$1 &&
+            (next.$2 < rank.$2 || next.$2 == rank.$2 && next.$3 < rank.$3)) {
+      (best, rank) = (chapter, next);
+    }
+  }
+  return best == null ? null : (chapter: best, exact: rank!.$2 == 0);
+}
+
+int? seasonAmong(List<int> seasons, int? season) =>
+    season != null && seasons.contains(_named(season))
+    ? _named(season)
+    : seasons.lastOrNull;

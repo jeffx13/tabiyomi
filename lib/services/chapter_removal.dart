@@ -147,7 +147,7 @@ class _Removal {
       if (copy == null) continue;
       copies[chapter.id] = copy;
       if (!_begun(chapter) &&
-          !(chapter.isBookmarked ?? false) &&
+          !chapter.hasBookmark &&
           (chapter.annotations ?? '').isEmpty) {
         continue;
       }

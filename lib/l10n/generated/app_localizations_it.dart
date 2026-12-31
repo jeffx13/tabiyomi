@@ -1888,9 +1888,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get backup_and_restore => 'Backup e ripristino';
 
   @override
-  String get create_backup => 'Crea backup';
-
-  @override
   String get backup_contents => 'Contenuto del backup';
 
   @override
@@ -2511,9 +2508,6 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get backup_lock_info =>
       'Senza questa password nessuno può aprire il file, neanche per recuperare la tua libreria. Conservala al sicuro.';
-
-  @override
-  String get backup_use_saved_password => 'Usa la mia password di backup';
 
   @override
   String get backup_creating => 'Creazione del backup…';
@@ -3444,7 +3438,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Vengono rimossi dalla libreria i titoli di cartelle e archivi locali. I titoli delle cartelle conservano la cronologia e i progressi di lettura e la scansione successiva non li aggiunge di nuovo. I titoli importati vengono rimossi insieme alla cronologia e alle copie dei file conservate dall\'app; i file nelle tue cartelle restano.';
+      'Vengono rimossi dalla libreria i titoli di cartelle e archivi locali. I titoli delle cartelle conservano la cronologia e i progressi di lettura e la scansione successiva non li aggiunge di nuovo. I titoli importati vengono eliminati definitivamente, insieme alla cronologia e alle copie dei file conservate dall\'app; i file nelle tue cartelle restano.';
 
   @override
   String get custom => 'Personalizzato';
@@ -5280,6 +5274,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get sound_text_bad => 'Nessun testo trovato in quel file';
+
+  @override
+  String sound_text_over(String names) {
+    return 'Nessun file rimasto per: $names';
+  }
 
   @override
   String get sound_text_show => 'Mostra il testo';

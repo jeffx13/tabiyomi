@@ -17,105 +17,110 @@ const SyncPreferenceSchema = CollectionSchema(
   name: r'Sync Preference',
   id: 2788277548653279925,
   properties: {
-    r'autoSyncFrequency': PropertySchema(
+    r'aheadRows': PropertySchema(
       id: 0,
+      name: r'aheadRows',
+      type: IsarType.string,
+    ),
+    r'autoSyncFrequency': PropertySchema(
+      id: 1,
       name: r'autoSyncFrequency',
       type: IsarType.long,
     ),
     r'backupCopiedAt': PropertySchema(
-      id: 1,
+      id: 2,
       name: r'backupCopiedAt',
       type: IsarType.long,
     ),
     r'backupCopiedSize': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'backupCopiedSize',
       type: IsarType.long,
     ),
     r'backupLimit': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'backupLimit',
       type: IsarType.long,
     ),
-    r'booksToo': PropertySchema(id: 4, name: r'booksToo', type: IsarType.bool),
+    r'booksToo': PropertySchema(id: 5, name: r'booksToo', type: IsarType.bool),
     r'booksWifiOnly': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'booksWifiOnly',
       type: IsarType.bool,
     ),
     r'copiedBackup': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'copiedBackup',
       type: IsarType.string,
     ),
     r'copyBackups': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'copyBackups',
       type: IsarType.bool,
     ),
     r'daysSince': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'daysSince',
       type: IsarType.long,
     ),
     r'failingSince': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'failingSince',
       type: IsarType.long,
     ),
-    r'failure': PropertySchema(id: 10, name: r'failure', type: IsarType.string),
+    r'failure': PropertySchema(id: 11, name: r'failure', type: IsarType.string),
     r'hostAddresses': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'hostAddresses',
       type: IsarType.stringList,
     ),
     r'hostEnabled': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'hostEnabled',
       type: IsarType.bool,
     ),
     r'hostFingerprint': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'hostFingerprint',
       type: IsarType.string,
     ),
     r'hostKeepsNoBackups': PropertySchema(
-      id: 14,
+      id: 15,
       name: r'hostKeepsNoBackups',
       type: IsarType.bool,
     ),
     r'hostName': PropertySchema(
-      id: 15,
+      id: 16,
       name: r'hostName',
       type: IsarType.string,
     ),
-    r'lastSync': PropertySchema(id: 16, name: r'lastSync', type: IsarType.long),
+    r'lastSync': PropertySchema(id: 17, name: r'lastSync', type: IsarType.long),
     r'picksSince': PropertySchema(
-      id: 17,
+      id: 18,
       name: r'picksSince',
       type: IsarType.long,
     ),
     r'restoredAt': PropertySchema(
-      id: 18,
+      id: 19,
       name: r'restoredAt',
       type: IsarType.long,
     ),
     r'rowsSince': PropertySchema(
-      id: 19,
+      id: 20,
       name: r'rowsSince',
       type: IsarType.long,
     ),
-    r'server': PropertySchema(id: 20, name: r'server', type: IsarType.string),
-    r'since': PropertySchema(id: 21, name: r'since', type: IsarType.long),
-    r'storage': PropertySchema(id: 22, name: r'storage', type: IsarType.string),
-    r'syncOn': PropertySchema(id: 23, name: r'syncOn', type: IsarType.bool),
+    r'server': PropertySchema(id: 21, name: r'server', type: IsarType.string),
+    r'since': PropertySchema(id: 22, name: r'since', type: IsarType.long),
+    r'storage': PropertySchema(id: 23, name: r'storage', type: IsarType.string),
+    r'syncOn': PropertySchema(id: 24, name: r'syncOn', type: IsarType.bool),
     r'uploadedFrom': PropertySchema(
-      id: 24,
+      id: 25,
       name: r'uploadedFrom',
       type: IsarType.long,
     ),
     r'wordsSince': PropertySchema(
-      id: 25,
+      id: 26,
       name: r'wordsSince',
       type: IsarType.long,
     ),
@@ -142,6 +147,12 @@ int _syncPreferenceEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
+  {
+    final value = object.aheadRows;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   {
     final value = object.copiedBackup;
     if (value != null) {
@@ -199,32 +210,33 @@ void _syncPreferenceSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeLong(offsets[0], object.autoSyncFrequency);
-  writer.writeLong(offsets[1], object.backupCopiedAt);
-  writer.writeLong(offsets[2], object.backupCopiedSize);
-  writer.writeLong(offsets[3], object.backupLimit);
-  writer.writeBool(offsets[4], object.booksToo);
-  writer.writeBool(offsets[5], object.booksWifiOnly);
-  writer.writeString(offsets[6], object.copiedBackup);
-  writer.writeBool(offsets[7], object.copyBackups);
-  writer.writeLong(offsets[8], object.daysSince);
-  writer.writeLong(offsets[9], object.failingSince);
-  writer.writeString(offsets[10], object.failure);
-  writer.writeStringList(offsets[11], object.hostAddresses);
-  writer.writeBool(offsets[12], object.hostEnabled);
-  writer.writeString(offsets[13], object.hostFingerprint);
-  writer.writeBool(offsets[14], object.hostKeepsNoBackups);
-  writer.writeString(offsets[15], object.hostName);
-  writer.writeLong(offsets[16], object.lastSync);
-  writer.writeLong(offsets[17], object.picksSince);
-  writer.writeLong(offsets[18], object.restoredAt);
-  writer.writeLong(offsets[19], object.rowsSince);
-  writer.writeString(offsets[20], object.server);
-  writer.writeLong(offsets[21], object.since);
-  writer.writeString(offsets[22], object.storage);
-  writer.writeBool(offsets[23], object.syncOn);
-  writer.writeLong(offsets[24], object.uploadedFrom);
-  writer.writeLong(offsets[25], object.wordsSince);
+  writer.writeString(offsets[0], object.aheadRows);
+  writer.writeLong(offsets[1], object.autoSyncFrequency);
+  writer.writeLong(offsets[2], object.backupCopiedAt);
+  writer.writeLong(offsets[3], object.backupCopiedSize);
+  writer.writeLong(offsets[4], object.backupLimit);
+  writer.writeBool(offsets[5], object.booksToo);
+  writer.writeBool(offsets[6], object.booksWifiOnly);
+  writer.writeString(offsets[7], object.copiedBackup);
+  writer.writeBool(offsets[8], object.copyBackups);
+  writer.writeLong(offsets[9], object.daysSince);
+  writer.writeLong(offsets[10], object.failingSince);
+  writer.writeString(offsets[11], object.failure);
+  writer.writeStringList(offsets[12], object.hostAddresses);
+  writer.writeBool(offsets[13], object.hostEnabled);
+  writer.writeString(offsets[14], object.hostFingerprint);
+  writer.writeBool(offsets[15], object.hostKeepsNoBackups);
+  writer.writeString(offsets[16], object.hostName);
+  writer.writeLong(offsets[17], object.lastSync);
+  writer.writeLong(offsets[18], object.picksSince);
+  writer.writeLong(offsets[19], object.restoredAt);
+  writer.writeLong(offsets[20], object.rowsSince);
+  writer.writeString(offsets[21], object.server);
+  writer.writeLong(offsets[22], object.since);
+  writer.writeString(offsets[23], object.storage);
+  writer.writeBool(offsets[24], object.syncOn);
+  writer.writeLong(offsets[25], object.uploadedFrom);
+  writer.writeLong(offsets[26], object.wordsSince);
 }
 
 SyncPreference _syncPreferenceDeserialize(
@@ -234,34 +246,35 @@ SyncPreference _syncPreferenceDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = SyncPreference(
-    autoSyncFrequency: reader.readLongOrNull(offsets[0]) ?? 0,
-    copyBackups: reader.readBoolOrNull(offsets[7]),
-    hostAddresses: reader.readStringList(offsets[11]),
-    hostEnabled: reader.readBoolOrNull(offsets[12]) ?? false,
-    hostFingerprint: reader.readStringOrNull(offsets[13]),
-    hostName: reader.readStringOrNull(offsets[15]),
-    lastSync: reader.readLongOrNull(offsets[16]),
-    server: reader.readStringOrNull(offsets[20]),
-    since: reader.readLongOrNull(offsets[21]),
-    storage: reader.readStringOrNull(offsets[22]),
+    autoSyncFrequency: reader.readLongOrNull(offsets[1]) ?? 0,
+    copyBackups: reader.readBoolOrNull(offsets[8]),
+    hostAddresses: reader.readStringList(offsets[12]),
+    hostEnabled: reader.readBoolOrNull(offsets[13]) ?? false,
+    hostFingerprint: reader.readStringOrNull(offsets[14]),
+    hostName: reader.readStringOrNull(offsets[16]),
+    lastSync: reader.readLongOrNull(offsets[17]),
+    server: reader.readStringOrNull(offsets[21]),
+    since: reader.readLongOrNull(offsets[22]),
+    storage: reader.readStringOrNull(offsets[23]),
     syncId: id,
-    syncOn: reader.readBoolOrNull(offsets[23]) ?? false,
+    syncOn: reader.readBoolOrNull(offsets[24]) ?? false,
   );
-  object.backupCopiedAt = reader.readLongOrNull(offsets[1]);
-  object.backupCopiedSize = reader.readLongOrNull(offsets[2]);
-  object.backupLimit = reader.readLongOrNull(offsets[3]);
-  object.booksToo = reader.readBoolOrNull(offsets[4]);
-  object.booksWifiOnly = reader.readBoolOrNull(offsets[5]);
-  object.copiedBackup = reader.readStringOrNull(offsets[6]);
-  object.daysSince = reader.readLongOrNull(offsets[8]);
-  object.failingSince = reader.readLongOrNull(offsets[9]);
-  object.failure = reader.readStringOrNull(offsets[10]);
-  object.hostKeepsNoBackups = reader.readBoolOrNull(offsets[14]);
-  object.picksSince = reader.readLongOrNull(offsets[17]);
-  object.restoredAt = reader.readLongOrNull(offsets[18]);
-  object.rowsSince = reader.readLongOrNull(offsets[19]);
-  object.uploadedFrom = reader.readLongOrNull(offsets[24]);
-  object.wordsSince = reader.readLongOrNull(offsets[25]);
+  object.aheadRows = reader.readStringOrNull(offsets[0]);
+  object.backupCopiedAt = reader.readLongOrNull(offsets[2]);
+  object.backupCopiedSize = reader.readLongOrNull(offsets[3]);
+  object.backupLimit = reader.readLongOrNull(offsets[4]);
+  object.booksToo = reader.readBoolOrNull(offsets[5]);
+  object.booksWifiOnly = reader.readBoolOrNull(offsets[6]);
+  object.copiedBackup = reader.readStringOrNull(offsets[7]);
+  object.daysSince = reader.readLongOrNull(offsets[9]);
+  object.failingSince = reader.readLongOrNull(offsets[10]);
+  object.failure = reader.readStringOrNull(offsets[11]);
+  object.hostKeepsNoBackups = reader.readBoolOrNull(offsets[15]);
+  object.picksSince = reader.readLongOrNull(offsets[18]);
+  object.restoredAt = reader.readLongOrNull(offsets[19]);
+  object.rowsSince = reader.readLongOrNull(offsets[20]);
+  object.uploadedFrom = reader.readLongOrNull(offsets[25]);
+  object.wordsSince = reader.readLongOrNull(offsets[26]);
   return object;
 }
 
@@ -273,39 +286,39 @@ P _syncPreferenceDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readLongOrNull(offset) ?? 0) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 1:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset) ?? 0) as P;
     case 2:
       return (reader.readLongOrNull(offset)) as P;
     case 3:
       return (reader.readLongOrNull(offset)) as P;
     case 4:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 5:
       return (reader.readBoolOrNull(offset)) as P;
     case 6:
-      return (reader.readStringOrNull(offset)) as P;
-    case 7:
       return (reader.readBoolOrNull(offset)) as P;
+    case 7:
+      return (reader.readStringOrNull(offset)) as P;
     case 8:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 9:
       return (reader.readLongOrNull(offset)) as P;
     case 10:
-      return (reader.readStringOrNull(offset)) as P;
-    case 11:
-      return (reader.readStringList(offset)) as P;
-    case 12:
-      return (reader.readBoolOrNull(offset) ?? false) as P;
-    case 13:
-      return (reader.readStringOrNull(offset)) as P;
-    case 14:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 15:
-      return (reader.readStringOrNull(offset)) as P;
-    case 16:
       return (reader.readLongOrNull(offset)) as P;
+    case 11:
+      return (reader.readStringOrNull(offset)) as P;
+    case 12:
+      return (reader.readStringList(offset)) as P;
+    case 13:
+      return (reader.readBoolOrNull(offset) ?? false) as P;
+    case 14:
+      return (reader.readStringOrNull(offset)) as P;
+    case 15:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 16:
+      return (reader.readStringOrNull(offset)) as P;
     case 17:
       return (reader.readLongOrNull(offset)) as P;
     case 18:
@@ -313,16 +326,18 @@ P _syncPreferenceDeserializeProp<P>(
     case 19:
       return (reader.readLongOrNull(offset)) as P;
     case 20:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 21:
-      return (reader.readLongOrNull(offset)) as P;
-    case 22:
       return (reader.readStringOrNull(offset)) as P;
-    case 23:
-      return (reader.readBoolOrNull(offset) ?? false) as P;
-    case 24:
+    case 22:
       return (reader.readLongOrNull(offset)) as P;
+    case 23:
+      return (reader.readStringOrNull(offset)) as P;
+    case 24:
+      return (reader.readBoolOrNull(offset) ?? false) as P;
     case 25:
+      return (reader.readLongOrNull(offset)) as P;
+    case 26:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -428,6 +443,165 @@ extension SyncPreferenceQueryWhere
 
 extension SyncPreferenceQueryFilter
     on QueryBuilder<SyncPreference, SyncPreference, QFilterCondition> {
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  aheadRowsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'aheadRows'),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  aheadRowsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'aheadRows'),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  aheadRowsEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'aheadRows',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  aheadRowsGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'aheadRows',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  aheadRowsLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'aheadRows',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  aheadRowsBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'aheadRows',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  aheadRowsStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'aheadRows',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  aheadRowsEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'aheadRows',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  aheadRowsContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'aheadRows',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  aheadRowsMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'aheadRows',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  aheadRowsIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'aheadRows', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
+  aheadRowsIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'aheadRows', value: ''),
+      );
+    });
+  }
+
   QueryBuilder<SyncPreference, SyncPreference, QAfterFilterCondition>
   autoSyncFrequencyEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
@@ -2733,6 +2907,19 @@ extension SyncPreferenceQueryLinks
 
 extension SyncPreferenceQuerySortBy
     on QueryBuilder<SyncPreference, SyncPreference, QSortBy> {
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy> sortByAheadRows() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'aheadRows', Sort.asc);
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
+  sortByAheadRowsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'aheadRows', Sort.desc);
+    });
+  }
+
   QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
   sortByAutoSyncFrequency() {
     return QueryBuilder.apply(this, (query) {
@@ -3075,6 +3262,19 @@ extension SyncPreferenceQuerySortBy
 
 extension SyncPreferenceQuerySortThenBy
     on QueryBuilder<SyncPreference, SyncPreference, QSortThenBy> {
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy> thenByAheadRows() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'aheadRows', Sort.asc);
+    });
+  }
+
+  QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
+  thenByAheadRowsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'aheadRows', Sort.desc);
+    });
+  }
+
   QueryBuilder<SyncPreference, SyncPreference, QAfterSortBy>
   thenByAutoSyncFrequency() {
     return QueryBuilder.apply(this, (query) {
@@ -3430,6 +3630,14 @@ extension SyncPreferenceQuerySortThenBy
 
 extension SyncPreferenceQueryWhereDistinct
     on QueryBuilder<SyncPreference, SyncPreference, QDistinct> {
+  QueryBuilder<SyncPreference, SyncPreference, QDistinct> distinctByAheadRows({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'aheadRows', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<SyncPreference, SyncPreference, QDistinct>
   distinctByAutoSyncFrequency() {
     return QueryBuilder.apply(this, (query) {
@@ -3621,6 +3829,12 @@ extension SyncPreferenceQueryProperty
   QueryBuilder<SyncPreference, int, QQueryOperations> syncIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'syncId');
+    });
+  }
+
+  QueryBuilder<SyncPreference, String?, QQueryOperations> aheadRowsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'aheadRows');
     });
   }
 

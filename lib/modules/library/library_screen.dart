@@ -41,9 +41,13 @@ import 'package:shiori/shiori.dart';
 class LibraryScreen extends ConsumerStatefulWidget {
   final ItemType itemType;
   final LibrarySearch? search;
+
+  final bool pushed;
+
   const LibraryScreen({
     required this.itemType,
     required this.search,
+    this.pushed = false,
     super.key,
   });
 
@@ -138,11 +142,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         _tabs[page.kind] = page.tab;
       }
     });
-    if (page.kind != widget.itemType) context.go(libraryRouteFor(page.kind));
+    if (page.kind == widget.itemType || widget.pushed) return;
+    context.go(libraryRouteFor(page.kind));
   }
 
   bool _closeSearch() {
     if (!_searchOpen) return false;
+    if (widget.pushed) {
+      context.pop();
+      return true;
+    }
     _query.clear();
     setState(() => _searchOpen = false);
     return true;
@@ -174,7 +183,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         onRetry: () => ref.invalidate(getSettingsStreamProvider),
       );
     }
-    if (isTv && _kind == ItemType.anime && ref.watch(tvHomeStyleProvider)) {
+    if (isTv &&
+        !widget.pushed &&
+        _kind == ItemType.anime &&
+        ref.watch(tvHomeStyleProvider)) {
       return const TvAnimeHomeView();
     }
     final selecting = ref.watch(isLongPressedStateProvider);
@@ -182,7 +194,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       find: () => setState(() => _searchOpen = true),
       close: _closeSelectionOrSearch,
       child: PopScope(
-        canPop: !selecting && !_searchOpen,
+        canPop: !selecting && (!_searchOpen || widget.pushed),
         onPopInvokedWithResult: (popped, _) {
           if (!popped) _closeSelectionOrSearch();
         },

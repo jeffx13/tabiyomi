@@ -26,15 +26,15 @@ void main() {
     ));
     final empty = File('${dir.path}/a.srt')..writeAsStringSync('nothing here');
     final full = File('${dir.path}/b.lrc')..writeAsStringSync('[00:01.00]Hi.');
-    Future<bool> pick(File picked) => keepBookTexts(
+    Future<({bool bad, List<String> over})> pick(File picked) => keepBookTexts(
       [(path: picked.path, name: picked.uri.pathSegments.last)],
       files: [file],
       playing: file,
     );
 
-    expect(await pick(empty), isFalse);
+    expect((await pick(empty)).bad, isTrue);
     expect(BookVoice.instance.hasBook(3), isTrue);
-    expect(await pick(full), isTrue);
+    expect((await pick(full)).bad, isFalse);
     expect(BookVoice.instance.hasBook(3), isFalse);
     expect(BookVoice.instance.text(file).text?.source, 'b.lrc');
   });
@@ -59,4 +59,36 @@ void main() {
     BookVoice.instance.keepText(file, null);
     expect((await bookTextOf(file, sound, given))?.source, '文字稿');
   });
+
+  test(
+    'subtitle files by other names go in order, none over another',
+    () async {
+      final files = [
+        for (var i = 1; i <= 4; i++)
+          Chapter(id: i, mangaId: 3, name: 'Track $i', url: 't$i.m4b'),
+      ];
+      Picked picked(String name, String words) {
+        final file = File('${dir.path}/$name')
+          ..writeAsStringSync('[00:01.00]$words');
+        return (path: file.path, name: name);
+      }
+
+      final left = await keepBookTexts(
+        [
+          picked('c.lrc', 'Three.'),
+          picked('a.lrc', 'One.'),
+          picked('b.lrc', 'Two.'),
+        ],
+        files: files,
+        playing: files[2],
+      );
+
+      String? of(Chapter file) => BookVoice.instance.text(file).text?.source;
+      expect(
+        [for (final file in files) of(file)],
+        [null, null, 'a.lrc', 'b.lrc'],
+      );
+      expect(left.over, ['c.lrc']);
+    },
+  );
 }

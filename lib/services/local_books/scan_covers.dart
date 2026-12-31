@@ -11,6 +11,7 @@ import 'package:mangayomi/services/local_books/scan_run.dart';
 import 'package:mangayomi/utils/manga_cover_actions.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
+import 'package:path/path.dart' as p;
 import 'package:mangayomi/utils/toast.dart';
 import 'package:shiori/shiori.dart';
 
@@ -41,7 +42,7 @@ Future<bool> takeFolderCover(
         coverBytes = await coverFile.readAsBytes();
         if (itemType == ItemType.manga &&
             await _isMostlyBlankWhiteImage(coverBytes)) {
-          coverBytes = await _firstPage(run, subDirs, files);
+          coverBytes = (await _firstPage(run, subDirs, files))?.bytes;
         }
       } catch (e) {
         botToast(
@@ -51,9 +52,10 @@ Future<bool> takeFolderCover(
         );
       }
     }
-  } else if (itemType == ItemType.manga && !manga.hasOwnCover) {
-    coverBytes = await _firstPage(run, subDirs, files);
-    coverTag = 'derived';
+  } else if (itemType == ItemType.manga && _takesFirstPage(manga)) {
+    final page = await _firstPage(run, subDirs, files, have: manga.coverStamp);
+    coverBytes = page?.bytes;
+    coverTag = page?.tag;
   }
 
   final coverImage = await coverBytes?.fitCover();
@@ -69,22 +71,27 @@ Future<bool> takeFolderCover(
 }
 
 Future<bool> takeArchiveCover(ScanRun run, Manga manga, File file) async {
-  if (manga.hasOwnCover || !run.downloads.onDevice(file.path)) {
+  if (!_takesFirstPage(manga) || !run.downloads.onDevice(file.path)) {
     return false;
   }
-  final cover = await (await _firstPage(run, const [], [file]))?.fitCover();
+  final page = await _firstPage(run, const [], [file], have: manga.coverStamp);
+  final cover = await page?.bytes.fitCover();
   if (cover == null) return false;
   manga
     ..customCoverImage = cover
-    ..coverStamp = 'derived';
+    ..coverStamp = page!.tag;
   return true;
 }
 
-Future<Uint8List?> _firstPage(
+bool _takesFirstPage(Manga manga) =>
+    manga.coverStamp?.startsWith('derived') ?? !manga.hasOwnCover;
+
+Future<({Uint8List bytes, String tag})?> _firstPage(
   ScanRun run,
   List<Directory> subDirs,
-  List<File> files,
-) async {
+  List<File> files, {
+  String? have,
+}) async {
   final chapterDirs =
       subDirs.where((dir) => !dir.path.endsWith("_subtitles")).toList()
         ..sort((a, b) => compareFileNames(a.path, b.path));
@@ -92,8 +99,13 @@ Future<Uint8List?> _firstPage(
     final imageFile = await firstImageIn(dir);
     if (imageFile == null) continue;
     if (!run.downloads.onDevice(imageFile.path)) return null;
+    final tag = derivedCoverTag(
+      p.basename(dir.path),
+      await stampOf(imageFile.path),
+    );
+    if (tag == have) return null;
     try {
-      return await imageFile.readAsBytes();
+      return (bytes: await imageFile.readAsBytes(), tag: tag);
     } catch (e) {
       botToast(
         localizedMessage((l10n) => l10n.error_reading_chapter_cover_image(e)),
@@ -108,12 +120,17 @@ Future<Uint8List?> _firstPage(
   for (final archive in archives) {
     if (!run.downloads.onDevice(archive.path)) return null;
     if (await run.books.known(archive.path)) continue;
+    final tag = derivedCoverTag(
+      p.basename(archive.path),
+      await stampOf(archive.path),
+    );
+    if (tag == have) return null;
     try {
       final data = await run.ref.read(
         getArchivesDataFromFileProvider(archive.path).future,
       );
       run.books.readable(archive.path);
-      return data.$3;
+      return (bytes: data.$3, tag: tag);
     } catch (e) {
       AppLogger.log(
         '[local] cannot read a cover from ${archive.path}: $e',

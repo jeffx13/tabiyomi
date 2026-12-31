@@ -1871,9 +1871,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get backup_and_restore => 'Yedekle ve Geri Yükle';
 
   @override
-  String get create_backup => 'Yedek Oluştur';
-
-  @override
   String get backup_contents => 'Yedek içeriği';
 
   @override
@@ -2495,9 +2492,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get backup_lock_info =>
       'Bu parola olmadan dosyayı kimse açamaz, kütüphanenizi geri almak için bile. Güvenli bir yerde saklayın.';
-
-  @override
-  String get backup_use_saved_password => 'Yedek parolamı kullan';
 
   @override
   String get backup_creating => 'Yedek oluşturuluyor…';
@@ -3379,7 +3373,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Yerel klasör ve arşivlerdeki içerikler kütüphanenizden kaldırılır. Klasör içeriklerinin geçmişi ve okuma ilerlemesi korunur ve sonraki tarama onları geri eklemez. İçe aktarılan içerikler, geçmişleri ve uygulamanın sakladığı dosya kopyalarıyla birlikte kaldırılır; klasörlerinizdeki dosyalar kalır.';
+      'Yerel klasör ve arşivlerdeki içerikler kütüphanenizden kaldırılır. Klasör içeriklerinin geçmişi ve okuma ilerlemesi korunur ve sonraki tarama onları geri eklemez. İçe aktarılan içerikler, geçmişleri ve uygulamanın sakladığı dosya kopyalarıyla birlikte kalıcı olarak silinir; klasörlerinizdeki dosyalar kalır.';
 
   @override
   String get custom => 'Özel';
@@ -5181,6 +5175,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get sound_text_bad => 'O dosyada metin bulunamadı';
+
+  @override
+  String sound_text_over(String names) {
+    return 'Bunlar için dosya kalmadı: $names';
+  }
 
   @override
   String get sound_text_show => 'Metni göster';

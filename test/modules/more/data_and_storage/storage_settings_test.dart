@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/modules/downloads/downloads_part.dart';
-import 'package:mangayomi/modules/more/data_and_storage/create_backup.dart';
+import 'package:mangayomi/modules/more/data_and_storage/backup_contents.dart';
 import 'package:mangayomi/modules/more/data_and_storage/data_and_storage.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/storage_settings.dart';
 import 'package:mangayomi/repositories/db.dart';
@@ -56,8 +56,8 @@ void main() {
     await show(
       tester,
       const BackupSettings(),
-      '/createBackup',
-      (extra) => CreateBackup(choiceOnly: extra as bool? ?? false),
+      '/backupContents',
+      (_) => const BackupContents(),
     );
     await tester.tap(find.text('Change'));
     await tester.pumpAndSettle();

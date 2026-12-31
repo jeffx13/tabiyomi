@@ -229,9 +229,9 @@ extension MangaExtensions on Manga {
         )
         .where(
           (e) => filterBookmarked == 1
-              ? e.isBookmarked == true
+              ? e.hasBookmark
               : filterBookmarked == 2
-              ? e.isBookmarked == false
+              ? !e.hasBookmark
               : true,
         )
         .where((e) {

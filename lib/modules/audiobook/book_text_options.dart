@@ -69,13 +69,14 @@ Future<bool> _fromFiles(
   }
   final manga = playing.manga.value!;
   manga.chapters.loadSync();
-  final all = await keepBookTexts(
+  final (:bad, :over) = await keepBookTexts(
     files,
     files: manga.chaptersInOrder(),
     playing: playing,
   );
-  if (!all) botToast(l10n.sound_text_bad);
-  return all || BookVoice.instance.text(playing).text != null;
+  if (bad) botToast(l10n.sound_text_bad);
+  if (over.isNotEmpty) botToast(l10n.sound_text_over(over.join(', ')));
+  return !bad && over.isEmpty || BookVoice.instance.text(playing).text != null;
 }
 
 Future<bool> _fromBook(

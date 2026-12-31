@@ -10,6 +10,7 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/modules/settings/sync/device_sync/device_sync_screen.dart';
 import 'package:mangayomi/modules/settings/sync/device_sync/join_host.dart';
+import 'package:mangayomi/modules/settings/sync/storage_connect.dart';
 import 'package:mangayomi/providers/sync_providers.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/services/sync_host/sync_host_controller.dart';
@@ -213,5 +214,65 @@ void main() {
     expect(await joined, isFalse);
     expect(synching.prefs.hostEnabled, isTrue);
     await tester.pump(const Duration(seconds: 30));
+  });
+
+  testWidgets('another storage asks first, the same one again does not', (
+    tester,
+  ) async {
+    _Synching onDrive() => _Synching()
+      ..prefs.storage = SyncPreference.googleDrive
+      ..prefs.server = 'https://drive.google.com/a';
+    final connected = <String>[];
+    Future<void> connect(WidgetRef ref, BuildContext context, String kind) =>
+        connectStorage(
+          context,
+          ref,
+          kind: kind,
+          connect: (_) {
+            connected.add(kind);
+            return Completer<void>().future;
+          },
+          onBusy: (_) {},
+          onError: (_) {},
+        );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          syncHostControllerProvider.overrideWith(_Controller.new),
+          synchingProvider(syncId: 1).overrideWith(onDrive),
+          syncServerProvider(syncId: 1).overrideWith(_Server.new),
+        ],
+        child: testApp(
+          Consumer(
+            builder: (context, ref, _) => Scaffold(
+              body: Column(
+                children: [
+                  for (final kind in [
+                    SyncPreference.webDav,
+                    SyncPreference.googleDrive,
+                  ])
+                    TextButton(
+                      onPressed: () => connect(ref, context, kind),
+                      child: Text(kind),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text(SyncPreference.webDav));
+    await tester.pumpAndSettle();
+    expect(find.text('Stop syncing'), findsOneWidget);
+    expect(connected, isEmpty);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(SyncPreference.googleDrive));
+    await tester.pumpAndSettle();
+    expect(find.text('Stop syncing'), findsNothing);
+    expect(connected, [SyncPreference.googleDrive]);
   });
 }

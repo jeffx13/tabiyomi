@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/local_books/book_chapters.dart';
@@ -7,6 +8,7 @@ import 'package:mangayomi/services/local_books/local_identity.dart';
 import 'package:mangayomi/services/local_books/scan_report.dart';
 import 'package:mangayomi/services/local_books/scan_run.dart';
 import 'package:mangayomi/services/local_books/scan_titles.dart';
+import 'package:mangayomi/services/local_books/txt_book.dart';
 import 'package:mangayomi/utils/manga_cover_actions.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:flutter/foundation.dart';
@@ -154,9 +156,12 @@ Map<int, ChapterPlace> _followContents(
   List<Chapter> save,
 ) {
   final byId = {for (final c in existing) c.id!: c};
-  final plan = planBookRows(book, [
-    for (final c in existing) (id: c.id!, url: c.url ?? ''),
-  ]);
+  final plan = planBookRows(
+    book,
+    isTxtPath(archivePath)
+        ? _byName(book, existing)
+        : [for (final c in existing) (id: c.id!, url: c.url ?? '')],
+  );
   for (final row in plan.rows) {
     final chapter =
         byId[row.id] ??
@@ -169,6 +174,7 @@ Map<int, ChapterPlace> _followContents(
         );
     save.add(
       chapter
+        ..url = row.chapter.id
         ..archivePath = archivePath
         ..fileStamp = stamp
         ..dateUpload = dateUpload
@@ -182,6 +188,39 @@ Map<int, ChapterPlace> _followContents(
     for (final MapEntry(key: id, value: url) in plan.removed.entries)
       id: (path: archivePath, url: url),
   };
+}
+
+List<BookRow> _byName(EpubStructure book, List<Chapter> existing) {
+  int at(Chapter c) => txtSectionNumber(c.url) ?? 0;
+  final old = [...existing]..sort((a, b) => at(a).compareTo(at(b)));
+  final rows = groupBy(old, (c) => c.name);
+  final named = <int, String>{};
+  for (final MapEntry(key: name, value: chapters) in groupBy(
+    book.chapterRows,
+    (c) => c.name,
+  ).entries) {
+    final own = rows[name] ?? const [];
+    if (own.length != chapters.length) continue;
+    for (final (i, chapter) in chapters.indexed) {
+      named[own[i].id!] = chapter.id;
+    }
+  }
+  int movedBy(Chapter c) => (txtSectionNumber(named[c.id]) ?? 0) - at(c);
+  final known = old.where((c) => named.containsKey(c.id));
+  var by = known.isEmpty ? 0 : movedBy(known.first);
+  final renamed = <BookRow>[];
+  for (final c in old) {
+    if (named.containsKey(c.id)) {
+      by = movedBy(c);
+    } else {
+      renamed.add((id: c.id!, url: txtSectionId(at(c) + by)));
+    }
+  }
+  return [
+    for (final MapEntry(key: id, value: url) in named.entries)
+      (id: id, url: url),
+    ...renamed,
+  ];
 }
 
 void _takeDetails(Manga manga, EpubStructure book, {String? file}) {
