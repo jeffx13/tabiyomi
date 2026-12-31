@@ -112,7 +112,18 @@ class BookLoad {
         if (isEpubFile(file)) book.epubPath = file;
       }
       if (_closed) return;
-      if (book.web) book.picturesAt = server.registerPictures(_id, picture);
+      if (book.web) {
+        final fetched = server.registerPictures(_id, picture);
+        book.pictureAt = (src) => switch (Uri.tryParse(src)) {
+          Uri(scheme: 'http' || 'https') =>
+            '$fetched${Uri.encodeQueryComponent(src)}',
+          final at? when at.isScheme('file') => server.registerPicture(
+            _id,
+            File.fromUri(at),
+          ),
+          _ => null,
+        };
+      }
       if (book.rows.isEmpty) book.rows = [opened];
       downloading = null;
       this.server = server;

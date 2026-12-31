@@ -17,6 +17,18 @@ bool canOpenChapter(Manga manga, Chapter chapter) =>
     downloadRepository.getByChapterId(chapter.id)?.isDownload == true ||
     sourceRepository.hasSourceOf(manga);
 
+Chapter? openableAt(Manga manga, Chapter wanted) {
+  if (canOpenChapter(manga, wanted)) return wanted;
+  final ordered = withoutTrailers(manga.chaptersInOrder());
+  final downloaded = downloadRepository.getDownloadedIdsAmong([
+    for (final c in ordered) c.id!,
+  ]);
+  final at = ordered.indexWhere((c) => c.id == wanted.id);
+  bool has(Chapter c) => downloaded.contains(c.id);
+  return ordered.skip(at + 1).firstWhereOrNull(has) ??
+      ordered.take(at < 0 ? 0 : at).lastWhereOrNull(has);
+}
+
 Chapter? resumeChapterFor(Manga manga, {required bool incognito}) {
   if (incognito || manga.id == null) return null;
   final history = historyRepository.findListed(manga.id!);

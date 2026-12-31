@@ -9,12 +9,15 @@ final class AudioSession {
   var soundOn = false
   var playing = false
   var volumeKeysOn = false
+  private(set) var mixing = false
   private var sessionBefore: (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)?
   private let audioSessionQueue = DispatchQueue(label: "com.kodjodevf.mangayomi.audio_session")
 
   func apply(endingDuck: Bool = false) {
     let session = AVAudioSession.sharedInstance()
     let recording = recordingOn, spoken = spokenAudioOn, video = videoOn
+    if OtherSound.shared.beside, !recording, spoken || video { return }
+    mixing = false
     guard recording || spoken || video || volumeKeysOn else {
       guard let (category, mode, options) = sessionBefore else { return }
       sessionBefore = nil
@@ -61,9 +64,34 @@ final class AudioSession {
     }
   }
 
-  func takeBack() {
-    guard videoOn else { return }
-    audioSessionQueue.sync { try? AVAudioSession.sharedInstance().setActive(true) }
+  func takeBack() -> Bool {
+    guard videoOn || spokenAudioOn else { return true }
+    if mixing { setUp([]) }
+    if activate() {
+      mixing = false
+      return true
+    }
+    return !playBeside()
+  }
+
+  func playBeside() -> Bool {
+    guard videoOn || spokenAudioOn else { return false }
+    setUp([.mixWithOthers])
+    mixing = true
+    return activate()
+  }
+
+  private func setUp(_ options: AVAudioSession.CategoryOptions) {
+    let mode = spokenAudioOn ? .spokenAudio : playerMode
+    audioSessionQueue.sync {
+      try? AVAudioSession.sharedInstance().setCategory(.playback, mode: mode, options: options)
+    }
+  }
+
+  private func activate() -> Bool {
+    audioSessionQueue.sync {
+      (try? AVAudioSession.sharedInstance().setActive(true)) != nil
+    }
   }
 
   func setRecording(_ on: Bool) {

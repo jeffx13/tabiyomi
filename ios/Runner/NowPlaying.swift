@@ -28,6 +28,9 @@ final class NowPlaying {
       case "clear":
         self?.clearNowPlaying()
         result(nil)
+      case "wait":
+        OtherSound.shared.wait()
+        result(nil)
       case "video":
         AudioSession.shared.videoOn = call.arguments as? Bool ?? false
         AudioSession.shared.apply()
@@ -45,9 +48,11 @@ final class NowPlaying {
   }
 
   private func updateNowPlaying(_ args: [String: Any]) {
+    let plays = (args["rate"] as? Double ?? 0) > 0
     AudioSession.shared.soundOn = args["sound"] as? Bool ?? false
-    AudioSession.shared.playing = (args["rate"] as? Double ?? 0) > 0
+    AudioSession.shared.playing = plays
     AudioSession.shared.keepPlayerMode()
+    OtherSound.shared.updated(plays: plays)
     var info: [String: Any] = [
       MPMediaItemPropertyTitle: args["title"] as? String ?? "",
       MPNowPlayingInfoPropertyElapsedPlaybackTime: args["position"] as? Double ?? 0,
@@ -83,6 +88,7 @@ final class NowPlaying {
 
   private func clearNowPlaying() {
     AudioSession.shared.playing = false
+    OtherSound.shared.giveUp()
     MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     nowPlayingArtworkKey = nil
     nowPlayingArtwork = nil
@@ -109,6 +115,7 @@ final class NowPlaying {
     func on(_ command: MPRemoteCommand, _ name: String, _ value: ((MPRemoteCommandEvent) -> Double?)? = nil) {
       command.isEnabled = true
       let target = command.addTarget { [weak self] event in
+        if name == "pause" { OtherSound.shared.giveUp() }
         let argument: Any = value?(event) ?? NSNull()
         self?.channel?.invokeMethod("command", arguments: ["name": name, "value": argument])
         return .success
@@ -135,32 +142,57 @@ final class NowPlaying {
 
   private func observeAudioSession() {
     let center = NotificationCenter.default
+    let other = OtherSound.shared
+    other.tell = { [weak self] name in
+      self?.channel?.invokeMethod("command", arguments: ["name": name, "value": NSNull()])
+    }
     audioSessionObservers.append(center.addObserver(
       forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
-    ) { [weak self] note in
+    ) { note in
       guard let info = note.userInfo,
             let raw = info[AVAudioSessionInterruptionTypeKey] as? UInt,
             let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
-      let name: String
       if type == .began {
-        name = "interrupted"
+        if Self.isUnplugged(info) { return Self.unplugged() }
+        other.began()
+        other.tell("interrupted")
       } else {
         let options = AVAudioSession.InterruptionOptions(
           rawValue: info[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
-        let resume = options.contains(.shouldResume)
-        if resume { AudioSession.shared.takeBack() }
-        name = resume ? "resume" : "interruptionEnded"
+        other.ended(advised: options.contains(.shouldResume))
       }
-      self?.channel?.invokeMethod("command", arguments: ["name": name, "value": NSNull()])
     })
+    if let name = Self.recommendation {
+      audioSessionObservers.append(center.addObserver(
+        forName: name, object: nil, queue: .main
+      ) { _ in other.recommended() })
+    }
     audioSessionObservers.append(center.addObserver(
       forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
-    ) { [weak self] note in
+    ) { note in
       AudioSession.shared.keepPlayerMode()
       guard let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
             AVAudioSession.RouteChangeReason(rawValue: raw) == .oldDeviceUnavailable
       else { return }
-      self?.channel?.invokeMethod("command", arguments: ["name": "routeLost", "value": NSNull()])
+      Self.unplugged()
     })
   }
+
+  private static func unplugged() {
+    OtherSound.shared.giveUp()
+    OtherSound.shared.tell("routeLost")
+  }
+
+  private static func isUnplugged(_ info: [AnyHashable: Any]) -> Bool {
+    guard #available(iOS 17.0, *),
+          let raw = info[AVAudioSessionInterruptionReasonKey] as? UInt else { return false }
+    return AVAudioSession.InterruptionReason(rawValue: raw) == .routeDisconnected
+  }
+
+  private static let recommendation: Notification.Name? = {
+    let symbol = "AVAudioSessionResumptionRecommendationNotification"
+    guard let found = dlsym(UnsafeMutableRawPointer(bitPattern: -2), symbol) else { return nil }
+    let name = found.assumingMemoryBound(to: Optional<NSString>.self).pointee
+    return name.map { Notification.Name($0 as String) }
+  }()
 }

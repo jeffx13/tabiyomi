@@ -2,6 +2,7 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history_filters.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/services/reader/chapter_progress.dart';
 import 'package:mangayomi/utils/duration_text.dart';
@@ -46,9 +47,11 @@ String historyLine(
     if (next != null && next.id != chapter.id) {
       return l10n.history_line_next(name, nameOfChapter(next, manga, l10n));
     }
-    return kind == ItemType.anime
-        ? l10n.history_line_watched(name)
-        : l10n.history_line_read(name);
+    return kind != ItemType.anime
+        ? l10n.history_line_read(name)
+        : isAudioTitle(manga)
+        ? l10n.history_line_heard(name)
+        : l10n.history_line_watched(name);
   }
   final progress = historyProgress(kind, chapter, l10n);
   if (progress == null) return name;

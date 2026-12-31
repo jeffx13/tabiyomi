@@ -164,12 +164,7 @@ Map<String, dynamic>? buildWebViewData(Chapter chapter) {
   final manga = chapter.manga.value;
   if (manga == null) return null;
 
-  final source = getSource(
-    manga.lang!,
-    manga.source!,
-    manga.sourceId,
-    installedOnly: true,
-  );
+  final source = sourceOf(manga);
   if (source == null) return null;
 
   return {

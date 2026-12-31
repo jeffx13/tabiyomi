@@ -1,8 +1,9 @@
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/modules/main_view/widgets/mode_bars.dart';
+import 'package:mangayomi/modules/main_view/widgets/mode_pills.dart';
 import 'package:mangayomi/modules/title/widgets/audio_rows.dart';
 import 'package:mangayomi/modules/title/widgets/read_action.dart';
 import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
@@ -12,6 +13,7 @@ import 'package:mangayomi/providers/chapter_downloads_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:shiori/shiori.dart';
 
 class ChapterQuickFilters extends ConsumerWidget {
@@ -39,11 +41,7 @@ class ChapterQuickFilters extends ConsumerWidget {
     ];
     final chips = <(String, int, int, VoidCallback)>[
       (
-        isAudioTitle(manga)
-            ? l10n.unheard
-            : manga.itemType == ItemType.anime
-            ? l10n.unwatched
-            : l10n.unread,
+        manga.itemType.unfinished(l10n, heard: isAudioTitle(manga)),
         _unread(ref, chapters),
         ref.watch(unread),
         () => ref.read(unread.notifier).update(),
@@ -58,13 +56,14 @@ class ChapterQuickFilters extends ConsumerWidget {
               : () => ref.read(downloaded.notifier).update(),
         ),
       (
-        l10n.bookmarked,
+        l10n.saved,
         chapters.where((c) => c.isBookmarked ?? false).length,
         ref.watch(bookmarked),
         () => ref.read(bookmarked.notifier).update(),
       ),
     ];
     final c = context.shiori.color;
+    final numbers = NumberFormat.decimalPattern(l10n.localeName);
     Widget chip({
       required String label,
       required String? count,
@@ -108,7 +107,7 @@ class ChapterQuickFilters extends ConsumerWidget {
           for (final (label, count, state, cycle) in chips)
             chip(
               label: label,
-              count: '$count',
+              count: numbers.format(count),
               selected: state != 0,
               tooltip: state == 2 ? '${l10n.excluded}: $label' : label,
               onTap: cycle,
@@ -135,11 +134,11 @@ class ChapterQuickFilters extends ConsumerWidget {
   }
 
   int _unread(WidgetRef ref, List<Chapter> chapters) {
-    final unread = chapters.where((c) => !(c.isRead ?? false));
+    final unread = withoutTrailers(chapters).where((c) => !(c.isRead ?? false));
     if (!isAudioTitle(manga)) return unread.length;
     final named = namedChapterOf(
       manga,
-      manga.chapters.toList(),
+      manga.chapters,
       incognito: ref.watch(incognitoModeStateProvider),
     );
     var count = 0;

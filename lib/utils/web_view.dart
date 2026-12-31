@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart'
@@ -7,6 +8,12 @@ import 'package:mangayomi/utils/platform_utils.dart';
 WebViewEnvironment? webViewEnvironment;
 
 bool get hasWebView => isMobile || isApple || webViewEnvironment != null;
+
+/// Windows crashes if you answer after the web view is gone
+Future<T> answerWhile<T>(bool Function() open, Future<T> answer) async {
+  final said = await answer;
+  return open() ? said : Completer<T>().future;
+}
 
 class PageEnds {
   final _times = <DateTime>[];

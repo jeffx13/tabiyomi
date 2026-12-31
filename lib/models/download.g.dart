@@ -40,17 +40,20 @@ const DownloadSchema = CollectionSchema(
       name: r'namedById',
       type: IsarType.bool,
     ),
+    r'paused': PropertySchema(id: 7, name: r'paused', type: IsarType.bool),
+    r'retryAt': PropertySchema(id: 8, name: r'retryAt', type: IsarType.long),
     r'subtitlesMissing': PropertySchema(
-      id: 7,
+      id: 9,
       name: r'subtitlesMissing',
       type: IsarType.bool,
     ),
     r'succeeded': PropertySchema(
-      id: 8,
+      id: 10,
       name: r'succeeded',
       type: IsarType.long,
     ),
-    r'total': PropertySchema(id: 9, name: r'total', type: IsarType.long),
+    r'total': PropertySchema(id: 11, name: r'total', type: IsarType.long),
+    r'tries': PropertySchema(id: 12, name: r'tries', type: IsarType.long),
   },
 
   estimateSize: _downloadEstimateSize,
@@ -117,9 +120,12 @@ void _downloadSerialize(
   writer.writeBool(offsets[4], object.isDownload);
   writer.writeBool(offsets[5], object.isStartDownload);
   writer.writeBool(offsets[6], object.namedById);
-  writer.writeBool(offsets[7], object.subtitlesMissing);
-  writer.writeLong(offsets[8], object.succeeded);
-  writer.writeLong(offsets[9], object.total);
+  writer.writeBool(offsets[7], object.paused);
+  writer.writeLong(offsets[8], object.retryAt);
+  writer.writeBool(offsets[9], object.subtitlesMissing);
+  writer.writeLong(offsets[10], object.succeeded);
+  writer.writeLong(offsets[11], object.total);
+  writer.writeLong(offsets[12], object.tries);
 }
 
 Download _downloadDeserialize(
@@ -133,14 +139,17 @@ Download _downloadDeserialize(
     id: id,
     isDownload: reader.readBoolOrNull(offsets[4]),
     isStartDownload: reader.readBoolOrNull(offsets[5]),
-    succeeded: reader.readLongOrNull(offsets[8]),
-    total: reader.readLongOrNull(offsets[9]),
+    succeeded: reader.readLongOrNull(offsets[10]),
+    total: reader.readLongOrNull(offsets[11]),
   );
   object.byItself = reader.readBoolOrNull(offsets[0]);
   object.commentsMissing = reader.readBoolOrNull(offsets[1]);
   object.error = reader.readStringOrNull(offsets[2]);
   object.namedById = reader.readBoolOrNull(offsets[6]);
-  object.subtitlesMissing = reader.readBoolOrNull(offsets[7]);
+  object.paused = reader.readBoolOrNull(offsets[7]);
+  object.retryAt = reader.readLongOrNull(offsets[8]);
+  object.subtitlesMissing = reader.readBoolOrNull(offsets[9]);
+  object.tries = reader.readLongOrNull(offsets[12]);
   return object;
 }
 
@@ -170,6 +179,12 @@ P _downloadDeserializeProp<P>(
     case 8:
       return (reader.readLongOrNull(offset)) as P;
     case 9:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 10:
+      return (reader.readLongOrNull(offset)) as P;
+    case 11:
+      return (reader.readLongOrNull(offset)) as P;
+    case 12:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -795,6 +810,107 @@ extension DownloadQueryFilter
     });
   }
 
+  QueryBuilder<Download, Download, QAfterFilterCondition> pausedIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'paused'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> pausedIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'paused'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> pausedEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'paused', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> retryAtIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'retryAt'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> retryAtIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'retryAt'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> retryAtEqualTo(
+    int? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'retryAt', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> retryAtGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'retryAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> retryAtLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'retryAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> retryAtBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'retryAt',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
   QueryBuilder<Download, Download, QAfterFilterCondition>
   subtitlesMissingIsNull() {
     return QueryBuilder.apply(this, (query) {
@@ -971,6 +1087,81 @@ extension DownloadQueryFilter
       );
     });
   }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> triesIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'tries'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> triesIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'tries'),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> triesEqualTo(
+    int? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'tries', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> triesGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'tries',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> triesLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'tries',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterFilterCondition> triesBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'tries',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
 }
 
 extension DownloadQueryObject
@@ -1078,6 +1269,30 @@ extension DownloadQuerySortBy on QueryBuilder<Download, Download, QSortBy> {
     });
   }
 
+  QueryBuilder<Download, Download, QAfterSortBy> sortByPaused() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'paused', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> sortByPausedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'paused', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> sortByRetryAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'retryAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> sortByRetryAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'retryAt', Sort.desc);
+    });
+  }
+
   QueryBuilder<Download, Download, QAfterSortBy> sortBySubtitlesMissing() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'subtitlesMissing', Sort.asc);
@@ -1111,6 +1326,18 @@ extension DownloadQuerySortBy on QueryBuilder<Download, Download, QSortBy> {
   QueryBuilder<Download, Download, QAfterSortBy> sortByTotalDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'total', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> sortByTries() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'tries', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> sortByTriesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'tries', Sort.desc);
     });
   }
 }
@@ -1213,6 +1440,30 @@ extension DownloadQuerySortThenBy
     });
   }
 
+  QueryBuilder<Download, Download, QAfterSortBy> thenByPaused() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'paused', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> thenByPausedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'paused', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> thenByRetryAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'retryAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> thenByRetryAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'retryAt', Sort.desc);
+    });
+  }
+
   QueryBuilder<Download, Download, QAfterSortBy> thenBySubtitlesMissing() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'subtitlesMissing', Sort.asc);
@@ -1246,6 +1497,18 @@ extension DownloadQuerySortThenBy
   QueryBuilder<Download, Download, QAfterSortBy> thenByTotalDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'total', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> thenByTries() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'tries', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Download, Download, QAfterSortBy> thenByTriesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'tries', Sort.desc);
     });
   }
 }
@@ -1296,6 +1559,18 @@ extension DownloadQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Download, Download, QDistinct> distinctByPaused() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'paused');
+    });
+  }
+
+  QueryBuilder<Download, Download, QDistinct> distinctByRetryAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'retryAt');
+    });
+  }
+
   QueryBuilder<Download, Download, QDistinct> distinctBySubtitlesMissing() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'subtitlesMissing');
@@ -1311,6 +1586,12 @@ extension DownloadQueryWhereDistinct
   QueryBuilder<Download, Download, QDistinct> distinctByTotal() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'total');
+    });
+  }
+
+  QueryBuilder<Download, Download, QDistinct> distinctByTries() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'tries');
     });
   }
 }
@@ -1365,6 +1646,18 @@ extension DownloadQueryProperty
     });
   }
 
+  QueryBuilder<Download, bool?, QQueryOperations> pausedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'paused');
+    });
+  }
+
+  QueryBuilder<Download, int?, QQueryOperations> retryAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'retryAt');
+    });
+  }
+
   QueryBuilder<Download, bool?, QQueryOperations> subtitlesMissingProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'subtitlesMissing');
@@ -1380,6 +1673,12 @@ extension DownloadQueryProperty
   QueryBuilder<Download, int?, QQueryOperations> totalProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'total');
+    });
+  }
+
+  QueryBuilder<Download, int?, QQueryOperations> triesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'tries');
     });
   }
 }

@@ -65,6 +65,8 @@ const deviceLocalSettingsKeys = {
   'changedSettings',
   'backupSignIns',
   'sourceCheckReport',
+  'downloadedByName',
+  'titleDownloadsOpen',
   'lastAutoLibraryUpdate',
   'libraryCheckedAt',
   'autoLibraryUpdateCursor',

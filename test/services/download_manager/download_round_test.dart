@@ -2,61 +2,49 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/services/download_manager/download_round.dart';
 
 void main() {
-  test('failures are tried once more, then told with what succeeded', () async {
-    var empty = true;
+  test('what stays failed is told once the queue is empty', () async {
+    var empty = false, triesAgain = false;
     final failed = <int>{};
-    final retried = <List<int>>[];
     final told = <(int, List<int>)>[];
     final round = DownloadRound(
       queueEmpty: () async => empty,
       stillFailed: failed.contains,
-      pause: Duration.zero,
+      triesAgain: () => triesAgain,
     );
-    Future<void> settle() => round.settle(
-      retry: (ids) async {
-        expect(downloadRetryDue.value, isTrue);
-        retried.add(ids);
-      },
-      tell: (done, ids) => told.add((done, ids)),
-    );
+    Future<void> settle() => round.settle((done, ids) => told.add((done, ids)));
     void fail(int id) {
       failed.add(id);
       round.failed(id);
     }
 
-    round.succeeded(1);
-    fail(2);
-    fail(3);
-    empty = false;
+    round
+      ..succeeded(1, 7)
+      ..succeeded(1, 7)
+      ..succeeded(2, 7)
+      ..succeeded(3, 8);
+    fail(4);
     await settle();
-    expect(retried, isEmpty);
+    expect(told, isEmpty);
+    expect(downloadsDone.value, {7: 2, 8: 1});
 
     empty = true;
     await settle();
-    expect(downloadRetryDue.value, isTrue);
-    await pumpEventQueue();
-    expect(downloadRetryDue.value, isFalse);
-    expect(retried, [
-      [2, 3],
-    ]);
-    expect(told, isEmpty);
-    expect(round.isRetry(2), isTrue);
+    expect(told.single.$1, 3);
+    expect(told.single.$2, [4]);
+    expect(downloadsDone.value, isEmpty);
 
-    round.succeeded(2);
-    failed.remove(2);
-    fail(3);
+    round.succeeded(5, 7);
+    fail(6);
+    failed.remove(6);
+    triesAgain = true;
     await settle();
-    await pumpEventQueue();
-    expect(retried, hasLength(1));
-    expect(told.single.$1, 2);
-    expect(told.single.$2, [3]);
-
-    fail(4);
-    await settle();
-    failed.remove(4);
-    await pumpEventQueue();
-    expect(downloadRetryDue.value, isFalse);
-    expect(retried, hasLength(1));
     expect(told, hasLength(1));
+    expect(downloadsDone.value, {7: 1});
+
+    triesAgain = false;
+    fail(6);
+    await settle();
+    expect(told.last.$1, 1);
+    expect(told.last.$2, [6]);
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 
@@ -35,6 +37,16 @@ List<ChapterNumberRange> missingChapterNumberRanges(
   String mangaTitle,
   Iterable<Chapter> chapters,
 ) {
+  final bySeason = _missingBySeason(mangaTitle, chapters);
+  return [
+    for (final season in bySeason.keys.toList()..sort()) ...bySeason[season]!,
+  ];
+}
+
+Map<int, List<ChapterNumberRange>> _missingBySeason(
+  String mangaTitle,
+  Iterable<Chapter> chapters,
+) {
   final recognition = ChapterRecognition();
   final bySeason = <int, List<double>>{};
   for (final chapter in chapters) {
@@ -46,10 +58,40 @@ List<ChapterNumberRange> missingChapterNumberRanges(
       recognition.numbersOf(mangaTitle, chapter),
     );
   }
-  return [
-    for (final season in bySeason.keys.toList()..sort())
-      ...missingNumberRanges(bySeason[season]!),
-  ];
+  return {
+    for (final MapEntry(key: season, value: numbers) in bySeason.entries)
+      season: missingNumberRanges(numbers),
+  };
+}
+
+Map<int, List<ChapterNumberRange>> gapsBetweenRows(
+  String mangaTitle,
+  List<Chapter> listed,
+  Iterable<Chapter> chapters,
+) {
+  final missing = _missingBySeason(mangaTitle, chapters);
+  if (missing.values.every((ranges) => ranges.isEmpty)) return const {};
+  final recognition = ChapterRecognition();
+  final gaps = <int, List<ChapterNumberRange>>{};
+  (int, int)? above;
+  for (final chapter in listed) {
+    final (season, number) = recognition.seasonAndNumberOf(mangaTitle, chapter);
+    if (number == null || number >= ChapterRecognition.largestChapterNumber) {
+      continue;
+    }
+    final at = number.floor();
+    if (above case (final aboveSeason, final before)
+        when aboveSeason == season && (at - before).abs() > 1) {
+      final between = [
+        for (final range in missing[season]!)
+          if (range.first > min(at, before) && range.last < max(at, before))
+            range,
+      ];
+      if (between.isNotEmpty) gaps[chapter.id!] = between;
+    }
+    above = (season, at);
+  }
+  return gaps;
 }
 
 List<ChapterNumberRange> missingNumbersBetween(

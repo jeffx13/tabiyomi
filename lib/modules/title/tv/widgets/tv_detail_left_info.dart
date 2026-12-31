@@ -10,6 +10,8 @@ import 'package:shiori/shiori.dart';
 
 import 'package:mangayomi/modules/title/tv/widgets/tv_key_utils.dart';
 import 'package:mangayomi/modules/title/widgets/words_beside_cover.dart';
+import 'package:mangayomi/services/local_books/audio_title.dart';
+import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/status_names.dart';
 
 const _coverWidth = 150.0;
@@ -273,7 +275,10 @@ class TvDetailLeftInfo extends StatelessWidget {
                         focusNode: actionFocus[7],
                         accent: accent,
                         icon: Symbols.done_all_rounded,
-                        label: context.l10n.mark_all_as_seen,
+                        label: manga.itemType.markAll(
+                          context.l10n,
+                          heard: isAudioTitle(manga),
+                        ),
                         onPressed: markAll,
                       ),
                   ],

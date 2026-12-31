@@ -435,13 +435,19 @@ void main() {
     );
     File(p.join(text!.path, 'Chapter 1.html'))
       ..createSync(recursive: true)
-      ..writeAsStringSync('<p>Once upon a time</p>');
+      ..writeAsStringSync(
+        '<p>Once upon a time</p><img src="image_1.png">'
+        '<img src="file:///etc/other.png">',
+      );
     final container = ProviderContainer(retry: (_, _) => null);
     addTearDown(container.dispose);
     final (html, _) = await container.read(
       getHtmlContentProvider(chapter: novel).future,
     );
     expect(html, contains('Once upon a time'));
+    final kept = File(p.join(text.path, 'image_1.png')).absolute.uri;
+    expect(html, contains('src="$kept"'));
+    expect(html, isNot(contains('other.png')));
 
     await chapter.deleteDownloadedEntities(
       await chapter.downloadedFilesOnDisk(),

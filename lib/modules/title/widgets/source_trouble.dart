@@ -113,12 +113,7 @@ List<({IconData icon, String label, VoidCallback onTap})> _ways(
   VoidCallback onRetry,
 ) {
   final l10n = context.l10n;
-  final source = getSource(
-    manga.lang!,
-    manga.source!,
-    manga.sourceId,
-    installedOnly: true,
-  );
+  final source = sourceOf(manga);
   final change = (
     icon: Symbols.swap_horiz_rounded,
     label: l10n.change_source,

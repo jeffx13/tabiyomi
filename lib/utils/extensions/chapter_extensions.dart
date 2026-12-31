@@ -18,6 +18,7 @@ import 'package:mangayomi/services/same_chapter.dart';
 import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
+import 'package:mangayomi/services/download_manager/download_queue_order.dart';
 import 'package:mangayomi/services/download_manager/m3u8/m3u8_downloader.dart';
 import 'package:path/path.dart' as p;
 
@@ -28,20 +29,22 @@ Future<void> cancelDownloads(Iterable<Chapter> chapters) async {
           when record.isDownload != true)
         chapter,
   ];
-  _stop(going);
+  endDownloads(going);
   final files = {
     for (final chapter in going) chapter: await chapter.downloadedFilesOnDisk(),
   };
-  await downloadRepository.deleteAll([for (final c in going) c.id!]);
+  final ids = {for (final chapter in going) chapter.id!};
+  await downloadRepository.deleteAll([...ids]);
+  await DownloadQueueOrder.forget(ids);
   await _deleteLeft(files);
 }
 
 Future<void> stopDownloads(Map<Chapter, List<FileSystemEntity>> files) {
-  _stop(files.keys);
+  endDownloads(files.keys);
   return _deleteLeft(files);
 }
 
-void _stop(Iterable<Chapter> chapters) {
+void endDownloads(Iterable<Chapter> chapters) {
   for (final Chapter(:id) in chapters) {
     DownloadGate.instance.cancel(id!);
     DownloadIsolatePool.instance.cancelTask('$id');

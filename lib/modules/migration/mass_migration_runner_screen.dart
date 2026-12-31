@@ -545,9 +545,7 @@ class _MassMigrationRunnerScreenState
   Future<bool> _searchByHand(int index) async {
     final item = _resolvedItems[index];
     final picked = await Navigator.of(context).push<PickedSource>(
-      MaterialPageRoute(
-        builder: (_) => ChangeSourceScreen(manga: item.sourceItem, pick: true),
-      ),
+      createRoute(page: ChangeSourceScreen(manga: item.sourceItem, pick: true)),
     );
     if (picked == null || !mounted) return false;
     if (hasDownloadsToLose(item.sourceItem)) {

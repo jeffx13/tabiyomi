@@ -17,7 +17,7 @@ import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/toast.dart';
-import 'package:mangayomi/utils/utils.dart' show getSource;
+import 'package:mangayomi/utils/utils.dart' show sourceOf;
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -74,12 +74,7 @@ class _FindEpisodeState extends ConsumerState<_FindEpisode> {
 
   Manga get _manga => widget.manga;
 
-  late final Source? _source = getSource(
-    _manga.lang ?? '',
-    _manga.source ?? '',
-    _manga.sourceId,
-    installedOnly: true,
-  );
+  late final Source? _source = sourceOf(_manga);
 
   late final _others = SourceMatches(
     ref: ref,

@@ -148,12 +148,13 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
     }
     ref.watchLocks(manga);
     final episodes = manga.getSortedFilteredChapters();
-    final resume =
+    final next =
         resumeTargetFor(
           manga,
           incognito: ref.watch(incognitoModeStateProvider),
         ) ??
         firstUnreadChapterFor(manga);
+    final resume = next == null ? null : openableAt(manga, next) ?? next;
     final locked = hasUnread(manga)
         ? lockedNextOf(manga, incognito: ref.watch(incognitoModeStateProvider))
         : null;
@@ -387,12 +388,7 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
   }
 
   void _openInBrowser() {
-    final source = getSource(
-      manga.lang!,
-      manga.source!,
-      manga.sourceId,
-      installedOnly: true,
-    );
+    final source = sourceOf(manga);
     if (source == null || manga.link == null) return;
     context.push(
       '/mangawebview',

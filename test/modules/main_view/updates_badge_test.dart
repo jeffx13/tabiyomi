@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/update.dart';
@@ -30,6 +31,34 @@ class _Location extends RouterCurrentLocationState {
 }
 
 void main() {
+  testWidgets('More has a dot while downloads failed that wait for a person', (
+    tester,
+  ) async {
+    final db = (await tester.runAsync(openTestDb))!;
+    Future<void> put(Download record) =>
+        whilePumping(tester, () => db.writeTxn(() => db.downloads.put(record)));
+    Download failed({int? again}) => Download(
+      id: 1,
+      succeeded: 0,
+      failed: 1,
+      total: 1,
+      isDownload: false,
+      isStartDownload: false,
+    )..retryAt = again;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: testApp(const FailedDownloadsDot(icon: Icon(Icons.more_horiz))),
+      ),
+    );
+    bool dot() => find.byType(Badge).evaluate().isNotEmpty;
+    await put(failed());
+    await pumpUntil(tester, dot);
+    expect(find.bySemanticsLabel('1 failed'), findsOneWidget);
+    await put(failed(again: 1));
+    await pumpUntil(tester, () => !dot());
+    await unmountAndClose(tester, db);
+  });
+
   group('countNewUpdates', () {
     Update at(String? date) => Update(mangaId: 1, chapterName: 'c', date: date);
 

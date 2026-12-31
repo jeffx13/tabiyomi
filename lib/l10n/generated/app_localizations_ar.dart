@@ -530,6 +530,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get incognito_mode => 'وضع التخفي';
 
   @override
+  String get incognito => 'التخفي';
+
+  @override
   String get incognito_mode_description => 'يوقف سجل القراءة';
 
   @override
@@ -1148,13 +1151,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get share => 'مشاركة';
 
   @override
-  String n_chapters(num n) {
+  String n_chapters(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n فصل',
-      many: '$n فصلًا',
-      few: '$n فصول',
+      other: '$nString فصل',
+      many: '$nString فصلًا',
+      few: '$nString فصول',
       two: 'فصلان',
       one: 'فصل واحد',
     );
@@ -1292,9 +1300,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get delete => 'حذف';
 
   @override
-  String get start_downloading => 'ابدأ التنزيل الآن';
-
-  @override
   String get retry => 'إعادة المحاولة';
 
   @override
@@ -1322,9 +1327,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get download_no_video => 'لم يُرجع المصدر أي فيديو قابل للتنزيل';
-
-  @override
-  String get download_source_timeout => 'لم يستجب المصدر في الوقت المناسب';
 
   @override
   String get cancel_all_downloads => 'إلغاء كل التنزيلات';
@@ -1644,28 +1646,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String n_episodes(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n حلقة',
-      many: '$n حلقة',
-      few: '$n حلقات',
+      other: '$nString حلقة',
+      many: '$nString حلقة',
+      few: '$nString حلقات',
       two: 'حلقتان',
       one: 'حلقة واحدة',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String missing_episodes(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count حلقة مفقودة',
-      many: '$count حلقة مفقودة',
-      few: '$count حلقات مفقودة',
-      two: 'حلقتان مفقودتان',
-      one: 'حلقة واحدة مفقودة',
     );
     return '$_temp0';
   }
@@ -1699,6 +1692,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get novel => 'رواية';
+
+  @override
+  String get novels => 'الروايات';
 
   @override
   String get library_no_category_exist => 'ليس لديك أي فئات بعد';
@@ -6559,6 +6555,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get unheard => 'غير مسموع';
 
   @override
+  String get mark_as_heard => 'تعليم كمسموع';
+
+  @override
+  String get mark_as_unheard => 'تعليم كغير مسموع';
+
+  @override
+  String get bar_mark_heard => 'كمسموع';
+
+  @override
+  String get bar_mark_unheard => 'كغير مسموع';
+
+  @override
+  String get marked_as_heard => 'عُلِّم كمسموع';
+
+  @override
+  String get marked_as_unheard => 'عُلِّم كغير مسموع';
+
+  @override
+  String get mark_previous_as_heard => 'تعليم السابق كمسموع';
+
+  @override
+  String get mark_all_as_heard => 'تعليم الكل كمسموع';
+
+  @override
   String get source_code_error_title => 'لم تعمل شيفرة هذا المصدر';
 
   @override
@@ -6763,6 +6783,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String history_line_watched(String chapter) {
     return '$chapter، تمت المشاهدة';
+  }
+
+  @override
+  String history_line_heard(String chapter) {
+    return '$chapter، تم الاستماع';
   }
 
   @override
@@ -11396,7 +11421,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String shown_of_all(int shown, int count) {
-    return '$shown من $count';
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$shownString من $countString';
   }
 
   @override
@@ -11847,6 +11879,107 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String waiting_until(String time) {
     return 'بانتظار $time';
+  }
+
+  @override
+  String get waiting => 'في الانتظار';
+
+  @override
+  String get queue => 'قائمة الانتظار';
+
+  @override
+  String n_waiting(int count) {
+    return '$count في الانتظار';
+  }
+
+  @override
+  String n_paused(int count) {
+    return '$count متوقفة مؤقتًا';
+  }
+
+  @override
+  String n_of_m_done(int done, int total) {
+    return 'اكتمل $done من $total';
+  }
+
+  @override
+  String goes_on_at(String time) {
+    return 'تُستأنف عند $time';
+  }
+
+  @override
+  String tries_again_at(String time) {
+    return 'تُعاد المحاولة عند $time';
+  }
+
+  @override
+  String get use_mobile_data => 'استخدام بيانات الهاتف';
+
+  @override
+  String get download_over_mobile_data => 'التنزيل عبر بيانات الهاتف';
+
+  @override
+  String get retry_all => 'إعادة محاولة الكل';
+
+  @override
+  String retry_n(int count) {
+    return 'إعادة محاولة $count';
+  }
+
+  @override
+  String get open_title => 'فتح العنوان';
+
+  @override
+  String show_n_more(int count) {
+    return 'عرض $count أخرى';
+  }
+
+  @override
+  String get you_are_here => 'أنت هنا';
+
+  @override
+  String get saved => 'المحفوظة';
+
+  @override
+  String n_missing(int count) {
+    return '$count مفقودة';
+  }
+
+  @override
+  String numbers_missing(String numbers) {
+    return '$numbers مفقود';
+  }
+
+  @override
+  String numbers_missing_from_to(String first, String last) {
+    return '$first إلى $last مفقودة';
+  }
+
+  @override
+  String chapter_hidden_by_filters(String chapter) {
+    return '$chapter مخفي بسبب عوامل التصفية';
+  }
+
+  @override
+  String chapter_not_listed_nearest(String chapter) {
+    return '$chapter ليس في القائمة. هذا هو الأقرب.';
+  }
+
+  @override
+  String get queue_in_chapter_order => 'ترتيب الفصول';
+
+  @override
+  String get download_queue_empty => 'قائمة الانتظار فارغة';
+
+  @override
+  String get delete_downloads_of_title => 'حذف تنزيلاته';
+
+  @override
+  String get too_many_requests => 'طلبات كثيرة جدًا';
+
+  @override
+  String downloads_go_on_at(String time) {
+    return 'تُستأنف التنزيلات تلقائيًا في $time.';
   }
 
   @override

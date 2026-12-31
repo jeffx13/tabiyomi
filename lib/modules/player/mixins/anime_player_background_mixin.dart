@@ -445,6 +445,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
           _resumeAfterInterruption = true;
           sayOnLockScreen(localizedMessage((l10n) => l10n.lock_sound_taken));
         }
+        if (_resumeAfterInterruption) NowPlaying.waitForOther(this);
         if (player.state.playing) player.pause();
       case NowPlayingCommand.resume:
         if (_resumeAfterInterruption) _playFromOutside();

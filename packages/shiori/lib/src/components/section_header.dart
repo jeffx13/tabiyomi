@@ -48,6 +48,11 @@ class ShioriSectionHeader extends StatelessWidget {
         (actionLabel != null && onAction != null);
     final hasLabel = actionBusy || (actionLabel != null && onAction != null);
     var resolved = padding.resolve(Directionality.of(context));
+    if (trailing != null) {
+      resolved = Directionality.of(context) == TextDirection.ltr
+          ? resolved.copyWith(right: ShioriSpace.s4)
+          : resolved.copyWith(left: ShioriSpace.s4);
+    }
     if (hasAction) {
       final line = (style.fontSize ?? 14) * (style.height ?? 1.2);
       final excess = ((tokens.density.minTarget - line) / 2).clamp(

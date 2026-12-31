@@ -76,14 +76,21 @@ class _ChapterRangeChipsState extends State<ChapterRangeChips> {
   @override
   void initState() {
     super.initState();
-    if (widget.marked == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final chip = _marked.currentContext;
-      if (chip == null) return;
-      Scrollable.of(chip).position
-          .ensureVisible(chip.findRenderObject()!, alignment: 0.5);
-    });
+    if (widget.marked != null) _showMarked();
   }
+
+  @override
+  void didUpdateWidget(ChapterRangeChips old) {
+    super.didUpdateWidget(old);
+    if (widget.marked != null && widget.marked != old.marked) _showMarked();
+  }
+
+  void _showMarked() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final chip = _marked.currentContext;
+    if (chip == null) return;
+    Scrollable.of(chip).position
+        .ensureVisible(chip.findRenderObject()!, alignment: 0.5);
+  });
 
   Widget _chip(BuildContext context, ChapterRange range) {
     final (:start, :label) = range;

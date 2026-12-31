@@ -30,10 +30,13 @@ class BookWebView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => isIOS
-      ? Stack(fit: StackFit.expand, children: [_view, _MenuFingers(page)])
-      : _view;
+      ? Stack(
+          fit: StackFit.expand,
+          children: [_view(context), _MenuFingers(page)],
+        )
+      : _view(context);
 
-  Widget get _view => InAppWebView(
+  Widget _view(BuildContext context) => InAppWebView(
     webViewEnvironment: webViewEnvironment,
     initialUrlRequest: URLRequest(url: server.page(web: web)),
     initialSettings: InAppWebViewSettings(
@@ -59,7 +62,7 @@ class BookWebView extends StatelessWidget {
       load.awaitReady();
       controller.addJavaScriptHandler(
         handlerName: 'reader',
-        callback: onMessage,
+        callback: (args) => answerWhile(() => context.mounted, onMessage(args)),
       );
     },
     onProgressChanged: (controller, progress) {

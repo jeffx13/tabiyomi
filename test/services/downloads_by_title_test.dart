@@ -166,6 +166,28 @@ void main() {
       expect(listed(), [4]);
     });
 
+    test('one that is unfinished ends, and Undo has it wait again', () async {
+      final part = await archive(chapters[2]);
+      isar.writeTxnSync(
+        () =>
+            isar.downloads.putSync(_record(3, done: false)..namedById = false),
+      );
+      scheduleDownload(3);
+      addTearDown(() => unscheduleDownload(3));
+
+      final undone = await DownloadRemoval.begin([chapters[0], chapters[2]]);
+      expect(undone.count, 2);
+      expect(isDownloadCancelled(chapters[2]), isTrue);
+      expect(isar.downloads.getSync(3), isNull);
+      await undone.undo();
+      expect(isar.downloads.getSync(3)!.isStartDownload, isTrue);
+      expect(part.existsSync(), isTrue);
+
+      final removal = await DownloadRemoval.begin([chapters[0], chapters[2]]);
+      await removal.commit();
+      expect(part.existsSync(), isFalse);
+    });
+
     test('files whose Undo the app did not outlive go at its start', () async {
       final one = await archive(chapters[0]);
       final two = await archive(chapters[1]);

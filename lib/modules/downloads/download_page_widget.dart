@@ -11,8 +11,11 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
+import 'package:mangayomi/modules/downloads/widgets/download_actions.dart';
+import 'package:mangayomi/modules/downloads/widgets/queue_words.dart';
+import 'package:mangayomi/services/download_manager/download_gate.dart';
+import 'package:mangayomi/services/download_manager/download_live.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
-import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/services/web_chapter_files.dart';
 import 'package:mangayomi/utils/share.dart';
@@ -20,10 +23,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mangayomi/providers/chapter_downloads_provider.dart';
 
-const _targetSize = 44.0;
+const chapterDownloadTarget = 44.0;
 const _targetConstraints = BoxConstraints.tightFor(
-  width: _targetSize,
-  height: _targetSize,
+  width: chapterDownloadTarget,
+  height: chapterDownloadTarget,
 );
 
 bool showsDownload(WidgetRef ref, Chapter chapter, {required bool canFetch}) =>
@@ -31,6 +34,11 @@ bool showsDownload(WidgetRef ref, Chapter chapter, {required bool canFetch}) =>
     ref.watch(
       downloadedChapterIdsProvider.select(
         (ids) => ids.value?.contains(chapter.id) ?? false,
+      ),
+    ) ||
+    ref.watch(
+      pendingDownloadsProvider.select(
+        (records) => records.value?.containsKey(chapter.id) ?? false,
       ),
     );
 
@@ -46,18 +54,6 @@ class ChapterPageDownload extends ConsumerWidget {
   final Chapter chapter;
 
   const ChapterPageDownload({super.key, required this.chapter});
-
-  Future<void> _startDownload(WidgetRef ref, {bool? useWifi}) async {
-    try {
-      await startDownload(
-        ProviderScope.containerOf(ref.context),
-        chapter,
-        useWifi: useWifi,
-      );
-    } catch (error, stack) {
-      toastError(error, stack: stack, source: 'download');
-    }
-  }
 
   Future<List<XFile>> _filesToSend() async {
     if (chapter.manga.value?.itemType == ItemType.novel) {
@@ -110,10 +106,6 @@ class ChapterPageDownload extends ConsumerWidget {
     return files;
   }
 
-  void _downloadChapter(BuildContext context, WidgetRef ref, {bool? useWifi}) {
-    _startDownload(ref, useWifi: useWifi);
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = l10nLocalizations(context)!;
@@ -134,174 +126,88 @@ class ChapterPageDownload extends ConsumerWidget {
         : downloaded
         ? _finished
         : pending;
-    return SizedBox(
-      height: _targetSize,
-      width: _targetSize,
-      child: Center(
-        child: Builder(
-          builder: (context) {
-            if (download != null) {
-              if (download.isDownload == true) {
-                return _statusMenu(
-                  tooltip: l10n.downloaded,
-                  icon: Icon(
-                    Symbols.check_circle_rounded,
-                    fill: 1,
-                    color: context.shiori.color.fgMuted,
-                  ),
-                  items: [
-                    ShioriMenuItem(
-                      label: l10n.send,
-                      icon: Symbols.send_rounded,
-                      onSelected: () => _sendFile(context),
-                    ),
-                    ShioriMenuItem(
-                      label: l10n.delete,
-                      icon: Symbols.delete_rounded,
-                      destructive: true,
-                      onSelected: () => deleteDownloadsWithUndo([chapter]),
-                    ),
-                  ],
-                );
-              }
-
-              if ((download.failed ?? 0) > 0 &&
-                  download.isStartDownload != true) {
-                return _statusMenu(
-                  tooltip: l10n.download_failed,
-                  icon: Icon(
-                    Symbols.error_rounded,
-                    color: context.shiori.color.error.foreground,
-                  ),
-                  items: [
-                    ShioriMenuItem(
-                      label: l10n.retry,
-                      icon: Symbols.refresh_rounded,
-                      onSelected: () => _downloadChapter(context, ref),
-                    ),
-                    ShioriMenuItem(
-                      label: l10n.cancel,
-                      icon: Symbols.close_rounded,
-                      onSelected: () => cancelDownloads([chapter]),
-                    ),
-                  ],
-                );
-              }
-
-              if (download.isStartDownload == true) {
-                final succeeded = download.succeeded ?? 0;
-                final total = download.total ?? 0;
-
-                if (succeeded > 0 && total > 0) {
-                  final progress = (succeeded / total).clamp(0.0, 1.0);
-                  return _statusMenu(
-                    tooltip: l10n.background_downloading,
-                    items: _activeItems(context, ref, download, l10n.retry),
-                    icon: Stack(
-                      children: [
-                        Align(
-                          alignment: Alignment.center,
-                          child: TweenAnimationBuilder<double>(
-                            duration: ShioriMotion.standard,
-                            curve: Curves.easeInOut,
-                            tween: Tween<double>(begin: 0, end: progress),
-                            builder: (context, value, _) => SizedBox(
-                              height: 2,
-                              width: 2,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 19,
-                                value: value,
-                                color: context.shiori.color.fg.withValues(
-                                  alpha: 0.7,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.center,
-                          child: Icon(
-                            Symbols.arrow_downward_rounded,
-                            fill: 1,
-                            color: progress > 0.5
-                                ? context.shiori.color.ink0
-                                : context.shiori.color.fg.withValues(
-                                    alpha: 0.7,
-                                  ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                return ListenableBuilder(
-                  listenable: downloadHeldChanges,
-                  builder: (context, _) {
-                    final heldBy = downloadHeldBy(l10n, chapter.id);
-                    return _statusMenu(
-                      tooltip: heldBy ?? l10n.background_downloading,
-                      icon: heldBy == null
-                          ? const _DownloadProgressIcon(isLoading: true)
-                          : _waitingIcon(context),
-                      items: _activeItems(
-                        context,
-                        ref,
-                        download,
-                        l10n.start_downloading,
-                      ),
-                    );
-                  },
-                );
-              }
-
-              return _statusMenu(
-                tooltip: l10n.queued,
-                icon: _waitingIcon(context),
-                items: _activeItems(
-                  context,
-                  ref,
-                  download,
-                  l10n.start_downloading,
-                ),
-              );
-            }
-
-            return IconButton(
-              tooltip: context.l10n.download,
-              constraints: _targetConstraints,
-              iconSize: 17,
-              onPressed: () {
-                _downloadChapter(context, ref);
-              },
-              icon: const _DownloadProgressIcon(isLoading: false),
-            );
-          },
+    return SizedBox.square(
+      dimension: chapterDownloadTarget,
+      child: switch (download) {
+        null => IconButton(
+          tooltip: l10n.download,
+          constraints: _targetConstraints,
+          icon: const Icon(Symbols.arrow_downward_rounded),
+          color: context.shiori.color.fgMuted,
+          onPressed: () => unawaited(
+            askForDownload(ProviderScope.containerOf(context), chapter),
+          ),
         ),
+        Download(isDownload: true) => _statusMenu(
+          tooltip: l10n.downloaded,
+          icon: Icon(
+            Symbols.check_circle_rounded,
+            fill: 1,
+            color: context.shiori.color.fgMuted,
+          ),
+          items: [
+            ShioriMenuItem(
+              label: l10n.send,
+              icon: Symbols.send_rounded,
+              onSelected: () => _sendFile(context),
+            ),
+            ShioriMenuItem(
+              label: l10n.delete,
+              icon: Symbols.delete_rounded,
+              destructive: true,
+              onSelected: () => deleteDownloadsWithUndo([chapter]),
+            ),
+          ],
+        ),
+        _ => ListenableBuilder(
+          listenable: queueChanges,
+          builder: (context, _) => _statusMenu(
+            tooltip: stateInWords(l10n, download, chapter),
+            icon: DownloadStateIcon(download),
+            items: downloadActions(context, download, chapter),
+          ),
+        ),
+      },
+    );
+  }
+}
+
+class DownloadStateIcon extends StatelessWidget {
+  const DownloadStateIcon(this.record, {super.key});
+
+  final Download record;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.shiori.color;
+    return switch (downloadStateOf(record)) {
+      DownloadState.running => _ring(color),
+      DownloadState.failed => Icon(
+        Symbols.error_rounded,
+        color: color.error.foreground,
+      ),
+      DownloadState.paused => Icon(
+        Symbols.pause_circle_rounded,
+        color: color.fgMuted,
+      ),
+      DownloadState.waiting when downloadWait.value == DownloadWait.wifi =>
+        Icon(Symbols.wifi_off_rounded, color: color.fgMuted),
+      _ => Icon(Symbols.schedule_rounded, color: color.fgMuted),
+    };
+  }
+
+  Widget _ring(ShioriColors color) {
+    final share = downloadShare(record);
+    return SizedBox.square(
+      dimension: 20,
+      child: CircularProgressIndicator(
+        value: share > 0 ? share : null,
+        strokeWidth: 3,
+        color: color.accent,
+        backgroundColor: color.ink3,
       ),
     );
   }
-
-  Widget _waitingIcon(BuildContext context) =>
-      Icon(Symbols.schedule_rounded, color: context.shiori.color.fgMuted);
-
-  List<ShioriMenuItem> _activeItems(
-    BuildContext context,
-    WidgetRef ref,
-    Download download,
-    String restartLabel,
-  ) => [
-    ShioriMenuItem(
-      label: restartLabel,
-      icon: Symbols.play_arrow_rounded,
-      onSelected: () => _downloadChapter(context, ref, useWifi: false),
-    ),
-    ShioriMenuItem(
-      label: context.l10n.cancel,
-      icon: Symbols.close_rounded,
-      onSelected: () => cancelDownloads([chapter]),
-    ),
-  ];
 }
 
 Widget _statusMenu({
@@ -318,34 +224,3 @@ Widget _statusMenu({
     icon: icon,
   ),
 );
-
-class _DownloadProgressIcon extends StatelessWidget {
-  final bool isLoading;
-
-  const _DownloadProgressIcon({required this.isLoading});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = context.shiori.color.fg.withValues(alpha: 0.7);
-    return Stack(
-      children: [
-        Align(
-          alignment: Alignment.center,
-          child: Icon(size: 18, Symbols.arrow_downward_rounded, color: color),
-        ),
-        Align(
-          alignment: Alignment.center,
-          child: SizedBox(
-            height: 20,
-            width: 20,
-            child: CircularProgressIndicator(
-              value: isLoading ? null : 1,
-              color: color,
-              strokeWidth: 2,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}

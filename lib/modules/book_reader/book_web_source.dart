@@ -8,7 +8,7 @@ import 'package:mangayomi/modules/book_reader/book_phone.dart';
 import 'package:mangayomi/modules/book_reader/open_book.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
-import 'package:mangayomi/utils/utils.dart' show getSource;
+import 'package:mangayomi/utils/utils.dart' show sourceOf;
 
 class BookWebSource {
   BookWebSource(this.book, this.phone, this.context);
@@ -19,12 +19,7 @@ class BookWebSource {
 
   Source? get _source {
     final manga = book.manga;
-    return getSource(
-      manga.lang!,
-      manga.source!,
-      manga.sourceId,
-      installedOnly: true,
-    );
+    return sourceOf(manga);
   }
 
   Future<bool> open(Chapter row) async {

@@ -505,6 +505,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get incognito_mode => '无痕模式';
 
   @override
+  String get incognito => '无痕';
+
+  @override
   String get incognito_mode_description => '暂停阅读历史';
 
   @override
@@ -1061,8 +1064,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get share => '分享';
 
   @override
-  String n_chapters(num n) {
-    return '$n 章';
+  String n_chapters(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    return '$nString 章';
   }
 
   @override
@@ -1185,9 +1193,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get delete => '删除';
 
   @override
-  String get start_downloading => '立即开始下载';
-
-  @override
   String get retry => '重试';
 
   @override
@@ -1214,9 +1219,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get download_no_video => '来源没有返回可下载的视频';
-
-  @override
-  String get download_source_timeout => '来源未能及时响应';
 
   @override
   String get cancel_all_downloads => '取消全部下载';
@@ -1525,12 +1527,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String n_episodes(int n) {
-    return '$n 集';
-  }
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
 
-  @override
-  String missing_episodes(num count) {
-    return '缺少 $count 集';
+    return '$nString 集';
   }
 
   @override
@@ -1562,6 +1564,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get novel => '小说';
+
+  @override
+  String get novels => '小说';
 
   @override
   String get library_no_category_exist => '你还没有任何分类';
@@ -5943,6 +5948,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get unheard => '未听';
 
   @override
+  String get mark_as_heard => '标为已听';
+
+  @override
+  String get mark_as_unheard => '标为未听';
+
+  @override
+  String get bar_mark_heard => '标为已听';
+
+  @override
+  String get bar_mark_unheard => '标为未听';
+
+  @override
+  String get marked_as_heard => '已标为已听';
+
+  @override
+  String get marked_as_unheard => '已标为未听';
+
+  @override
+  String get mark_previous_as_heard => '将之前的标为已听';
+
+  @override
+  String get mark_all_as_heard => '全部标为已听';
+
+  @override
   String get source_code_error_title => '此来源的代码未能运行';
 
   @override
@@ -6141,6 +6170,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String history_line_watched(String chapter) {
     return '$chapter，已看';
+  }
+
+  @override
+  String history_line_heard(String chapter) {
+    return '$chapter，已听';
   }
 
   @override
@@ -10313,7 +10347,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String shown_of_all(int shown, int count) {
-    return '$shown/$count';
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$shownString/$countString';
   }
 
   @override
@@ -10712,6 +10753,107 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String waiting_until(String time) {
     return '等到 $time';
+  }
+
+  @override
+  String get waiting => '等待中';
+
+  @override
+  String get queue => '队列';
+
+  @override
+  String n_waiting(int count) {
+    return '$count 个等待中';
+  }
+
+  @override
+  String n_paused(int count) {
+    return '$count 个已暂停';
+  }
+
+  @override
+  String n_of_m_done(int done, int total) {
+    return '已完成 $done/$total';
+  }
+
+  @override
+  String goes_on_at(String time) {
+    return '$time 继续';
+  }
+
+  @override
+  String tries_again_at(String time) {
+    return '$time 自动重试';
+  }
+
+  @override
+  String get use_mobile_data => '使用移动数据';
+
+  @override
+  String get download_over_mobile_data => '使用移动数据下载';
+
+  @override
+  String get retry_all => '全部重试';
+
+  @override
+  String retry_n(int count) {
+    return '重试 $count 个';
+  }
+
+  @override
+  String get open_title => '打开作品';
+
+  @override
+  String show_n_more(int count) {
+    return '再显示 $count 个';
+  }
+
+  @override
+  String get you_are_here => '读到这里';
+
+  @override
+  String get saved => '书签';
+
+  @override
+  String n_missing(int count) {
+    return '缺少 $count 个';
+  }
+
+  @override
+  String numbers_missing(String numbers) {
+    return '缺少 $numbers';
+  }
+
+  @override
+  String numbers_missing_from_to(String first, String last) {
+    return '缺少 $first 到 $last';
+  }
+
+  @override
+  String chapter_hidden_by_filters(String chapter) {
+    return '$chapter 被筛选条件隐藏了';
+  }
+
+  @override
+  String chapter_not_listed_nearest(String chapter) {
+    return '列表中没有$chapter，这是最接近的一个。';
+  }
+
+  @override
+  String get queue_in_chapter_order => '按章节顺序排列';
+
+  @override
+  String get download_queue_empty => '队列中没有内容';
+
+  @override
+  String get delete_downloads_of_title => '删除其下载内容';
+
+  @override
+  String get too_many_requests => '请求过于频繁';
+
+  @override
+  String downloads_go_on_at(String time) {
+    return '下载会在 $time 自动继续。';
   }
 
   @override

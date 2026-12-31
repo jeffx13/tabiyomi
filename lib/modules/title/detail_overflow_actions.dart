@@ -17,6 +17,7 @@ import 'package:mangayomi/modules/library/widgets/library_dialogs.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/discovery/title_match.dart';
+import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
@@ -41,15 +42,12 @@ enum DetailAction {
   const DetailAction(this.icon);
   final IconData icon;
 
-  String label(AppLocalizations l10n, ItemType itemType) => switch (this) {
+  String label(AppLocalizations l10n, Manga manga) => switch (this) {
     refresh => l10n.refresh,
     setCategories => l10n.set_categories,
     share => l10n.share,
     migrate => l10n.migrate,
-    markAllRead =>
-      itemType == ItemType.anime
-          ? l10n.mark_all_as_seen
-          : l10n.mark_all_as_read,
+    markAllRead => manga.itemType.markAll(l10n, heard: isAudioTitle(manga)),
     extensionSettings => l10n.extension_settings,
     exportMetadata => l10n.export_metadata,
     markFinished => l10n.book_mark_finished,
@@ -68,7 +66,7 @@ void changeSourceOf(BuildContext context, Manga manga) =>
       );
 
 Future<void> openTitleWebsite(BuildContext context, Manga manga) async {
-  final source = getSource(manga.lang!, manga.source!, manga.sourceId);
+  final source = sourceOf(manga, installedOnly: false);
   final baseUrl = source?.baseUrl;
   if (source == null || baseUrl == null) {
     botToast(context.l10n.source_not_installed_named(manga.source ?? ''));
@@ -94,12 +92,7 @@ Future<void> handleDetailOverflowAction({
 }) async {
   final l10n = l10nLocalizations(context)!;
   Source? installedSource() {
-    final source = getSource(
-      manga.lang!,
-      manga.source!,
-      manga.sourceId,
-      installedOnly: true,
-    );
+    final source = sourceOf(manga);
     if (source == null) {
       botToast(l10n.source_not_installed_named(manga.source ?? ''));
     }
@@ -218,5 +211,6 @@ void markAllRead(BuildContext context, Manga manga) => markWithUndo(
   ProviderScope.containerOf(context, listen: false),
   manga.chapters.where((chapter) => !(chapter.isRead ?? false)),
   read: true,
-  said: (l10n) => manga.itemType.markedAs(l10n, read: true),
+  said: (l10n) =>
+      manga.itemType.markedAs(l10n, read: true, heard: isAudioTitle(manga)),
 );

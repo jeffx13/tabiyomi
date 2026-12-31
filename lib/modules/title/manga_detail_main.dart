@@ -193,12 +193,7 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
   }
 
   Widget _failed(Manga manga) {
-    final source = getSource(
-      manga.lang!,
-      manga.source!,
-      manga.sourceId,
-      installedOnly: true,
-    );
+    final source = sourceOf(manga);
     void retry() {
       if (mounted) _load(manga, isInit: true);
     }

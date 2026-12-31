@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/app_links/open_files.dart';
+import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_format.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
@@ -77,12 +78,14 @@ Future<void> removeMarkedTitles(
     );
     if (confirmed != true || !context.mounted) return;
   }
+  final container = ProviderScope.containerOf(context, listen: false);
   ref.read(mangasListStateProvider.notifier).clear();
   ref.read(isLongPressedStateProvider.notifier).update(false);
   await removeTitles(
     titles,
     fromLibrary: fromLibrary,
     downloads: deleteDownloads ? downloads : const [],
+    restored: () => restartQueue(container),
   );
 }
 

@@ -523,6 +523,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get incognito_mode => 'Inkognito-Modus';
 
   @override
+  String get incognito => 'Inkognito';
+
+  @override
   String get incognito_mode_description => 'Pausiert den Leseverlauf';
 
   @override
@@ -1132,11 +1135,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get share => 'Teilen';
 
   @override
-  String n_chapters(num n) {
+  String n_chapters(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n Kapitel',
+      other: '$nString Kapitel',
       one: '1 Kapitel',
     );
     return '$_temp0';
@@ -1269,9 +1277,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get delete => 'Löschen';
 
   @override
-  String get start_downloading => 'Jetzt mit dem Herunterladen beginnen';
-
-  @override
   String get retry => 'Erneut versuchen';
 
   @override
@@ -1299,10 +1304,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get download_no_video => 'Die Quelle lieferte kein ladbares Video';
-
-  @override
-  String get download_source_timeout =>
-      'Die Quelle hat nicht rechtzeitig geantwortet';
 
   @override
   String get cancel_all_downloads => 'Alle Downloads abbrechen';
@@ -1624,22 +1625,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String n_episodes(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n Episoden',
+      other: '$nString Episoden',
       one: '1 Episode',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String missing_episodes(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count Episoden fehlen',
-      one: '1 Episode fehlt',
     );
     return '$_temp0';
   }
@@ -1673,6 +1668,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get novel => 'Novel';
+
+  @override
+  String get novels => 'Romane';
 
   @override
   String get library_no_category_exist => 'Du hast noch keine Kategorien';
@@ -6521,6 +6519,30 @@ class AppLocalizationsDe extends AppLocalizations {
   String get unheard => 'Ungehört';
 
   @override
+  String get mark_as_heard => 'Als gehört markieren';
+
+  @override
+  String get mark_as_unheard => 'Als ungehört markieren';
+
+  @override
+  String get bar_mark_heard => 'Gehört';
+
+  @override
+  String get bar_mark_unheard => 'Ungehört';
+
+  @override
+  String get marked_as_heard => 'Als gehört markiert';
+
+  @override
+  String get marked_as_unheard => 'Als ungehört markiert';
+
+  @override
+  String get mark_previous_as_heard => 'Vorherige als gehört markieren';
+
+  @override
+  String get mark_all_as_heard => 'Alle als gehört markieren';
+
+  @override
   String get source_code_error_title => 'Der Code dieser Quelle lief nicht';
 
   @override
@@ -6728,6 +6750,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String history_line_watched(String chapter) {
     return '$chapter, gesehen';
+  }
+
+  @override
+  String history_line_heard(String chapter) {
+    return '$chapter, gehört';
   }
 
   @override
@@ -11169,7 +11196,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String shown_of_all(int shown, int count) {
-    return '$shown von $count';
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$shownString von $countString';
   }
 
   @override
@@ -11616,6 +11650,107 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String waiting_until(String time) {
     return 'Wartet bis $time';
+  }
+
+  @override
+  String get waiting => 'Wartet';
+
+  @override
+  String get queue => 'Warteschlange';
+
+  @override
+  String n_waiting(int count) {
+    return '$count warten';
+  }
+
+  @override
+  String n_paused(int count) {
+    return '$count pausiert';
+  }
+
+  @override
+  String n_of_m_done(int done, int total) {
+    return '$done von $total fertig';
+  }
+
+  @override
+  String goes_on_at(String time) {
+    return 'geht um $time weiter';
+  }
+
+  @override
+  String tries_again_at(String time) {
+    return 'neuer Versuch um $time';
+  }
+
+  @override
+  String get use_mobile_data => 'Mobile Daten nutzen';
+
+  @override
+  String get download_over_mobile_data => 'Über mobile Daten laden';
+
+  @override
+  String get retry_all => 'Alle erneut versuchen';
+
+  @override
+  String retry_n(int count) {
+    return '$count erneut versuchen';
+  }
+
+  @override
+  String get open_title => 'Titel öffnen';
+
+  @override
+  String show_n_more(int count) {
+    return '$count weitere anzeigen';
+  }
+
+  @override
+  String get you_are_here => 'Du bist hier';
+
+  @override
+  String get saved => 'Gemerkt';
+
+  @override
+  String n_missing(int count) {
+    return '$count fehlen';
+  }
+
+  @override
+  String numbers_missing(String numbers) {
+    return '$numbers fehlt';
+  }
+
+  @override
+  String numbers_missing_from_to(String first, String last) {
+    return '$first bis $last fehlen';
+  }
+
+  @override
+  String chapter_hidden_by_filters(String chapter) {
+    return '$chapter ist durch die Filter ausgeblendet';
+  }
+
+  @override
+  String chapter_not_listed_nearest(String chapter) {
+    return '$chapter steht nicht in der Liste. Das hier kommt am nächsten.';
+  }
+
+  @override
+  String get queue_in_chapter_order => 'Kapitel ordnen';
+
+  @override
+  String get download_queue_empty => 'Nichts in der Warteschlange';
+
+  @override
+  String get delete_downloads_of_title => 'Downloads des Titels löschen';
+
+  @override
+  String get too_many_requests => 'Zu viele Anfragen';
+
+  @override
+  String downloads_go_on_at(String time) {
+    return 'Downloads werden um $time von selbst fortgesetzt.';
   }
 
   @override

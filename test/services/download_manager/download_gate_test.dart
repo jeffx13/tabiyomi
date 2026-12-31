@@ -138,6 +138,44 @@ void main() {
     DownloadGate.instance.release('c');
   });
 
+  test('a source whose site refuses is left alone while others go on, longer '
+      'each time, and is asked at once on request', () async {
+    final gate = DownloadGate.instance;
+    final granted = <int>[];
+    void ask(int id, String source) => unawaited(
+      acquire(id, source: source, slots: 2).then((_) => granted.add(id)),
+    );
+    Future<void> pause([int ms = 20]) =>
+        Future<void>.delayed(Duration(milliseconds: ms));
+    addTearDown(() => gate.wake('slow'));
+
+    expect(
+      gate.rest('slow', asked: const Duration(milliseconds: 150)).first,
+      isTrue,
+    );
+    ask(1, 'slow');
+    ask(2, 'other');
+    await pause();
+    expect(granted, [2]);
+    gate.release('other');
+    await pause(400);
+    expect(restingSources.value, isEmpty);
+    expect(granted, [2]);
+    gate.cancel(1);
+    gate.release('slow');
+
+    final (:until, :first) = gate.rest('slow', asked: Duration.zero);
+    expect(first, isFalse);
+    expect(
+      until.difference(DateTime.now()).inSeconds,
+      inInclusiveRange(110, 120),
+    );
+    gate.wake('slow');
+    expect(restingSources.value, isEmpty);
+    gate.succeeded('slow');
+    expect(gate.rest('slow').first, isTrue);
+  });
+
   test('a cancelled download leaves the gate without taking a slot', () async {
     await acquire(1, source: 'one');
     final cancelled = expectLater(

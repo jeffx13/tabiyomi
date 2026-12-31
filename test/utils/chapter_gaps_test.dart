@@ -47,6 +47,43 @@ void main() {
     });
   });
 
+  group('gapsBetweenRows', () {
+    List<Chapter> numbered(Iterable<String> names) => [
+      for (final (i, name) in names.indexed) _chapter(name)..id = i,
+    ];
+    Map<String, String> gaps(List<Chapter> listed, List<Chapter> all) => {
+      for (final MapEntry(:key, :value) in gapsBetweenRows(
+        'Show',
+        listed,
+        all,
+      ).entries)
+        listed.firstWhere((c) => c.id == key).name!: formatChapterNumberRanges(
+          value,
+        ),
+    };
+    final all = numbered([
+      for (final n in [1, 2, 6, 7, 9]) 'Chapter $n',
+    ]);
+
+    test('stand above the row after them, whichever way it is sorted', () {
+      expect(gaps(all, all), {'Chapter 6': '3–5', 'Chapter 9': '8'});
+      expect(gaps(all.reversed.toList(), all), {
+        'Chapter 2': '3–5',
+        'Chapter 7': '8',
+      });
+    });
+
+    test('a filtered row is not missing', () {
+      expect(gaps([all[0], all[3]], all), {'Chapter 7': '3–5'});
+      expect(gaps([all[0], all[1]], all), isEmpty);
+    });
+
+    test('each season has its own', () {
+      final seasons = numbered(['S1 E1', 'S1 E2', 'S2 E1', 'S2 E3']);
+      expect(gaps(seasons, seasons), {'S2 E3': '2'});
+    });
+  });
+
   group('formatChapterNumberRanges', () {
     test('writes single numbers, pairs and runs', () {
       expect(

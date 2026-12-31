@@ -10,6 +10,18 @@ bool isPastStart(ItemType kind, String? saved) {
   };
 }
 
+double? shareDone(ItemType kind, Chapter chapter) {
+  final saved = chapter.lastPageRead;
+  if (!isPastStart(kind, saved)) return null;
+  final at = double.parse(saved!);
+  final all = switch (kind) {
+    ItemType.manga => chapter.pageCount?.toDouble(),
+    ItemType.anime => double.tryParse(chapter.duration ?? ''),
+    ItemType.novel => 1.0,
+  };
+  return all == null || all < at ? null : at / all;
+}
+
 bool isFinished(ItemType kind, Chapter chapter) =>
     (chapter.isRead ?? false) && !isPastStart(kind, chapter.lastPageRead);
 

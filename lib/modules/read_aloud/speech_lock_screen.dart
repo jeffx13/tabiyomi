@@ -91,6 +91,7 @@ class SpeechLockScreen {
       case NowPlayingCommand.interrupted:
         // A second interruption can find it already paused
         _resumeAfterInterruption |= _tts.state == TtsState.playing;
+        if (_resumeAfterInterruption) NowPlaying.waitForOther(this);
         _tts.pause(hold: false);
         _audio.keep();
       case NowPlayingCommand.resume:

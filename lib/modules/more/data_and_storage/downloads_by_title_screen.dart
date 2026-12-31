@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -20,6 +21,7 @@ import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/services/downloads_by_title.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/file_size.dart';
+import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 
@@ -72,6 +74,16 @@ class DownloadsByTitle extends Notifier<DownloadsShown> {
     }
   }
 }
+
+final titleDownloadBytesProvider = FutureProvider.autoDispose.family<int, int>((
+  ref,
+  mangaId,
+) async {
+  final title = downloadedTitles()
+      .where((title) => title.manga.id == mangaId)
+      .toList();
+  return downloadBytes((await measureDownloads(title)).values);
+});
 
 int? downloadedBytes(
   Iterable<Chapter> chapters,
@@ -133,9 +145,11 @@ class DeleteReadDownloads extends ConsumerWidget {
 }
 
 class DownloadedTitleScreen extends ConsumerStatefulWidget {
-  const DownloadedTitleScreen(this.mangaId, {super.key});
+  const DownloadedTitleScreen(this.mangaId, {super.key, this.opens = true});
 
   final int mangaId;
+
+  final bool opens;
 
   @override
   ConsumerState<DownloadedTitleScreen> createState() =>
@@ -202,7 +216,20 @@ class _DownloadedTitleScreenState extends ConsumerState<DownloadedTitleScreen> {
                   }
                 }),
               )
-            : AppBar(title: Text(title?.manga.name ?? '')),
+            : AppBar(
+                title: Text(title?.manga.name ?? ''),
+                actions: [
+                  if (widget.opens)
+                    IconButton(
+                      tooltip: l10n.open_title,
+                      icon: const Icon(Symbols.open_in_new_rounded),
+                      onPressed: () => context.push(
+                        '/manga-reader/detail',
+                        extra: widget.mangaId,
+                      ),
+                    ),
+                ],
+              ),
         bottomNavigationBar: BottomSelectBar(
           isVisible: selecting,
           actions: [
@@ -259,10 +286,7 @@ class _DownloadedTitleScreenState extends ConsumerState<DownloadedTitleScreen> {
                     titleMaxLines: 2,
                     subtitle: [
                       downloadedSize([chapter], found),
-                      if (read)
-                        title.manga.itemType == ItemType.anime
-                            ? l10n.watched_count
-                            : l10n.read_count,
+                      if (read) title.manga.itemType.finished(l10n),
                     ].join(' · '),
                     detail: missing,
                     dimmed: read,

@@ -5,6 +5,7 @@ import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
+import 'package:mangayomi/services/download_manager/download_live.dart';
 import 'package:mangayomi/services/download_manager/download_round.dart';
 import 'package:mangayomi/services/keep_awake.dart';
 
@@ -21,18 +22,20 @@ class DownloadWork {
   bool get _going =>
       scheduledDownloads.value.isNotEmpty || downloadRetryDue.value;
 
-  void start() {
+  void start({required void Function() onChange}) {
     scheduledDownloads.addListener(_onScheduled);
     downloadRetryDue.addListener(_onScheduled);
+    downloadLive.addListener(_report);
     _progress = downloadRepository.watchPendingStarted().listen((_) {
       syncKeepAwake();
-      _report();
+      onChange();
     });
   }
 
   void dispose() {
     scheduledDownloads.removeListener(_onScheduled);
     downloadRetryDue.removeListener(_onScheduled);
+    downloadLive.removeListener(_report);
     unawaited(_progress?.cancel());
     _due?.cancel();
     _due = null;
@@ -73,13 +76,13 @@ class DownloadWork {
     }
     if (!force && !BackgroundWork.wantsReport) return;
     Download? current;
-    for (final record in downloadRepository.getByIds([...scheduled]).nonNulls) {
-      if (current == null ||
-          (record.succeeded ?? 0) > (current.succeeded ?? 0)) {
+    for (final record in downloadRepository.getByIds([
+      ...runningDownloads.value,
+    ]).nonNulls) {
+      if (current == null || downloadShare(record) > downloadShare(current)) {
         current = record;
       }
     }
-    final total = current?.total ?? 0;
     String? detail;
     if (current != null && BackgroundWork.showsDetail) {
       final chapter = current.chapter;
@@ -93,7 +96,7 @@ class DownloadWork {
       BackgroundWorkProgress(
         done: _seen.length - scheduled.length,
         total: _seen.length,
-        current: total > 0 ? (current!.succeeded ?? 0) / total : null,
+        current: current == null ? null : downloadShare(current),
         detail: detail,
       ),
     );

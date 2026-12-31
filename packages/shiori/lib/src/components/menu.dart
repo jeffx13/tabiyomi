@@ -9,6 +9,7 @@ class ShioriMenuItem {
     required this.onSelected,
     this.icon,
     this.glyph,
+    this.detail,
     this.checked,
     this.destructive = false,
     this.enabled = true,
@@ -20,6 +21,8 @@ class ShioriMenuItem {
   final IconData? icon;
 
   final Widget? glyph;
+
+  final WidgetBuilder? detail;
 
   final bool? checked;
 
@@ -88,6 +91,7 @@ class ShioriMenuAnchor extends StatelessWidget {
       ),
     ),
     alignmentOffset: const Offset(-_MenuShape.inset, 0),
+    crossAxisUnconstrained: false,
     menuChildren: menuChildren,
     builder: builder,
   );
@@ -149,7 +153,15 @@ class ShioriMenuEntry extends StatelessWidget {
           ? const SizedBox(width: 24)
           : null,
       trailingIcon: item.checked == null
-          ? null
+          ? item.detail == null
+                ? null
+                : DefaultTextStyle.merge(
+                    style: tokens.text.meta.copyWith(
+                      color: tokens.color.fgMuted,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                    child: Builder(builder: item.detail!),
+                  )
           : SizedBox(
               width: ShioriSpace.s24,
               child: item.checked!
@@ -160,7 +172,10 @@ class ShioriMenuEntry extends StatelessWidget {
         foregroundColor: fg,
         textStyle: tokens.text.row,
         minimumSize: Size(0, tokens.density.minTarget),
-        padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
+        padding: const EdgeInsets.symmetric(
+          horizontal: ShioriSpace.s16,
+          vertical: ShioriSpace.s4,
+        ),
       ),
       child: Text(item.label),
     );

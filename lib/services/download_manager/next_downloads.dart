@@ -55,11 +55,16 @@ List<Chapter> selectDownloadAhead(
   if (!currentDownloaded) return [];
   final index = readingOrder.indexWhere((c) => c.id == current.id);
   if (index < 0) return [];
+  final paused = {
+    for (final download in downloads)
+      if (download.paused ?? false) download.id,
+  };
   return selectNextDownloads(
     readingOrder
         .skip(index + 1)
         .where((chapter) => chapter.isRead != true)
         .take(count)
+        .where((chapter) => !paused.contains(chapter.id))
         .toList(),
     count: count,
     downloads: downloads,

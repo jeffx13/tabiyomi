@@ -25,7 +25,8 @@ void main() {
       isar.settings.putSync(Settings());
       isar.sources.putSync(
         Source(id: 1, name: 'Site', lang: 'en', baseUrl: 'https://site.test')
-          ..isAdded = true,
+          ..isAdded = true
+          ..itemType = ItemType.anime,
       );
       final manga = Manga(
         id: 1,

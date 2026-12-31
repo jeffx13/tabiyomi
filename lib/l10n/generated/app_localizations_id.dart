@@ -523,6 +523,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get incognito_mode => 'Mode Incognito';
 
   @override
+  String get incognito => 'Incognito';
+
+  @override
   String get incognito_mode_description => 'Menghentikan catatan bacaan';
 
   @override
@@ -1127,11 +1130,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get share => 'Bagikan';
 
   @override
-  String n_chapters(num n) {
+  String n_chapters(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n bab',
+      other: '$nString bab',
       one: '1 bab',
     );
     return '$_temp0';
@@ -1264,9 +1272,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get delete => 'Hapus';
 
   @override
-  String get start_downloading => 'Mulai mengunduh sekarang';
-
-  @override
   String get retry => 'Coba lagi';
 
   @override
@@ -1295,9 +1300,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get download_no_video =>
       'Sumber tidak memberikan video yang bisa diunduh';
-
-  @override
-  String get download_source_timeout => 'Sumber tidak merespons tepat waktu';
 
   @override
   String get cancel_all_downloads => 'Batalkan semua unduhan';
@@ -1620,18 +1622,12 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String n_episodes(int n) {
-    return '$n episode';
-  }
-
-  @override
-  String missing_episodes(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count episode hilang',
-      one: '1 episode hilang',
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
     );
-    return '$_temp0';
+    final String nString = nNumberFormat.format(n);
+
+    return '$nString episode';
   }
 
   @override
@@ -1663,6 +1659,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get novel => 'Novel';
+
+  @override
+  String get novels => 'Novel';
 
   @override
   String get library_no_category_exist => 'Anda belum memiliki kategori';
@@ -6430,6 +6429,30 @@ class AppLocalizationsId extends AppLocalizations {
   String get unheard => 'Belum didengar';
 
   @override
+  String get mark_as_heard => 'Tandai sudah didengar';
+
+  @override
+  String get mark_as_unheard => 'Tandai belum didengar';
+
+  @override
+  String get bar_mark_heard => 'Didengar';
+
+  @override
+  String get bar_mark_unheard => 'Belum didengar';
+
+  @override
+  String get marked_as_heard => 'Ditandai sudah didengar';
+
+  @override
+  String get marked_as_unheard => 'Ditandai belum didengar';
+
+  @override
+  String get mark_previous_as_heard => 'Tandai sebelumnya sudah didengar';
+
+  @override
+  String get mark_all_as_heard => 'Tandai semua sudah didengar';
+
+  @override
   String get source_code_error_title => 'Kode sumber ini tidak berjalan';
 
   @override
@@ -6636,6 +6659,11 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String history_line_watched(String chapter) {
     return '$chapter, sudah ditonton';
+  }
+
+  @override
+  String history_line_heard(String chapter) {
+    return '$chapter, sudah didengar';
   }
 
   @override
@@ -11035,7 +11063,14 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String shown_of_all(int shown, int count) {
-    return '$shown dari $count';
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$shownString dari $countString';
   }
 
   @override
@@ -11475,6 +11510,107 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String waiting_until(String time) {
     return 'Menunggu sampai $time';
+  }
+
+  @override
+  String get waiting => 'Menunggu';
+
+  @override
+  String get queue => 'Antrean';
+
+  @override
+  String n_waiting(int count) {
+    return '$count menunggu';
+  }
+
+  @override
+  String n_paused(int count) {
+    return '$count dijeda';
+  }
+
+  @override
+  String n_of_m_done(int done, int total) {
+    return '$done dari $total selesai';
+  }
+
+  @override
+  String goes_on_at(String time) {
+    return 'lanjut pukul $time';
+  }
+
+  @override
+  String tries_again_at(String time) {
+    return 'dicoba lagi pukul $time';
+  }
+
+  @override
+  String get use_mobile_data => 'Pakai data seluler';
+
+  @override
+  String get download_over_mobile_data => 'Unduh lewat data seluler';
+
+  @override
+  String get retry_all => 'Coba lagi semua';
+
+  @override
+  String retry_n(int count) {
+    return 'Coba lagi $count';
+  }
+
+  @override
+  String get open_title => 'Buka judul';
+
+  @override
+  String show_n_more(int count) {
+    return 'Tampilkan $count lagi';
+  }
+
+  @override
+  String get you_are_here => 'Anda di sini';
+
+  @override
+  String get saved => 'Disimpan';
+
+  @override
+  String n_missing(int count) {
+    return '$count tidak ada';
+  }
+
+  @override
+  String numbers_missing(String numbers) {
+    return '$numbers tidak ada';
+  }
+
+  @override
+  String numbers_missing_from_to(String first, String last) {
+    return '$first sampai $last tidak ada';
+  }
+
+  @override
+  String chapter_hidden_by_filters(String chapter) {
+    return '$chapter disembunyikan oleh filter';
+  }
+
+  @override
+  String chapter_not_listed_nearest(String chapter) {
+    return '$chapter tidak ada di daftar. Ini yang terdekat.';
+  }
+
+  @override
+  String get queue_in_chapter_order => 'Urutkan bab';
+
+  @override
+  String get download_queue_empty => 'Antrean kosong';
+
+  @override
+  String get delete_downloads_of_title => 'Hapus unduhannya';
+
+  @override
+  String get too_many_requests => 'Terlalu banyak permintaan';
+
+  @override
+  String downloads_go_on_at(String time) {
+    return 'Unduhan berlanjut sendiri pada $time.';
   }
 
   @override

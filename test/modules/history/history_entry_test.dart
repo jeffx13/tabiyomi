@@ -7,6 +7,8 @@ import 'package:mangayomi/models/history_filters.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/history/history_entry.dart';
 
+import '../../support/test_db.dart';
+
 Chapter _chapter(
   String saved, {
   bool read = false,
@@ -119,5 +121,21 @@ void main() {
     expect(line(manga, _chapter('', read: true)), 'Chapter 1, read');
     expect(line(anime, _chapter('', read: true)), 'Chapter 1, watched');
     expect(line(manga, _chapter('3'), next), 'Chapter 1, page 3');
+  });
+
+  test('an audiobook is heard', () async {
+    final db = await openTestDb();
+    final book = _title()
+      ..itemType = ItemType.anime
+      ..isLocalArchive = true;
+    final file = _chapter('', read: true)..archivePath = 'Book/One.mp3';
+    db.writeTxnSync(() {
+      db.mangas.putSync(book);
+      file.manga.value = book;
+      db.chapters.putSync(file);
+      file.manga.saveSync();
+    });
+    final saved = db.mangas.getSync(book.id!)!;
+    expect(historyLine(saved, file, null, l10n), 'Chapter 1, heard');
   });
 }

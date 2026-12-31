@@ -1,9 +1,9 @@
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/modules/reader_common/widgets/episode_picture.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
-import 'package:mangayomi/utils/cached_network.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
 import 'package:mangayomi/modules/player/mixins/anime_playback_failure_mixin.dart';
@@ -191,7 +191,6 @@ class UpNextOffer extends riv.ConsumerWidget {
     final chapter = next();
     final manga = chapter.manga.value!;
     final web = ref.episodeDetail(manga, chapter);
-    final (:url, :wide) = episodePicture(chapter, manga, web);
     return Builder(
       builder: (context) => UpNextCard(
         sound: sound,
@@ -203,11 +202,7 @@ class UpNextOffer extends riv.ConsumerWidget {
           byNumber: ref.read(chapterNumberDisplayProvider).contains(manga.id),
           web: web,
         ),
-        picture: url == null || url == manga.imageUrl
-            ? null
-            : wide
-            ? coverProvider(url)
-            : sourcePicture(url, manga, ref),
+        picture: ref.episodeImage(chapter, manga, web),
         blurred:
             !(chapter.isRead ?? false) &&
             ref.watch(blurUnwatchedPicturesStateProvider),

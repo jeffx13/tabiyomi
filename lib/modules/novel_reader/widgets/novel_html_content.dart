@@ -1,3 +1,4 @@
+import 'dart:io' show File;
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -210,7 +211,9 @@ class NovelHtmlContent extends StatelessWidget {
     final fileName = src.split("/").last;
     final book = epubBook;
     final ImageProvider? provider;
-    if (book == null) {
+    if (src.startsWith('file:')) {
+      provider = FileImage(File.fromUri(Uri.parse(src)));
+    } else if (book == null) {
       provider = CustomExtendedNetworkImageProvider(src, headers: imageHeaders);
     } else {
       final name = matchEpubImage([for (final i in book.images) i.name], src);

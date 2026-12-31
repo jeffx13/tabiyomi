@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
 
 typedef DownloadLive = ({
@@ -10,6 +11,15 @@ typedef DownloadLive = ({
 });
 
 final downloadLive = ValueNotifier<Map<int, DownloadLive>>(const {});
+
+double downloadShare(Download record) {
+  final live = downloadLive.value[record.id];
+  if (live != null && live.total > 0) {
+    return (live.done / live.total).clamp(0, 1);
+  }
+  final total = record.total ?? 0;
+  return total > 0 ? ((record.succeeded ?? 0) / total).clamp(0, 1) : 0;
+}
 
 final _marks = <int, ({DateTime at, int bytes})>{};
 

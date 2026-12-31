@@ -69,21 +69,14 @@ Future<String> keepChapterImages(
   });
 }
 
-Future<String> inlineChapterImages(String html, Directory directory) {
-  return rewriteImageSources(html, (src) async {
-    if (Uri.tryParse(src)?.hasScheme ?? true) return null;
-    final file = File(p.join(directory.path, p.basename(src)));
-    if (!await file.exists()) return null;
-    final bytes = await file.readAsBytes();
-    return 'data:${imageMimeType(bytes)};base64,${base64Encode(bytes)}';
-  });
-}
+File? keptPicture(String src, Directory directory) =>
+    Uri.tryParse(src)?.hasScheme ?? true
+    ? null
+    : File(p.join(directory.path, p.basename(src)));
 
 Future<String?> readDownloadedChapter(Directory directory) async {
   final file = downloadedChapterFile(directory);
-  if (file == null) return null;
-  final html = decodeWebChapterHtml(await file.readAsString());
-  return inlineChapterImages(html, directory);
+  return file == null ? null : decodeWebChapterHtml(await file.readAsString());
 }
 
 Future<File?> exportDownloadedChapter(
@@ -91,8 +84,14 @@ Future<File?> exportDownloadedChapter(
   Directory into,
 ) async {
   final source = downloadedChapterFile(directory);
-  final html = await readDownloadedChapter(directory);
-  if (source == null || html == null) return null;
+  final text = await readDownloadedChapter(directory);
+  if (source == null || text == null) return null;
+  final html = await rewriteImageSources(text, (src) async {
+    final file = keptPicture(src, directory);
+    if (file == null || !await file.exists()) return null;
+    final bytes = await file.readAsBytes();
+    return 'data:${imageMimeType(bytes)};base64,${base64Encode(bytes)}';
+  });
   final page =
       '<!DOCTYPE html><html><head><meta charset="utf-8"></head>'
       '<body>$html</body></html>';

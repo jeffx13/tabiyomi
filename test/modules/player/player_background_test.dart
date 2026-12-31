@@ -33,6 +33,8 @@ void main() {
   Map<Object?, Object?> shown = const {};
   final opened = <String>[];
 
+  var waits = 0;
+
   Future<ProviderContainer> play(
     WidgetTester tester,
     Settings settings, {
@@ -45,8 +47,10 @@ void main() {
     debugPlatformOverride = on;
     final messenger = tester.binding.defaultBinaryMessenger;
     opened.clear();
+    waits = 0;
     messenger.setMockMethodCallHandler(_channel, (call) async {
       if (call.method == 'update') shown = call.arguments as Map;
+      if (call.method == 'wait') waits++;
       return null;
     });
     addTearDown(() {
@@ -199,6 +203,24 @@ void main() {
     await press(tester, 'interrupted');
     await press(tester, 'resume');
     expect(player.state.playing, isTrue);
+    await close(tester);
+  });
+
+  testWidgets("another app's sound is waited for only by what it cut off", (
+    tester,
+  ) async {
+    await play(tester, Settings(), soundOnly: true);
+    await press(tester, 'interrupted');
+    expect(waits, 1);
+    await press(tester, 'resume');
+    expect(player.state.playing, isTrue);
+
+    await player.pause();
+    await tester.pump();
+    await press(tester, 'interrupted');
+    expect(waits, 1);
+    await press(tester, 'resume');
+    expect(player.state.playing, isFalse);
     await close(tester);
   });
 

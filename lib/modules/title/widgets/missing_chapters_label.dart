@@ -2,54 +2,92 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/chapter_gaps.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:shiori/shiori.dart';
 
 class MissingChaptersLabel extends StatelessWidget {
-  const MissingChaptersLabel({
+  const MissingChaptersLabel({super.key, required this.manga});
+
+  final Manga manga;
+
+  @override
+  Widget build(BuildContext context) {
+    final ranges = manga.missingChapterRanges();
+    if (ranges.isEmpty) return const SizedBox.shrink();
+    return Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(ShioriShape.badge),
+        onTap: () => _showMissingChapters(context, manga),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: context.shiori.density.minTarget,
+          ),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: 1,
+            child: Text(
+              '\u00b7 ${context.l10n.n_missing(ranges.numberCount)}',
+              style: context.shiori.caption,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class MissingNumbersLine extends StatelessWidget {
+  const MissingNumbersLine({
     super.key,
     required this.manga,
     required this.ranges,
   });
 
   final Manga manga;
+
   final List<ChapterNumberRange> ranges;
 
   @override
   Widget build(BuildContext context) {
-    final count = ranges.numberCount;
-    if (count <= 0) return const SizedBox.shrink();
+    final tokens = context.shiori;
     final l10n = context.l10n;
-    final anime = manga.itemType == ItemType.anime;
-    final color = context.shiori.color.error.foreground;
+    final (:first, :last) = ranges.first;
+    final rule = Expanded(
+      child: Divider(height: 1, color: tokens.color.hairline),
+    );
     return Semantics(
       button: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(ShioriShape.badge),
-        onTap: () => showMissingChapters(context, manga, ranges),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: context.shiori.density.minTarget,
-          ),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            widthFactor: 1,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: ShioriSpace.s4,
+        onTap: () => _showMissingChapters(context, manga),
+        child: Container(
+          constraints: BoxConstraints(minHeight: tokens.density.minTarget),
+          padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
+          child: LayoutBuilder(
+            builder: (context, box) => Row(
+              spacing: ShioriSpace.s8,
               children: [
-                Flexible(
+                rule,
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth * 0.7),
                   child: Text(
-                    anime
-                        ? l10n.missing_episodes(count)
-                        : l10n.missing_chapters(count),
-                    style: context.shiori.text.meta.copyWith(color: color),
+                    ranges.length == 1 && last - first > 1
+                        ? l10n.numbers_missing_from_to('$first', '$last')
+                        : l10n.numbers_missing(
+                            formatChapterNumberRanges(ranges),
+                          ),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: tokens.caption,
                   ),
                 ),
                 Icon(
                   Symbols.info_rounded,
-                  size: context.shiori.scaled(14),
-                  color: color,
+                  size: tokens.scaled(16),
+                  color: tokens.color.fgMuted,
                 ),
+                rule,
               ],
             ),
           ),
@@ -59,11 +97,7 @@ class MissingChaptersLabel extends StatelessWidget {
   }
 }
 
-Future<void> showMissingChapters(
-  BuildContext context,
-  Manga manga,
-  List<ChapterNumberRange> ranges,
-) {
+Future<void> _showMissingChapters(BuildContext context, Manga manga) {
   final l10n = context.l10n;
   return showDialog<void>(
     context: context,
@@ -82,7 +116,7 @@ Future<void> showMissingChapters(
             ),
             child: SingleChildScrollView(
               child: SelectableText(
-                formatChapterNumberRanges(ranges),
+                formatChapterNumberRanges(manga.missingChapterRanges()),
                 style: dialogContext.shiori.text.section.copyWith(
                   color: dialogContext.shiori.color.fg,
                 ),

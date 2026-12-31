@@ -9,6 +9,7 @@ import 'package:mangayomi/modules/settings/sync/sync_state.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/modules/activity/activity_part.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
+import 'package:mangayomi/modules/downloads/providers/queued_titles.dart';
 import 'package:mangayomi/modules/more/data_and_storage/downloads_by_title_screen.dart';
 import 'package:mangayomi/modules/more/statistics/statistics_provider.dart';
 import 'package:mangayomi/modules/more/vocabulary/review.dart';
@@ -26,7 +27,6 @@ import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/providers/today_provider.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
-import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/sync_preference_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
@@ -346,10 +346,6 @@ class _Modes extends ConsumerWidget {
   }
 }
 
-final _pendingCountProvider = StreamProvider.autoDispose<int>(
-  (ref) => downloadRepository.watchPending().map((pending) => pending.length),
-);
-
 final _accountsProvider = StreamProvider.autoDispose<List<int>>(
   (ref) => trackRepository.watchAllWithSyncId().map(
     (accounts) => [for (final account in accounts) account.syncId!],
@@ -372,13 +368,14 @@ class _DownloadsRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final left = ref.watch(_pendingCountProvider).value ?? 0;
+    final (:left, :failed) = ref.watch(queueCountProvider);
     final (:titles, :found) = ref.watch(downloadsByTitleProvider);
     final chapters = [
       for (final title in titles ?? const []) ...title.chapters,
     ];
     final value = [
       if (left > 0) l10n.n_left(left),
+      if (failed > 0) l10n.n_failed(failed),
       if (chapters.isNotEmpty &&
           downloadedBytes(chapters.cast(), found) != null)
         downloadedSize(chapters.cast(), found),

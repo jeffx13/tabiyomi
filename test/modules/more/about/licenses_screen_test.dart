@@ -8,8 +8,11 @@ import 'package:mangayomi/utils/app_identity.dart';
 import 'package:shiori/shiori.dart';
 
 import '../../../support/test_app.dart';
+import '../../../support/test_db.dart';
 
 void main() {
+  setUp(openTestDb);
+
   LicenseRegistry.addLicense(() async* {
     for (final entry in File(
       'NOTICES',

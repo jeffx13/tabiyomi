@@ -120,12 +120,7 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
         mpvDirectory,
       );
     }
-    final source = getSource(
-      episode.manga.value!.lang!,
-      episode.manga.value!.source!,
-      episode.manga.value!.sourceId,
-      installedOnly: true,
-    );
+    final source = sourceOf(episode.manga.value!);
     final proxyServer = ref.read(androidProxyServerStateProvider);
 
     final isMihonTorrent =
@@ -270,12 +265,7 @@ Future<List<Danmaku>> loadDanmaku(
 }) async {
   try {
     final manga = episode.manga.value!;
-    final source = getSource(
-      manga.lang!,
-      manga.source!,
-      manga.sourceId,
-      installedOnly: true,
-    );
+    final source = sourceOf(manga);
     if (source == null) return const [];
     return await sourceWorkers.getDanmaku(
       source: source,

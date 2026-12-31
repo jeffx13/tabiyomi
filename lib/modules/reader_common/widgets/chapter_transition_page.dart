@@ -466,17 +466,18 @@ class _DownloadState extends ConsumerWidget {
 
   Widget _line(BuildContext context, int id) {
     final l10n = context.l10n;
-    bool downloaded(int? id) =>
-        downloadRepository.getByChapterId(id)?.isDownload ?? false;
+    final record = downloadRepository.getById(id);
     final IconData icon;
     final String words;
-    if (downloaded(id)) {
+    if (record?.isDownload ?? false) {
       icon = Symbols.check_circle_rounded;
       words = l10n.downloaded;
-    } else if (downloadRepository.getById(id)?.isStartDownload ?? false) {
+    } else if (record != null && !hasFailed(record)) {
       icon = Symbols.download_rounded;
-      words = downloadHeldBy(l10n, id) ?? l10n.background_downloading;
-    } else if (downloaded(after.id)) {
+      words =
+          downloadHeldBy(l10n, record, chapter) ?? l10n.background_downloading;
+    } else if (downloadRepository.getByChapterId(after.id)?.isDownload ??
+        false) {
       icon = Symbols.cloud_rounded;
       words = l10n.not_downloaded;
     } else {

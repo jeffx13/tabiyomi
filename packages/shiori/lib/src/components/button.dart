@@ -5,12 +5,64 @@ import 'package:material_ui/material_ui.dart';
 import '../alphas.dart';
 import '../tokens.dart';
 
-enum ShioriButtonVariant {
-  primary,
+enum ShioriButtonVariant { primary, secondary, quiet }
 
-  secondary,
+class ShioriRoundButton extends StatelessWidget {
+  const ShioriRoundButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.onLongPress,
+    this.holdLabel,
+  });
 
-  quiet,
+  static const double around = 2;
+
+  final IconData icon;
+
+  final String label;
+
+  final VoidCallback? onPressed;
+  final VoidCallback? onLongPress;
+
+  final String? holdLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.shiori;
+    final side = tokens.scaled(40);
+    return Tooltip(
+      message: [label, ?holdLabel].join('\n'),
+      excludeFromSemantics: true,
+      triggerMode: onLongPress == null ? null : TooltipTriggerMode.manual,
+      child: Semantics(
+        button: true,
+        enabled: onPressed != null,
+        label: label,
+        onLongPressHint: holdLabel,
+        child: IconButton(
+          padding: EdgeInsets.zero,
+          constraints: BoxConstraints.tight(Size.square(side + 2 * around)),
+          style: const ButtonStyle(
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onPressed: onPressed,
+          onLongPress: onLongPress,
+          icon: Container(
+            width: side,
+            height: side,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: tokens.color.fg.withValues(alpha: Alphas.tint),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: tokens.scaled(20), color: tokens.color.fg),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class ShioriButton extends StatelessWidget {
@@ -26,7 +78,7 @@ class ShioriButton extends StatelessWidget {
     this.autofocus = false,
     this.dense = false,
     this.maxLines = 1,
-  });
+  }) : onCard = false;
 
   const ShioriButton.secondary({
     super.key,
@@ -37,6 +89,7 @@ class ShioriButton extends StatelessWidget {
     this.expand = false,
     this.autofocus = false,
     this.maxLines = 1,
+    this.onCard = false,
   }) : variant = ShioriButtonVariant.secondary,
        iconAtEnd = false,
        dense = false;
@@ -52,7 +105,8 @@ class ShioriButton extends StatelessWidget {
     this.maxLines = 1,
     this.iconAtEnd = false,
   }) : variant = ShioriButtonVariant.quiet,
-       dense = false;
+       dense = false,
+       onCard = false;
 
   final String label;
 
@@ -70,6 +124,8 @@ class ShioriButton extends StatelessWidget {
 
   final bool dense;
 
+  final bool onCard;
+
   final int maxLines;
 
   @override
@@ -82,7 +138,7 @@ class ShioriButton extends StatelessWidget {
       ShioriButtonVariant.primary =>
         destructive ? (scheme.error, scheme.onError) : (c.accent, c.onAccent),
       ShioriButtonVariant.secondary => (
-        c.fg.withValues(alpha: Alphas.tint),
+        onCard ? c.ink0 : c.fg.withValues(alpha: Alphas.tint),
         destructive ? c.error.foreground : c.fg,
       ),
       ShioriButtonVariant.quiet => (

@@ -6,6 +6,7 @@ import 'package:mangayomi/modules/downloads/providers/chapter_download.dart';
 import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/services/source_workers.dart';
 import 'package:mangayomi/services/web_chapter_files.dart';
 import 'package:mangayomi/services/web_chapter_html.dart';
@@ -21,12 +22,7 @@ class NovelDownload extends ChapterDownload {
     required super.stopped,
   });
 
-  Source? _source() => getSource(
-    manga.lang!,
-    manga.source!,
-    manga.sourceId,
-    installedOnly: true,
-  );
+  Source? _source() => sourceOf(manga);
 
   @override
   Future<void> prepare() async {
@@ -45,11 +41,14 @@ class NovelDownload extends ChapterDownload {
     );
     if (!file.existsSync()) {
       final source = _source()!;
-      final fetched = await sourceWorkers.getHtmlContent(
-        source: source,
-        name: manga.name!,
-        url: chapter.url!,
-        proxyServer: ref.read(androidProxyServerStateProvider),
+      final fetched = await explainingSourceFailures(
+        () => sourceWorkers.getHtmlContent(
+          source: source,
+          name: manga.name!,
+          url: chapter.url!,
+          proxyServer: ref.read(androidProxyServerStateProvider),
+        ),
+        nothing: (html) => html.trim().isEmpty,
       );
       if (fetched.trim().isEmpty) {
         throw localizedMessage((l10n) => l10n.download_empty_chapter);

@@ -25,6 +25,12 @@ class Download {
 
   String? error;
 
+  bool? paused;
+
+  int? tries;
+
+  int? retryAt;
+
   bool? subtitlesMissing;
   bool? commentsMissing;
 
@@ -47,6 +53,9 @@ class Download {
     subtitlesMissing = json['subtitlesMissing'];
     commentsMissing = json['commentsMissing'];
     byItself = json['byItself'];
+    paused = json['paused'];
+    tries = json['tries'];
+    retryAt = json['retryAt'];
     succeeded = json['succeeded'];
     total = json['total'];
   }
@@ -60,6 +69,9 @@ class Download {
     'subtitlesMissing': subtitlesMissing,
     'commentsMissing': commentsMissing,
     'byItself': byItself,
+    'paused': paused,
+    'tries': tries,
+    'retryAt': retryAt,
     'succeeded': succeeded,
     'total': total,
   };

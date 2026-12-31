@@ -922,6 +922,12 @@ abstract class AppLocalizations {
   /// **'Incognito mode'**
   String get incognito_mode;
 
+  /// No description provided for @incognito.
+  ///
+  /// In en, this message translates to:
+  /// **'Incognito'**
+  String get incognito;
+
   /// No description provided for @incognito_mode_description.
   ///
   /// In en, this message translates to:
@@ -1958,7 +1964,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{n, plural, =1{1 chapter} other{{n} chapters}}'**
-  String n_chapters(num n);
+  String n_chapters(int n);
 
   /// No description provided for @missing_chapters.
   ///
@@ -2170,12 +2176,6 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get delete;
 
-  /// No description provided for @start_downloading.
-  ///
-  /// In en, this message translates to:
-  /// **'Start downloading now'**
-  String get start_downloading;
-
   /// No description provided for @retry.
   ///
   /// In en, this message translates to:
@@ -2223,12 +2223,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The source returned no downloadable video'**
   String get download_no_video;
-
-  /// No description provided for @download_source_timeout.
-  ///
-  /// In en, this message translates to:
-  /// **'The source didn\'t answer in time'**
-  String get download_source_timeout;
 
   /// No description provided for @cancel_all_downloads.
   ///
@@ -2770,12 +2764,6 @@ abstract class AppLocalizations {
   /// **'{n, plural, =1 {1 episode} other {{n} episodes}}'**
   String n_episodes(int n);
 
-  /// No description provided for @missing_episodes.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Missing 1 episode} other{Missing {count} episodes}}'**
-  String missing_episodes(num count);
-
   /// No description provided for @manga_sources.
   ///
   /// In en, this message translates to:
@@ -2835,6 +2823,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Novel'**
   String get novel;
+
+  /// No description provided for @novels.
+  ///
+  /// In en, this message translates to:
+  /// **'Novels'**
+  String get novels;
 
   /// No description provided for @library_no_category_exist.
   ///
@@ -10533,6 +10527,54 @@ abstract class AppLocalizations {
   /// **'Unheard'**
   String get unheard;
 
+  /// No description provided for @mark_as_heard.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as heard'**
+  String get mark_as_heard;
+
+  /// No description provided for @mark_as_unheard.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unheard'**
+  String get mark_as_unheard;
+
+  /// No description provided for @bar_mark_heard.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark heard'**
+  String get bar_mark_heard;
+
+  /// No description provided for @bar_mark_unheard.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark unheard'**
+  String get bar_mark_unheard;
+
+  /// No description provided for @marked_as_heard.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as heard'**
+  String get marked_as_heard;
+
+  /// No description provided for @marked_as_unheard.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as unheard'**
+  String get marked_as_unheard;
+
+  /// No description provided for @mark_previous_as_heard.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark previous as heard'**
+  String get mark_previous_as_heard;
+
+  /// No description provided for @mark_all_as_heard.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as heard'**
+  String get mark_all_as_heard;
+
   /// No description provided for @source_code_error_title.
   ///
   /// In en, this message translates to:
@@ -10861,6 +10903,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{chapter}, watched'**
   String history_line_watched(String chapter);
+
+  /// No description provided for @history_line_heard.
+  ///
+  /// In en, this message translates to:
+  /// **'{chapter}, heard'**
+  String history_line_heard(String chapter);
 
   /// No description provided for @history_line_next.
   ///
@@ -18033,6 +18081,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waiting until {time}'**
   String waiting_until(String time);
+
+  /// No description provided for @waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get waiting;
+
+  /// No description provided for @queue.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get queue;
+
+  /// No description provided for @n_waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting'**
+  String n_waiting(int count);
+
+  /// No description provided for @n_paused.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} paused'**
+  String n_paused(int count);
+
+  /// No description provided for @n_of_m_done.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done'**
+  String n_of_m_done(int done, int total);
+
+  /// No description provided for @goes_on_at.
+  ///
+  /// In en, this message translates to:
+  /// **'goes on at {time}'**
+  String goes_on_at(String time);
+
+  /// No description provided for @tries_again_at.
+  ///
+  /// In en, this message translates to:
+  /// **'tries again at {time}'**
+  String tries_again_at(String time);
+
+  /// No description provided for @use_mobile_data.
+  ///
+  /// In en, this message translates to:
+  /// **'Use mobile data'**
+  String get use_mobile_data;
+
+  /// No description provided for @download_over_mobile_data.
+  ///
+  /// In en, this message translates to:
+  /// **'Download over mobile data'**
+  String get download_over_mobile_data;
+
+  /// No description provided for @retry_all.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry all'**
+  String get retry_all;
+
+  /// No description provided for @retry_n.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry {count}'**
+  String retry_n(int count);
+
+  /// No description provided for @open_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Open title'**
+  String get open_title;
+
+  /// No description provided for @show_n_more.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count} more'**
+  String show_n_more(int count);
+
+  /// No description provided for @you_are_here.
+  ///
+  /// In en, this message translates to:
+  /// **'You are here'**
+  String get you_are_here;
+
+  /// No description provided for @saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get saved;
+
+  /// No description provided for @n_missing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} missing'**
+  String n_missing(int count);
+
+  /// No description provided for @numbers_missing.
+  ///
+  /// In en, this message translates to:
+  /// **'{numbers} missing'**
+  String numbers_missing(String numbers);
+
+  /// No description provided for @numbers_missing_from_to.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} to {last} missing'**
+  String numbers_missing_from_to(String first, String last);
+
+  /// No description provided for @chapter_hidden_by_filters.
+  ///
+  /// In en, this message translates to:
+  /// **'{chapter} is hidden by the filters'**
+  String chapter_hidden_by_filters(String chapter);
+
+  /// No description provided for @chapter_not_listed_nearest.
+  ///
+  /// In en, this message translates to:
+  /// **'{chapter} is not in the list. This is the closest one.'**
+  String chapter_not_listed_nearest(String chapter);
+
+  /// No description provided for @queue_in_chapter_order.
+  ///
+  /// In en, this message translates to:
+  /// **'Put chapters in order'**
+  String get queue_in_chapter_order;
+
+  /// No description provided for @download_queue_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in the queue'**
+  String get download_queue_empty;
+
+  /// No description provided for @delete_downloads_of_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete its downloads'**
+  String get delete_downloads_of_title;
+
+  /// No description provided for @too_many_requests.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests'**
+  String get too_many_requests;
+
+  /// No description provided for @downloads_go_on_at.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads continue by themselves at {time}.'**
+  String downloads_go_on_at(String time);
 
   /// No description provided for @download_room_full.
   ///

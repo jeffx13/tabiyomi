@@ -138,12 +138,7 @@ Future<bool> _fetchSubtitles(
   final manga = chapter.manga.value!;
   final videos = await sourceWorkers.getVideoList(
     source:
-        getSource(
-          manga.lang!,
-          manga.source!,
-          manga.sourceId,
-          installedOnly: true,
-        ) ??
+        sourceOf(manga) ??
         (throw localizedMessage(
           (l10n) => l10n.source_not_installed_named(manga.source!),
         )),

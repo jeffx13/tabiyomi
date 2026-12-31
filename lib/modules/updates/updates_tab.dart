@@ -504,9 +504,7 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
                           trailing: unread.isEmpty
                               ? null
                               : IconButton(
-                                  tooltip: widget.itemType == ItemType.anime
-                                      ? l10n.mark_all_as_seen
-                                      : l10n.mark_all_as_read,
+                                  tooltip: widget.itemType.markAll(l10n),
                                   onPressed: () => markUpdates(
                                     this.context,
                                     widget.itemType,

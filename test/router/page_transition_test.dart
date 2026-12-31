@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/router/router.dart';
 
 import '../support/test_app.dart';
+import '../support/test_db.dart';
 
 Future<List<double>> _fadesMidway(WidgetTester tester, GoRoute next) async {
   final router = GoRouter(
@@ -21,9 +23,11 @@ Future<List<double>> _fadesMidway(WidgetTester tester, GoRoute next) async {
     ],
   );
   await tester.pumpWidget(
-    MaterialApp.router(
-      theme: testTheme(brightness: Brightness.dark),
-      routerConfig: router,
+    ProviderScope(
+      child: MaterialApp.router(
+        theme: testTheme(brightness: Brightness.dark),
+        routerConfig: router,
+      ),
     ),
   );
   unawaited(router.push('/next'));
@@ -41,6 +45,8 @@ Future<List<double>> _fadesMidway(WidgetTester tester, GoRoute next) async {
 }
 
 void main() {
+  setUp(openTestDb);
+
   testWidgets('a page starts beside the cutout of a phone held sideways', (
     tester,
   ) async {
@@ -51,7 +57,9 @@ void main() {
     addTearDown(tester.view.reset);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
-      MaterialApp(navigatorKey: navigator, home: const Text('home')),
+      ProviderScope(
+        child: MaterialApp(navigatorKey: navigator, home: const Text('home')),
+      ),
     );
 
     Future<Rect> opened({required bool fullWidth}) async {
@@ -96,7 +104,9 @@ void main() {
       ],
     );
     addTearDown(router.dispose);
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(
+      ProviderScope(child: MaterialApp.router(routerConfig: router)),
+    );
     unawaited(router.push('/next'));
     await tester.pumpAndSettle();
     built.clear();

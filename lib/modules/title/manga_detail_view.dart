@@ -10,6 +10,7 @@ import 'package:mangayomi/modules/title/providers/isar_providers.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/title/tv/tv_anime_detail_view.dart';
 import 'package:mangayomi/modules/title/widgets/audio_rows.dart';
+import 'package:mangayomi/modules/title/widgets/back_on_scroll_up.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_filter_sort_bottom_sheet.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_list_head.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_list_tile_widget.dart';
@@ -21,6 +22,8 @@ import 'package:mangayomi/modules/title/widgets/go_to_number_sheet.dart';
 import 'package:mangayomi/modules/title/widgets/local_missing_banner.dart';
 import 'package:mangayomi/modules/title/widgets/manga_info_header.dart';
 import 'package:mangayomi/modules/title/widgets/read_action.dart';
+import 'package:mangayomi/modules/reader_common/widgets/btn_chapter_list_dialog.dart'
+    show isPictured;
 import 'package:mangayomi/modules/widgets/chapter_range_chips.dart';
 import 'package:mangayomi/providers/chapter_downloads_provider.dart';
 import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
@@ -33,13 +36,17 @@ import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/services/book_voice/book_voice.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/services/reader/next_chapter.dart';
+import 'package:mangayomi/utils/chapter_gaps.dart';
+import 'package:mangayomi/utils/chapter_order.dart';
 import 'package:mangayomi/utils/chapter_marks.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/riverpod.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
@@ -75,6 +82,11 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
   List<AudioRow>? _audio;
 
   int? _here;
+
+  final _topRow = ValueNotifier(0);
+
+  final _tools = GlobalKey();
+  final _back = GlobalKey<BackOnScrollUpState>();
 
   bool _isFileRow(List<AudioRow> rows, int index) =>
       index + 1 >= rows.length ||
@@ -143,17 +155,29 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
     _history.cancel();
     _scroll.dispose();
     _listController.dispose();
+    _topRow.dispose();
     super.dispose();
   }
 
   final offetProvider = StateProvider(() => 0.0);
 
-  static const _itemExtent = 56.0;
-
   late final _scroll = ScrollController()..addListener(_reportOffset);
 
-  void _reportOffset() =>
-      ref.read(offetProvider.notifier).state = _scroll.offset;
+  void _reportOffset() {
+    ref.read(offetProvider.notifier).state = _scroll.offset;
+    final top = _listController.isAttached
+        ? _listController.visibleRange?.$1 ?? 0
+        : 0;
+    _topRow.value = _chapterAt(max(top - 1, 0));
+  }
+
+  int _chapterAt(int row) => switch (_audio) {
+    final rows? when row < rows.length => max(
+      _shown.indexWhere((c) => c.id == rows[row].file.id),
+      0,
+    ),
+    _ => row,
+  };
 
   late final StreamSubscription<void> _history;
   bool _covered = false;
@@ -226,7 +250,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
   Timer? _flash;
   late final _marked = ref.read(flashedChapterProvider.notifier);
 
-  Future<void> _goToNumber(List<Chapter> chapters) async {
+  Future<void> _goToNumber() async {
     final manga = widget.manga!;
     final title = manga.name ?? '';
     final current = resumeChapterFor(
@@ -236,26 +260,90 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
     final asked = await showGoToNumber(
       context,
       episodes: manga.itemType == ItemType.anime,
-      seasons: seasonsOf(title, chapters),
+      seasons: seasonsOf(title, manga.chapters.toList()),
       season: current == null
           ? null
           : ChapterRecognition().seasonAndNumberOf(title, current).$1,
     );
     if (asked == null || !mounted) return;
-    final found = nearestChapter(
-      title,
-      chapters,
-      asked.number,
-      season: asked.season,
-    );
-    if (found == null) return;
-    _jumpTo(chapters, found);
-    _marked.state = found.id;
+    ({Chapter chapter, bool exact})? among(List<Chapter> chapters) =>
+        nearestChapter(title, chapters, asked.number, season: asked.season);
+    final listed = among(_shown);
+    if (listed != null && listed.exact) return _goTo(listed.chapter);
+    final name = numberedChapter(manga, asked.number, context.l10n);
+    final any = among(manga.chapters.toList());
+    if (any == null) return;
+    if (any.exact || listed == null) {
+      _tellHidden(any.exact ? name : null, any.chapter);
+      return;
+    }
+    botToast(context.l10n.chapter_not_listed_nearest(name));
+    _goTo(listed.chapter);
+  }
+
+  void _goTo(Chapter chapter) {
+    if (!_shown.any((c) => c.id == chapter.id)) {
+      _tellHidden(null, chapter);
+      return;
+    }
+    _jumpTo(_shown, chapter);
+    if (chapter.id == _here) return;
+    _marked.state = chapter.id;
     _flash?.cancel();
     _flash = Timer(const Duration(seconds: 2), () => _marked.state = null);
   }
 
+  void _tellHidden(String? name, Chapter chapter) {
+    final manga = widget.manga!;
+    final l10n = context.l10n;
+    botToast(
+      l10n.chapter_hidden_by_filters(
+        name ?? nameOfChapter(chapter, manga, l10n),
+      ),
+      actions: [
+        ShioriToastAction(l10n.clear_filters, () {
+          if (!mounted) return;
+          clearChapterFilters(ref, manga);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _shown.any((c) => c.id == chapter.id)) {
+              _goTo(chapter);
+            }
+          });
+        }),
+      ],
+    );
+  }
+
   final _listController = ListController();
+
+  Object? _listedBy;
+
+  void _startAgainAtTop() {
+    final id = widget.manga!.id!;
+    final sort = ref.read(sortChapterStateProvider(mangaId: id));
+    final by = (
+      sort.index,
+      sort.reverse,
+      ref.read(chapterFilterUnreadStateProvider(mangaId: id)),
+      ref.read(chapterFilterBookmarkedStateProvider(mangaId: id)),
+      ref.read(chapterFilterDownloadedStateProvider(mangaId: id)),
+      ref.read(scanlatorsFilterStateProvider(mangaId: id)).$2.join('\n'),
+      ref.read(downloadedOnlyStateProvider),
+    );
+    final before = _listedBy;
+    _listedBy = by;
+    if (before == null || before == by) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final covered = _back.currentState?.covered ?? 0;
+      if (covered == 0 || !_listController.isAttached || _shown.isEmpty) return;
+      _listController.jumpToItem(
+        index: 1,
+        scrollController: _scroll,
+        alignment: 0,
+        rect: Rect.fromLTWH(0, -covered, 0, 0),
+      );
+    });
+  }
 
   void _jumpTo(List<Chapter> chapters, Chapter chapter) {
     final index = chapters.indexWhere((c) => c.id == chapter.id);
@@ -267,6 +355,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
       index: index + 1,
       scrollController: _scroll,
       alignment: alignment,
+      rect: Rect.fromLTWH(0, -(_back.currentState?.covered ?? 0), 0, 0),
       duration: (_) => ShioriMotion.of(context, ShioriMotion.enter),
       curve: (_) => ShioriMotion.enterCurve,
     );
@@ -317,11 +406,13 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
       queueDownloads(
         ProviderScope.containerOf(context, listen: false),
         chapters,
+        undo: true,
       );
 
   Widget _buildWidget({required List<Chapter> chapters}) {
     _keepPlace(chapters);
     _shown = chapters;
+    _startAgainAtTop();
     final incognito = ref.watch(incognitoModeStateProvider);
     final blur =
         widget.itemType == ItemType.anime &&
@@ -343,14 +434,11 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
       ascending: ascending,
     );
     final manga = widget.manga!;
+    ref.watch(historyChangesProvider(mangaId: manga.id!));
+    final named = namedChapterOf(manga, manga.chapters, incognito: incognito);
+    _here = named == null || named.again ? null : named.chapter.id;
     if (isAudioTitle(manga)) {
-      final named = namedChapterOf(
-        manga,
-        manga.chapters.toList(),
-        incognito: incognito,
-      );
       final l10n = context.l10n;
-      _here = named == null || named.again ? null : named.chapter.id;
       _audio = audioRows(
         chapters,
         of: manga.chapters.length,
@@ -364,16 +452,31 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
       _audio = null;
     }
     final audio = _audio;
+    final gaps =
+        ref.read(sortChapterStateProvider(mangaId: manga.id!)).index ==
+            ChapterSortBy.order.index
+        ? manga.missingBetween(chapters)
+        : const <int, List<ChapterNumberRange>>{};
+    Widget tools({Key? key, List<Widget> under = const []}) => ChapterListTools(
+      key: key,
+      manga: manga,
+      chapters: chapters,
+      isLocalArchive: isLocalArchive,
+      ranges: ranges,
+      shownRow: _topRow,
+      current: named?.chapter,
+      onRange: (start) => _scrollTo(_rowOf(chapters, start), alignment: 0),
+      onCurrent: _goTo,
+      onSort: _showDraggableMenu,
+      onNumber: _goToNumber,
+      under: under,
+    );
     Widget head(Widget? instead) => ChapterListHead(
-      manga: widget.manga!,
+      manga: manga,
       chapters: chapters,
       isLocalArchive: isLocalArchive,
       sourceExist: widget.sourceExist,
-      ranges: ranges,
-      onRange: (start) => _scrollTo(_rowOf(chapters, start), alignment: 0),
-      onJumpTo: (chapter) => _jumpTo(chapters, chapter),
-      onSort: _showDraggableMenu,
-      onNumber: () => _goToNumber(chapters),
+      tools: (under) => tools(key: _tools, under: under),
       onRefresh: () => widget.checkForUpdate(true),
       instead: instead,
     );
@@ -383,6 +486,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
       words: widget.words,
       action: widget.action,
     );
+    final estimate = isPictured(manga) ? 86.0 : 56.0;
     final instead = widget.manga!.chapters.isEmpty ? widget.instead : null;
     final page = Stack(
       children: [
@@ -403,73 +507,84 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
             child: Row(
               children: [
                 if (context.isTablet)
-                  SizedBox(
-                    width: context.width(0.5),
-                    height: context.height(1),
-                    child: SingleChildScrollView(child: info),
-                  ),
+                  Expanded(child: SingleChildScrollView(child: info)),
                 Expanded(
                   child: Scrollbar(
                     interactive: true,
                     thickness: isIOS ? null : 12,
                     radius: const Radius.circular(ShioriShape.card),
                     controller: _scroll,
-                    child: CustomScrollView(
-                      controller: _scroll,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      slivers: [
-                        SliverPadding(
-                          padding: const EdgeInsets.only(bottom: 60),
-                          sliver: SuperSliverList.builder(
-                            listController: _listController,
-                            extentEstimation: (_, _) => _itemExtent,
-                            itemCount: (audio?.length ?? chapters.length) + 1,
-                            itemBuilder: (context, index) {
-                              int finalIndex = index - 1;
-                              if (index == 0) {
-                                final top = Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (!context.isTablet) info,
-                                    head(instead),
-                                    if (isLocalArchive)
-                                      LocalMissingBanner(manga: widget.manga!),
-                                  ],
-                                );
-                                return Consumer(
-                                  builder: (context, ref, child) => HeroMode(
-                                    enabled: ref.watch(
-                                      offetProvider.select((v) => v < 100),
+                    child: BackOnScrollUp(
+                      key: _back,
+                      scroll: _scroll,
+                      own: _tools,
+                      tools: (_) => tools(),
+                      child: CustomScrollView(
+                        controller: _scroll,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          SliverPadding(
+                            padding: const EdgeInsets.only(bottom: 60),
+                            sliver: SuperSliverList.builder(
+                              listController: _listController,
+                              extentEstimation: (_, _) => estimate,
+                              itemCount: (audio?.length ?? chapters.length) + 1,
+                              itemBuilder: (context, index) {
+                                int finalIndex = index - 1;
+                                if (index == 0) {
+                                  final top = Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (!context.isTablet) info,
+                                      head(instead),
+                                      if (isLocalArchive)
+                                        LocalMissingBanner(
+                                          manga: widget.manga!,
+                                        ),
+                                    ],
+                                  );
+                                  return Consumer(
+                                    builder: (context, ref, child) => HeroMode(
+                                      enabled: ref.watch(
+                                        offetProvider.select((v) => v < 100),
+                                      ),
+                                      child: child!,
                                     ),
-                                    child: child!,
-                                  ),
-                                  child: top,
+                                    child: top,
+                                  );
+                                }
+                                final row = audio?[finalIndex];
+                                final chapter =
+                                    row?.file ?? chapters[finalIndex];
+                                return ChapterListTileWidget(
+                                  chapter: chapter,
+                                  manga: widget.manga!,
+                                  allChapters: chapters,
+                                  sourceExist: widget.sourceExist,
+                                  spoiler: blur && chapter.id != next?.id,
+                                  part: row?.part,
+                                  under:
+                                      widget.manga!.chapters.length > 1 &&
+                                      row?.part != null,
+                                  here:
+                                      chapter.id == _here &&
+                                      switch (row?.part) {
+                                        final part? => part.at != null,
+                                        _ =>
+                                          audio == null ||
+                                              _isFileRow(audio, finalIndex),
+                                      },
+                                  gap: row?.part == null
+                                      ? gaps[chapter.id] ?? const []
+                                      : const [],
                                 );
-                              }
-                              final row = audio?[finalIndex];
-                              final chapter = row?.file ?? chapters[finalIndex];
-                              return ChapterListTileWidget(
-                                chapter: chapter,
-                                manga: widget.manga!,
-                                allChapters: chapters,
-                                sourceExist: widget.sourceExist,
-                                spoiler: blur && chapter.id != next?.id,
-                                part: row?.part,
-                                under:
-                                    widget.manga!.chapters.length > 1 &&
-                                    row?.part != null,
-                                here:
-                                    row != null &&
-                                    row.part == null &&
-                                    chapter.id == _here &&
-                                    _isFileRow(audio!, finalIndex),
-                              );
-                            },
+                              },
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

@@ -19,7 +19,7 @@ import 'package:mangayomi/services/same_chapter.dart';
 import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/toast.dart';
-import 'package:mangayomi/utils/utils.dart' show getSource;
+import 'package:mangayomi/utils/utils.dart' show sourceOf;
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -290,14 +290,7 @@ class _OtherSourcesState extends ConsumerState<OtherSources> {
       children: [
         if (_elsewhere)
           ShioriListRow(
-            leading: MassMigrationSourceIcon(
-              source: getSource(
-                _home.lang ?? '',
-                _home.source ?? '',
-                _home.sourceId,
-                installedOnly: true,
-              ),
-            ),
+            leading: MassMigrationSourceIcon(source: sourceOf(_home)),
             title: l10n.back_to_source(_home.source ?? ''),
             titleMaxLines: 2,
             trailing: _opening == 0

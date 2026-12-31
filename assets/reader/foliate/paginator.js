@@ -1944,7 +1944,7 @@ class View {
         const loupeH = isVertical ? longSide  : shortSide
         const halfW = loupeW / 2
         const halfH = loupeH / 2
-        const borderRadius = shortSide / 2 // fully rounded ends
+        const borderRadius = shortSide / 2  // fully rounded ends
 
         // Position loupe above the cursor (or to the left for vertical text).
         const GAP = gap
@@ -5062,25 +5062,11 @@ export class Paginator extends HTMLElement {
             }))
         }
         const primaryView = this.#primaryView
-        const loadPrev = async () => {
-            if (this.noPreload || this.noContinuousScroll || !primaryView) return
-            const needsPrev = (primaryView.contentPages > 0 && primaryView.contentPages < this.columnCount)
-            if (needsPrev || this.scrolled) {
-                const sorted = this.#sortedViews
-                const firstIndex = sorted[0]?.[0]
-                if (firstIndex != null) {
-                    const prevIdx = this.#adjacentIndex(-1, firstIndex)
-                    if (prevIdx != null && this.#isSameDirection(prevIdx)) {
-                        await this.#loadAdjacentSection(prevIdx)
-                    }
-                }
-            }
-        }
         // Scrolled, a section shorter than the screen would sit at its bottom
         // below the previous one: that one waits for what comes after.
         const short = this.scrolled && this.#renderedViewSize < this.size
             && this.#adjacentIndex(1, index) != null
-        if (!short) await loadPrev()
+        await this.#prevBeside()
         if (count !== this.#goToCount) return
         const resolvedAnchor = (typeof anchor === 'function'
             ? anchor(primaryView.document) : anchor) ?? 0
@@ -5100,14 +5086,33 @@ export class Paginator extends HTMLElement {
         // preserves position when content is added above/below.
         this.#fillPromise = this.#fillVisibleArea(
             { reanchor: !this.scrolled })
-        if (short) this.#fillPromise = this.#fillPromise.then(async () => {
-            const { start } = this
-            await loadPrev()
-            // It moved the offset, not the reader.
-            if (Math.abs(this.start - start) < 1) this.#anchoredAt = this.containerPosition
-        })
+        if (short) this.#fillPromise = this.#fillPromise.then(() => this.#prevAbove())
+        else this.#prevAbove()
         if (this.scrolled && !short) this.#stabilizing = false
         else this.#fillPromise.then(() => { this.#stabilizing = false })
+    }
+    // The previous section belongs on the page too where the primary one is
+    // shorter than one spread, and scrolled, to scroll back into.
+    async #loadPrev() {
+        const view = this.#primaryView
+        if (this.noPreload || this.noContinuousScroll || !view) return
+        if (!this.scrolled && !(view.contentPages > 0 && view.contentPages < this.columnCount)) return
+        const firstIndex = this.#sortedViews[0]?.[0]
+        const prevIdx = firstIndex == null ? null : this.#adjacentIndex(-1, firstIndex)
+        if (prevIdx != null && this.#isSameDirection(prevIdx)) await this.#loadAdjacentSection(prevIdx)
+    }
+    // In columns it moves the primary one over, so it is given a moment to come
+    // along; from a slow site it joins the page once it is there.
+    #prevBeside() {
+        return this.scrolled ? null : Promise.race([this.#loadPrev(), wait(150)])
+    }
+    // Scrolled, it comes above the primary one, which shows meanwhile.
+    async #prevAbove() {
+        if (!this.scrolled) return
+        const { start } = this
+        await this.#loadPrev()
+        // It moved the offset, not the reader.
+        if (Math.abs(this.start - start) < 1) this.#anchoredAt = this.containerPosition
     }
     // Load an adjacent section without changing primary index
     #loadAdjacentSection(index) {
@@ -5257,7 +5262,7 @@ export class Paginator extends HTMLElement {
         if (this.noPreload || this.noContinuousScroll || this.#filling) return
         this.#filling = true
         try {
-            const { size, containerPosition } = this
+            const { size, start } = this
             if (!size) return
             const minPages = 5
             const maxSections = 8
@@ -5297,7 +5302,7 @@ export class Paginator extends HTMLElement {
             }
             // Scrolled, the sections may take seconds to load: a reader who
             // has scrolled on by then stays there.
-            if (this.scrolled && Math.abs(this.containerPosition - containerPosition) >= 1)
+            if (this.scrolled && Math.abs(this.start - start) >= 1)
                 this.#afterScroll('scroll')
             else if (reanchor) this.#scrollToAnchor(this.#anchor)
         } finally {
@@ -5393,26 +5398,15 @@ export class Paginator extends HTMLElement {
             const primaryView = this.#primaryView
             const resolvedAnchor = (typeof anchor === 'function'
                 ? anchor(primaryView.document) : anchor) ?? 0
-            const needsPrev = primaryView && primaryView.contentPages > 0
-                && primaryView.contentPages < this.columnCount
-            const loadPrev = async () => {
-                if (this.noPreload || this.noContinuousScroll) return
-                if (!(needsPrev || this.scrolled)) return
-                const firstIndex = this.#sortedViews[0]?.[0]
-                if (firstIndex == null) return
-                const prevIdx = this.#adjacentIndex(-1, firstIndex)
-                if (prevIdx != null && this.#isSameDirection(prevIdx))
-                    await this.#loadAdjacentSection(prevIdx)
-            }
-            if (!this.scrolled) await loadPrev()
+            await this.#prevBeside()
             if (count !== this.#goToCount) return
             await this.#scrollToAnchor(resolvedAnchor, select ? 'selection' : 'navigation', false, focus)
-            if (this.scrolled) await loadPrev()
             if (blank) this.#container.style.opacity = '1'
             if (hasFocus && this.#bookMayTakeFocus()) this.focusView()
             // Load remaining adjacent sections progressively;
             // keep #stabilizing true until fill completes
             this.#fillPromise = this.#fillVisibleArea()
+            this.#prevAbove()
             if (this.scrolled) this.#stabilizing = false
             else this.#fillPromise.then(() => { this.#stabilizing = false })
         } else {

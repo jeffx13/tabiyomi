@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
@@ -49,17 +50,14 @@ Future<(String, EpubNovel?)> getHtmlContent(
     final downloaded = directory == null
         ? null
         : await readDownloadedChapter(directory);
-    if (downloaded != null) return (_buildHtml(downloaded, web: true), null);
+    if (downloaded != null) {
+      return (_buildHtml(downloaded, web: true, pictures: directory), null);
+    }
     await chapter.forgetLostDownload();
 
     final cache = ChapterCache();
     final kept = await cache.getText(chapter);
-    final source = getSource(
-      manga.lang!,
-      manga.source!,
-      manga.sourceId,
-      installedOnly: true,
-    );
+    final source = sourceOf(manga);
     if (source == null) {
       if (kept != null) return (kept, null);
       throw localizedMessage((l) => l.source_not_installed);
@@ -151,12 +149,23 @@ Future<(String, EpubNovel?)> _localBook(Chapter chapter) async {
   }
 }
 
-String _buildHtml(String input, {bool web = false}) {
+/// Only a download's pictures may point at local files
+String _buildHtml(String input, {bool web = false, Directory? pictures}) {
   final document = parse(input);
 
   stripUnsafeMarkup(document);
   if (web && !hasReadableContent(document)) {
     throw localizedMessage((l) => l.chapter_has_no_text);
+  }
+
+  for (final image in document.querySelectorAll('img[src]')) {
+    final src = image.attributes['src']!.trim();
+    final file = pictures == null ? null : keptPicture(src, pictures);
+    if (file != null) {
+      image.attributes['src'] = '${file.absolute.uri}';
+    } else if (src.toLowerCase().startsWith('file:')) {
+      image.attributes.remove('src');
+    }
   }
 
   document.querySelectorAll('table').forEach((table) {

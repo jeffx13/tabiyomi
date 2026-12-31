@@ -16,7 +16,7 @@ import 'package:mangayomi/services/update_errors_provider.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/toast.dart';
-import 'package:mangayomi/utils/utils.dart' show getSource;
+import 'package:mangayomi/utils/utils.dart' show sourceOf;
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -132,14 +132,7 @@ class UpdateErrorsScreen extends ConsumerWidget {
     final offer = problem == _Problem.notInstalled && first != null
         ? offeredSourceOf(first)
         : null;
-    final site = first == null
-        ? null
-        : getSource(
-            first.lang ?? '',
-            first.source ?? '',
-            first.sourceId,
-            installedOnly: true,
-          )?.baseUrl;
+    final site = first == null ? null : sourceOf(first)?.baseUrl;
     final fix = switch (problem) {
       _Problem.notInstalled => offer != null ? _Fix.install : _Fix.changeSource,
       _Problem.empty ||

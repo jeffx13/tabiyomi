@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:collection/collection.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/utils/connectivity.dart';
@@ -8,6 +9,7 @@ import 'package:mangayomi/utils/connectivity.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/services/download_manager/download_queue_order.dart';
+import 'package:mangayomi/services/download_manager/download_retry.dart';
 
 final _scheduledDownloadIds = <int>{};
 
@@ -19,12 +21,20 @@ final downloadsPaused = ValueNotifier<bool>(false);
 
 bool pausedByFullStorage = false;
 
+final restingSources = ValueNotifier<Map<String, DateTime>>(const {});
+
+final mobileDataAllowed = ValueNotifier<bool>(false);
+
 final _startedDespitePause = <int>{};
+final _pausedAlone = <int>{};
 final _cancelled = <int>{};
 
 void startDespitePause(int id) => _startedDespitePause.add(id);
 
+bool isDownloadPausedAlone(int? id) => _pausedAlone.contains(id);
+
 bool isDownloadPausedFor(int? id) =>
+    _pausedAlone.contains(id) ||
     downloadsPaused.value && !_startedDespitePause.contains(id);
 
 void clearStartedDespitePause() => _startedDespitePause.clear();
@@ -57,6 +67,9 @@ DownloadWait? downloadWaitFor(
   return onlyOnWifi && !isUnmetered(connectivity) ? DownloadWait.wifi : null;
 }
 
+void markPausedAlone(Iterable<int> ids) =>
+    _pausedAlone.addAll(ids.where(_scheduledDownloadIds.contains));
+
 bool isDownloadScheduled(int? id) => _scheduledDownloadIds.contains(id);
 
 void scheduleDownloads(Iterable<int> ids) {
@@ -75,6 +88,7 @@ bool scheduleDownload(int id) {
 
 void unscheduleDownload(int? id) {
   _startedDespitePause.remove(id);
+  _pausedAlone.remove(id);
   _cancelled.remove(id);
   if (_scheduledDownloadIds.remove(id)) {
     scheduledDownloads.value = Set.unmodifiable(_scheduledDownloadIds);
@@ -88,16 +102,27 @@ Duration downloadStartDelay(int baseSeconds) {
   return Duration(milliseconds: base + jitter);
 }
 
-Future<void> markDownloadFailed(Chapter chapter, {String? reason}) async {
+Future<bool> markDownloadFailed(
+  Chapter chapter, {
+  String? reason,
+  Duration? Function(int tries)? again,
+}) async {
   final record = downloadRepository.getById(chapter.id!);
-  if (record == null || (record.isDownload ?? false)) return;
+  if (record == null || (record.isDownload ?? false)) return false;
+  final tries = (record.tries ?? 0) + 1;
+  final wait = again?.call(tries);
   await downloadRepository.save(
     record
       ..isStartDownload = false
       ..succeeded = 0
       ..failed = 1
+      ..tries = tries
+      ..retryAt = wait == null
+          ? null
+          : DateTime.now().add(wait).millisecondsSinceEpoch
       ..error = reason,
   );
+  return wait != null;
 }
 
 /// cancelDownloads deletes the record only after finding the files
@@ -141,6 +166,11 @@ class DownloadGate {
 
   final _activeSources = <String, int>{};
   final List<_GateWaiter> _waiters = <_GateWaiter>[];
+
+  final _refusals = <String, int>{};
+
+  final _pace = <String, int>{};
+  Timer? _restOver;
 
   final _held = <int, String>{};
 
@@ -215,8 +245,45 @@ class DownloadGate {
     return completer.future;
   }
 
+  ({DateTime until, bool first}) rest(String sourceKey, {Duration? asked}) {
+    final times = (_refusals[sourceKey] ?? 0) + 1;
+    _refusals[sourceKey] = times;
+    if (times == 1) {
+      final pace = max(_delaySeconds, _pace[sourceKey] ?? 1);
+      _pace[sourceKey] = max(_delaySeconds, min(pace * 2, 30));
+    }
+    final until = DateTime.now().add(restAfter(times, asked));
+    restingSources.value = {...restingSources.value, sourceKey: until};
+    _dispatch();
+    return (until: until, first: times == 1);
+  }
+
+  void wake(String sourceKey) {
+    if (!restingSources.value.containsKey(sourceKey)) return;
+    restingSources.value = {...restingSources.value}..remove(sourceKey);
+    _dispatch();
+  }
+
+  void succeeded(String sourceKey) => _refusals.remove(sourceKey);
+
+  void _endRests() {
+    final resting = restingSources.value;
+    if (resting.isEmpty) return;
+    final now = DateTime.now();
+    final left = {
+      for (final MapEntry(:key, :value) in resting.entries)
+        if (value.isAfter(now)) key: value,
+    };
+    if (left.length < resting.length) restingSources.value = left;
+    _restOver?.cancel();
+    _restOver = left.isEmpty
+        ? null
+        : Timer(left.values.min.difference(now), _dispatch);
+  }
+
   void _begin(_GateWaiter waiter) {
-    Future.delayed(downloadStartDelay(_delaySeconds), () {
+    final seconds = max(_delaySeconds, _pace[waiter.sourceKey] ?? 0);
+    Future.delayed(downloadStartDelay(seconds), () {
       if (waiter.completer!.isCompleted) return;
       runningDownloads.value = {...runningDownloads.value, waiter.id};
       waiter.completer!.complete();
@@ -230,13 +297,26 @@ class DownloadGate {
     _dispatch();
   }
 
-  void pause() {
-    dropOffered();
-    final waiting = [..._waiters];
-    _waiters.clear();
+  void pause() => _turnAway((_) => true);
+
+  void pauseAlone(Set<int> ids) {
+    _turnAway(ids.contains);
+    ids.where(isHeld).toList().forEach(giveUp);
+  }
+
+  void _turnAway(bool Function(int id) which) {
+    final waiting = [
+      for (final waiter in _waiters)
+        if (which(waiter.id)) waiter,
+    ];
+    _waiters.removeWhere((waiter) => which(waiter.id));
     for (final waiter in waiting) {
-      if (!waiter.completer!.isCompleted) {
-        waiter.completer!.completeError(const DownloadsPausedException());
+      if (waiter.completer case final completer?) {
+        if (!completer.isCompleted) {
+          completer.completeError(const DownloadsPausedException());
+        }
+      } else {
+        unscheduleDownload(waiter.id);
       }
     }
   }
@@ -261,11 +341,13 @@ class DownloadGate {
   }
 
   void _dispatch() {
+    _endRests();
     if (_active < _maxConcurrent) _reorderWaiters();
     var i = 0;
     while (i < _waiters.length && _active < _maxConcurrent) {
       final waiter = _waiters[i];
-      if (_activeSources.containsKey(waiter.sourceKey)) {
+      if (_activeSources.containsKey(waiter.sourceKey) ||
+          restingSources.value.containsKey(waiter.sourceKey)) {
         i++;
         continue;
       }

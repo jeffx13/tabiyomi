@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,7 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/downloads/downloads_part.dart';
 import 'package:mangayomi/modules/downloads/providers/download_provider.dart';
 import 'package:mangayomi/providers/downloads_state_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
@@ -40,6 +43,12 @@ Future<DownloadWait?> connectionWait(bool onlyOnWifi) async {
   }
 }
 
+void allowMobileData(ProviderContainer container) {
+  mobileDataAllowed.value = true;
+  if (downloadWait.value == DownloadWait.wifi) downloadWait.value = null;
+  if (!downloadsPaused.value) restartQueue(container);
+}
+
 Future<bool> holdForConnection(bool onlyOnWifi) async {
   final wait = await connectionWait(onlyOnWifi);
   if (wait == null) return false;
@@ -56,6 +65,19 @@ Future<bool> holdForConnection(bool onlyOnWifi) async {
   }
   return true;
 }
+
+void tellOfRest(String source, DateTime until) => botToast(
+  localizedMessage((l10n) => '$source: ${l10n.too_many_requests}'),
+  detail: localizedMessage(
+    (l10n) => l10n.downloads_go_on_at(_clock(until.hour * 60 + until.minute)),
+  ),
+  actions: [
+    ShioriToastAction(
+      localizedMessage((l10n) => l10n.view),
+      () => openDownloads(DownloadsPart.queue),
+    ),
+  ],
+);
 
 void Function()? _stopWaiting;
 
@@ -120,41 +142,115 @@ final downloadRound = DownloadRound(
   },
   stillFailed: (id) {
     final record = downloadRepository.getById(id);
-    return record != null &&
-        (record.failed ?? 0) > 0 &&
-        record.isStartDownload != true &&
-        record.isDownload != true;
+    return record != null && hasFailed(record);
   },
+  triesAgain: () => downloadRepository.getToTryAgain().isNotEmpty,
 );
+
+Timer? _nextTry;
+
+void scheduleTries(ProviderContainer container) {
+  _nextTry?.cancel();
+  _nextTry = null;
+  final waiting = downloadRepository.getToTryAgain();
+  if (waiting.isEmpty) {
+    downloadRetryDue.value = false;
+    return;
+  }
+  final now = DateTime.now().millisecondsSinceEpoch;
+  final next = waiting.map((record) => record.retryAt!).min - now;
+  downloadRetryDue.value = next <= const Duration(minutes: 1).inMilliseconds;
+  _nextTry = Timer(Duration(milliseconds: math.max(0, next)), () async {
+    final due = DateTime.now().millisecondsSinceEpoch + 5000;
+    await downloadRepository.tryAgain([
+      for (final record in downloadRepository.getToTryAgain())
+        if (record.retryAt! <= due) record.id!,
+    ]);
+    if (!downloadsPaused.value) {
+      restartQueue(container);
+      await container.read(processDownloadsProvider.future);
+    }
+    scheduleTries(container);
+  });
+}
 
 ({List<int> ids, void Function() close})? _failedCard;
 
-Future<void> settleDownloadRound(ProviderContainer container) {
+Future<void> settleDownloadRound(ProviderContainer container) async {
   if (_failedCard case final card?
       when !card.ids.any(downloadRound.stillFailed)) {
     card.close();
     _failedCard = null;
   }
-  return downloadRound.settle(
-    retry: (ids) => retryFailedDownloads(container, ids),
-    tell: (done, ids) => _tellFailedDownloads(container, done, ids),
+  if (mobileDataAllowed.value &&
+      !downloadRound.triesAgain() &&
+      await downloadRound.queueEmpty()) {
+    mobileDataAllowed.value = false;
+  }
+  await downloadRound.settle(
+    (done, ids) => _tellFailedDownloads(container, done, ids),
   );
 }
 
-Future<void> retryFailedDownloads(
+Future<void> retryFailedDownloads(ProviderContainer container, List<int> ids) =>
+    askAgain(
+      container,
+      chapterRepository
+          .getAllByIds([...ids.where(downloadRound.stillFailed)])
+          .nonNulls
+          .toList(),
+    );
+
+Future<void> askAgain(
   ProviderContainer container,
-  List<int> ids,
+  List<Chapter> chapters,
 ) async {
-  final chapters = chapterRepository
-      .getAllByIds([...ids.where(downloadRound.stillFailed)])
-      .nonNulls
-      .toList();
-  if (chapters.isEmpty) return;
-  for (final chapter in chapters) {
-    await downloadRepository.enqueue(chapter);
+  if (chapters.isEmpty || !await _allowedOverRoom()) return;
+  await _pausedOnesEnded(chapters);
+  final queued = await downloadRepository.enqueueAll(
+    chapters,
+    byItself: false,
+    locked: true,
+  );
+  for (final chapter in queued) {
+    DownloadGate.instance.wake(chapterSourceKey(chapter));
+    if (downloadsPaused.value) startDespitePause(chapter.id!);
   }
+  BackgroundWork.startedByPerson(BackgroundWorkKind.download);
   restartQueue(container);
   await container.read(processDownloadsProvider.future);
+}
+
+Future<void> _pausedOnesEnded(List<Chapter> chapters) => Future.wait([
+  for (final chapter in chapters)
+    if (isDownloadPausedAlone(chapter.id)) _ended(chapter.id!),
+]);
+
+Future<void> pauseDownloadsOf(Iterable<Chapter> chapters) async {
+  final ids = {for (final chapter in chapters) chapter.id!};
+  markPausedAlone(ids);
+  await downloadRepository.pauseAll(ids);
+  DownloadGate.instance.pauseAlone(ids);
+  ids.where(isDownloadScheduled).forEach(stopDownload);
+}
+
+String _saidOfFailed(int done, List<int> ids) {
+  if (done == 0 && ids.length == 1) {
+    final chapter = chapterRepository.getAllByIds(ids).single;
+    final reason = downloadRepository.getById(ids.single)?.error;
+    if (chapter != null && reason != null) {
+      chapter.manga.loadSync();
+      return localizedMessage(
+        (l10n) => l10n.download_failed_for(
+          nameOfChapter(chapter, chapter.manga.value, l10n),
+          reason,
+        ),
+      );
+    }
+  }
+  return localizedMessage(
+    (l10n) => l10n.downloads_done_and_failed(done, ids.length),
+  );
 }
 
 void _tellFailedDownloads(
@@ -171,17 +267,18 @@ void _tellFailedDownloads(
           ShioriToastLine(
             icon: Symbols.error_rounded,
             tone: ShioriToastTone.error,
-            title: localizedMessage(
-              (l10n) => l10n.downloads_done_and_failed(done, ids.length),
-            ),
+            title: _saidOfFailed(done, ids),
             action: ShioriToastAction(
               localizedMessage((l10n) => l10n.retry),
               () {
                 _failedCard?.close();
-                BackgroundWork.startedByPerson(BackgroundWorkKind.download);
                 retryFailedDownloads(container, ids);
               },
             ),
+            other: ShioriToastAction(localizedMessage((l10n) => l10n.view), () {
+              _failedCard?.close();
+              openDownloads(DownloadsPart.queue);
+            }),
             onClose: () => _failedCard?.close(),
             closeLabel: localizedMessage((l10n) => l10n.dismiss),
           ),
@@ -206,6 +303,7 @@ Future<void> startDownload(
   Chapter chapter, {
   bool? useWifi,
 }) async {
+  DownloadGate.instance.wake(chapterSourceKey(chapter));
   final record = downloadRepository.getByChapterId(chapter.id);
   if (record != null && isDownloadScheduled(record.id)) {
     if (!runningDownloads.value.contains(record.id)) {
@@ -283,7 +381,7 @@ Future<List<Chapter>> queueDownloads(
   });
   final view = ShioriToastAction(
     localizedMessage((l10n) => l10n.view),
-    () => AppNavigator.push('/downloadQueue'),
+    () => openDownloads(DownloadsPart.queue),
   );
   final resume = ShioriToastAction(
     localizedMessage((l10n) => l10n.resume_all_downloads),
@@ -298,7 +396,12 @@ Future<List<Chapter>> queueDownloads(
     botToast(
       said(
         (l10n) => [
-          l10n.queued_of_titles(countOfChapters(l10n, kind, count), titles),
+          if (titles > 1)
+            l10n.queued_of_titles(countOfChapters(l10n, kind, count), titles)
+          else if (anime)
+            l10n.n_episodes_queued(count)
+          else
+            l10n.n_chapters_queued(count),
           if (downloadsPaused.value) l10n.paused,
         ].join('\n'),
       ),
@@ -306,7 +409,7 @@ Future<List<Chapter>> queueDownloads(
       actions: [
         ShioriToastAction(
           localizedMessage((l10n) => l10n.undo),
-          () => unawaited(_takeBack(queued, before)),
+          () => unawaited(_takeBack(container, queued, before)),
         ),
         if (downloadsPaused.value) resume,
         view,
@@ -338,16 +441,27 @@ Future<List<Chapter>> queueDownloads(
   return queued;
 }
 
-Future<void> _takeBack(List<Chapter> queued, Map<int, Download> before) async {
+Future<void> _takeBack(
+  ProviderContainer container,
+  List<Chapter> queued,
+  Map<int, Download> before,
+) async {
+  final (old, added) = (
+    queued.where((c) => before.containsKey(c.id)).toList(),
+    queued.where((c) => !before.containsKey(c.id)).toList(),
+  );
+  await pauseDownloadsOf(old);
+  await cancelDownloads(added);
+  await _pausedOnesEnded(old);
   for (final chapter in queued) {
-    final was = before[chapter.id];
-    if (was == null) {
+    if (downloadRepository.getById(chapter.id!)?.isDownload ?? false) {
       await chapter.deleteDownloadedFiles();
-    } else {
-      stopDownload(chapter.id);
-      await downloadRepository.save(was);
     }
   }
+  for (final chapter in old) {
+    await downloadRepository.save(before[chapter.id]!);
+  }
+  restartQueue(container);
 }
 
 final downloadHeldChanges = Listenable.merge([
@@ -355,11 +469,58 @@ final downloadHeldChanges = Listenable.merge([
   downloadsPaused,
   downloadHold,
   scheduledDownloads,
+  restingSources,
 ]);
 
-String? downloadHeldBy(AppLocalizations l10n, int? id) {
-  if (isDownloadPausedFor(id)) return l10n.paused;
-  if (isDownloadScheduled(id)) return null;
+enum DownloadState { running, failed, tryingAgain, waiting, paused, done }
+
+DownloadState downloadStateOf(Download record) {
+  if (record.isDownload == true) return DownloadState.done;
+  if (record.isStartDownload != true && (record.failed ?? 0) > 0) {
+    return record.retryAt == null
+        ? DownloadState.failed
+        : DownloadState.tryingAgain;
+  }
+  if (runningDownloads.value.contains(record.id)) return DownloadState.running;
+  return record.paused == true || isDownloadPausedFor(record.id)
+      ? DownloadState.paused
+      : DownloadState.waiting;
+}
+
+bool hasFailed(Download record) =>
+    downloadStateOf(record) == DownloadState.failed;
+
+String? downloadHeldBy(
+  AppLocalizations l10n,
+  Download record,
+  Chapter chapter,
+) {
+  final id = record.id;
+  String at(DateTime time) => _clock(time.hour * 60 + time.minute);
+  switch (downloadStateOf(record)) {
+    case DownloadState.running || DownloadState.done:
+      return null;
+    case DownloadState.paused:
+      return l10n.paused;
+    case DownloadState.failed:
+      return record.error ?? l10n.download_failed;
+    case DownloadState.tryingAgain:
+      return [
+        ?record.error,
+        l10n.tries_again_at(
+          at(DateTime.fromMillisecondsSinceEpoch(record.retryAt!)),
+        ),
+      ].join(' · ');
+    case DownloadState.waiting:
+  }
+  if (isDownloadScheduled(id)) {
+    final until = restingSources.value.isEmpty
+        ? null
+        : restingSources.value[chapterSourceKey(chapter)];
+    return until == null
+        ? null
+        : '${l10n.too_many_requests} · ${l10n.goes_on_at(at(until))}';
+  }
   switch (downloadWait.value) {
     case DownloadWait.wifi:
       return l10n.waiting_for_wifi;
@@ -368,11 +529,7 @@ String? downloadHeldBy(AppLocalizations l10n, int? id) {
     case null:
   }
   final hold = downloadHold.value;
-  if (hold == null ||
-      id == null ||
-      downloadRepository.getById(id)?.byItself != true) {
-    return null;
-  }
+  if (hold == null || record.byItself != true) return null;
   return switch (hold) {
     DownloadHold.room => l10n.waiting_for_room,
     DownloadHold.hours => l10n.waiting_until(
@@ -413,6 +570,9 @@ void releaseWifiWait(WidgetRef ref) {
   ref.read(processDownloadsProvider);
 }
 
+bool downloadsKeepToWifi(Ref ref) =>
+    !mobileDataAllowed.value && (ref.read(onlyOnWifiStateProvider) ?? false);
+
 void resumeDownloads(ProviderContainer container) {
   downloadsPaused.value = false;
   clearStartedDespitePause();
@@ -423,6 +583,7 @@ void resumeDownloads(ProviderContainer container) {
 void restartQueue(ProviderContainer container) {
   container.invalidate(processDownloadsProvider);
   container.read(processDownloadsProvider);
+  scheduleTries(container);
 }
 
 void _startQueued(ProviderContainer container, int id) {
@@ -464,7 +625,7 @@ Future<void> processDownloads(Ref ref) async {
       ];
     }
     if (waiting.isEmpty || !ref.mounted) return;
-    if (await holdForConnection(ref.read(onlyOnWifiStateProvider) ?? false)) {
+    if (await holdForConnection(downloadsKeepToWifi(ref))) {
       return;
     }
     if (!ref.mounted) return;

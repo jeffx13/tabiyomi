@@ -11,6 +11,8 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/title/manga_detail_main.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_list_tile_widget.dart';
 
+import 'package:shiori/shiori.dart';
+
 import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
@@ -112,7 +114,7 @@ void main() {
   }
 
   Future<void> goToNext(WidgetTester tester) async {
-    await tester.tap(find.textContaining('Go to'));
+    await tester.tap(find.byIcon(Symbols.tag_rounded));
     await pumpFor(tester, 800);
   }
 
@@ -215,14 +217,14 @@ void main() {
       await read(30, '2');
       final atTop = offset(tester);
       await goToNext(tester);
-      final before = top(31);
+      final before = offset(tester);
       await read(32, '3');
-      final stayed = top(31);
+      final stayed = offset(tester);
       await read(50, '4');
       final followed = top(50);
       await unmountAndClose(tester, db);
       expect(atTop, 0);
-      expect(before, isNotNull);
+      expect(before, isPositive);
       expect(stayed, before);
       expect(followed, lessThan(250));
     },

@@ -92,7 +92,7 @@ void main() {
               "async getDanmaku(url) { return [{time: 1, text: 'own'}]; } }",
       );
       episode = Chapter(name: 'Episode 1', url: '/1', mangaId: 1)
-        ..manga.value = (testManga(name: 'Show')
+        ..manga.value = (testManga(name: 'Show', itemType: ItemType.anime)
           ..source = 'Demo'
           ..lang = 'zh'
           ..sourceId = 1);

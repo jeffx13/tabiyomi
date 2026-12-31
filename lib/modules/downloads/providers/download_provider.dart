@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/downloads/downloads_part.dart';
 import 'package:mangayomi/modules/downloads/providers/chapter_download.dart';
 import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
 import 'package:mangayomi/modules/downloads/providers/episode_download.dart';
@@ -17,16 +17,24 @@ import 'package:mangayomi/services/download_manager/download_failure.dart';
 import 'package:mangayomi/services/download_manager/download_live.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
+import 'package:mangayomi/services/download_manager/download_queue_order.dart';
+import 'package:mangayomi/services/download_manager/download_retry.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
-import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shiori/shiori.dart' show ShioriToastAction;
 part 'download_provider.g.dart';
+
+Future<void> _askAnew(Ref ref, Chapter chapter) async {
+  if (chapter.manga.value?.itemType != ItemType.manga) return;
+  await ChapterCache().expire(chapter);
+  ref.invalidate(getChapterPagesProvider(chapter: chapter));
+}
 
 @riverpod
 Future<void> downloadChapter(
@@ -37,6 +45,13 @@ Future<void> downloadChapter(
   final keepAlive = ref.keepAlive();
   final container = ref.container;
   final offered = chapter.id!;
+  // Paused just before its turn, enqueue would restart it
+  if (isDownloadPausedAlone(offered)) {
+    DownloadGate.instance.giveUp(offered);
+    keepAlive.close();
+    return;
+  }
+  // An old widget may still pass an id that has since been merged
   try {
     final current = await downloadRepository.enqueue(chapter);
     if (current?.id != offered) DownloadGate.instance.giveUp(offered);
@@ -57,7 +72,8 @@ Future<void> downloadChapter(
   var acquired = false;
   var startAgain = false;
   var waitsForCheck = false;
-  bool onlyOnWifi() => useWifi ?? ref.read(onlyOnWifiStateProvider) ?? false;
+  var triesAgain = false;
+  bool onlyOnWifi() => useWifi ?? downloadsKeepToWifi(ref);
   Future<bool> held() => holdForConnection(
     onlyOnWifi(),
   ).then((wait) async => wait || await holdForLimits(container, chapter.id!));
@@ -81,7 +97,10 @@ Future<void> downloadChapter(
       delaySeconds: delaySeconds,
     );
     acquired = true;
-    if (isDownloadCancelled(chapter) || isDownloadPausedFor(chapter.id)) {
+    // Cancelled while waiting, don't recreate the deleted record
+    if (isDownloadCancelled(chapter) ||
+        isDownloadPausedFor(chapter.id) ||
+        downloadRepository.getById(chapter.id!)?.isStartDownload != true) {
       keepAlive.close();
       return;
     }
@@ -133,11 +152,7 @@ Future<void> downloadChapter(
     };
     await download.setProgress(DownloadProgress(0, 0, manga.itemType));
 
-    await download.prepare().timeout(
-      const Duration(seconds: 45),
-      onTimeout: () =>
-          throw localizedMessage((l10n) => l10n.download_source_timeout),
-    );
+    await download.prepare().timeout(const Duration(seconds: 45));
     if (await stopped() || !await download.fetch()) {
       keepAlive.close();
       return;
@@ -161,6 +176,17 @@ Future<void> downloadChapter(
           cause is DownloadsPausedException) {
         // The pause may have ended while this one was still stopping
         startAgain = true;
+      } else if (tooManyRequests(e) case final limit?) {
+        startAgain = true;
+        AppLogger.log('[download] $sourceKey refuses for now: $cause');
+        final (:until, :first) = DownloadGate.instance.rest(
+          sourceKey,
+          asked: limit.asked,
+        );
+        if (first && until.difference(DateTime.now()).inSeconds > 45) {
+          tellOfRest(chapter.manga.value?.source ?? sourceKey, until);
+        }
+        await _askAnew(ref, chapter);
       } else if (isDiskFull(e)) {
         pauseDownloads(remember: false, storageFull: true);
         toastError(
@@ -170,40 +196,30 @@ Future<void> downloadChapter(
           actions: [
             ShioriToastAction(
               localizedMessage((l10n) => l10n.free_space),
-              () => AppNavigator.push('/downloadQueue'),
+              () => openDownloads(DownloadsPart.kept),
             ),
           ],
         );
       } else {
-        final reason = failureInWords(
-          cause is SourceFailure ? cause : downloadFailureReason(e),
-        );
+        recordError(e, source: 'download');
         if (checkOf(cause) case final check?) {
           waitsForCheck = true;
-          recordError(e, source: 'download');
           siteChecks.waitFor(
             check,
             () => retryFailedDownloads(container, [chapter.id!]),
           );
-        } else if (downloadRound.isRetry(chapter.id!)) {
-          recordError(e, source: 'download');
-        } else {
-          toastError(
-            e,
-            source: 'download',
-            message: localizedMessage(
-              (l10n) => l10n.download_failed_for(
-                nameOfChapter(chapter, chapter.manga.value, l10n),
-                reason,
-              ),
-            ),
-          );
         }
-        if (chapter.manga.value?.itemType == ItemType.manga) {
-          await ChapterCache().expire(chapter);
-          ref.invalidate(getChapterPagesProvider(chapter: chapter));
-        }
-        await markDownloadFailed(chapter, reason: reason);
+        await _askAnew(ref, chapter);
+        triesAgain = await markDownloadFailed(
+          chapter,
+          reason: failureInWords(
+            cause is SourceFailure || cause is TimeoutException
+                ? cause
+                : downloadFailureReason(e),
+          ),
+          again: (tries) =>
+              chapter.locked == null ? tryAgainAfter(tries, e) : null,
+        );
       }
     }
     keepAlive.close();
@@ -215,7 +231,11 @@ Future<void> downloadChapter(
       DownloadGate.instance.release(sourceKey);
       final record = downloadRepository.getById(chapter.id!);
       if (record?.isDownload == true) {
-        downloadRound.succeeded(chapter.id!);
+        DownloadGate.instance.succeeded(sourceKey);
+        downloadRound.succeeded(chapter.id!, chapter.mangaId);
+        await DownloadQueueOrder.forget({chapter.id!});
+      } else if (triesAgain) {
+        scheduleTries(container);
       } else if ((record?.failed ?? 0) > 0 && !waitsForCheck) {
         downloadRound.failed(chapter.id!);
       }

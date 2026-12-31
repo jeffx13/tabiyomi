@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
@@ -13,6 +12,7 @@ import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/history/history_entry.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
+import 'package:mangayomi/modules/reader_common/widgets/episode_picture.dart';
 import 'package:mangayomi/modules/widgets/chapter_range_chips.dart';
 import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/modules/widgets/side_panel.dart';
@@ -21,13 +21,12 @@ import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
-import 'package:mangayomi/services/episode_match.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
-import 'package:mangayomi/utils/cached_network.dart';
+import 'package:mangayomi/services/reader/chapter_progress.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
-import 'package:mangayomi/utils/constant.dart';
 import 'package:mangayomi/utils/date.dart';
+import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/utils.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
@@ -145,15 +144,7 @@ class _ChapterListWidgetState extends State<ChapterListWidget> {
 
   late final canDownload = () {
     final manga = widget.chapter.manga.value!;
-    return !isTv &&
-        !(manga.isLocalArchive ?? false) &&
-        getSource(
-              manga.lang!,
-              manga.source!,
-              manga.sourceId,
-              installedOnly: true,
-            ) !=
-            null;
+    return !isTv && !(manga.isLocalArchive ?? false) && sourceOf(manga) != null;
   }();
   late final currentChapIndex = chapterList.indexWhere(
     (c) => c.id == widget.chapter.id,
@@ -451,16 +442,7 @@ class _ChapterListTileState extends State<ChapterListTile> {
         : numberedChapter(manga, number, l10n);
     final name = byNumber && numbered != null
         ? null
-        : isBareEpisodeName(manga.name ?? '', chapter.name ?? '')
-        ? web?.web.titleFor(l10n.localeName) ??
-              bangumiEpisodeName(
-                manga.name ?? '',
-                chapter,
-                web,
-                said,
-                l10n.localeName,
-              )
-        : chapter.name;
+        : episodeName(chapter, manga, web, said, l10n.localeName);
     final first = name ?? numbered ?? nameOfChapter(chapter, manga, l10n);
     final released = (manga.isLocalArchive ?? false)
         ? null
@@ -476,13 +458,13 @@ class _ChapterListTileState extends State<ChapterListTile> {
         )?.replaceAll(' ', '\u00a0'),
       if (chapter.scanlator?.isNotEmpty ?? false) chapter.scanlator!,
     ].join(' · ');
-    final at = int.tryParse(chapter.lastPageRead ?? '') ?? 0;
-    final length = int.tryParse(chapter.duration ?? '') ?? 0;
     final blurred =
         !isRead && !playing && ref.watch(blurUnwatchedPicturesStateProvider);
     return Semantics(
       selected: playing,
-      value: isRead ? l10n.watched_count : l10n.unwatched,
+      value: isRead
+          ? manga.itemType.finished(l10n, heard: isAudioTitle(manga))
+          : manga.itemType.unfinished(l10n, heard: isAudioTitle(manga)),
       child: Material(
         color: playing ? c.chosen : Colors.transparent,
         child: InkWell(
@@ -513,19 +495,17 @@ class _ChapterListTileState extends State<ChapterListTile> {
                     ),
                     LockedFaint(
                       locked: locked != null,
-                      child: _EpisodePicture(
-                        url: episodePicture(chapter, manga, web).url,
-                        number: number == null || number < 0
-                            ? null
-                            : '$number'.replaceFirst(RegExp(r'\.0$'), ''),
+                      child: EpisodePicture(
+                        image: ref.episodeImage(chapter, manga, web),
+                        number: numberText(number),
                         width: width,
-                        height: height,
                         blurred: blurred,
                         dimmed: isRead && !playing,
                         playing: playing,
-                        progress: !isRead && at > 0 && length > at
-                            ? at / length
-                            : null,
+                        progress: isRead
+                            ? null
+                            : shareDone(ItemType.anime, chapter),
+                        opens: true,
                       ),
                     ),
                     const SizedBox(width: ShioriSpace.s12),
@@ -580,93 +560,3 @@ class _ChapterListTileState extends State<ChapterListTile> {
 
 bool isPictured(Manga manga) =>
     manga.itemType == ItemType.anime && !isAudioTitle(manga);
-
-class _EpisodePicture extends StatelessWidget {
-  const _EpisodePicture({
-    required this.url,
-    required this.number,
-    required this.width,
-    required this.height,
-    required this.blurred,
-    required this.dimmed,
-    required this.playing,
-    required this.progress,
-  });
-
-  final String? url;
-  final String? number;
-  final double width, height;
-  final bool blurred, dimmed, playing;
-
-  final double? progress;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.shiori;
-    final c = tokens.color;
-    final none = Center(
-      child: Text(
-        number ?? '',
-        maxLines: 1,
-        style: tokens.text.section.copyWith(color: c.fgMuted),
-      ),
-    );
-    Widget picture = url == null
-        ? none
-        : Image(
-            image: coverProvider(toImgUrl(url!)),
-            fit: BoxFit.cover,
-            excludeFromSemantics: true,
-            errorBuilder: (_, _, _) => none,
-          );
-    if (blurred && url != null) {
-      picture = ImageFiltered(
-        imageFilter: ImageFilter.blur(
-          sigmaX: 8,
-          sigmaY: 8,
-          tileMode: TileMode.clamp,
-        ),
-        child: picture,
-      );
-    }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(ShioriShape.cover),
-      child: SizedBox(
-        width: width,
-        height: height,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(color: c.ink2),
-            picture,
-            if (dimmed) ColoredBox(color: c.ink1.withValues(alpha: 0.5)),
-            if (playing)
-              const Center(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: ShioriScrim.underText,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.all(ShioriSpace.s4),
-                    child: Icon(
-                      Symbols.equalizer_rounded,
-                      size: 18,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            if (progress case final progress?)
-              Positioned(
-                left: ShioriSpace.s4,
-                right: ShioriSpace.s4,
-                bottom: ShioriSpace.s4,
-                child: ShioriProgressBar(value: progress, height: 3),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}

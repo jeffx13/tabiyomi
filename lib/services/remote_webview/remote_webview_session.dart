@@ -205,8 +205,10 @@ class RemoteWebViewSession {
         _controller = controller;
         controller.addJavaScriptHandler(
           handlerName: javascriptInterfaceHandler,
-          callback: (args) =>
-              _callInterface(args.isEmpty ? null : args.first?.toString()),
+          callback: (args) => answerWhile(
+            () => _controller == controller,
+            _callInterface(args.isEmpty ? null : args.first?.toString()),
+          ),
         );
         if (!created.isCompleted) created.complete(controller);
       },

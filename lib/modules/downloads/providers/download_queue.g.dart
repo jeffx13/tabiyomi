@@ -40,4 +40,4 @@ final class ProcessDownloadsProvider
   }
 }
 
-String _$processDownloadsHash() => r'340084802fc6e554db298b95d8f28035aafb8b90';
+String _$processDownloadsHash() => r'63445133f0e5ea87922c529139ca5e6825d4fc13';

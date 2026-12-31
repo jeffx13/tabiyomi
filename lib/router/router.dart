@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/modules/main_view/widgets/mode_pills.dart';
 import 'package:mangayomi/modules/widgets/clear_of_cutout.dart';
 import 'package:mangayomi/modules/widgets/still_while_hidden.dart';
 import 'package:mangayomi/services/crash_screen.dart';
@@ -47,11 +48,18 @@ class RouterCurrentLocationState extends _$RouterCurrentLocationState {
 
 const massMigrationRoute = 'massMigration';
 
-Page transitionPage({required LocalKey key, required child, String? name}) {
+Page transitionPage({
+  required LocalKey key,
+  required Widget child,
+  String? name,
+  bool pills = true,
+}) {
   return MaterialPage(
     key: key,
     name: name,
-    child: StillWhileHidden(child: child),
+    child: StillWhileHidden(
+      child: pills ? UnderModePills(child: child) : child,
+    ),
   );
 }
 
@@ -62,7 +70,10 @@ Route<T> createRoute<T>({
 }) {
   return MaterialPageRoute<T>(
     settings: RouteSettings(name: name),
-    builder: (context) =>
-        StillWhileHidden(child: fullWidth ? page : ClearOfCutout(child: page)),
+    builder: (context) => StillWhileHidden(
+      child: UnderModePills(
+        child: fullWidth ? page : ClearOfCutout(child: page),
+      ),
+    ),
   );
 }

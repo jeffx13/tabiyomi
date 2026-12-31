@@ -129,6 +129,10 @@ class Settings {
 
   String? sourceCheckReport;
 
+  bool? downloadedByName;
+
+  bool? titleDownloadsOpen;
+
   bool? pureBlackDarkMode;
 
   bool? downloadOnlyOnWifi;
@@ -670,6 +674,8 @@ class Settings {
     this.doubleTapAnimationSpeed = 1,
     this.onlyIncludePinnedSources = false,
     this.sourceCheckReport,
+    this.downloadedByName,
+    this.titleDownloadsOpen,
     this.pureBlackDarkMode = false,
     this.downloadOnlyOnWifi = false,
     this.downloadRoomGb = 0,
@@ -1059,6 +1065,8 @@ class Settings {
         : null;
     onlyIncludePinnedSources = json['onlyIncludePinnedSources'];
     sourceCheckReport = json['sourceCheckReport'];
+    downloadedByName = json['downloadedByName'];
+    titleDownloadsOpen = json['titleDownloadsOpen'];
     pagePreloadAmount = json['pagePreloadAmount'];
     if (json['personalPageModeList'] != null) {
       personalPageModeList = (json['personalPageModeList'] as List)
@@ -1465,6 +1473,8 @@ class Settings {
     'defaultSubtitleLang': defaultSubtitleLang?.toJson(),
     'onlyIncludePinnedSources': onlyIncludePinnedSources,
     'sourceCheckReport': sourceCheckReport,
+    'downloadedByName': downloadedByName,
+    'titleDownloadsOpen': titleDownloadsOpen,
     'pagePreloadAmount': pagePreloadAmount,
     'personalPageModeList': personalPageModeList
         ?.map((v) => v.toJson())

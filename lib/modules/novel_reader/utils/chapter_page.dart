@@ -8,12 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 Future<void> openChapterPage(BuildContext context, Chapter chapter) async {
   final manga = chapter.manga.value!;
-  final source = getSource(
-    manga.lang!,
-    manga.source!,
-    manga.sourceId,
-    installedOnly: true,
-  );
+  final source = sourceOf(manga);
   if (source == null) {
     botToast(context.l10n.source_not_installed_named(manga.source ?? ''));
     return;

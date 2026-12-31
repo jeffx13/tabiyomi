@@ -31,10 +31,12 @@ class SourceRepository {
     String lang,
     String name,
     int? id, {
+    ItemType? itemType,
     bool installedOnly = false,
   }) {
     final byId = id == null ? null : getById(id);
     if (byId?.sourceCode != null &&
+        (itemType == null || byId!.itemType == itemType) &&
         (!installedOnly || (byId?.isAdded ?? false))) {
       return byId;
     }
@@ -43,6 +45,7 @@ class SourceRepository {
         .nameEqualTo(name, caseSensitive: false)
         .langEqualTo(lang)
         .sourceCodeIsNotNull()
+        .optional(itemType != null, (q) => q.itemTypeEqualTo(itemType!))
         .optional(installedOnly, (q) => q.isAddedEqualTo(true))
         .findFirstSync();
   }

@@ -350,7 +350,11 @@ void main() {
       debugPlatformOverride = TargetPlatform.android;
       const channel = MethodChannel('com.kodjodevf.mangayomi.now_playing');
       final messenger = binding.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(channel, (_) async => null);
+      final asked = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        asked.add(call.method);
+        return null;
+      });
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       await start([long]);
       for (final name in ['interrupted', 'interrupted', 'resume']) {
@@ -358,6 +362,7 @@ void main() {
         await settle();
       }
       expect(tts.state, TtsState.playing);
+      expect(asked, contains('wait'));
     });
 
     test('one that never ended is not gone on after a later one', () async {

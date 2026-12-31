@@ -80,7 +80,7 @@ class OpenBook {
 
   String? epubPath;
 
-  String? picturesAt;
+  String? Function(String src)? pictureAt;
 
   BookInfo? info;
 
@@ -119,15 +119,10 @@ class OpenBook {
       AppLogger.log('book reader: ${row.url}: $e', logLevel: LogLevel.warning);
       return null;
     }
-    final pictures = picturesAt;
-    final html = pictures == null
+    final at = pictureAt;
+    final html = at == null
         ? text
-        : await rewriteImageSources(text, (src) async {
-            final scheme = Uri.tryParse(src)?.scheme;
-            return scheme == 'http' || scheme == 'https'
-                ? '$pictures${Uri.encodeQueryComponent(src)}'
-                : null;
-          });
+        : await rewriteImageSources(text, (src) async => at(src));
     final title = const HtmlEscape().convert(row.name ?? '');
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>$title</title></head><body>$html</body></html>';
   }

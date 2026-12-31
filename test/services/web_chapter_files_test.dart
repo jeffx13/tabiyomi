@@ -93,7 +93,7 @@ void main() {
     late Directory dir;
     setUp(() => dir = testFolder());
 
-    test('are kept beside the text and inlined when it is read', () async {
+    test('are kept beside the text and put into it when it is sent', () async {
       final saved = await keepChapterImages(
         '<p><img src="https://img.test/a.png"></p>',
         dir,
@@ -103,8 +103,7 @@ void main() {
       expect(File('${dir.path}/image_1.png').existsSync(), isTrue);
 
       File('${dir.path}/c.html').writeAsStringSync(jsonEncode(saved));
-      final read = await readDownloadedChapter(dir);
-      expect(read, contains('src="data:image/png;base64,'));
+      expect(await readDownloadedChapter(dir), saved);
       final out = testFolder();
       final page = await exportDownloadedChapter(dir, out);
       final sent = page!.readAsStringSync();

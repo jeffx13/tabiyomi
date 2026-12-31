@@ -11,6 +11,7 @@ import 'package:mangayomi/router/missing_extra_page.dart';
 import 'package:mangayomi/router/router.dart';
 
 import '../support/test_app.dart';
+import '../support/test_db.dart';
 
 class _Developer extends DeveloperModeState {
   _Developer(this.on);
@@ -59,6 +60,8 @@ Future<GoRouter> _pump(WidgetTester tester, {bool developer = false}) async {
 }
 
 void main() {
+  setUp(openTestDb);
+
   testWidgets('a route given its extra shows it', (tester) async {
     final router = await _pump(tester);
     unawaited(router.push('/source', extra: ('MangaDex', false)));

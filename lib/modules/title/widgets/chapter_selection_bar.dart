@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/services/library_removal.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
 import 'package:mangayomi/modules/main_view/widgets/listening_bar.dart';
 import 'package:mangayomi/modules/title/chapter_bulk_actions.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
@@ -41,7 +42,7 @@ class ChapterSelectionBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isLongPressed = ref.watch(isLongPressedStateProvider);
     final chap = ref.watch(chaptersListStateProvider);
-    bool getLength1 = chap.length == 1;
+    final heard = isAudioTitle(manga);
     final bookmark =
         chap.isEmpty || !chap.every((c) => c.isBookmarked ?? false);
     final markAsRead = bulkChapterTargetReadState(chap);
@@ -90,8 +91,8 @@ class ChapterSelectionBar extends ConsumerWidget {
         ),
         ShioriBarAction(
           id: 'mark',
-          label: itemType.markShort(l10n, read: markAsRead),
-          tooltip: itemType.markAs(l10n, read: markAsRead),
+          label: itemType.markShort(l10n, read: markAsRead, heard: heard),
+          tooltip: itemType.markAs(l10n, read: markAsRead, heard: heard),
           icon: Icon(
             checkReadBookmarked
                 ? Symbols.remove_done_rounded
@@ -104,131 +105,59 @@ class ChapterSelectionBar extends ConsumerWidget {
             read: markAsRead,
           ),
         ),
-        if (chap.isNotEmpty)
-          ShioriBarAction(
-            id: 'previous',
-            label: l10n.bar_mark_previous,
-            tooltip: itemType == ItemType.anime
-                ? l10n.mark_previous_as_seen
-                : l10n.mark_previous_as_read,
-            icon: const Icon(Symbols.done_rounded),
-            onPressed: !getLength1
-                ? null
-                : () {
-                    final byNumber = manga.getFilteredChapters();
-                    final index = byNumber.indexWhere(
-                      (c) => c.id == chap.first.id,
-                    );
-                    _mark(context, ref, [
-                      for (final c in byNumber.take(max(index, 0)))
-                        if (!(c.isRead ?? false)) c,
-                    ], read: true);
-                  },
-          ),
-        if (sourceRepository.hasSourceOf(manga) &&
-            isDownloaded.length < chap.length &&
-            !isTv)
+        ShioriBarAction(
+          id: 'previous',
+          label: l10n.bar_mark_previous,
+          tooltip: itemType.markPrevious(l10n, heard: heard),
+          icon: const Icon(Symbols.done_rounded),
+          onPressed: chap.length != 1
+              ? null
+              : () {
+                  final all = manga.chaptersInOrder();
+                  final at = all.indexWhere((c) => c.id == chap.single.id);
+                  _mark(context, ref, [
+                    for (final c in all.take(max(at, 0)))
+                      if (!(c.isRead ?? false)) c,
+                  ], read: true);
+                },
+        ),
+        if (sourceRepository.hasSourceOf(manga) && !isTv)
           ShioriBarAction(
             id: 'download',
             label: l10n.download,
             icon: const Icon(Symbols.download_rounded),
-            onPressed: () async {
-              await onDownload(
-                context,
-                ref.read(chaptersListStateProvider.notifier).fresh(manga),
-              );
-              ref.read(isLongPressedStateProvider.notifier).update(false);
-              ref.read(chaptersListStateProvider.notifier).clear();
-            },
+            onPressed: isDownloaded.length == chap.length
+                ? null
+                : () async {
+                    await onDownload(
+                      context,
+                      ref.read(chaptersListStateProvider.notifier).fresh(manga),
+                    );
+                    ref.read(isLongPressedStateProvider.notifier).update(false);
+                    ref.read(chaptersListStateProvider.notifier).clear();
+                  },
           ),
-        if (isLocalArchive || withDownload.isNotEmpty)
-          ShioriBarAction(
-            id: 'delete',
-            label: l10n.delete,
-            icon: const Icon(Symbols.delete_rounded),
-            onPressed: () async {
-              if (!isLocalArchive) {
-                for (final chapter in withDownload) {
-                  if (!isDownloaded.contains(chapter)) {
-                    await chapter.deleteDownloadedFiles();
-                  }
-                }
-                if (isDownloaded.isNotEmpty) {
-                  await deleteDownloadsWithUndo([...isDownloaded]);
-                }
-                if (!context.mounted) return;
-                ref.read(isLongPressedStateProvider.notifier).update(false);
-                ref.read(chaptersListStateProvider.notifier).clear();
-                return;
-              }
-              final selectedChapters = ref.read(chaptersListStateProvider);
-              final totalChapters = manga.chapters.length;
-              final isLastChapters = selectedChapters.length == totalChapters;
-              final warningMessage =
-                  itemType == ItemType.anime && !isAudioTitle(manga)
-                  ? l10n.delete_all_episodes_warning(totalChapters)
-                  : l10n.delete_all_chapters_warning(totalChapters);
-              final bar = context;
-              showDialog(
-                context: context,
-                builder: (context) {
-                  return ShioriDialog(
-                    title: l10n.delete_chapters,
-                    content: Text(
-                      isLastChapters
-                          ? warningMessage
-                          : l10n.local_chapters_files_stay,
-                      style: isLastChapters
-                          ? TextStyle(
-                              color: context.shiori.color.error.foreground,
-                            )
-                          : null,
-                    ),
-                    actions: [
-                      ShioriButton.quiet(
-                        label: l10n.cancel,
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                      ShioriButton(
-                        label: l10n.delete,
-                        destructive: true,
-                        onPressed: () async {
-                          final navigator = Navigator.of(context);
-                          if (!isLastChapters) {
-                            final idsToDelete = selectedChapters
-                                .map((c) => c.id!)
-                                .toList();
-                            await chapterRepository.deleteAll(idsToDelete);
-                          }
-                          for (final chapter in withDownload) {
-                            await chapter.deleteDownloadedFiles();
-                          }
-                          if (!bar.mounted) return;
-                          ref
-                              .read(isLongPressedStateProvider.notifier)
-                              .update(false);
-                          ref.read(chaptersListStateProvider.notifier).clear();
-                          navigator.pop();
-                          if (isLastChapters) {
-                            navigator.pop();
-                            Future.delayed(
-                              const Duration(milliseconds: 350),
-                              () async {
-                                await mangaRepository.wipeMangas([manga]);
-                                if (manga.source != 'local') {
-                                  await deleteKeptCopies(manga.id!);
-                                }
-                              },
-                            );
-                          }
-                        },
-                      ),
-                    ],
+        ShioriBarAction(
+          id: 'delete',
+          label: l10n.delete,
+          icon: const Icon(Symbols.delete_rounded),
+          onPressed: isLocalArchive
+              ? () => _askToRemove(context, ref, withDownload)
+              : withDownload.isEmpty
+              ? null
+              : () async {
+                  final container = ProviderScope.containerOf(
+                    context,
+                    listen: false,
                   );
+                  await deleteDownloadsWithUndo([
+                    ...withDownload,
+                  ], settled: () => restartQueue(container));
+                  if (!context.mounted) return;
+                  ref.read(isLongPressedStateProvider.notifier).update(false);
+                  ref.read(chaptersListStateProvider.notifier).clear();
                 },
-              );
-            },
-          ),
+        ),
       ],
     );
     return Column(
@@ -237,6 +166,70 @@ class ChapterSelectionBar extends ConsumerWidget {
         if (!isLongPressed) const ListeningBar(lowest: true),
         selection,
       ],
+    );
+  }
+
+  void _askToRemove(
+    BuildContext context,
+    WidgetRef ref,
+    Set<Chapter> withDownload,
+  ) {
+    final l10n = context.l10n;
+    final selectedChapters = ref.read(chaptersListStateProvider);
+    final totalChapters = manga.chapters.length;
+    final isLastChapters = selectedChapters.length == totalChapters;
+    final warningMessage = itemType == ItemType.anime && !isAudioTitle(manga)
+        ? l10n.delete_all_episodes_warning(totalChapters)
+        : l10n.delete_all_chapters_warning(totalChapters);
+    final bar = context;
+    showDialog(
+      context: context,
+      builder: (context) {
+        return ShioriDialog(
+          title: l10n.delete_chapters,
+          content: Text(
+            isLastChapters ? warningMessage : l10n.local_chapters_files_stay,
+            style: isLastChapters
+                ? TextStyle(color: context.shiori.color.error.foreground)
+                : null,
+          ),
+          actions: [
+            ShioriButton.quiet(
+              label: l10n.cancel,
+              onPressed: () => Navigator.pop(context),
+            ),
+            ShioriButton(
+              label: l10n.delete,
+              destructive: true,
+              onPressed: () async {
+                final navigator = Navigator.of(context);
+                if (!isLastChapters) {
+                  final idsToDelete = selectedChapters
+                      .map((c) => c.id!)
+                      .toList();
+                  await chapterRepository.deleteAll(idsToDelete);
+                }
+                for (final chapter in withDownload) {
+                  await chapter.deleteDownloadedFiles();
+                }
+                if (!bar.mounted) return;
+                ref.read(isLongPressedStateProvider.notifier).update(false);
+                ref.read(chaptersListStateProvider.notifier).clear();
+                navigator.pop();
+                if (isLastChapters) {
+                  navigator.pop();
+                  Future.delayed(const Duration(milliseconds: 350), () async {
+                    await mangaRepository.wipeMangas([manga]);
+                    if (manga.source != 'local') {
+                      await deleteKeptCopies(manga.id!);
+                    }
+                  });
+                }
+              },
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -250,7 +243,8 @@ class ChapterSelectionBar extends ConsumerWidget {
       ProviderScope.containerOf(context, listen: false),
       chapters,
       read: read,
-      said: (l10n) => itemType.markedAs(l10n, read: read),
+      said: (l10n) =>
+          itemType.markedAs(l10n, read: read, heard: isAudioTitle(manga)),
     );
     ref.read(isLongPressedStateProvider.notifier).update(false);
     ref.read(chaptersListStateProvider.notifier).clear();

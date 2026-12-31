@@ -4,7 +4,9 @@ import 'dart:isolate';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/services/download_manager/download_failure.dart';
 import 'package:mangayomi/services/download_manager/segment_download.dart';
+import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/services/download_manager/download_retry.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/download.dart';
 import 'package:mangayomi/services/download_manager/m3u8/models/ts_info.dart';
@@ -31,6 +33,37 @@ void main() {
       RateLimitedException.fromResponse(429, '7')!.retryAfter,
       const Duration(seconds: 7),
     );
+  });
+
+  test('a refusal for too many requests is told from other failures', () {
+    SourceFailure failure(SourceProblem problem) =>
+        SourceFailure('no', problem, retryAfter: '10');
+    for (final (error, limit) in [
+      (failure(SourceProblem.busy), (asked: const Duration(seconds: 10))),
+      (failure(SourceProblem.siteDown), null),
+      (const RateLimitedException(429), (asked: null)),
+      (const RateLimitedException(503), null),
+      (
+        DownloadPoolException('x', const RateLimitedException(429)),
+        (asked: null),
+      ),
+    ]) {
+      expect(tooManyRequests(error), limit, reason: '$error');
+    }
+    expect(sourceProblem('HTTP error 429'), SourceProblem.busy);
+  });
+
+  test('a site is left alone as long as it asks, and longer each time it '
+      'refuses again', () {
+    const asked = Duration(seconds: 10);
+    expect(
+      [
+        for (final times in [1, 2, 3, 9]) restAfter(times, asked).inSeconds,
+      ],
+      [10, 120, 300, 1800],
+    );
+    expect(restAfter(1, null), const Duration(minutes: 1));
+    expect(restAfter(2, const Duration(hours: 1)), const Duration(hours: 1));
   });
 
   test('Retry-After is read in seconds or as a date', () {

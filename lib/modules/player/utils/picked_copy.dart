@@ -6,7 +6,7 @@ import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/reader/locked_chapters.dart';
 import 'package:mangayomi/services/same_chapter.dart';
-import 'package:mangayomi/utils/utils.dart' show getSource;
+import 'package:mangayomi/utils/utils.dart' show sourceOf;
 
 Manga? pickedTitleFor(Chapter episode) {
   final manga = episode.manga.value;
@@ -17,12 +17,7 @@ Manga? pickedTitleFor(Chapter episode) {
       downloadRepository.getByChapterId(episode.id)?.isDownload == true) {
     return null;
   }
-  final source = getSource(
-    title.lang ?? '',
-    title.source ?? '',
-    title.sourceId,
-    installedOnly: true,
-  );
+  final source = sourceOf(title);
   return source == null ? null : title;
 }
 

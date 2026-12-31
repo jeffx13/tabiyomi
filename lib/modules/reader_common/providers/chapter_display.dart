@@ -49,15 +49,31 @@ String chapterDisplayName(
       : numberedChapter(manga, number, l10n);
 }
 
-({String? url, bool wide}) episodePicture(
+String? episodeName(
+  Chapter chapter,
+  Manga manga,
+  EpisodeDetail? web,
+  String? said,
+  String locale,
+) {
+  final title = manga.name ?? '';
+  return isBareEpisodeName(title, chapter.name ?? '')
+      ? web?.web.titleFor(locale) ??
+            bangumiEpisodeName(title, chapter, web, said, locale)
+      : chapter.name;
+}
+
+({String? url, bool still}) episodePicture(
   Chapter chapter,
   Manga manga,
   EpisodeDetail? web,
 ) {
-  final own = chapter.thumbnailUrl == manga.imageUrl
-      ? null
-      : chapter.thumbnailUrl;
-  final still = (own ?? '').isEmpty ? web?.web.image : null;
-  final url = still ?? chapter.thumbnailUrl;
-  return (url: (url ?? '').isEmpty ? null : url, wide: still != null);
+  final own = chapter.thumbnailUrl ?? '';
+  if (own.isNotEmpty && own != manga.imageUrl) return (url: own, still: false);
+  final still = web?.web.image ?? '';
+  return (url: still.isEmpty ? null : still, still: true);
 }
+
+String? numberText(double? number) => number == null || number < 0
+    ? null
+    : '$number'.replaceFirst(RegExp(r'\.0$'), '');

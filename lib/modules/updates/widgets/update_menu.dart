@@ -14,11 +14,12 @@ void markUpdates(
   ItemType kind,
   Iterable<Chapter> chapters, {
   required bool read,
+  bool heard = false,
 }) => markWithUndo(
   ProviderScope.containerOf(context, listen: false),
   chapterRepository.getAllByIds([for (final c in chapters) c.id!]).nonNulls,
   read: read,
-  said: (l10n) => kind.markedAs(l10n, read: read),
+  said: (l10n) => kind.markedAs(l10n, read: read, heard: heard),
 );
 
 Future<void> showUpdateMenu(

@@ -29,12 +29,7 @@ CustomExtendedNetworkImageProvider pagePicture(
 );
 
 Future<Uint8List> _fromSource(PageUrl page, Manga manga, FetchPicture fetch) {
-  final source = getSource(
-    manga.lang!,
-    manga.source!,
-    manga.sourceId,
-    installedOnly: true,
-  );
+  final source = sourceOf(manga);
   if (source == null) throw const SourceNotInstalled();
   return sourceWorkers.getPicture(source: source, page: page, fetch: fetch);
 }

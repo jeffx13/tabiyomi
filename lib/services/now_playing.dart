@@ -135,6 +135,11 @@ abstract final class NowPlaying {
         },
       );
 
+  static void waitForOther(Object owner) {
+    if (!supported || _owner != owner) return;
+    _channel.invokeMethod<void>('wait').ignore();
+  }
+
   static Future<void> spokenAudio(bool on) async {
     if (!supported) return;
     try {

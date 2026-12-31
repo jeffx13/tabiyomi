@@ -436,7 +436,7 @@ mixin AnimeEpisodeMixin
         (player.state.completed || !ended);
     try {
       final (videos, isLocal, torrents, _) = await source.read();
-      heightCap = await mobileHeightCap();
+      if (!isLocal) heightCap = await mobileHeightCap();
       if (!wanted()) return;
       final closed =
           wasInPip && !pip.active && !WidgetsBinding.instance.framesEnabled;

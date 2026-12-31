@@ -124,11 +124,20 @@ abstract class ChapterDownload {
   Future<void> _writes = Future.value();
   int _percent = -1;
   var _writtenAt = DateTime.fromMillisecondsSinceEpoch(0);
+  var _toldAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  static const _telling = Duration(milliseconds: 200);
+
+  static const _writing = Duration(seconds: 5);
 
   Future<void> get written => _writes;
 
   void report(DownloadProgress progress) {
-    if (!progress.isCompleted) noteDownloadProgress(chapter.id!, progress);
+    final now = DateTime.now();
+    if (!progress.isCompleted && now.difference(_toldAt) >= _telling) {
+      _toldAt = now;
+      noteDownloadProgress(chapter.id!, progress);
+    }
     _writes = _writes.then((_) => setProgress(progress));
   }
 
@@ -139,8 +148,7 @@ abstract class ChapterDownload {
         : (progress.completed / progress.total * 100).toInt();
     final now = DateTime.now();
     if (!progress.isCompleted &&
-        (percent == _percent ||
-            now.difference(_writtenAt).inMilliseconds < 500)) {
+        (percent == _percent || now.difference(_writtenAt) < _writing)) {
       return;
     }
     _percent = percent;

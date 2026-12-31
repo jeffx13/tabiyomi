@@ -188,14 +188,7 @@ class _CreatorNamesState extends ConsumerState<CreatorNames> {
   );
 
   void _open(BuildContext context, String name, bool artist) {
-    final source = (manga.isLocalArchive ?? false)
-        ? null
-        : getSource(
-            manga.lang ?? '',
-            manga.source ?? '',
-            manga.sourceId,
-            installedOnly: true,
-          );
+    final source = (manga.isLocalArchive ?? false) ? null : sourceOf(manga);
     if (source == null) {
       context.push('/globalSearch', extra: (name, manga.itemType));
       return;

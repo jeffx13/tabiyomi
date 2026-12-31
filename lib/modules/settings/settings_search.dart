@@ -10,6 +10,7 @@ import 'package:mangayomi/modules/settings/settings_pages.dart';
 import 'package:mangayomi/modules/widgets/desktop_keys.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
+import 'package:mangayomi/router/router.dart' show createRoute;
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 
@@ -129,9 +130,9 @@ class SettingsSearchButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void open() => Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => _SettingsSearchPage(page)));
+    void open() =>
+        Navigator.of(context)
+            .push(createRoute<void>(page: _SettingsSearchPage(page)));
     return PageKeys(
       find: open,
       child: IconButton(

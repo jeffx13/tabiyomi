@@ -26,7 +26,7 @@ import 'package:mangayomi/services/update_manga_detail_providers.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
-import 'package:mangayomi/utils/utils.dart' show getSource;
+import 'package:mangayomi/utils/utils.dart' show sourceOf;
 
 class LibraryUpdateResult {
   const LibraryUpdateResult({
@@ -179,13 +179,7 @@ class LibraryUpdateNotifier extends Notifier<bool> {
         if (!(manga.isLocalArchive ?? false) &&
             manga.lang != null &&
             manga.source != null &&
-            getSource(
-                  manga.lang!,
-                  manga.source!,
-                  manga.sourceId,
-                  installedOnly: true,
-                ) ==
-                null) {
+            sourceOf(manga) == null) {
           throw const _SourceMissing();
         }
         await _refresh(manga, time);

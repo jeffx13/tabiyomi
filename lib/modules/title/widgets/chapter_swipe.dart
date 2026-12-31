@@ -68,8 +68,12 @@ class _ChapterSwipeState extends ConsumerState<ChapterSwipe> {
         if (mounted) setState(() {});
         return false;
       },
-      background: _background(context, start, Alignment.centerLeft),
-      secondaryBackground: _background(context, end, Alignment.centerRight),
+      background: _background(context, start, AlignmentDirectional.centerStart),
+      secondaryBackground: _background(
+        context,
+        end,
+        AlignmentDirectional.centerEnd,
+      ),
       child: Builder(builder: widget.builder),
     );
   }
@@ -77,7 +81,7 @@ class _ChapterSwipeState extends ConsumerState<ChapterSwipe> {
   Widget _background(
     BuildContext context,
     ChapterSwipeAction action,
-    Alignment alignment,
+    AlignmentGeometry alignment,
   ) {
     final c = context.shiori.color;
     final (ShioriStatus, IconData)? look = switch (action) {

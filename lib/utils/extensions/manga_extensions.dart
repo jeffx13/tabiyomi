@@ -343,10 +343,20 @@ extension MangaExtensions on Manga {
   List<Chapter> wholeReadingOrder({required Chapter current}) =>
       _order.withoutCopies(withoutTrailers(_order.chapters), current: current);
 
-  List<ChapterNumberRange> missingChapterRanges() =>
-      itemType == ItemType.novel && (isLocalArchive ?? false)
+  List<ChapterNumberRange> missingChapterRanges() => _ownBook
       ? const []
       : missingChapterNumberRanges(name ?? '', withoutTrailers(chapters));
+
+  Map<int, List<ChapterNumberRange>> missingBetween(List<Chapter> listed) =>
+      _ownBook
+      ? const {}
+      : gapsBetweenRows(
+          name ?? '',
+          withoutTrailers(listed),
+          withoutTrailers(chapters),
+        );
+
+  bool get _ownBook => itemType == ItemType.novel && (isLocalArchive ?? false);
 }
 
 extension HiddenGroups on Settings {

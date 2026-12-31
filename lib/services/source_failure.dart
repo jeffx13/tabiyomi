@@ -48,13 +48,21 @@ enum SourceProblem {
 }
 
 class SourceFailure implements Exception {
-  SourceFailure(this.cause, this.problem, {this.status, this.check});
+  SourceFailure(
+    this.cause,
+    this.problem, {
+    this.status,
+    this.check,
+    this.retryAfter,
+  });
 
   final Object cause;
   final SourceProblem problem;
   final int? status;
 
   final String? check;
+
+  final String? retryAfter;
 
   @override
   String toString() => cause.toString();
@@ -80,6 +88,7 @@ Future<T> explainingSourceFailures<T>(
         sourceProblem(e, log),
         status: log.status,
         check: log.check,
+        retryAfter: log.retryAfter,
       ),
       stack,
     );
@@ -123,6 +132,7 @@ SourceProblem sourceProblem(Object? error, [SourceRequestLog? log]) {
   if (error is SourceFailure) return error.problem;
   if (log?.check != null) return SourceProblem.browserCheck;
   if (error is TimeoutException) return SourceProblem.timedOut;
+  if (log?.status == 503 && log?.retryAfter != null) return SourceProblem.busy;
   if (_ofStatus(log?.status) case final problem?) return problem;
   if (error == null) return SourceProblem.empty;
   final text = '$error'.toLowerCase();
@@ -151,7 +161,9 @@ SourceProblem sourceProblem(Object? error, [SourceRequestLog? log]) {
   if (says(const ['timed out', 'timeoutexception', 'did not answer within'])) {
     return SourceProblem.timedOut;
   }
-  if (says(const ['rate limit'])) return SourceProblem.busy;
+  if (says(const ['rate limit', 'too many requests'])) {
+    return SourceProblem.busy;
+  }
   if (says(const ['something unreadable'])) return SourceProblem.siteDown;
   final status = _statusInText.firstMatch(text)?.group(1);
   if (status != null) {
@@ -161,7 +173,9 @@ SourceProblem sourceProblem(Object? error, [SourceRequestLog? log]) {
   return SourceProblem.extension;
 }
 
-final _statusInText = RegExp(r'(?:http|status(?:\s*code)?)\W{0,3}([45]\d\d)\b');
+final _statusInText = RegExp(
+  r'(?:http(?:\s*error)?|status(?:\s*code)?)\W{0,3}([45]\d\d)\b',
+);
 
 SourceProblem? _ofStatus(int? status) => switch (status) {
   401 || 403 => SourceProblem.refused,

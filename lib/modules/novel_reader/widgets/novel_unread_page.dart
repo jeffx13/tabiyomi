@@ -21,15 +21,7 @@ class NovelUnreadPage extends StatelessWidget {
   Widget? _updateAction() {
     final manga = chapter.manga.value;
     if (manga == null || (manga.isLocalArchive ?? false)) return null;
-    return updateSourceAction(
-      getSource(
-        manga.lang!,
-        manga.source!,
-        manga.sourceId,
-        installedOnly: true,
-      ),
-      onUpdated: onRetry,
-    );
+    return updateSourceAction(sourceOf(manga), onUpdated: onRetry);
   }
 
   @override

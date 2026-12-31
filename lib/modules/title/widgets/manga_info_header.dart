@@ -183,11 +183,7 @@ class _MangaInfoHeaderState extends ConsumerState<MangaInfoHeader> {
       return;
     }
 
-    final source = getSource(
-      widget.manga.lang!,
-      widget.manga.source!,
-      widget.manga.sourceId,
-    );
+    final source = sourceOf(widget.manga, installedOnly: false);
     if (source == null) {
       botToast(l10n.source_not_installed_named(widget.manga.source ?? ''));
       return;

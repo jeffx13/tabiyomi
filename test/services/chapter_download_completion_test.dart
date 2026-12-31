@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/interface.dart';
 import 'package:mangayomi/eval/lib.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -30,6 +31,7 @@ import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/services/download_manager/download_isolate_pool.dart';
 import 'package:mangayomi/services/get_chapter_pages.dart';
+import 'package:mangayomi/services/http/source_answers.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/reg_exp_matcher.dart';
@@ -83,6 +85,15 @@ void main() {
     tester,
   ) async {
     await tester.runAsync(_checkPausedNovel);
+  });
+  testWidgets('a novel refused by a busy site stays queued, and is downloaded '
+      'once the wait it asks for is over', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(builder: MessageHost.over, home: const SizedBox()),
+    );
+    await tester.runAsync(_checkBusySite);
+    BotToast.cleanAll();
+    await tester.pumpAndSettle();
   });
   for (final alone in [true, false]) {
     testWidgets('cancelled while its text comes, a novel asked for again '
@@ -463,6 +474,41 @@ Future<void> _checkCancelledNovel({required bool alone}) async {
   await cancelDownloads([chapter]);
   expect(db.downloads.getSync(1)?.isDownload, isTrue);
   expect(await chapter.hasDownloadedFiles(), isTrue);
+}
+
+Future<void> _checkBusySite() async {
+  final refused = Completer<void>();
+  var times = 0;
+  final (db, container, chapter, _) = await _novel(() {
+    if (++times > 1) return;
+    hearAnswer((
+      url: 'https://site.test/1',
+      status: 429,
+      challenged: false,
+      alert: true,
+      retryAfter: '1',
+    ));
+    refused.complete();
+    throw 'Come back in a few minutes';
+  });
+  await startDownload(container, chapter);
+  await refused.future;
+  while (restingSources.value.isEmpty || !isDownloadScheduled(1)) {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+  final record = db.downloads.getSync(1)!;
+  expect((record.isStartDownload, record.failed), (true, 0));
+  expect(
+    downloadHeldBy(lookupAppLocalizations(const Locale('en')), record, chapter),
+    startsWith('Too many requests · goes on at '),
+  );
+
+  await downloadRepository
+      .watchDownloaded()
+      .firstWhere((done) => done.isNotEmpty)
+      .timeout(const Duration(seconds: 10));
+  expect(times, 2);
+  expect(restingSources.value, isEmpty);
 }
 
 Future<void> _checkPausedNovel() async {

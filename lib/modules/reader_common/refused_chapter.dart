@@ -11,7 +11,7 @@ import 'package:mangayomi/services/http/site_checks.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/utils/toast.dart';
-import 'package:mangayomi/utils/utils.dart' show getSource;
+import 'package:mangayomi/utils/utils.dart' show sourceOf;
 import 'package:mangayomi/utils/web_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -110,12 +110,7 @@ ShioriToastAction? _wayOn(
     case SourceProblem.extension ||
         SourceProblem.empty ||
         SourceProblem.pageMissing:
-      final source = getSource(
-        manga.lang!,
-        manga.source!,
-        manga.sourceId,
-        installedOnly: true,
-      );
+      final source = sourceOf(manga);
       if (source == null || !hasUpdate(source)) return null;
       return ShioriToastAction(l10n.update, () async {
         if (await updateSource(context, source)) again();

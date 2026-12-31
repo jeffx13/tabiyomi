@@ -52,6 +52,7 @@ class AppBackgroundWork {
   void start() {
     _initNotification();
     _initNewChapters();
+    scheduleTries(_container);
   }
 
   void leave() => _awayPause.leave();
@@ -63,6 +64,7 @@ class AppBackgroundWork {
       _queuedAway = false;
       startDownloads();
     }
+    scheduleTries(_container);
   }
 
   void startDownloads() {
@@ -75,7 +77,9 @@ class AppBackgroundWork {
   }
 
   void _initNotification() {
-    DownloadWork.instance.start();
+    DownloadWork.instance.start(
+      onChange: () => unawaited(settleDownloadRound(_container)),
+    );
     downloadsPaused.value =
         settingsRepository.current.downloadQueuePaused ?? false;
     _connectivity = Connectivity().onConnectivityChanged.listen((results) {

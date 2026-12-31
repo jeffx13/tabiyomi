@@ -108,6 +108,22 @@ void main() {
       },
     );
 
+    test('of the pictures on the device only those registered', () async {
+      final kept = File('${dir.path}/image_1.png')..writeAsBytesSync([1]);
+      final other = File('${dir.path}/other.png')..writeAsBytesSync([1]);
+      final url = server.registerPicture('t3', kept);
+      final ok = await get(Uri.parse(url));
+      await ok.drain<void>();
+      expect(ok.statusCode, 200);
+      expect(ok.headers.contentType?.mimeType, 'image/png');
+
+      final unasked = Uri.parse(url)
+          .replace(queryParameters: {'f': other.path});
+      expect(await status(unasked), 404);
+      server.unregister('t3');
+      expect(await status(Uri.parse(url)), 404);
+    });
+
     test(
       "a font for Chinese books is served once it's on the device",
       () async {

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -148,7 +147,7 @@ void main() {
     final found = [
       for (final finder in [
         find.text('Website'),
-        find.text('Go to 2'),
+        find.bySemanticsLabel('Go to 2'),
         find.text('More filters'),
         find.byIcon(Symbols.swap_vert_rounded),
       ])
@@ -220,7 +219,8 @@ void main() {
       }),
     );
     await open(tester, const Size(400, 900));
-    await pumpUntil(tester, () => find.text('Go to 1').evaluate().isNotEmpty);
+    Finder jump(int number) => find.bySemanticsLabel('Go to $number');
+    await pumpUntil(tester, () => jump(1).evaluate().isNotEmpty);
     final again = find.text('Read again · Chapter 1').evaluate().length;
     await whilePumping(
       tester,
@@ -239,25 +239,20 @@ void main() {
         await history.chapter.save();
       }),
     );
-    await pumpUntil(tester, () => find.text('Go to 2').evaluate().isNotEmpty);
+    await pumpUntil(tester, () => jump(2).evaluate().isNotEmpty);
     final label = find.text('Continue · Chapter 2').evaluate().length;
+    final here = find.text('You are here').evaluate().length;
     await unmountAndClose(tester, db);
-    expect((again, label), (1, 1));
+    expect((again, label, here), (1, 1, 1));
   });
 
-  testWidgets('the order stands in the count row and gives way in turn', (
+  testWidgets('the count row keeps its buttons in line however narrow', (
     tester,
   ) async {
-    useScreen(tester, const Size(800, 600));
     final manga = (await tester.runAsync(() => db.mangas.where().findFirst()))!;
     manga.chapters.loadSync();
-    final current = manga.chapters.firstWhere((c) => c.name == 'Chapter 2');
-    var sorts = 0;
-    final words = find.textContaining(RegExp('(First|Last|Newest|Oldest) '));
-    final arrows = find.byIcon(Symbols.swap_vert_rounded);
-    final count = find.text('3 chapters').last;
-
-    Future<int> shape(double width, {bool listed = true}) async {
+    final asked = <String>[];
+    for (final (width, scale) in [(700.0, 1.0), (320.0, 1.0), (320.0, 2.0)]) {
       await tester.pumpWidget(
         ProviderScope(
           child: testApp(
@@ -266,13 +261,19 @@ void main() {
                 alignment: Alignment.topLeft,
                 child: SizedBox(
                   width: width,
-                  child: ChapterCountHeader(
-                    manga: manga,
-                    chapterLength: listed ? 3 : 0,
-                    isLocalArchive: false,
-                    current: current,
-                    onJumpToCurrent: listed ? () {} : null,
-                    onSort: () => sorts++,
+                  child: MediaQuery(
+                    data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                    child: ChapterCountHeader(
+                      manga: manga,
+                      listed: 3,
+                      isLocalArchive: true,
+                      current: manga.chapters.firstWhere(
+                        (c) => c.name == 'Chapter 2',
+                      ),
+                      onCurrent: () => asked.add('current'),
+                      onNumber: () => asked.add('number'),
+                      onSort: () => asked.add('sort'),
+                    ),
                   ),
                 ),
               ),
@@ -281,28 +282,23 @@ void main() {
         ),
       );
       expect(tester.takeException(), isNull);
-      expect(arrows, findsOneWidget);
-      final below =
-          tester.getCenter(arrows).dy > tester.getBottomLeft(count).dy;
-      return below ? 2 : (words.evaluate().isEmpty ? 1 : 0);
+      final buttons = [
+        for (final icon in [
+          Symbols.add_rounded,
+          Symbols.tag_rounded,
+          Symbols.swap_vert_rounded,
+        ])
+          tester.getCenter(find.byIcon(icon)),
+      ];
+      expect({for (final at in buttons) at.dy}, hasLength(1));
+      expect(buttons.last.dx, greaterThan(width - 60));
     }
-
-    final shapes = <int>[];
-    for (var width = 700.0; width >= 200; width -= 10) {
-      final all = await shape(width);
-      shapes.add(all);
-      if (width % 40 == 20) {
-        expect(await shape(width, listed: false), all, reason: '$width');
-      }
-    }
-    expect(shapes, orderedEquals([...shapes]..sort()));
-    expect(shapes.toSet(), {0, 1, 2});
-
-    await tester.tap(arrows);
-    await shape(700);
-    await tester.tap(words);
-    expect(sorts, 2);
+    await tester.tap(find.byIcon(Symbols.tag_rounded));
+    await tester.longPress(find.byIcon(Symbols.tag_rounded));
+    await tester.tap(find.text('3 chapters'));
+    await tester.tap(find.byIcon(Symbols.swap_vert_rounded));
     await unmountAndClose(tester, db);
+    expect(asked, ['current', 'number', 'number', 'sort']);
   });
 
   testWidgets('the order opens the sheet and is off while selecting', (
@@ -690,6 +686,106 @@ void main() {
     await unmountAndClose(tester, db);
     expect(selecting, before);
     expect([one, all, ...ways], [1, 1, 1, 1]);
+  });
+
+  Future<void> download(WidgetTester tester, int id, {bool done = false}) =>
+      whilePumping(
+        tester,
+        () => db.writeTxn(
+          () => db.downloads.put(
+            Download(
+              id: id,
+              succeeded: done ? 1 : 0,
+              failed: done ? 0 : 1,
+              total: 1,
+              isDownload: done,
+              isStartDownload: done,
+            ),
+          ),
+        ),
+      );
+
+  testWidgets('the buttons of a selection keep their places, and Mark previous '
+      'takes what the filters hide too', (tester) async {
+    await withSource(tester, lastUpdate: DateTime.now().millisecondsSinceEpoch);
+    await download(tester, 1, done: true);
+    await tester.runAsync(
+      () => db.writeTxn(() async {
+        await db.chapters.put((await db.chapters.get(1))!..isBookmarked = true);
+        await db.settings.put(
+          Settings()
+            ..chapterFilterBookmarkedList = [
+              ChapterFilterBookmarked()
+                ..mangaId = 1
+                ..type = 1,
+            ],
+        );
+      }),
+    );
+    await open(tester, const Size(400, 900));
+    await pumpUntil(tester, () => find.text('Chapter 3').evaluate().isNotEmpty);
+    expect(find.text('Chapter 2'), findsNothing);
+    await tester.longPress(find.text('Chapter 3'));
+    await tester.pump(const Duration(seconds: 1));
+    bool on(String label) =>
+        tester
+            .widget<InkWell>(
+              find.ancestor(
+                of: find.text(label),
+                matching: find.byType(InkWell),
+              ),
+            )
+            .onTap !=
+        null;
+    await pumpUntil(tester, () => on('Delete') && !on('Download'));
+    await tester.tap(find.text('Mark previous'));
+    await pumpUntil(
+      tester,
+      () => db.chapters.filter().isReadEqualTo(true).countSync() == 2,
+    );
+    expect(db.chapters.getSync(1)!.isRead, isNot(true));
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('the download menu counts what it takes, and has what failed and '
+      'what is here', (tester) async {
+    await withSource(tester, lastUpdate: DateTime.now().millisecondsSinceEpoch);
+    await open(tester, const Size(400, 900));
+    await pumpUntil(tester, () => find.text('Chapter 2').evaluate().isNotEmpty);
+    Finder entry(String label, String detail) => find.descendant(
+      of: find.widgetWithText(ShioriMenuEntry, label),
+      matching: find.text(detail),
+    );
+    Future<void> menu() async {
+      await tester.tap(find.byType(DownloadQuickMenu));
+      await tester.pumpAndSettle();
+    }
+
+    await menu();
+    expect(entry('Unread', '2'), findsOneWidget);
+    expect(entry('All chapters', '3'), findsOneWidget);
+    expect(find.text('Retry failed'), findsNothing);
+    expect(find.textContaining('On this'), findsNothing);
+    await menu();
+
+    await download(tester, 1, done: true);
+    await download(tester, 2);
+    await pumpUntil(
+      tester,
+      () => find.textContaining('failed').evaluate().isNotEmpty,
+    );
+    await menu();
+    expect(entry('All chapters', '2'), findsOneWidget);
+    expect(entry('Retry failed', '1'), findsOneWidget);
+    expect(entry('Cancel all for this title', '1'), findsOneWidget);
+    expect(find.textContaining('On this'), findsOneWidget);
+    await tester.tap(find.text('Cancel all for this title'));
+    await pumpUntil(tester, () => db.downloads.getSync(2) == null);
+    expect(db.downloads.getSync(1), isNotNull);
+    await tester.pumpAndSettle();
+    await unmountAndClose(tester, db);
   });
 
   testWidgets('a locked chapter says what it takes and leads nowhere', (
@@ -1229,8 +1325,8 @@ void main() {
     expect(moved, closeTo(0, 0.5));
   });
 
-  testWidgets("Bangumi's name stands under the number, and gives way to what "
-      'is left', (tester) async {
+  testWidgets("an episode's tile has its number, and its name comes without "
+      'moving the list', (tester) async {
     late int id;
     await tester.runAsync(() async {
       final manga = (await db.mangas.where().findFirst())!;
@@ -1260,7 +1356,7 @@ void main() {
     );
     await open(
       tester,
-      const Size(320, 900),
+      const Size(390, 900),
       overrides: [
         chapterFactsProvider(manga.id!).overrideWith((ref) => ref.watch(facts)),
       ],
@@ -1283,47 +1379,147 @@ void main() {
     await tester.pump();
 
     final row = find.byType(ChapterListTileWidget);
-    Finder inRow(String text) =>
-        find.descendant(of: row, matching: find.textContaining(text));
+    int inRow(String text) => find
+        .descendant(of: row, matching: find.textContaining(text))
+        .evaluate()
+        .length;
     final grown = height() - before;
-    final named = inRow('11/29/2025 · 慕兰之战26').evaluate().length;
-    final filler = inRow('Filler').evaluate().length;
-    final left = inRow('8 min left');
-    final said = left.evaluate().length;
-    final fits =
-        said == 1 &&
-        !tester
-            .renderObject<RenderParagraph>(
-              find.descendant(of: left, matching: find.byType(RichText)),
-            )
-            .didExceedMaxLines;
-    final episode = inRow('Episode 202').evaluate().length;
-    final dated = tester.getSize(inRow('11/29/2025').first).width;
+    final said = [
+      find.descendant(of: row, matching: find.text('202')).evaluate().length,
+      inRow('Episode 202'),
+      inRow('慕兰之战26'),
+      find
+          .textContaining(RegExp(r'^\W*Filler\s+8 min left · 11/29/2025'))
+          .evaluate()
+          .length,
+    ];
     await unmountAndClose(tester, db);
-    expect((episode, named, filler, said, fits), (1, 1, 1, 1, true));
+    expect(said, [1, 0, 1, 1]);
     expect(grown, 0);
-    expect(dated, greaterThan(100));
+  });
+
+  Future<void> many(WidgetTester tester, {List<int> missing = const []}) =>
+      tester.runAsync(() async {
+        final manga = (await db.mangas.where().findFirst())!;
+        await db.writeTxn(() async {
+          final first = await db.chapters
+              .filter()
+              .nameEqualTo('Chapter 1')
+              .findFirst();
+          await db.chapters.put(first!..isRead = false);
+          for (var i = 4; i <= 250; i++) {
+            if (missing.contains(i)) continue;
+            final chapter = Chapter(mangaId: manga.id, name: 'Chapter $i');
+            await db.chapters.put(chapter);
+            chapter.manga.value = manga;
+            await chapter.manga.save();
+          }
+        });
+      });
+
+  testWidgets('scrolled up, the count and the filters are back over the list, '
+      'and a part picked there starts under them', (tester) async {
+    await many(tester);
+    await open(tester, const Size(400, 900));
+    await pumpUntil(tester, () => find.text('1–100').evaluate().isNotEmpty);
+    int heads() => find.byType(ChapterCountHeader).evaluate().length;
+    Future<void> drag(double by) async {
+      await tester.dragFrom(const Offset(200, 500), Offset(0, by));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    for (var i = 0; i < 6; i++) {
+      await drag(-400);
+    }
+    final down = heads();
+    await drag(120);
+    final up = heads();
+    final head = find.byType(ChapterCountHeader);
+    final marked = tester
+        .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+        .toList()
+        .indexWhere((chip) => chip.selected);
+    await tester.tap(find.text('201–250'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final row = tester.getTopLeft(find.text('Chapter 201')).dy;
+    final under = tester.getBottomLeft(find.text('201–250')).dy;
+    final there = tester.getTopLeft(head).dy;
+    await drag(-60);
+    final downAgain = heads();
+    final place = tester
+        .widget<CustomScrollView>(find.byType(CustomScrollView).first)
+        .controller!;
+    for (var i = 0; i < 40 && place.offset > 0; i++) {
+      await drag(900);
+    }
+    final atTop = heads();
+    await unmountAndClose(tester, db);
+    expect((down, up, downAgain, atTop), (0, 1, 0, 1));
+    expect(marked, 0);
+    expect(there, lessThan(120));
+    expect(row, inInclusiveRange(under, under + 40));
+  });
+
+  testWidgets('a number that is hidden or missing is said, and Clear filters '
+      'leads there', (tester) async {
+    await many(tester, missing: [20, 21]);
+    await tester.runAsync(
+      () => db.writeTxn(() async {
+        final tenth = (await db.chapters
+            .filter()
+            .nameEqualTo('Chapter 10')
+            .findFirst())!;
+        await db.chapters.put(tenth..isRead = true);
+      }),
+    );
+    await open(tester, const Size(400, 900));
+    await pumpUntil(
+      tester,
+      () => find.text('248 chapters').evaluate().isNotEmpty,
+    );
+    Future<void> goTo(String number) async {
+      await tester.longPress(find.byIcon(Symbols.tag_rounded));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), number);
+      await tester.pump();
+      await tester.tap(find.text('Go'));
+      await tester.pumpAndSettle();
+    }
+
+    final counted = find.text('248 chapters').evaluate().length;
+    final gone = find.text('\u00b7 2 missing').evaluate().length;
+    await tester.tap(find.textContaining('Unread \u00b7'));
+    await tester.pumpAndSettle();
+    await goTo('10');
+    final hidden = find
+        .text('Chapter 10 is hidden by the filters')
+        .evaluate()
+        .length;
+    await tester.tap(find.text('Clear filters'));
+    await tester.pumpAndSettle();
+    final shown = find.text('Chapter 10').hitTestable().evaluate().length;
+    await tester.dragFrom(const Offset(200, 500), const Offset(0, 60));
+    await tester.pumpAndSettle();
+    await goTo('20');
+    final missing = find
+        .text('Chapter 20 is not in the list. This is the closest one.')
+        .evaluate()
+        .length;
+    final line = find.text('20, 21 missing').evaluate().length;
+    final nearest = find.text('Chapter 19').hitTestable().evaluate().length;
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    await unmountAndClose(tester, db);
+    expect((counted, gone, hidden, shown), (1, 1, 1, 1));
+    expect((missing, line, nearest), (1, 1, 1));
   });
 
   testWidgets('a long list jumps to the part picked, as it is ordered', (
     tester,
   ) async {
-    await tester.runAsync(() async {
-      final manga = (await db.mangas.where().findFirst())!;
-      await db.writeTxn(() async {
-        final first = await db.chapters
-            .filter()
-            .nameEqualTo('Chapter 1')
-            .findFirst();
-        await db.chapters.put(first!..isRead = false);
-        for (var i = 4; i <= 250; i++) {
-          final chapter = Chapter(mangaId: manga.id, name: 'Chapter $i');
-          await db.chapters.put(chapter);
-          chapter.manga.value = manga;
-          await chapter.manga.save();
-        }
-      });
-    });
+    await many(tester);
     await open(tester, const Size(400, 900));
     await pumpUntil(tester, () => find.text('1–100').evaluate().isNotEmpty);
     expect(find.text('101–200'), findsOneWidget);

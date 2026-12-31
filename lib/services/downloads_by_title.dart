@@ -10,9 +10,11 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
+import 'package:mangayomi/services/download_manager/download_queue_order.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/services/reader/chapter_progress.dart';
 import 'package:mangayomi/utils/chapter_order.dart';
+import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/whole_file.dart';
 import 'package:path/path.dart' as p;
@@ -279,16 +281,30 @@ class DownloadRemoval {
   }
 
   static Future<DownloadRemoval> begin(List<Chapter> chapters) async {
-    final removed = [
+    final records = {
       for (final chapter in chapters)
-        if (downloadRepository.getById(chapter.id!) case final record?)
-          (record, chapter),
+        chapter.id!: ?downloadRepository.getById(chapter.id!),
+    };
+    final titles = _byTitle([
+      for (final chapter in chapters)
+        if (records.containsKey(chapter.id)) chapter,
+    ]);
+    final removed = [
+      for (final title in titles)
+        for (final chapter in title.chapters) (records[chapter.id]!, chapter),
     ];
-    final searches = await searchesFor(
-      _byTitle([for (final (_, chapter) in removed) chapter]),
-    );
-    final wanted = {for (final search in searches) ...search.chapters.keys};
-    removed.removeWhere((r) => !wanted.contains(r.$2.id));
+    endDownloads([
+      for (final (record, chapter) in removed)
+        if (record.isDownload != true) chapter,
+    ]);
+    bool hasFiles(Chapter c) =>
+        records[c.id]!.isDownload == true || records[c.id]!.namedById != null;
+    final searches = await searchesFor([
+      for (final (:manga, :chapters) in titles)
+        if (chapters.where(hasFiles).toList() case final own
+            when own.isNotEmpty)
+          (manga: manga, chapters: own),
+    ]);
     final removal = DownloadRemoval._(removed, searches);
     if (removed.isNotEmpty) {
       _waiting.add(removal);
@@ -322,6 +338,10 @@ class DownloadRemoval {
           chapters: _stillGone(search),
         ),
     ]);
+    await DownloadQueueOrder.forget({
+      for (final (record, _) in _removed)
+        if (downloadRepository.getById(record.id!) == null) record.id!,
+    });
     _done();
   }
 }

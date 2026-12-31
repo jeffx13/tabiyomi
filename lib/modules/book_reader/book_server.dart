@@ -42,6 +42,7 @@ class BookServer {
   final String _token;
   final _books = <String, File>{};
   final _pictures = <String, Future<Uint8List?> Function(String url)>{};
+  final _kept = <String, Set<String>>{};
 
   String get _base => 'http://127.0.0.1:$_port/$_token';
 
@@ -61,8 +62,14 @@ class BookServer {
     return '$_base/picture/$id?u=';
   }
 
+  String registerPicture(String id, File file) {
+    (_kept[id] ??= {}).add(file.path);
+    return '$_base/kept/$id?f=${Uri.encodeQueryComponent(file.path)}';
+  }
+
   void unregister(String id) {
     _books.remove(id);
+    _kept.remove(id);
     _pictures.remove(id);
   }
 
@@ -142,6 +149,13 @@ class BookServer {
           );
           response.add(bytes);
         }
+      } else if (path[1] == 'kept') {
+        final file = request.uri.queryParameters['f'];
+        if (file == null || _kept[path[2]]?.contains(file) != true) {
+          response.statusCode = HttpStatus.notFound;
+        } else {
+          await _sendFile(response, File(file));
+        }
       } else if (path[1] == 'reader' &&
           // Segments are decoded, so `..%2F` becomes `../` inside one
           !path.any((s) => s.contains('..') || s.contains(r'\'))) {
@@ -162,7 +176,7 @@ class BookServer {
         final data = await rootBundle.load(asset);
         response.headers
           ..contentType = _type(name)
-          ..set(HttpHeaders.cacheControlHeader, 'no-cache');
+          ..set(HttpHeaders.cacheControlHeader, 'max-age=86400, immutable');
         // CSP keeps remote images in a book from reporting it was opened
         if (name == 'index.html' &&
             !request.uri.queryParameters.containsKey('web')) {
@@ -205,6 +219,11 @@ class BookServer {
         '.otf' => ContentType('font', 'otf'),
         '.ttf' => ContentType('font', 'ttf'),
         '.epub' => ContentType('application', 'epub+zip'),
+        '.png' => ContentType('image', 'png'),
+        '.jpg' || '.jpeg' => ContentType('image', 'jpeg'),
+        '.webp' => ContentType('image', 'webp'),
+        '.gif' => ContentType('image', 'gif'),
+        '.avif' => ContentType('image', 'avif'),
         _ => ContentType.binary,
       };
 }

@@ -522,6 +522,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get incognito_mode => 'Gizli Mod';
 
   @override
+  String get incognito => 'Gizli';
+
+  @override
   String get incognito_mode_description => 'Okuma geçmişini duraklatır';
 
   @override
@@ -1125,11 +1128,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get share => 'Paylaş';
 
   @override
-  String n_chapters(num n) {
+  String n_chapters(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n bölüm',
+      other: '$nString bölüm',
       one: '1 bölüm',
     );
     return '$_temp0';
@@ -1262,9 +1270,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get delete => 'Sil';
 
   @override
-  String get start_downloading => 'İndirmeye Hemen Başla';
-
-  @override
   String get retry => 'Tekrar Dene';
 
   @override
@@ -1292,9 +1297,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get download_no_video => 'Kaynak indirilebilir video döndürmedi';
-
-  @override
-  String get download_source_timeout => 'Kaynak zamanında yanıt vermedi';
 
   @override
   String get cancel_all_downloads => 'Tüm indirmeleri iptal et';
@@ -1614,18 +1616,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String n_episodes(int n) {
-    return '$n bölüm';
-  }
-
-  @override
-  String missing_episodes(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count bölüm eksik',
-      one: '1 bölüm eksik',
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
     );
-    return '$_temp0';
+    final String nString = nNumberFormat.format(n);
+
+    return '$nString bölüm';
   }
 
   @override
@@ -1657,6 +1653,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get novel => 'Roman';
+
+  @override
+  String get novels => 'Romanlar';
 
   @override
   String get library_no_category_exist => 'Henüz hiç kategoriniz yok';
@@ -6416,6 +6415,30 @@ class AppLocalizationsTr extends AppLocalizations {
   String get unheard => 'Dinlenmemiş';
 
   @override
+  String get mark_as_heard => 'Dinlendi olarak işaretle';
+
+  @override
+  String get mark_as_unheard => 'Dinlenmedi olarak işaretle';
+
+  @override
+  String get bar_mark_heard => 'Dinlendi';
+
+  @override
+  String get bar_mark_unheard => 'Dinlenmedi';
+
+  @override
+  String get marked_as_heard => 'Dinlendi olarak işaretlendi';
+
+  @override
+  String get marked_as_unheard => 'Dinlenmedi olarak işaretlendi';
+
+  @override
+  String get mark_previous_as_heard => 'Öncekileri dinlendi olarak işaretle';
+
+  @override
+  String get mark_all_as_heard => 'Tümünü dinlendi olarak işaretle';
+
+  @override
   String get source_code_error_title => 'Bu kaynağın kodu çalışmadı';
 
   @override
@@ -6621,6 +6644,11 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String history_line_watched(String chapter) {
     return '$chapter, izlendi';
+  }
+
+  @override
+  String history_line_heard(String chapter) {
+    return '$chapter, dinlendi';
   }
 
   @override
@@ -11022,7 +11050,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String shown_of_all(int shown, int count) {
-    return '$shown/$count';
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$shownString/$countString';
   }
 
   @override
@@ -11462,6 +11497,107 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String waiting_until(String time) {
     return '$time saatini bekliyor';
+  }
+
+  @override
+  String get waiting => 'Bekliyor';
+
+  @override
+  String get queue => 'Kuyruk';
+
+  @override
+  String n_waiting(int count) {
+    return '$count bekliyor';
+  }
+
+  @override
+  String n_paused(int count) {
+    return '$count duraklatıldı';
+  }
+
+  @override
+  String n_of_m_done(int done, int total) {
+    return '$total içinden $done hazır';
+  }
+
+  @override
+  String goes_on_at(String time) {
+    return '$time saatinde devam eder';
+  }
+
+  @override
+  String tries_again_at(String time) {
+    return '$time saatinde tekrar dener';
+  }
+
+  @override
+  String get use_mobile_data => 'Mobil veri kullan';
+
+  @override
+  String get download_over_mobile_data => 'Mobil veriyle indir';
+
+  @override
+  String get retry_all => 'Tümünü tekrar dene';
+
+  @override
+  String retry_n(int count) {
+    return '$count tekrar dene';
+  }
+
+  @override
+  String get open_title => 'İçeriği aç';
+
+  @override
+  String show_n_more(int count) {
+    return '$count tane daha göster';
+  }
+
+  @override
+  String get you_are_here => 'Buradasınız';
+
+  @override
+  String get saved => 'Kayıtlı';
+
+  @override
+  String n_missing(int count) {
+    return '$count eksik';
+  }
+
+  @override
+  String numbers_missing(String numbers) {
+    return '$numbers eksik';
+  }
+
+  @override
+  String numbers_missing_from_to(String first, String last) {
+    return '$first ile $last arası eksik';
+  }
+
+  @override
+  String chapter_hidden_by_filters(String chapter) {
+    return '$chapter filtreler yüzünden gizli';
+  }
+
+  @override
+  String chapter_not_listed_nearest(String chapter) {
+    return '$chapter listede yok. En yakını bu.';
+  }
+
+  @override
+  String get queue_in_chapter_order => 'Bölümleri sıraya koy';
+
+  @override
+  String get download_queue_empty => 'Kuyrukta bir şey yok';
+
+  @override
+  String get delete_downloads_of_title => 'İndirmelerini sil';
+
+  @override
+  String get too_many_requests => 'Çok fazla istek';
+
+  @override
+  String downloads_go_on_at(String time) {
+    return 'İndirmeler $time saatinde kendiliğinden sürer.';
   }
 
   @override

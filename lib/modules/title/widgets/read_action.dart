@@ -25,9 +25,10 @@ import 'package:shiori/shiori.dart';
 
 ({Chapter chapter, bool again})? namedChapterOf(
   Manga manga,
-  List<Chapter> chapters, {
+  Iterable<Chapter> all, {
   required bool incognito,
 }) {
+  final chapters = withoutTrailers(all);
   if (chapters.isEmpty) return null;
   final resume = resumeTargetFor(manga, incognito: incognito);
   final hidden = settingsRepository.current.hiddenGroupsOf(manga.id);
@@ -128,6 +129,11 @@ class ReadActionButton extends ConsumerWidget {
         ? null
         : lockedNextOf(manga, incognito: incognito);
     final lock = locked == null ? null : ref.watchLockOf(locked);
+    final wanted = named?.chapter ?? firstUnreadChapterFor(manga)!;
+    final opens = lock != null ? wanted : openableAt(manga, wanted);
+    final (name, again) = opens == null || opens.id == wanted.id
+        ? (named?.chapter, named?.again ?? false)
+        : (opens, opens.isRead ?? false);
     final read = IconTheme.merge(
       data: const IconThemeData(fill: 1),
       child: ShioriButton(
@@ -140,16 +146,16 @@ class ReadActionButton extends ConsumerWidget {
         label: lock != null
             ? '${_named(locked!, l10n, again: false)} · '
                   '${lockInWords(l10n, lock)}'
-            : named == null
+            : name == null
             ? start
-            : '${named.again ? startAgain : l10n.continue_reading} · '
-                  '${_named(named.chapter, l10n, again: named.again)}',
-        onPressed: lock != null || ref.watch(isLongPressedStateProvider)
+            : '${again ? startAgain : l10n.continue_reading} · '
+                  '${_named(name, l10n, again: again)}',
+        onPressed:
+            lock != null ||
+                opens == null ||
+                ref.watch(isLongPressedStateProvider)
             ? null
-            : () => pushMangaReaderView(
-                context: context,
-                chapter: named?.chapter ?? firstUnreadChapterFor(manga)!,
-              ),
+            : () => pushMangaReaderView(context: context, chapter: opens),
       ),
     );
     return padded(

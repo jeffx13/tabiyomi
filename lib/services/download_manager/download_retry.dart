@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:mangayomi/services/download_manager/download_failure.dart';
+import 'package:mangayomi/services/source_failure.dart';
 
 class RateLimitedException implements Exception {
   final int statusCode;
@@ -40,6 +41,44 @@ Duration? parseRetryAfter(String? value, {DateTime? now}) {
   } on HttpException {
     return null;
   }
+}
+
+({Duration? asked})? tooManyRequests(Object error) =>
+    switch (downloadFailureCause(error)) {
+      SourceFailure(problem: SourceProblem.busy, :final retryAfter) => (
+        asked: parseRetryAfter(retryAfter),
+      ),
+      RateLimitedException(:final statusCode, :final retryAfter)
+          when statusCode == 429 || retryAfter != null =>
+        (asked: retryAfter),
+      _ => null,
+    };
+
+Duration? tryAgainAfter(int tries, Object error) {
+  const waits = [
+    Duration(minutes: 1),
+    Duration(minutes: 5),
+    Duration(minutes: 15),
+  ];
+  final most = switch (sourceProblem(downloadFailureCause(error))) {
+    SourceProblem.noConnection ||
+    SourceProblem.siteNotFound ||
+    SourceProblem.siteDown ||
+    SourceProblem.timedOut ||
+    SourceProblem.busy => waits.length,
+    SourceProblem.extension || SourceProblem.empty => 1,
+    SourceProblem.browserCheck ||
+    SourceProblem.refused ||
+    SourceProblem.pageMissing => 0,
+  };
+  return tries > most ? null : waits[tries - 1];
+}
+
+Duration restAfter(int times, Duration? asked) {
+  const steps = [1, 2, 5, 10, 20, 30];
+  final own = Duration(minutes: steps[min(times, steps.length) - 1]);
+  if (asked == null || asked == Duration.zero) return own;
+  return times == 1 || asked > own ? asked : own;
 }
 
 const rateLimitedAttempts = 6;

@@ -20,6 +20,7 @@
 		7A5B1E000000000000000003 /* AppleTranslation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5B1E000000000000000004 /* AppleTranslation.swift */; };
 		7A5B1E000000000000000005 /* AudioSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5B1E000000000000000006 /* AudioSession.swift */; };
 		7A5B1E000000000000000007 /* BackgroundTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5B1E000000000000000008 /* BackgroundTime.swift */; };
+		7A5B1E0000000000000000F1 /* OtherSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5B1E0000000000000000F2 /* OtherSound.swift */; };
 		7A5B1E000000000000000009 /* DeviceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5B1E00000000000000000A /* DeviceModel.swift */; };
 		7A5B1E00000000000000000B /* IconMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5B1E00000000000000000C /* IconMenu.swift */; };
 		7A5B1E00000000000000000D /* LocalDirectories.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5B1E00000000000000000E /* LocalDirectories.swift */; };
@@ -90,6 +91,7 @@
 		7A5B1E000000000000000004 /* AppleTranslation.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppleTranslation.swift; sourceTree = "<group>"; };
 		7A5B1E000000000000000006 /* AudioSession.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AudioSession.swift; sourceTree = "<group>"; };
 		7A5B1E000000000000000008 /* BackgroundTime.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BackgroundTime.swift; sourceTree = "<group>"; };
+		7A5B1E0000000000000000F2 /* OtherSound.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OtherSound.swift; sourceTree = "<group>"; };
 		7A5B1E00000000000000000A /* DeviceModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DeviceModel.swift; sourceTree = "<group>"; };
 		7A5B1E00000000000000000C /* IconMenu.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = IconMenu.swift; sourceTree = "<group>"; };
 		7A5B1E00000000000000000E /* LocalDirectories.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LocalDirectories.swift; sourceTree = "<group>"; };
@@ -227,6 +229,7 @@
 				7A5B1E000000000000000004 /* AppleTranslation.swift */,
 				7A5B1E000000000000000006 /* AudioSession.swift */,
 				7A5B1E000000000000000008 /* BackgroundTime.swift */,
+				7A5B1E0000000000000000F2 /* OtherSound.swift */,
 				7A5B1E00000000000000000A /* DeviceModel.swift */,
 				7A5B1E00000000000000000C /* IconMenu.swift */,
 				7A5B1E00000000000000000E /* LocalDirectories.swift */,
@@ -503,6 +506,7 @@
 				7A5B1E000000000000000003 /* AppleTranslation.swift in Sources */,
 				7A5B1E000000000000000005 /* AudioSession.swift in Sources */,
 				7A5B1E000000000000000007 /* BackgroundTime.swift in Sources */,
+				7A5B1E0000000000000000F1 /* OtherSound.swift in Sources */,
 				7A5B1E000000000000000009 /* DeviceModel.swift in Sources */,
 				7A5B1E00000000000000000B /* IconMenu.swift in Sources */,
 				7A5B1E00000000000000000D /* LocalDirectories.swift in Sources */,

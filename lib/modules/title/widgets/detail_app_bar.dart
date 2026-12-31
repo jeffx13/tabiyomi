@@ -127,7 +127,7 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
                     title: manga.name ?? '',
                     options: [
                       for (final e in entries)
-                        TvMenuOption(e.label(l10n, itemType)),
+                        TvMenuOption(e.label(l10n, manga)),
                     ],
                   );
                   if (picked != null) {
@@ -146,7 +146,7 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
                   null
                 else
                   ShioriMenuItem(
-                    label: a.label(l10n, itemType),
+                    label: a.label(l10n, manga),
                     icon: a.icon,
                     onSelected: () => onOverflowAction(a),
                   ),

@@ -8,6 +8,7 @@ import 'package:mangayomi/modules/lookup/dictionaries_screen.dart';
 import 'package:mangayomi/modules/more/vocabulary/anki_settings.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/learning_provider.dart';
+import 'package:mangayomi/router/router.dart' show createRoute;
 import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -123,10 +124,15 @@ class LearningScreen extends ConsumerWidget {
     String Function(AppLocalizations l10n) title,
     Widget rows,
   ) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (context) => Scaffold(
-        appBar: AppBar(title: Text(title(context.l10n))),
-        body: SingleChildScrollView(padding: pageInsets(context), child: rows),
+    createRoute<void>(
+      page: Builder(
+        builder: (context) => Scaffold(
+          appBar: AppBar(title: Text(title(context.l10n))),
+          body: SingleChildScrollView(
+            padding: pageInsets(context),
+            child: rows,
+          ),
+        ),
       ),
     ),
   );

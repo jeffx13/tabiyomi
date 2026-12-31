@@ -40,6 +40,7 @@ import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/router/push_router.dart';
+import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/stream_throttle.dart';
@@ -186,17 +187,24 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
       for (final line in lines) line.chapter..manga.value = line.manga,
     ];
     final read = bulkChapterTargetReadState(named);
+    final heard = lines.every((line) => isAudioTitle(line.manga));
     return [
       ShioriBarAction(
         id: 'read',
         icon: Icon(
           read ? Symbols.done_all_rounded : Symbols.remove_done_rounded,
         ),
-        label: widget.itemType.markShort(l10n, read: read),
-        tooltip: widget.itemType.markAs(l10n, read: read),
+        label: widget.itemType.markShort(l10n, read: read, heard: heard),
+        tooltip: widget.itemType.markAs(l10n, read: read, heard: heard),
         onPressed: () {
           clearSelection();
-          markUpdates(this.context, widget.itemType, named, read: read);
+          markUpdates(
+            this.context,
+            widget.itemType,
+            named,
+            read: read,
+            heard: heard,
+          );
         },
       ),
       ShioriBarAction(

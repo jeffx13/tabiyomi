@@ -58,6 +58,7 @@ class ShioriToastLine {
     this.runs = false,
     this.value,
     required this.action,
+    this.other,
     this.onClose,
     this.closeLabel,
   });
@@ -71,6 +72,8 @@ class ShioriToastLine {
   final bool runs;
   final double? value;
   final ShioriToastAction action;
+
+  final ShioriToastAction? other;
 
   final VoidCallback? onClose;
   final String? closeLabel;
@@ -173,11 +176,14 @@ class _Line extends StatelessWidget {
         ),
         child: _WithButton(
           words: words,
-          label: line.action.label,
-          besides: close == null ? 0 : tokens.density.minTarget,
+          label: [line.other?.label, line.action.label].nonNulls.join('  '),
+          besides:
+              (close == null ? 0 : tokens.density.minTarget) +
+              (line.other == null ? 0 : 2 * _pillInset),
           button: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (line.other case final other?) _ToastButton(other),
               _ToastPill(line.action),
               // No tooltip, messages are above the overlay that would show it
               if (close != null)

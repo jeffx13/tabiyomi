@@ -11,12 +11,9 @@ import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/modules/main_view/nav_shrink.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
 import 'package:mangayomi/modules/main_view/widgets/mobile_bottom_navigation.dart';
-import 'package:mangayomi/modules/main_view/widgets/mode_bars.dart';
 import 'package:mangayomi/modules/main_view/widgets/tablet_layout.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/widgets/nav_item.dart' show tabBarHeight;
-import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
-import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/tab_bar_style_provider.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
@@ -137,7 +134,6 @@ class _MainScreenState extends ConsumerState<MainScreen>
             : tabBarHeight(context, style);
         onceBuilt(() => tabBarFoot.value = foot);
         final glass = !rail && style == TabBarStyle.glass;
-        final onReadingScreen = isReadingScreen(location);
         List<String> dest = navigationOrder
             .where((nav) => !hideItems.contains(nav))
             .toList();
@@ -152,8 +148,6 @@ class _MainScreenState extends ConsumerState<MainScreen>
         final currentIdx = dest.indexOf(destinationOf(here, dest) ?? here);
         if (currentIdx != -1) currentIndex = currentIdx;
 
-        final incognitoMode = ref.watch(incognitoModeStateProvider);
-        final downloadedOnly = ref.watch(downloadedOnlyStateProvider);
         final isLongPressed = ref.watch(isLongPressedStateProvider);
         final searchHint = ref.watch(showNavDoubleTapTooltipStateProvider);
         final kind = ref.watch(currentKindProvider);
@@ -161,86 +155,67 @@ class _MainScreenState extends ConsumerState<MainScreen>
 
         return FloatingNavigationScope(
           enabled: glass,
-          child: Column(
-            children: [
-              if (!onReadingScreen)
-                DownloadedOnlyBar(downloadedOnly: downloadedOnly),
-              if (!onReadingScreen)
-                MediaQuery.removePadding(
-                  context: context,
-                  removeTop: downloadedOnly,
-                  child: IncognitoModeBar(incognitoMode: incognitoMode),
-                ),
-              Flexible(
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeTop:
-                      !onReadingScreen && (downloadedOnly || incognitoMode),
-                  child: Scaffold(
-                    extendBody: glass,
-                    body: NotificationListener<ScrollNotification>(
-                      onNotification: (notification) =>
-                          _onPageScroll(notification, glass: glass),
-                      child: rail
-                          ? MainTabletLayout(
-                              isLongPressed: isLongPressed,
-                              location: location,
-                              dest: dest,
-                              destinations: railDestinations(
-                                context,
-                                dest,
-                                kind: kind,
-                                searchHint: searchHint,
-                              ),
-                              currentIndex: currentIndex,
-                              child: page,
-                            )
-                          : page,
+          child: Scaffold(
+            extendBody: glass,
+            body: NotificationListener<ScrollNotification>(
+              onNotification: (notification) =>
+                  _onPageScroll(notification, glass: glass),
+              child: rail
+                  ? MainTabletLayout(
+                      isLongPressed: isLongPressed,
+                      location: location,
+                      dest: dest,
+                      destinations: railDestinations(
+                        context,
+                        dest,
+                        kind: kind,
+                        searchHint: searchHint,
+                      ),
+                      currentIndex: currentIndex,
+                      child: page,
+                    )
+                  : page,
+            ),
+            // A zero-height bar still takes the home indicator inset, use null
+            bottomNavigationBar: rail || isLongPressed
+                ? null
+                : MainMobileBottomNavigation(
+                    isLongPressed: isLongPressed,
+                    location: location,
+                    currentIndex: currentIndex,
+                    destinations: barDestinations(
+                      context,
+                      dest,
+                      kind: kind,
+                      searchHint: searchHint,
                     ),
-                    // A zero-height bar still takes the home indicator inset, use null
-                    bottomNavigationBar: rail || isLongPressed
-                        ? null
-                        : MainMobileBottomNavigation(
-                            isLongPressed: isLongPressed,
-                            location: location,
-                            currentIndex: currentIndex,
-                            destinations: barDestinations(
-                              context,
-                              dest,
-                              kind: kind,
-                              searchHint: searchHint,
-                            ),
-                            style: style,
-                            shrink: _navShrink.shrunk ? 1.0 : 0.0,
-                            onWake: _wakeNav,
-                            onDestinationSelected: (index) {
-                              final destination = dest[index];
-                              final now = DateTime.now();
-                              final isDoubleTap = isNavDoubleTap(
-                                destination,
-                                _lastMobileNavDest,
-                                _lastMobileNavTapTime,
-                                now,
-                              );
-                              if (isDoubleTap) {
-                                _lastMobileNavDest = null;
-                                _lastMobileNavTapTime = null;
-                              } else {
-                                _lastMobileNavDest = destination;
-                                _lastMobileNavTapTime = now;
-                              }
-                              openNavDestination(
-                                context,
-                                ref,
-                                destination,
-                                isDoubleTap: isDoubleTap,
-                              );
-                            },
-                          ),
+                    style: style,
+                    shrink: _navShrink.shrunk ? 1.0 : 0.0,
+                    onWake: _wakeNav,
+                    onDestinationSelected: (index) {
+                      final destination = dest[index];
+                      final now = DateTime.now();
+                      final isDoubleTap = isNavDoubleTap(
+                        destination,
+                        _lastMobileNavDest,
+                        _lastMobileNavTapTime,
+                        now,
+                      );
+                      if (isDoubleTap) {
+                        _lastMobileNavDest = null;
+                        _lastMobileNavTapTime = null;
+                      } else {
+                        _lastMobileNavDest = destination;
+                        _lastMobileNavTapTime = now;
+                      }
+                      openNavDestination(
+                        context,
+                        ref,
+                        destination,
+                        isDoubleTap: isDoubleTap,
+                      );
+                    },
                   ),
-                ),
-              ),
-            ],
           ),
         );
       },

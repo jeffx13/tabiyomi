@@ -21,6 +21,7 @@ import 'package:mangayomi/modules/browse/sourceless/sourceless_titles_screen.dar
 import 'package:mangayomi/modules/browse/sources/sources_filter_screen.dart';
 import 'package:mangayomi/modules/downloads/download_page_widget.dart';
 import 'package:mangayomi/modules/downloads/downloads_page.dart';
+import 'package:mangayomi/modules/downloads/downloads_part.dart';
 import 'package:mangayomi/modules/library/library_screen.dart';
 import 'package:mangayomi/modules/library/library_search.dart';
 import 'package:mangayomi/modules/lookup/dictionaries_screen.dart';
@@ -167,6 +168,7 @@ class RouterNotifier extends ChangeNotifier {
     _genericRoute<int>(
       name: "animePlayerView",
       fullWidth: true,
+      pills: false,
       builder: (id) =>
           AnimePlayerView(key: ValueKey('animePlayer-$id'), episodeId: id),
     ),
@@ -239,7 +241,10 @@ class RouterNotifier extends ChangeNotifier {
       name: "sourceFilter",
       builder: (itemType) => SourcesFilterScreen(itemType: itemType),
     ),
-    _genericRoute(name: "downloadQueue", child: const DownloadsPage()),
+    _genericRoute<DownloadsPart?>(
+      name: "downloadQueue",
+      builder: (part) => DownloadsPage(part: part),
+    ),
     _genericRoute<Map<String, dynamic>>(
       name: "mangawebview",
       builder: (data) => MangaWebView(
@@ -361,6 +366,7 @@ class RouterNotifier extends ChangeNotifier {
     Widget? child,
     bool reader = false,
     bool fullWidth = false,
+    bool pills = true,
   }) {
     return GoRoute(
       path: path ?? (name != null ? "/$name" : "/"),
@@ -379,6 +385,7 @@ class RouterNotifier extends ChangeNotifier {
                 key: state.pageKey,
                 name: name,
                 child: fullWidth ? page : ClearOfCutout(child: page),
+                pills: pills,
               );
       },
     );

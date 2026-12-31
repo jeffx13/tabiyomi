@@ -75,8 +75,31 @@ class DownloadRepository {
         .watchLazy(fireImmediately: true),
   );
 
+  bool get hasPending => _any(downloaded: false);
+  bool get hasDownloaded => _any(downloaded: true);
+
+  bool _any({required bool downloaded}) => isar.downloads
+      .where()
+      .isDownloadEqualTo(downloaded)
+      .limit(1)
+      .isNotEmptySync();
+
   Stream<List<Download>> watchPending() =>
-      isar.downloads.filter().idIsNotNull().isDownloadEqualTo(false).live();
+      isar.downloads.where().isDownloadEqualTo(false).live(pace: _pace);
+
+  Stream<int> watchFailed() => isar.downloads
+      .where()
+      .isDownloadEqualTo(false)
+      .filter()
+      .failedGreaterThan(0)
+      .retryAtIsNull()
+      .not()
+      .isStartDownloadEqualTo(true)
+      .idProperty()
+      .live(pace: _pace)
+      .map((ids) => ids.length);
+
+  static const _pace = Duration(milliseconds: 250);
 
   Future<List<Download>> getPendingStarted() => isar.downloads
       .filter()
@@ -88,18 +111,21 @@ class DownloadRepository {
   Future<Chapter?> enqueue(Chapter chapter, {bool? byItself}) => dbWriteQueue
       .run(() => isar.writeTxnSync(() => _enqueueSync(chapter, byItself)));
 
-  Future<List<Chapter>> enqueueAll(List<Chapter> chapters, {bool? byItself}) =>
-      dbWriteQueue.run(() {
-        return isar.writeTxnSync(() {
-          final queued = <Chapter>[];
-          for (final chapter in chapters) {
-            if (chapter.locked != null) continue;
-            final result = _enqueueSync(chapter, byItself);
-            if (result != null) queued.add(result);
-          }
-          return queued;
-        });
-      });
+  Future<List<Chapter>> enqueueAll(
+    List<Chapter> chapters, {
+    bool? byItself,
+    bool locked = false,
+  }) => dbWriteQueue.run(() {
+    return isar.writeTxnSync(() {
+      final queued = <Chapter>[];
+      for (final chapter in chapters) {
+        if (!locked && chapter.locked != null) continue;
+        final result = _enqueueSync(chapter, byItself);
+        if (result != null) queued.add(result);
+      }
+      return queued;
+    });
+  });
 
   Chapter? _enqueueSync(Chapter chapter, bool? byItself) {
     final current =
@@ -129,6 +155,9 @@ class DownloadRepository {
       ..succeeded = 0
       ..failed = 0
       ..error = null
+      ..paused = null
+      ..tries = null
+      ..retryAt = null
       ..subtitlesMissing = null
       ..commentsMissing = null
       ..total = 100
@@ -154,6 +183,43 @@ class DownloadRepository {
           isar.downloads.putSync(record);
         }),
       );
+
+  Future<void> pauseAll(Iterable<int> ids) => _changeAll(ids, (record) {
+    final goes = record.isStartDownload == true || record.retryAt != null;
+    if (record.isDownload == true || !goes) return;
+    record
+      ..isStartDownload = false
+      ..failed = 0
+      ..retryAt = null
+      ..paused = true;
+  });
+
+  Future<void> tryAgain(Iterable<int> ids) => _changeAll(ids, (record) {
+    if (record.retryAt == null) return;
+    record
+      ..isStartDownload = true
+      ..failed = 0
+      ..error = null
+      ..retryAt = null;
+  });
+
+  Future<void> _changeAll(
+    Iterable<int> ids,
+    void Function(Download record) edit,
+  ) => dbWriteQueue.run(
+    () => isar.writeTxnSync(() {
+      final records = isar.downloads.getAllSync([...ids]).nonNulls.toList()
+        ..forEach(edit);
+      isar.downloads.putAllSync(records);
+    }),
+  );
+
+  List<Download> getToTryAgain() => isar.downloads
+      .where()
+      .isDownloadEqualTo(false)
+      .filter()
+      .retryAtIsNotNull()
+      .findAllSync();
 
   Future<void> delete(int id) => dbWriteQueue.run(
     () => isar.writeTxnSync(() => isar.downloads.deleteSync(id)),

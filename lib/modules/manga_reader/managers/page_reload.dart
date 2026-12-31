@@ -36,12 +36,7 @@ Future<void> loadPageAgain(WidgetRef ref, UChapDataPreload page) async {
 Future<void> _fetchInto(WidgetRef ref, UChapDataPreload page, File file) async {
   final chapter = page.chapter!;
   final manga = chapter.manga.value!;
-  final source = getSource(
-    manga.lang!,
-    manga.source!,
-    manga.sourceId,
-    installedOnly: true,
-  );
+  final source = sourceOf(manga);
   if (source == null) throw StateError('The source is not installed');
   final links = await sourceWorkers.getPageList(
     source: source,

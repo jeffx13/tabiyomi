@@ -29,6 +29,7 @@ import 'package:mangayomi/services/reader/chapter_progress.dart';
 import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/router/push_router.dart';
+import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -390,12 +391,16 @@ Future<void> _showMenu(BuildContext context, Manga manga, Chapter chapter) {
           ),
           action(
             Symbols.done_all_rounded,
-            manga.itemType.markAs(l10n, read: true),
+            manga.itemType.markAs(l10n, read: true, heard: isAudioTitle(manga)),
             () => markWithUndo(
               container,
               chapterRepository.getAllByIds([chapter.id!]).nonNulls,
               read: true,
-              said: (l10n) => manga.itemType.markedAs(l10n, read: true),
+              said: (l10n) => manga.itemType.markedAs(
+                l10n,
+                read: true,
+                heard: isAudioTitle(manga),
+              ),
             ),
           ),
           action(

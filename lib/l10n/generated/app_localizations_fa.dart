@@ -520,6 +520,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get incognito_mode => 'حالت ناشناس';
 
   @override
+  String get incognito => 'ناشناس';
+
+  @override
   String get incognito_mode_description =>
       'تاریخچه خواندن را موقتاً متوقف می‌کند';
 
@@ -1125,12 +1128,17 @@ class AppLocalizationsFa extends AppLocalizations {
   String get share => 'اشتراک‌گذاری';
 
   @override
-  String n_chapters(num n) {
+  String n_chapters(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n فصل',
-      one: '$n فصل',
+      other: '$nString فصل',
+      one: '$nString فصل',
     );
     return '$_temp0';
   }
@@ -1262,9 +1270,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get delete => 'حذف';
 
   @override
-  String get start_downloading => 'شروع دانلود اکنون';
-
-  @override
   String get retry => 'تلاش مجدد';
 
   @override
@@ -1292,9 +1297,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get download_no_video => 'منبع هیچ ویدیوی قابل دانلودی برنگرداند';
-
-  @override
-  String get download_source_timeout => 'منبع به‌موقع پاسخ نداد';
 
   @override
   String get cancel_all_downloads => 'لغو همه دانلودها';
@@ -1613,22 +1615,16 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String n_episodes(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n قسمت',
-      one: '$n قسمت',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String missing_episodes(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count قسمت ناموجود',
-      one: '$count قسمت ناموجود',
+      other: '$nString قسمت',
+      one: '$nString قسمت',
     );
     return '$_temp0';
   }
@@ -1662,6 +1658,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get novel => 'رمان';
+
+  @override
+  String get novels => 'رمان‌ها';
 
   @override
   String get library_no_category_exist => 'شما هنوز هیچ دسته‌ای ندارید';
@@ -6423,6 +6422,30 @@ class AppLocalizationsFa extends AppLocalizations {
   String get unheard => 'شنیده‌نشده';
 
   @override
+  String get mark_as_heard => 'علامت‌گذاری به‌عنوان شنیده‌شده';
+
+  @override
+  String get mark_as_unheard => 'علامت‌گذاری به‌عنوان شنیده‌نشده';
+
+  @override
+  String get bar_mark_heard => 'شنیده‌شده';
+
+  @override
+  String get bar_mark_unheard => 'شنیده‌نشده';
+
+  @override
+  String get marked_as_heard => 'به‌عنوان شنیده‌شده علامت خورد';
+
+  @override
+  String get marked_as_unheard => 'به‌عنوان شنیده‌نشده علامت خورد';
+
+  @override
+  String get mark_previous_as_heard => 'علامت‌گذاری قبلی‌ها به‌عنوان شنیده‌شده';
+
+  @override
+  String get mark_all_as_heard => 'علامت‌گذاری همه به‌عنوان شنیده‌شده';
+
+  @override
   String get source_code_error_title => 'کد این منبع اجرا نشد';
 
   @override
@@ -6628,6 +6651,11 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String history_line_watched(String chapter) {
     return '$chapter، دیده‌شده';
+  }
+
+  @override
+  String history_line_heard(String chapter) {
+    return '$chapter، شنیده‌شده';
   }
 
   @override
@@ -11028,7 +11056,14 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String shown_of_all(int shown, int count) {
-    return '$shown از $count';
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$shownString از $countString';
   }
 
   @override
@@ -11468,6 +11503,107 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String waiting_until(String time) {
     return 'منتظر تا $time';
+  }
+
+  @override
+  String get waiting => 'در انتظار';
+
+  @override
+  String get queue => 'صف';
+
+  @override
+  String n_waiting(int count) {
+    return '$count در انتظار';
+  }
+
+  @override
+  String n_paused(int count) {
+    return '$count متوقف';
+  }
+
+  @override
+  String n_of_m_done(int done, int total) {
+    return '$done از $total آماده';
+  }
+
+  @override
+  String goes_on_at(String time) {
+    return 'ادامه در $time';
+  }
+
+  @override
+  String tries_again_at(String time) {
+    return 'تلاش دوباره در $time';
+  }
+
+  @override
+  String get use_mobile_data => 'استفاده از دادهٔ همراه';
+
+  @override
+  String get download_over_mobile_data => 'دانلود با دادهٔ همراه';
+
+  @override
+  String get retry_all => 'تلاش دوباره برای همه';
+
+  @override
+  String retry_n(int count) {
+    return 'تلاش دوباره: $count';
+  }
+
+  @override
+  String get open_title => 'باز کردن عنوان';
+
+  @override
+  String show_n_more(int count) {
+    return 'نمایش $count مورد دیگر';
+  }
+
+  @override
+  String get you_are_here => 'شما اینجایید';
+
+  @override
+  String get saved => 'نشان‌شده';
+
+  @override
+  String n_missing(int count) {
+    return '$count مورد نیست';
+  }
+
+  @override
+  String numbers_missing(String numbers) {
+    return '$numbers نیست';
+  }
+
+  @override
+  String numbers_missing_from_to(String first, String last) {
+    return '$first تا $last نیست';
+  }
+
+  @override
+  String chapter_hidden_by_filters(String chapter) {
+    return 'فیلترها $chapter را پنهان کرده‌اند';
+  }
+
+  @override
+  String chapter_not_listed_nearest(String chapter) {
+    return '$chapter در فهرست نیست. این نزدیک‌ترین است.';
+  }
+
+  @override
+  String get queue_in_chapter_order => 'مرتب کردن فصل‌ها';
+
+  @override
+  String get download_queue_empty => 'صف خالی است';
+
+  @override
+  String get delete_downloads_of_title => 'حذف دانلودهای آن';
+
+  @override
+  String get too_many_requests => 'درخواست‌های بیش از حد';
+
+  @override
+  String downloads_go_on_at(String time) {
+    return 'دانلودها ساعت $time خودبه‌خود ادامه می‌یابند.';
   }
 
   @override

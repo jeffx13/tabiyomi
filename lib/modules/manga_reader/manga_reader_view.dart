@@ -102,12 +102,7 @@ class _MangaReaderViewState extends ConsumerState<MangaReaderView> {
       final manga = stored?.manga.value;
       if (manga == null || (manga.isLocalArchive ?? false)) return null;
       return updateSourceAction(
-        getSource(
-          manga.lang!,
-          manga.source!,
-          manga.sourceId,
-          installedOnly: true,
-        ),
+        sourceOf(manga),
         onUpdated: () {
           if (context.mounted) _retry();
         },

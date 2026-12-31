@@ -318,12 +318,7 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
     final manga = episode.manga.value;
     if (manga == null || (manga.isLocalArchive ?? false)) return null;
     return updateSourceAction(
-      getSource(
-        manga.lang!,
-        manga.source!,
-        manga.sourceId,
-        installedOnly: true,
-      ),
+      sourceOf(manga),
       onUpdated: () {
         if (mounted) ref.invalidate(getVideoListProvider(episode: episode));
       },
@@ -404,7 +399,9 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
           );
         }
 
-        if (_listLoading || _heightCap == null) return _buildLoading();
+        if (!isLocal && (_listLoading || _heightCap == null)) {
+          return _buildLoading();
+        }
 
         _playerBuilt = true;
         _playing = (videos, isLocal, infoHashList, mpvDirectory);
@@ -426,7 +423,7 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
           },
           onEpisodeChanged: (next) => setState(() => episode = next),
           continuing: _continuing,
-          heightCap: _heightCap!,
+          heightCap: _heightCap ?? 0,
           mpvDirectory: mpvDirectory,
         );
         return Theme(data: dark, child: page);

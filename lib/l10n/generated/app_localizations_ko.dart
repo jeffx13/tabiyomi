@@ -508,6 +508,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get incognito_mode => '시크릿 모드';
 
   @override
+  String get incognito => '시크릿';
+
+  @override
   String get incognito_mode_description => '읽기 기록을 일시 중지합니다.';
 
   @override
@@ -1070,8 +1073,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get share => '공유';
 
   @override
-  String n_chapters(num n) {
-    return '화 $n개';
+  String n_chapters(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    return '화 $nString개';
   }
 
   @override
@@ -1194,9 +1202,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get delete => '삭제';
 
   @override
-  String get start_downloading => '지금 다운로드 시작';
-
-  @override
   String get retry => '재시도';
 
   @override
@@ -1224,9 +1229,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get download_no_video => '소스가 다운로드할 수 있는 동영상을 반환하지 않았습니다';
-
-  @override
-  String get download_source_timeout => '소스가 제때 응답하지 않았습니다';
 
   @override
   String get cancel_all_downloads => '모든 다운로드 취소';
@@ -1541,12 +1543,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String n_episodes(int n) {
-    return '$n개 에피소드';
-  }
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
 
-  @override
-  String missing_episodes(num count) {
-    return '$count개 에피소드 누락됨';
+    return '$nString개 에피소드';
   }
 
   @override
@@ -1578,6 +1580,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get novel => '소설';
+
+  @override
+  String get novels => '소설';
 
   @override
   String get library_no_category_exist => '아직 카테고리가 없습니다.';
@@ -6001,6 +6006,30 @@ class AppLocalizationsKo extends AppLocalizations {
   String get unheard => '안 들음';
 
   @override
+  String get mark_as_heard => '들음으로 표시';
+
+  @override
+  String get mark_as_unheard => '듣지 않음으로 표시';
+
+  @override
+  String get bar_mark_heard => '들음';
+
+  @override
+  String get bar_mark_unheard => '듣지 않음';
+
+  @override
+  String get marked_as_heard => '들음으로 표시함';
+
+  @override
+  String get marked_as_unheard => '듣지 않음으로 표시함';
+
+  @override
+  String get mark_previous_as_heard => '이전 항목을 들음으로 표시';
+
+  @override
+  String get mark_all_as_heard => '모두 들음으로 표시';
+
+  @override
   String get source_code_error_title => '이 소스의 코드가 실행되지 않았습니다';
 
   @override
@@ -6202,6 +6231,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String history_line_watched(String chapter) {
     return '$chapter, 시청함';
+  }
+
+  @override
+  String history_line_heard(String chapter) {
+    return '$chapter, 들음';
   }
 
   @override
@@ -10393,7 +10427,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String shown_of_all(int shown, int count) {
-    return '$count개 중 $shown개';
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString개 중 $shownString개';
   }
 
   @override
@@ -10788,6 +10829,107 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String waiting_until(String time) {
     return '$time까지 대기';
+  }
+
+  @override
+  String get waiting => '대기 중';
+
+  @override
+  String get queue => '대기열';
+
+  @override
+  String n_waiting(int count) {
+    return '$count개 대기 중';
+  }
+
+  @override
+  String n_paused(int count) {
+    return '$count개 일시 정지됨';
+  }
+
+  @override
+  String n_of_m_done(int done, int total) {
+    return '$total개 중 $done개 완료';
+  }
+
+  @override
+  String goes_on_at(String time) {
+    return '$time에 계속';
+  }
+
+  @override
+  String tries_again_at(String time) {
+    return '$time에 다시 시도';
+  }
+
+  @override
+  String get use_mobile_data => '모바일 데이터 사용';
+
+  @override
+  String get download_over_mobile_data => '모바일 데이터로 다운로드';
+
+  @override
+  String get retry_all => '모두 재시도';
+
+  @override
+  String retry_n(int count) {
+    return '$count개 재시도';
+  }
+
+  @override
+  String get open_title => '작품 열기';
+
+  @override
+  String show_n_more(int count) {
+    return '$count개 더 보기';
+  }
+
+  @override
+  String get you_are_here => '현재 위치';
+
+  @override
+  String get saved => '북마크';
+
+  @override
+  String n_missing(int count) {
+    return '$count개 누락';
+  }
+
+  @override
+  String numbers_missing(String numbers) {
+    return '$numbers 누락';
+  }
+
+  @override
+  String numbers_missing_from_to(String first, String last) {
+    return '$first~$last 누락';
+  }
+
+  @override
+  String chapter_hidden_by_filters(String chapter) {
+    return '$chapter은(는) 필터에 가려져 있음';
+  }
+
+  @override
+  String chapter_not_listed_nearest(String chapter) {
+    return '목록에 $chapter이(가) 없습니다. 가장 가까운 항목입니다.';
+  }
+
+  @override
+  String get queue_in_chapter_order => '화 순서대로 정렬';
+
+  @override
+  String get download_queue_empty => '대기열이 비어 있음';
+
+  @override
+  String get delete_downloads_of_title => '이 작품의 다운로드 삭제';
+
+  @override
+  String get too_many_requests => '요청이 너무 많음';
+
+  @override
+  String downloads_go_on_at(String time) {
+    return '다운로드는 $time에 자동으로 계속됩니다.';
   }
 
   @override

@@ -46,12 +46,7 @@ Future<dynamic> updateMangaDetail(
             chapterRepository.countByMangaId(mangaId) > 0)) {
       return;
     }
-    final source = getSource(
-      manga.lang!,
-      manga.source!,
-      manga.sourceId,
-      installedOnly: true,
-    );
+    final source = sourceOf(manga);
     if (source == null) return;
     final asked = _placeOf(manga);
     final detail = await ref.read(

@@ -508,6 +508,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get incognito_mode => 'シークレットモード';
 
   @override
+  String get incognito => 'シークレット';
+
+  @override
   String get incognito_mode_description => '閲覧履歴の記録を一時停止';
 
   @override
@@ -1070,8 +1073,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get share => '共有';
 
   @override
-  String n_chapters(num n) {
-    return '$nチャプター';
+  String n_chapters(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    return '$nStringチャプター';
   }
 
   @override
@@ -1194,9 +1202,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get delete => '削除';
 
   @override
-  String get start_downloading => '今すぐダウンロード開始';
-
-  @override
   String get retry => '再試行';
 
   @override
@@ -1223,9 +1228,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get download_no_video => 'ソースがダウンロードできる動画を返しませんでした';
-
-  @override
-  String get download_source_timeout => 'ソースが時間内に応答しませんでした';
 
   @override
   String get cancel_all_downloads => 'すべてのダウンロードをキャンセル';
@@ -1537,12 +1539,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String n_episodes(int n) {
-    return '$nエピソード';
-  }
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
 
-  @override
-  String missing_episodes(num count) {
-    return '不足しているエピソード: $count';
+    return '$nStringエピソード';
   }
 
   @override
@@ -1574,6 +1576,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get novel => '小説';
+
+  @override
+  String get novels => '小説';
 
   @override
   String get library_no_category_exist => 'まだカテゴリがありません';
@@ -5996,6 +6001,30 @@ class AppLocalizationsJa extends AppLocalizations {
   String get unheard => '未聴取';
 
   @override
+  String get mark_as_heard => '聴取済みにする';
+
+  @override
+  String get mark_as_unheard => '未聴取にする';
+
+  @override
+  String get bar_mark_heard => '聴取済み';
+
+  @override
+  String get bar_mark_unheard => '未聴取';
+
+  @override
+  String get marked_as_heard => '聴取済みにしました';
+
+  @override
+  String get marked_as_unheard => '未聴取にしました';
+
+  @override
+  String get mark_previous_as_heard => 'これより前を聴取済みにする';
+
+  @override
+  String get mark_all_as_heard => 'すべて聴取済みにする';
+
+  @override
   String get source_code_error_title => 'このソースのコードが実行できませんでした';
 
   @override
@@ -6197,6 +6226,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String history_line_watched(String chapter) {
     return '$chapter、視聴済み';
+  }
+
+  @override
+  String history_line_heard(String chapter) {
+    return '$chapter、聴取済み';
   }
 
   @override
@@ -10397,7 +10431,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String shown_of_all(int shown, int count) {
-    return '$count件中$shown件';
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString件中$shownString件';
   }
 
   @override
@@ -10797,6 +10838,107 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String waiting_until(String time) {
     return '$time まで待機';
+  }
+
+  @override
+  String get waiting => '待機中';
+
+  @override
+  String get queue => 'キュー';
+
+  @override
+  String n_waiting(int count) {
+    return '$count 件待機中';
+  }
+
+  @override
+  String n_paused(int count) {
+    return '$count 件一時停止中';
+  }
+
+  @override
+  String n_of_m_done(int done, int total) {
+    return '$total 件中 $done 件完了';
+  }
+
+  @override
+  String goes_on_at(String time) {
+    return '$time に再開';
+  }
+
+  @override
+  String tries_again_at(String time) {
+    return '$time に再試行';
+  }
+
+  @override
+  String get use_mobile_data => 'モバイルデータを使う';
+
+  @override
+  String get download_over_mobile_data => 'モバイルデータでダウンロード';
+
+  @override
+  String get retry_all => 'すべて再試行';
+
+  @override
+  String retry_n(int count) {
+    return '$count 件を再試行';
+  }
+
+  @override
+  String get open_title => '作品を開く';
+
+  @override
+  String show_n_more(int count) {
+    return 'あと $count 件を表示';
+  }
+
+  @override
+  String get you_are_here => '現在地';
+
+  @override
+  String get saved => 'しおり';
+
+  @override
+  String n_missing(int count) {
+    return '$count 件欠番';
+  }
+
+  @override
+  String numbers_missing(String numbers) {
+    return '$numbers は欠番';
+  }
+
+  @override
+  String numbers_missing_from_to(String first, String last) {
+    return '$first～$last は欠番';
+  }
+
+  @override
+  String chapter_hidden_by_filters(String chapter) {
+    return '$chapter は絞り込みで隠れています';
+  }
+
+  @override
+  String chapter_not_listed_nearest(String chapter) {
+    return '$chapter は一覧にありません。これが最も近いものです。';
+  }
+
+  @override
+  String get queue_in_chapter_order => 'チャプター順に並べる';
+
+  @override
+  String get download_queue_empty => 'キューは空です';
+
+  @override
+  String get delete_downloads_of_title => 'この作品のダウンロードを削除';
+
+  @override
+  String get too_many_requests => 'リクエストが多すぎます';
+
+  @override
+  String downloads_go_on_at(String time) {
+    return 'ダウンロードは $time に自動で再開します。';
   }
 
   @override

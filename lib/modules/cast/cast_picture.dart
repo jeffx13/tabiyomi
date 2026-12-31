@@ -2,11 +2,10 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
-import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
+import 'package:mangayomi/modules/reader_common/widgets/episode_picture.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
 import 'package:mangayomi/utils/cached_network.dart';
-import 'package:mangayomi/utils/constant.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -19,11 +18,9 @@ class CastPicture extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final manga = episode.manga.value!;
     final web = ref.episodeDetail(manga, episode);
-    final url = episodePicture(episode, manga, web).url;
-    final own = url != null && url != manga.imageUrl;
-    final image = own
-        ? coverProvider(toImgUrl(url))
-        : resolveCoverImage(manga, ref);
+    final frame = ref.episodeImage(episode, manga, web);
+    final own = frame != null;
+    final image = frame ?? resolveCoverImage(manga, ref);
     final picture = Image(
       image: image,
       fit: own ? BoxFit.cover : BoxFit.contain,

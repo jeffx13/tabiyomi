@@ -524,6 +524,9 @@ class AppLocalizationsAs extends AppLocalizations {
   String get incognito_mode => 'গোপন মোড';
 
   @override
+  String get incognito => 'গোপন';
+
+  @override
   String get incognito_mode_description => 'পঢ়াৰ ইতিহাস স্থগিত কৰে';
 
   @override
@@ -1127,12 +1130,17 @@ class AppLocalizationsAs extends AppLocalizations {
   String get share => 'শ্বেয়াৰ';
 
   @override
-  String n_chapters(num n) {
+  String n_chapters(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$nটা অধ্যায়',
-      one: '$nটা অধ্যায়',
+      other: '$nStringটা অধ্যায়',
+      one: '$nStringটা অধ্যায়',
     );
     return '$_temp0';
   }
@@ -1264,9 +1272,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get delete => 'মচক';
 
   @override
-  String get start_downloading => 'এতিয়া ডাউনলোড আৰম্ভ কৰক';
-
-  @override
   String get retry => 'পুনৰ চেষ্টা কৰক';
 
   @override
@@ -1294,9 +1299,6 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get download_no_video => 'উৎসই ডাউনলোড কৰিব পৰা কোনো ভিডিঅ\' নিদিলে';
-
-  @override
-  String get download_source_timeout => 'উৎসই সময়মতে উত্তৰ নিদিলে';
 
   @override
   String get cancel_all_downloads => 'সকলো ডাউনলোড বাতিল কৰক';
@@ -1616,18 +1618,12 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String n_episodes(int n) {
-    return '$n খণ্ড';
-  }
-
-  @override
-  String missing_episodes(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$countটা খণ্ড নাই',
-      one: '$countটা খণ্ড নাই',
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
     );
-    return '$_temp0';
+    final String nString = nNumberFormat.format(n);
+
+    return '$nString খণ্ড';
   }
 
   @override
@@ -1659,6 +1655,9 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get novel => 'উপন্যাস';
+
+  @override
+  String get novels => 'উপন্যাস';
 
   @override
   String get library_no_category_exist => 'আপোনাৰ এতিয়াও কোনো শ্ৰেণী নাই';
@@ -6403,6 +6402,30 @@ class AppLocalizationsAs extends AppLocalizations {
   String get unheard => 'শুনা হোৱা নাই';
 
   @override
+  String get mark_as_heard => 'শুনা বুলি চিহ্নিত কৰক';
+
+  @override
+  String get mark_as_unheard => 'নুশুনা বুলি চিহ্নিত কৰক';
+
+  @override
+  String get bar_mark_heard => 'শুনা';
+
+  @override
+  String get bar_mark_unheard => 'নুশুনা';
+
+  @override
+  String get marked_as_heard => 'শুনা বুলি চিহ্নিত কৰা হ’ল';
+
+  @override
+  String get marked_as_unheard => 'নুশুনা বুলি চিহ্নিত কৰা হ’ল';
+
+  @override
+  String get mark_previous_as_heard => 'আগৰবোৰ শুনা বুলি চিহ্নিত কৰক';
+
+  @override
+  String get mark_all_as_heard => 'সকলো শুনা বুলি চিহ্নিত কৰক';
+
+  @override
   String get source_code_error_title => 'এই উৎসৰ ক\'ড চলা নাছিল';
 
   @override
@@ -6608,6 +6631,11 @@ class AppLocalizationsAs extends AppLocalizations {
   @override
   String history_line_watched(String chapter) {
     return '$chapter, চোৱা হ\'ল';
+  }
+
+  @override
+  String history_line_heard(String chapter) {
+    return '$chapter, শুনা হ\'ল';
   }
 
   @override
@@ -11004,7 +11032,14 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String shown_of_all(int shown, int count) {
-    return '$countৰ ভিতৰত $shown';
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countStringৰ ভিতৰত $shownString';
   }
 
   @override
@@ -11440,6 +11475,107 @@ class AppLocalizationsAs extends AppLocalizations {
   @override
   String waiting_until(String time) {
     return '$time লৈ অপেক্ষা';
+  }
+
+  @override
+  String get waiting => 'অপেক্ষাত';
+
+  @override
+  String get queue => 'শাৰী';
+
+  @override
+  String n_waiting(int count) {
+    return '$countটা অপেক্ষাত';
+  }
+
+  @override
+  String n_paused(int count) {
+    return '$countটা ৰখোৱা আছে';
+  }
+
+  @override
+  String n_of_m_done(int done, int total) {
+    return '$totalৰ $doneটা সম্পূৰ্ণ';
+  }
+
+  @override
+  String goes_on_at(String time) {
+    return '$timeত আগবাঢ়িব';
+  }
+
+  @override
+  String tries_again_at(String time) {
+    return '$timeত আকৌ চেষ্টা কৰিব';
+  }
+
+  @override
+  String get use_mobile_data => 'মবাইল ডেটা ব্যৱহাৰ কৰক';
+
+  @override
+  String get download_over_mobile_data => 'মবাইল ডেটাৰে ডাউনলোড কৰক';
+
+  @override
+  String get retry_all => 'সকলো পুনৰ চেষ্টা কৰক';
+
+  @override
+  String retry_n(int count) {
+    return '$countটা পুনৰ চেষ্টা কৰক';
+  }
+
+  @override
+  String get open_title => 'শিৰোনাম খোলক';
+
+  @override
+  String show_n_more(int count) {
+    return 'আৰু $countটা দেখুৱাওক';
+  }
+
+  @override
+  String get you_are_here => 'আপুনি ইয়াত আছে';
+
+  @override
+  String get saved => 'সাঁচি থোৱা';
+
+  @override
+  String n_missing(int count) {
+    return '$countটা নাই';
+  }
+
+  @override
+  String numbers_missing(String numbers) {
+    return '$numbers নাই';
+  }
+
+  @override
+  String numbers_missing_from_to(String first, String last) {
+    return '$firstৰ পৰা $last নাই';
+  }
+
+  @override
+  String chapter_hidden_by_filters(String chapter) {
+    return 'ফিল্টাৰে $chapter লুকুৱাইছে';
+  }
+
+  @override
+  String chapter_not_listed_nearest(String chapter) {
+    return 'তালিকাত $chapter নাই। এইটো আটাইতকৈ ওচৰৰ।';
+  }
+
+  @override
+  String get queue_in_chapter_order => 'অধ্যায়বোৰ ক্ৰমত সজাওক';
+
+  @override
+  String get download_queue_empty => 'শাৰীত একো নাই';
+
+  @override
+  String get delete_downloads_of_title => 'ইয়াৰ ডাউনলোড মচক';
+
+  @override
+  String get too_many_requests => 'অত্যধিক অনুৰোধ';
+
+  @override
+  String downloads_go_on_at(String time) {
+    return 'ডাউনলোডবোৰ $time ত নিজে নিজে আকৌ চলিব।';
   }
 
   @override

@@ -111,6 +111,24 @@ void main() {
       );
     });
 
+    test('what was paused by hand stays paused, and counts', () {
+      final chapters = episodes();
+      expect(
+        selectDownloadAhead(
+          chapters,
+          chapters[0],
+          count: 3,
+          downloads: [
+            queued(1, completed: true),
+            queued(2)
+              ..isStartDownload = false
+              ..paused = true,
+          ],
+        ).map((chapter) => chapter.id),
+        [3, 4],
+      );
+    });
+
     test('nothing while reading a chapter that is not downloaded', () {
       final chapters = episodes();
       expect(

@@ -1,12 +1,22 @@
+import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 
 class DownloadQueueOrder {
+  static final changes = ValueNotifier<int>(0);
+
   static List<int> get order =>
       settingsRepository.current.downloadQueueOrder ?? const [];
 
-  static Future<void> setOrder(List<int> ids) =>
-      settingsRepository.update((s) => s.downloadQueueOrder = ids);
+  static Future<void> setOrder(List<int> ids) async {
+    await settingsRepository.update((s) => s.downloadQueueOrder = ids);
+    changes.value++;
+  }
+
+  static Future<void> forget(Set<int> ids) async {
+    if (!order.any(ids.contains)) return;
+    await setOrder([...order.where((id) => !ids.contains(id))]);
+  }
 
   static Future<void> putFirst(int id) =>
       setOrder([id, ...order.where((other) => other != id)]);

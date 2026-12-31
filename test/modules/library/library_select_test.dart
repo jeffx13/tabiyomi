@@ -184,7 +184,7 @@ void main() {
     await tester.tap(find.text('Download'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('All chapters'));
-    await shows('2 chapters of 1 title queued');
+    await shows('2 chapters queued');
     expect(db.downloads.countSync(), 2);
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('Undo'));

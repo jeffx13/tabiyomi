@@ -29,6 +29,7 @@ import '../../support/contrast.dart';
 import '../../support/lookup_client.dart';
 import '../../support/shots.dart';
 import '../../support/test_app.dart';
+import '../../support/test_db.dart';
 import 'card_frames.dart' show TestOptions, advance, closeCard;
 
 const _phone = Size(393, 852);
@@ -203,6 +204,8 @@ Future<void> _toEnd(WidgetTester tester) async {
 Finder _who(String id) => find.byKey(ValueKey('who-$id'));
 
 void main() {
+  setUp(openTestDb);
+
   var clipboard = '';
 
   final folder = Directory.systemTemp.createTempSync('lookup');

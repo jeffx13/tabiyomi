@@ -533,6 +533,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get incognito_mode => 'Режим инкогнито';
 
   @override
+  String get incognito => 'Инкогнито';
+
+  @override
   String get incognito_mode_description =>
       'Приостанавливает запись истории чтения';
 
@@ -1156,14 +1159,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get share => 'Поделиться';
 
   @override
-  String n_chapters(num n) {
+  String n_chapters(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n главы',
-      many: '$n глав',
-      few: '$n главы',
-      one: '$n глава',
+      other: '$nString главы',
+      many: '$nString глав',
+      few: '$nString главы',
+      one: '$nString глава',
     );
     return '$_temp0';
   }
@@ -1297,9 +1305,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get delete => 'Удалить';
 
   @override
-  String get start_downloading => 'Начать загрузку сейчас';
-
-  @override
   String get retry => 'Повторить';
 
   @override
@@ -1327,9 +1332,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get download_no_video => 'Источник не вернул видео для загрузки';
-
-  @override
-  String get download_source_timeout => 'Источник не ответил вовремя';
 
   @override
   String get cancel_all_downloads => 'Отменить все загрузки';
@@ -1651,26 +1653,18 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String n_episodes(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n эпизода',
-      many: '$n эпизодов',
-      few: '$n эпизода',
-      one: '$n эпизод',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String missing_episodes(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Не хватает $count эпизодов',
-      many: 'Не хватает $count эпизодов',
-      few: 'Не хватает $count эпизодов',
-      one: 'Не хватает $count эпизода',
+      other: '$nString эпизода',
+      many: '$nString эпизодов',
+      few: '$nString эпизода',
+      one: '$nString эпизод',
     );
     return '$_temp0';
   }
@@ -1704,6 +1698,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get novel => 'Ранобэ';
+
+  @override
+  String get novels => 'Новеллы';
 
   @override
   String get library_no_category_exist => 'У вас ещё нет категорий';
@@ -6528,6 +6525,30 @@ class AppLocalizationsRu extends AppLocalizations {
   String get unheard => 'Не прослушано';
 
   @override
+  String get mark_as_heard => 'Отметить прослушанным';
+
+  @override
+  String get mark_as_unheard => 'Отметить непрослушанным';
+
+  @override
+  String get bar_mark_heard => 'Прослушано';
+
+  @override
+  String get bar_mark_unheard => 'Не прослушано';
+
+  @override
+  String get marked_as_heard => 'Отмечено прослушанным';
+
+  @override
+  String get marked_as_unheard => 'Отмечено непрослушанным';
+
+  @override
+  String get mark_previous_as_heard => 'Отметить предыдущие прослушанными';
+
+  @override
+  String get mark_all_as_heard => 'Отметить всё прослушанным';
+
+  @override
   String get source_code_error_title => 'Код этого источника не выполнился';
 
   @override
@@ -6735,6 +6756,11 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String history_line_watched(String chapter) {
     return '$chapter, просмотрено';
+  }
+
+  @override
+  String history_line_heard(String chapter) {
+    return '$chapter, прослушано';
   }
 
   @override
@@ -11310,7 +11336,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String shown_of_all(int shown, int count) {
-    return '$shown из $count';
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$shownString из $countString';
   }
 
   @override
@@ -11759,6 +11792,107 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String waiting_until(String time) {
     return 'Ждёт до $time';
+  }
+
+  @override
+  String get waiting => 'Ожидает';
+
+  @override
+  String get queue => 'Очередь';
+
+  @override
+  String n_waiting(int count) {
+    return 'Ожидают: $count';
+  }
+
+  @override
+  String n_paused(int count) {
+    return 'На паузе: $count';
+  }
+
+  @override
+  String n_of_m_done(int done, int total) {
+    return 'Готово $done из $total';
+  }
+
+  @override
+  String goes_on_at(String time) {
+    return 'продолжится в $time';
+  }
+
+  @override
+  String tries_again_at(String time) {
+    return 'новая попытка в $time';
+  }
+
+  @override
+  String get use_mobile_data => 'Использовать мобильный интернет';
+
+  @override
+  String get download_over_mobile_data => 'Загрузить через мобильный интернет';
+
+  @override
+  String get retry_all => 'Повторить все';
+
+  @override
+  String retry_n(int count) {
+    return 'Повторить: $count';
+  }
+
+  @override
+  String get open_title => 'Открыть тайтл';
+
+  @override
+  String show_n_more(int count) {
+    return 'Показать ещё $count';
+  }
+
+  @override
+  String get you_are_here => 'Вы здесь';
+
+  @override
+  String get saved => 'Закладки';
+
+  @override
+  String n_missing(int count) {
+    return 'Не хватает: $count';
+  }
+
+  @override
+  String numbers_missing(String numbers) {
+    return 'Нет: $numbers';
+  }
+
+  @override
+  String numbers_missing_from_to(String first, String last) {
+    return 'Нет: с $first по $last';
+  }
+
+  @override
+  String chapter_hidden_by_filters(String chapter) {
+    return '$chapter: скрыто фильтрами';
+  }
+
+  @override
+  String chapter_not_listed_nearest(String chapter) {
+    return '$chapter: нет в списке. Это ближайшая запись.';
+  }
+
+  @override
+  String get queue_in_chapter_order => 'Расставить главы по порядку';
+
+  @override
+  String get download_queue_empty => 'Очередь пуста';
+
+  @override
+  String get delete_downloads_of_title => 'Удалить его загрузки';
+
+  @override
+  String get too_many_requests => 'Слишком много запросов';
+
+  @override
+  String downloads_go_on_at(String time) {
+    return 'Загрузки продолжатся сами в $time.';
   }
 
   @override

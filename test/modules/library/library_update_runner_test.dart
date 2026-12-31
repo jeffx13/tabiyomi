@@ -41,9 +41,16 @@ void main() {
     links = ['wifi'];
     asked.clear();
     db.writeTxnSync(
-      () => db.sources.putSync(
-        Source(id: 1, name: 'A', lang: 'en', isAdded: true),
-      ),
+      () => db.sources.putAllSync([
+        for (final kind in ItemType.values)
+          Source(
+            id: kind.index + 1,
+            name: 'A',
+            lang: 'en',
+            itemType: kind,
+            isAdded: true,
+          ),
+      ]),
     );
   });
 

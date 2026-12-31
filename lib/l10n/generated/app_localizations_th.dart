@@ -520,6 +520,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get incognito_mode => 'โหมดไม่ระบุตัวตน';
 
   @override
+  String get incognito => 'ไม่ระบุตัวตน';
+
+  @override
   String get incognito_mode_description => 'หยุดประวัติการอ่านชั่วคราว';
 
   @override
@@ -1121,11 +1124,16 @@ class AppLocalizationsTh extends AppLocalizations {
   String get share => 'แชร์';
 
   @override
-  String n_chapters(num n) {
+  String n_chapters(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n ตอน',
+      other: '$nString ตอน',
     );
     return '$_temp0';
   }
@@ -1256,9 +1264,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get delete => 'ลบ';
 
   @override
-  String get start_downloading => 'เริ่มดาวน์โหลด';
-
-  @override
   String get retry => 'ลองใหม่';
 
   @override
@@ -1286,9 +1291,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get download_no_video => 'แหล่งที่มาไม่ส่งวิดีโอที่ดาวน์โหลดได้มา';
-
-  @override
-  String get download_source_timeout => 'แหล่งที่มาตอบกลับไม่ทันเวลา';
 
   @override
   String get cancel_all_downloads => 'ยกเลิกการดาวน์โหลดทั้งหมด';
@@ -1606,17 +1608,12 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String n_episodes(int n) {
-    return '$n ตอน';
-  }
-
-  @override
-  String missing_episodes(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'ขาด $count ตอน',
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
     );
-    return '$_temp0';
+    final String nString = nNumberFormat.format(n);
+
+    return '$nString ตอน';
   }
 
   @override
@@ -1648,6 +1645,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get novel => 'นิยาย';
+
+  @override
+  String get novels => 'นิยาย';
 
   @override
   String get library_no_category_exist => 'คุณยังไม่ได้สร้างหมวดหมู่อะไรเลย';
@@ -6361,6 +6361,30 @@ class AppLocalizationsTh extends AppLocalizations {
   String get unheard => 'ยังไม่ได้ฟัง';
 
   @override
+  String get mark_as_heard => 'ทำเครื่องหมายว่าฟังแล้ว';
+
+  @override
+  String get mark_as_unheard => 'ทำเครื่องหมายว่ายังไม่ฟัง';
+
+  @override
+  String get bar_mark_heard => 'ฟังแล้ว';
+
+  @override
+  String get bar_mark_unheard => 'ยังไม่ฟัง';
+
+  @override
+  String get marked_as_heard => 'ทำเครื่องหมายว่าฟังแล้ว';
+
+  @override
+  String get marked_as_unheard => 'ทำเครื่องหมายว่ายังไม่ฟัง';
+
+  @override
+  String get mark_previous_as_heard => 'ทำเครื่องหมายก่อนหน้าว่าฟังแล้ว';
+
+  @override
+  String get mark_all_as_heard => 'ทำเครื่องหมายทั้งหมดว่าฟังแล้ว';
+
+  @override
   String get source_code_error_title => 'โค้ดของแหล่งนี้ไม่ทำงาน';
 
   @override
@@ -6565,6 +6589,11 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String history_line_watched(String chapter) {
     return '$chapter ดูแล้ว';
+  }
+
+  @override
+  String history_line_heard(String chapter) {
+    return '$chapter ฟังแล้ว';
   }
 
   @override
@@ -10902,7 +10931,14 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String shown_of_all(int shown, int count) {
-    return '$shown จาก $count';
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$shownString จาก $countString';
   }
 
   @override
@@ -11340,6 +11376,107 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String waiting_until(String time) {
     return 'รอจนถึง $time';
+  }
+
+  @override
+  String get waiting => 'รออยู่';
+
+  @override
+  String get queue => 'คิว';
+
+  @override
+  String n_waiting(int count) {
+    return 'รออยู่ $count';
+  }
+
+  @override
+  String n_paused(int count) {
+    return 'หยุดชั่วคราว $count';
+  }
+
+  @override
+  String n_of_m_done(int done, int total) {
+    return 'เสร็จ $done จาก $total';
+  }
+
+  @override
+  String goes_on_at(String time) {
+    return 'ทำต่อเวลา $time';
+  }
+
+  @override
+  String tries_again_at(String time) {
+    return 'ลองอีกครั้งเวลา $time';
+  }
+
+  @override
+  String get use_mobile_data => 'ใช้เน็ตมือถือ';
+
+  @override
+  String get download_over_mobile_data => 'ดาวน์โหลดด้วยเน็ตมือถือ';
+
+  @override
+  String get retry_all => 'ลองใหม่ทั้งหมด';
+
+  @override
+  String retry_n(int count) {
+    return 'ลองใหม่ $count';
+  }
+
+  @override
+  String get open_title => 'เปิดเรื่อง';
+
+  @override
+  String show_n_more(int count) {
+    return 'แสดงอีก $count';
+  }
+
+  @override
+  String get you_are_here => 'คุณอยู่ตรงนี้';
+
+  @override
+  String get saved => 'บันทึกไว้';
+
+  @override
+  String n_missing(int count) {
+    return 'ขาด $count';
+  }
+
+  @override
+  String numbers_missing(String numbers) {
+    return 'ขาด $numbers';
+  }
+
+  @override
+  String numbers_missing_from_to(String first, String last) {
+    return 'ขาด $first ถึง $last';
+  }
+
+  @override
+  String chapter_hidden_by_filters(String chapter) {
+    return '$chapter ถูกตัวกรองซ่อนไว้';
+  }
+
+  @override
+  String chapter_not_listed_nearest(String chapter) {
+    return 'ไม่มี$chapterในรายการ นี่คือรายการที่ใกล้ที่สุด';
+  }
+
+  @override
+  String get queue_in_chapter_order => 'เรียงตามลำดับตอน';
+
+  @override
+  String get download_queue_empty => 'ไม่มีอะไรในคิว';
+
+  @override
+  String get delete_downloads_of_title => 'ลบดาวน์โหลดของเรื่องนี้';
+
+  @override
+  String get too_many_requests => 'คำขอมากเกินไป';
+
+  @override
+  String downloads_go_on_at(String time) {
+    return 'การดาวน์โหลดจะทำต่อเองเวลา $time';
   }
 
   @override

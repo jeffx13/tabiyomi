@@ -50,13 +50,20 @@ void hearResponse(BaseResponse response, {required bool alert}) {
   sourceAnswered();
 }
 
-typedef SourceAnswer = ({String url, int status, bool challenged, bool alert});
+typedef SourceAnswer = ({
+  String url,
+  int status,
+  bool challenged,
+  bool alert,
+  String? retryAfter,
+});
 
 SourceAnswer answerOf(BaseResponse response, {required bool alert}) => (
   url: '${response.request?.url}',
   status: response.statusCode,
   challenged: isSiteCheck(response),
   alert: alert,
+  retryAfter: response.headers['retry-after'],
 );
 
 final _tellKey = Object();
@@ -85,6 +92,8 @@ class SourceRequestLog {
 
   int? status;
 
+  String? retryAfter;
+
   String? check;
 
   static SourceRequestLog? get _current =>
@@ -96,6 +105,7 @@ class SourceRequestLog {
   void _heard(SourceAnswer answer) {
     check = answer.challenged ? answer.url : null;
     status = answer.status >= 400 ? answer.status : null;
+    retryAfter = status == null ? null : answer.retryAfter;
   }
 }
 

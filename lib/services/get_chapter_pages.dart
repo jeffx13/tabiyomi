@@ -161,12 +161,8 @@ Future<GetChapterPagesModel> getChapterPages(
         pagesFromCache = true;
         pageUrls = cachedPages;
       } else if (downloaded == null) {
-        final source = getSource(
-          chapter.manga.value!.lang!,
-          chapter.manga.value!.source!,
-          chapter.manga.value!.sourceId,
-          installedOnly: true,
-        );
+        // Downloaded chapters must open without the extension
+        final source = sourceOf(chapter.manga.value!);
         if (source == null) throw const SourceNotInstalled();
         (Object, StackTrace)? failure;
         try {
