@@ -2320,6 +2320,12 @@ abstract class AppLocalizations {
   /// **'The files themselves will not be deleted, so a rescan can bring them back.'**
   String get local_chapters_files_stay;
 
+  /// No description provided for @imported_chapters_files_stay.
+  ///
+  /// In en, this message translates to:
+  /// **'The chapters leave your library. Their files stay on this device.'**
+  String get imported_chapters_files_stay;
+
   /// No description provided for @default0.
   ///
   /// In en, this message translates to:

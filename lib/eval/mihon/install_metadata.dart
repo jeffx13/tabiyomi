@@ -204,3 +204,40 @@ List<dynamic> filtersFromJson(List<dynamic> json) {
     }
   }).toList();
 }
+
+List<Map<String, Object?>> mihonFiltersOf(List<dynamic> filters) => [
+  for (final filter in filters)
+    if (filter case GroupFilter(:final name, :final state))
+      {'name': name, 'stateList': mihonFiltersOf(state), 'type': 'GroupFilter'}
+    else
+      ?_mihonFilterOf(filter),
+];
+
+Map<String, Object?>? _mihonFilterOf(dynamic filter) => switch (filter) {
+  TextFilter(:final name, :final state) => {
+    'name': name,
+    'stateString': state,
+    'type': 'TextFilter',
+  },
+  CheckBoxFilter(:final name, :final state) => {
+    'name': name,
+    'stateBoolean': state,
+    'type': 'CheckBoxFilter',
+  },
+  TriStateFilter(:final name, :final state) => {
+    'name': name,
+    'stateInt': state,
+    'type': 'TriStateFilter',
+  },
+  SelectFilter(:final name, :final state) => {
+    'name': name,
+    'stateInt': state,
+    'type': 'SelectFilter',
+  },
+  SortFilter(:final name, :final state) => {
+    'name': name,
+    'stateSort': {'ascending': state.ascending, 'index': state.index},
+    'type': 'SortFilter',
+  },
+  _ => null,
+};

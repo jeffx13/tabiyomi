@@ -5,8 +5,6 @@ import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/backup_decoder.dart';
 
-/// Reads the single entry of [bytes] as a backup is read, returning what it
-/// throws.
 Object _readError(List<int> bytes, {String? password}) {
   try {
     final archive = ZipDecoder().decodeBytes(bytes, password: password);

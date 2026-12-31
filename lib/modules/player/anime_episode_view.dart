@@ -87,15 +87,14 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
   @override
   void initState() {
     super.initState();
-    if (widget.kept) {
-      _tellWithoutPage();
-    } else {
+    if (!widget.kept) {
       _openPages++;
       _continuing = ReaderChapterNavigation.isNavigatingToChapter;
     }
     if (_listLoading) unawaited(_loadList());
     unawaited(_readHeightCap());
     _fromElsewhere();
+    if (!_askingElsewhere) _tellWithoutPage();
     WidgetsBinding.instance.addPostFrameCallback((_) => VideosForPage.taken());
   }
 
@@ -132,6 +131,7 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
         if (copyIn(other, episode) case final found?) _playFrom(found);
         _askingElsewhere = false;
       });
+      _tellWithoutPage();
     }());
   }
 
@@ -146,6 +146,7 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
   }
 
   void _tellWithoutPage() {
+    if (!widget.kept) return;
     void failed(String said) => widget.session.failed(
       said,
       retry: () => ref.invalidate(getVideoListProvider(episode: episode)),

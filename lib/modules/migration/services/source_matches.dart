@@ -195,7 +195,6 @@ class SourceMatches extends ChangeNotifier {
     required this.manga,
     required this.sources,
     this.place,
-    this.atOnce = 3,
   });
 
   final WidgetRef ref;
@@ -203,7 +202,7 @@ class SourceMatches extends ChangeNotifier {
   final List<Source> sources;
 
   final ChapterPlace? place;
-  final int atOnce;
+  static const _atOnce = 3;
 
   final found = <SourceMatch>[];
   final searching = <Source>[];
@@ -244,7 +243,7 @@ class SourceMatches extends ChangeNotifier {
   }
 
   void _start() {
-    while (_running < atOnce && _waiting.isNotEmpty) {
+    while (_running < _atOnce && _waiting.isNotEmpty) {
       _running++;
       unawaited(_ask(_waiting.removeAt(0), _round));
     }

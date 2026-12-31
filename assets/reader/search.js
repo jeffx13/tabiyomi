@@ -6,7 +6,7 @@ import { changed } from './turns.js'
 import { searchLoadedOnly } from './web-book.js'
 
 const notLoaded = (book, among) =>
-    [...book.failed ?? [], ...book.locked ?? []].filter(among).sort((a, b) => a - b)
+    [...new Set([...book.failed ?? [], ...book.locked ?? []])].filter(among).sort((a, b) => a - b)
 
 export let searchStop = null
 

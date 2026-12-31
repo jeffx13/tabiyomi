@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `decode_entities`, `extract_resources_from_archive`, `extract_resources_with_content_from_bytes`, `extract_resources_with_content`, `own_heading`, `parse_epub_with_doc`, `toc_names_by_spine`
+// These functions are ignored because they are not marked as `pub`: `decode_entities`, `images_of_file`, `images_of`, `own_heading`, `parse_epub_with_doc`, `toc_names_by_spine`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`
 
 Future<EpubNovel> parseEpubFromPath({
@@ -66,7 +66,6 @@ class EpubNovel {
   final String? artist;
   final List<EpubChapter> chapters;
   final List<EpubResource> images;
-  final List<EpubResource> stylesheets;
 
   const EpubNovel({
     required this.name,
@@ -76,7 +75,6 @@ class EpubNovel {
     this.artist,
     required this.chapters,
     required this.images,
-    required this.stylesheets,
   });
 
   @override
@@ -87,8 +85,7 @@ class EpubNovel {
       author.hashCode ^
       artist.hashCode ^
       chapters.hashCode ^
-      images.hashCode ^
-      stylesheets.hashCode;
+      images.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -101,8 +98,7 @@ class EpubNovel {
           author == other.author &&
           artist == other.artist &&
           chapters == other.chapters &&
-          images == other.images &&
-          stylesheets == other.stylesheets;
+          images == other.images;
 }
 
 class EpubResource {

@@ -21,7 +21,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/local_books/local_folder_providers.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
-import '../support/test_app.dart';
+import '../../support/test_app.dart';
 
 const _goodUrl = 'https://example.invalid/index.json';
 const _deadUrl = 'https://example.invalid/gone.json';
@@ -69,6 +69,7 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: testTheme(brightness: brightness ?? Brightness.dark),
+          // main.dart mounts it in builder, with no Navigator or Overlay above
           home: const SizedBox.shrink(),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
@@ -612,6 +613,7 @@ class _StubLocalFolders extends LocalFoldersState {
 }
 
 class _StubHideItems extends HideItemsState {
+  /// Static because the autoDispose provider is rebuilt when read
   static List<String>? lastSet;
 
   @override

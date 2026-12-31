@@ -47,8 +47,9 @@ typedef BangumiEntry = ({
 const _chainLimit = 40;
 
 Future<List<BangumiEntry>> bangumiSeasonChain(int id) async {
+  final client = http.Client();
   Future<Object?> get(String path) async {
-    final response = await http
+    final response = await client
         .get(Uri.https('api.bgm.tv', path), headers: bangumiHeaders)
         .timeout(_limit);
     if (response.statusCode != 200) {
@@ -60,29 +61,36 @@ Future<List<BangumiEntry>> bangumiSeasonChain(int id) async {
   final known = {id};
   final next = [id];
   final chain = <BangumiEntry>[];
-  while (next.isNotEmpty) {
-    final at = next.removeAt(0);
-    final subject = await get('/v0/subjects/$at') as Map;
-    final episodes = subject['eps'] as int? ?? 0;
-    chain.add((
-      id: at,
-      name: subject['name'] as String? ?? '',
-      chinese: subject['name_cn'] as String? ?? '',
-      platform: subject['platform'] as String? ?? '',
-      episodes: episodes,
-      day: _day(subject['date']),
-    ));
-    for (final related in await get('/v0/subjects/$at/subjects') as List) {
-      if (related
-          case {
-            'id': final int other,
-            'type': bangumiAnime,
-            'relation': '续集' || '前传',
-          }
-          when known.length < _chainLimit && known.add(other)) {
-        next.add(other);
+  try {
+    while (next.isNotEmpty) {
+      final at = next.removeAt(0);
+      final [subject, relations] = await Future.wait([
+        get('/v0/subjects/$at'),
+        get('/v0/subjects/$at/subjects'),
+      ]);
+      subject as Map;
+      chain.add((
+        id: at,
+        name: subject['name'] as String? ?? '',
+        chinese: subject['name_cn'] as String? ?? '',
+        platform: subject['platform'] as String? ?? '',
+        episodes: subject['eps'] as int? ?? 0,
+        day: _day(subject['date']),
+      ));
+      for (final related in relations as List) {
+        if (related
+            case {
+              'id': final int other,
+              'type': bangumiAnime,
+              'relation': '续集' || '前传',
+            }
+            when known.length < _chainLimit && known.add(other)) {
+          next.add(other);
+        }
       }
     }
+  } finally {
+    client.close();
   }
   return chain..sort(
     (a, b) => (a.day ?? DateTime(9999)).compareTo(b.day ?? DateTime(9999)),

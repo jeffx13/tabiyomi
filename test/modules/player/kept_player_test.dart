@@ -8,6 +8,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/modules/cast/cast_controller.dart';
 import 'package:mangayomi/modules/cast/casting.dart';
@@ -15,6 +16,7 @@ import 'package:mangayomi/modules/main_view/widgets/listening_bar.dart';
 import 'package:mangayomi/modules/player/anime_stream_page.dart';
 import 'package:mangayomi/modules/player/mixins/anime_player_session_mixin.dart';
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
+import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/modules/player/widgets/player_title.dart';
 import 'package:mangayomi/modules/player/widgets/sound_page.dart';
 import 'package:mangayomi/modules/reader_common/word_place.dart';
@@ -687,6 +689,48 @@ void main() {
       await page.close();
     },
   );
+
+  testWidgets('from the bar, only the source picked for the series is asked', (
+    tester,
+  ) async {
+    final page = await _book(
+      tester,
+      seed: () {
+        final other = isar.mangas.getSync(1)!
+          ..id = 3
+          ..source = 'Other'
+          ..sourceId = 3;
+        isar.sources.putSync(
+          Source(
+            id: 3,
+            name: 'Other',
+            lang: 'en',
+            isAdded: true,
+            itemType: ItemType.anime,
+          ),
+        );
+        isar.mangas.putSync(other);
+        final copy = Chapter(id: 32, mangaId: 3, name: 'Episode 2', url: '/o2');
+        isar.chapters.putSync(copy..manga.value = other);
+        copy.manga.saveSync();
+      },
+    );
+    await page.leave(paused: true);
+    SeriesPicks.of(1).elsewhere = 3;
+    page.asked.clear();
+    ProviderScope.containerOf(
+      tester.element(find.byType(ListeningBar)),
+      listen: false,
+    ).read(listeningMemoryProvider.notifier).keepLast((
+      chapterId: 2,
+      place: const {},
+    ));
+    await page.settle();
+    await tester.tap(find.byTooltip('Play'));
+    await page.until(() => page.players.length == 2);
+    expect(page.asked, [32]);
+    await page.close();
+  });
 
   testWidgets('after the app was closed the bar is there, paused, and plays on '
       'without a page', (tester) async {

@@ -69,7 +69,6 @@ class ShioriListRow extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.subtitleIcon,
-    this.subtitleEnd,
     this.detail,
     this.progress,
     this.trailing,
@@ -87,8 +86,6 @@ class ShioriListRow extends StatelessWidget {
   final String? subtitle;
 
   final IconData? subtitleIcon;
-
-  final String? subtitleEnd;
 
   final String? detail;
 
@@ -141,16 +138,14 @@ class ShioriListRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: tokens.text.row.copyWith(color: titleColor),
                     ),
-                    for (final (icon, line, end) in [
-                      if (subtitle != null)
-                        (subtitleIcon, subtitle!, subtitleEnd),
-                      if (detail != null) (null, detail!, null),
+                    for (final (icon, line) in [
+                      if (subtitle != null) (subtitleIcon, subtitle!),
+                      if (detail != null) (null, detail!),
                     ])
                       if (line.isNotEmpty)
                         _line(
                           icon,
                           line,
-                          end,
                           tokens.text.meta,
                           c.fgMuted,
                           scaler: MediaQuery.textScalerOf(context),
@@ -191,7 +186,6 @@ class ShioriListRow extends StatelessWidget {
   Widget _line(
     IconData? icon,
     String line,
-    String? end,
     TextStyle style,
     Color color, {
     required TextScaler scaler,
@@ -202,27 +196,22 @@ class ShioriListRow extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: style.copyWith(color: color),
     );
-    if (end == null && icon == null) return text;
+    if (icon == null) return text;
     return Row(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: icon == null
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (icon != null)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: ShioriSpace.s4),
-            child: Text.rich(
-              WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: Icon(icon, size: style.fontSize, color: color),
-              ),
-              style: style,
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: ShioriSpace.s4),
+          child: Text.rich(
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Icon(icon, size: style.fontSize, color: color),
             ),
+            style: style,
           ),
+        ),
         Flexible(child: text),
-        if (end != null)
-          Text(end, maxLines: 1, style: style.copyWith(color: color)),
       ],
     );
   }

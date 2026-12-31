@@ -1277,6 +1277,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get local_chapters_files_stay => '文件本身不会被删除，重新扫描后可能会再次出现。';
 
   @override
+  String get imported_chapters_files_stay => '这些章节会从书库中移除，文件仍保留在此设备上。';
+
+  @override
   String get default0 => '默认';
 
   @override

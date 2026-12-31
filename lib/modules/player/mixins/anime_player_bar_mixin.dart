@@ -15,6 +15,7 @@ import 'package:mangayomi/modules/player/mixins/anime_player_settings_mixin.dart
 import 'package:mangayomi/modules/player/mixins/anime_sleep_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_track_selection_mixin.dart';
 import 'package:mangayomi/modules/player/providers/anime_player_controller_provider.dart';
+import 'package:mangayomi/modules/player/utils/player_lock.dart';
 import 'package:mangayomi/modules/player/utils/audio_track_label.dart';
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
 import 'package:mangayomi/modules/player/utils/player_labels.dart';
@@ -132,9 +133,9 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   void openSpeed() => unawaited(
     _overBar(
       SpeedPanel(
-        speed: settingsPlaybackSpeed,
+        speed: playbackSpeed,
         usual: ref.read(defaultPlayBackSpeedStateProvider),
-        onSet: (speed) => unawaited(settingsSetPlaybackSpeed(speed)),
+        onSet: (speed) => unawaited(chooseSpeed(speed)),
         onDrag: (speed) => unawaited(setPlaybackSpeed(speed)),
       ),
     ),
@@ -148,17 +149,17 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
     stops: sleepStops,
     after: sleepStopsAfter,
     onSet: setSleep,
-    episodes: controlsHasPicture,
+    episodes: !soundOnly,
   );
 
   double get _speedShown {
-    final set = settingsPlaybackSpeed.value;
+    final set = playbackSpeed.value;
     if (!_sound || backgroundRemote != null) return set;
-    final rate = mpvBridgePlayer.state.rate;
+    final rate = player.state.rate;
     return rate > set ? rate : set;
   }
 
-  bool get _sound => !isTv && !controlsHasPicture;
+  bool get _sound => !isTv && soundOnly;
 
   BarOf get _bar => _sound ? BarOf.audio : BarOf.player;
 
@@ -169,15 +170,15 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
     builder: (context, ref, _) {
       final told = _told(ref.watch);
       return StreamBuilder<double>(
-        stream: mpvBridgePlayer.stream.rate,
+        stream: player.stream.rate,
         builder: (context, _) => StreamBuilder<Track>(
-          stream: mpvBridgePlayer.stream.track,
+          stream: player.stream.track,
           builder: (context, _) => ListenableBuilder(
             listenable: Listenable.merge([
               seriesPicks,
-              mpvCustomButton,
-              selectedVideoPrefs,
-              settingsPlaybackSpeed,
+              customButton,
+              selectedVideo,
+              playbackSpeed,
               playerSleep.said,
               fileChapters.changes,
             ]),
@@ -191,10 +192,10 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   _Told _told(S Function<S>(ProviderListenable<S> provider) read) => (
     skipLength: read(defaultSkipIntroLengthStateProvider),
     fullscreen: read(fullscreenProvider),
-    comments: read(episodeDanmakuProvider(settingsEpisode)),
+    comments: read(episodeDanmakuProvider(episode)),
     commentsOn: read(danmakuOptionsStateProvider.select((o) => o.enabled)),
     lineButtons: read(learningProvider.select((o) => o.lineButtons)),
-    elsewhere: read(danmakuElsewhereProvider(settingsEpisode)) > 0,
+    elsewhere: read(danmakuElsewhereProvider(episode)) > 0,
   );
 
   List<ShioriBarAction> _actions(BuildContext context, _Told told) {
@@ -225,9 +226,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
             id: id,
             icon: Icon(icon),
             label: label,
-            onPressed: noLines
-                ? null
-                : () => unawaited(settingsLines.stepLine(step)),
+            onPressed: noLines ? null : () => unawaited(lines.stepLine(step)),
           ),
       if (!isDesktop && _sound)
         ShioriBarAction(
@@ -262,7 +261,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
         id: 'speed',
         icon: const Icon(Symbols.slow_motion_video_rounded),
         value: speedText(_speedShown),
-        on: _speedShown == settingsPlaybackSpeed.value ? null : true,
+        on: _speedShown == playbackSpeed.value ? null : true,
         label: l10n.speed,
         tooltip: l10n.playback_speed,
         onPressed: openSpeed,
@@ -323,7 +322,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   void stepFrame(String command) {
-    if (mpvBridgePlayer.platform case final NativePlayer mpv) {
+    if (player.platform case final NativePlayer mpv) {
       unawaited(mpv.command([command]));
     }
   }
@@ -334,7 +333,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   @override
   void lockPlayer() {
     HapticFeedback.lightImpact();
-    controlsIsLocked.value = true;
+    playerLocked.value = true;
   }
 
   @override
@@ -344,7 +343,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
 
   @override
   ShioriBarAction? skipAction(BuildContext context, int skipLength) {
-    final ActiveCustomButton? custom = mpvCustomButton.value;
+    final ActiveCustomButton? custom = customButton.value;
     if (!(custom?.visible ?? true)) return null;
     final title = custom?.currentTitle;
     final seconds = title == null ? skipLength : titleSeconds(title);
@@ -356,7 +355,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
       tooltip: seconds == null
           ? title
           : context.l10n.shortcut_seek_forward(seconds),
-      onPressed: custom?.onPress ?? () => unawaited(mpvSeekBy(skipLength)),
+      onPressed: custom?.onPress ?? () => unawaited(seekBy(skipLength)),
       onHold:
           custom?.onLongPress ??
           () => unawaited(
@@ -407,7 +406,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   bool get hasBookChapters =>
       fileChapters.apply ||
       controlsHasNextEpisode ||
-      mpvStreamController.hasPreviousEpisode ||
+      streamController.hasPreviousEpisode ||
       placeInBook.of > 1;
 
   VoidCallback? castEpisodes(BuildContext context) => _sound && hasBookChapters
@@ -416,13 +415,13 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
           showChapterListPanel(
             context,
             title: context.l10n.episodes,
-            chapter: settingsEpisode,
+            chapter: episode,
             onPick: goToEpisode,
           ),
         );
 
   Listenable get castSkipChanges =>
-      Listenable.merge([seriesPicks, mpvCustomButton]);
+      Listenable.merge([seriesPicks, customButton]);
 
   ShioriBarAction? castSkip(BuildContext context) {
     final int length =
@@ -438,15 +437,15 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
       label: context.l10n.player_skip,
       tooltip: context.l10n.shortcut_seek_forward(seconds),
       onPressed: () => backgroundRemote?.skip(Duration(seconds: seconds)),
-      onHold: mpvCustomButton.value == null ? action.onHold : null,
+      onHold: customButton.value == null ? action.onHold : null,
     );
   }
 
   Widget castSpeedPanel() => SpeedPanel(
-    speed: settingsPlaybackSpeed,
+    speed: playbackSpeed,
     usual: ref.read(defaultPlayBackSpeedStateProvider),
     onSet: (speed) {
-      unawaited(settingsSetPlaybackSpeed(speed));
+      unawaited(chooseSpeed(speed));
       backgroundRemote?.setSpeed(speed);
     },
     onDrag: (speed) => unawaited(setPlaybackSpeed(speed)),
@@ -457,11 +456,11 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
     context,
     title: context.l10n.chapters,
     child: ListenableBuilder(
-      listenable: skipTotal,
+      listenable: total,
       builder: (panel, _) => BookChapters(
-        episode: settingsEpisode,
+        episode: episode,
         chapters: fileChapters,
-        player: mpvBridgePlayer,
+        player: player,
         sleep: sleepPlace,
         onOpen: goToEpisode,
         onPlay: playFrom,
@@ -485,7 +484,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
       seriesPicks.keepSearched('soundText', shown ? {'on': true} : null);
 
   vid.Track? get _givenText {
-    final tracks = firstVideoForTracks.subtitles ?? const <vid.Track>[];
+    final tracks = firstVideo.subtitles ?? const <vid.Track>[];
     return findPreferredSourceSubtitleTrack(tracks) ?? tracks.firstOrNull;
   }
 
@@ -493,8 +492,8 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   void openBookText() => unawaited(
     showBookTextOptions(
       context,
-      playing: settingsEpisode,
-      sound: firstVideoForTracks,
+      playing: episode,
+      sound: firstVideo,
       given: _givenText,
       place: () => placeInFile,
       shown: _readsText,
@@ -502,19 +501,18 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
     ),
   );
 
-  void openBookTextSources() => unawaited(
-    addBookText(context, settingsEpisode, place: () => placeInFile),
-  );
+  void openBookTextSources() =>
+      unawaited(addBookText(context, episode, place: () => placeInFile));
 
   void _seekSound(Duration to) {
     final away = backgroundRemote;
-    away == null ? mpvBridgePlayer.seek(to) : away.seek(to);
+    away == null ? player.seek(to) : away.seek(to);
   }
 
   void playFrom(Duration place) {
     final away = backgroundRemote;
     skipSeek(place);
-    away == null ? unawaited(mpvBridgePlayer.play()) : away.play();
+    away == null ? unawaited(player.play()) : away.play();
   }
 
   VoidCallback _holdVoice() {
@@ -524,14 +522,13 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
       away.pause();
       return away.play;
     }
-    if (!mpvBridgePlayer.state.playing) return () {};
-    unawaited(mpvBridgePlayer.pause());
-    return () => unawaited(mpvBridgePlayer.play());
+    if (!player.state.playing) return () {};
+    unawaited(player.pause());
+    return () => unawaited(player.play());
   }
 
   SoundText? _textPage(bool locked) {
     if (!_readsText) return null;
-    final episode = settingsEpisode;
     final manga = episode.manga.value!;
     final l10n = context.l10n;
     final top = topButtonBar(
@@ -571,9 +568,9 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
       top: locked ? IgnorePointer(child: top) : top,
       area: BookTextArea(
         chapter: episode,
-        sound: firstVideoForTracks,
+        sound: firstVideo,
         given: _givenText,
-        positions: mpvBridgePlayer.stream.position,
+        positions: player.stream.position,
         place: () => placeInFile,
         onSeek: _seekSound,
         onHold: _holdVoice,
@@ -592,12 +589,12 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   }) => SoundPage(
     text: _textPage,
     textChanges: seriesPicks,
-    episode: settingsEpisode,
+    episode: episode,
     chapters: fileChapters,
-    player: mpvBridgePlayer,
+    player: player,
     place: () => placeInFile,
     dragged: dragged,
-    speed: settingsPlaybackSpeed,
+    speed: playbackSpeed,
     sleepMark: sleepMark,
     top: top,
     buttons: buttons,
@@ -610,8 +607,8 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   List<ShioriBarAction> _trackActions(BuildContext context) {
     final l10n = context.l10n;
     final quality = shortQualityLabel(
-      selectedVideoPrefs.value?.videoTrack?.title ??
-          trackVideos.firstOrNull?.quality ??
+      selectedVideo.value?.videoTrack?.title ??
+          videos.firstOrNull?.quality ??
           '',
     );
     final audio = effectiveAudioTrack;
@@ -620,7 +617,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
         audio.id != 'no' &&
         !const ['', 'None'].contains(audioTrackLabel(audio));
     return [
-      if (trackVideos.length > 1 && !(_sound && isLocalForTracks))
+      if (videos.length > 1 && !(_sound && isLocal))
         ShioriBarAction(
           id: 'quality',
           icon: const Icon(Symbols.hd_rounded),
@@ -638,8 +635,8 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
       if (_sound
           ? settingsSeveralAudios
           : named ||
-                mpvBridgePlayer.state.tracks.audio.length > 1 ||
-                trackVideos.any((v) => (v.audios?.length ?? 0) > 1))
+                player.state.tracks.audio.length > 1 ||
+                videos.any((v) => (v.audios?.length ?? 0) > 1))
         ShioriBarAction(
           id: 'audio',
           icon: const Icon(Symbols.graphic_eq_rounded),
@@ -676,9 +673,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
     if (_sound) {
       return Row(
         children: [
-          CustomMaterialDesktopVolumeButton(
-            controller: controlsVideoController,
-          ),
+          CustomMaterialDesktopVolumeButton(controller: videoController),
           Expanded(child: mobileBottomButtonBar(context)),
         ],
       );
@@ -695,18 +690,16 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
               children: [
                 previousOrNextButton(next: false),
                 desktopSeekButton(context, -skipDuration),
-                CustomPlayOrPauseButton(controller: controlsVideoController),
+                CustomPlayOrPauseButton(controller: videoController),
                 desktopSeekButton(context, skipDuration),
                 previousOrNextButton(next: true),
-                CustomMaterialDesktopVolumeButton(
-                  controller: controlsVideoController,
-                ),
+                CustomMaterialDesktopVolumeButton(controller: videoController),
                 ValueListenableBuilder(
-                  valueListenable: controlsTempPosition,
+                  valueListenable: tempPosition,
                   builder: (context, value, child) =>
                       CustomMaterialDesktopPositionIndicator(
                         delta: value,
-                        controller: controlsVideoController,
+                        controller: videoController,
                       ),
                 ),
                 chapterMarkWidget(),
@@ -748,13 +741,13 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   Widget _tvPills(BuildContext context) => PlayerShortcutPills(
-    videos: trackVideos,
-    video: selectedVideoPrefs,
-    player: mpvBridgePlayer,
+    videos: videos,
+    video: selectedVideo,
+    player: player,
     subtitleTrack: () => effectiveSubtitleTrack,
     audioTrack: () => effectiveAudioTrack,
-    playbackSpeed: settingsPlaybackSpeed,
-    fit: settingsFit,
+    playbackSpeed: playbackSpeed,
+    fit: fit,
     onQuality: (context) =>
         openPlayerSettings(context, section: PlayerSection.quality),
     onSubtitles: (context) =>
@@ -772,7 +765,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
       defaultSkipIntroLengthStateProvider,
     );
     return ListenableBuilder(
-      listenable: Listenable.merge([seriesPicks, mpvCustomButton]),
+      listenable: Listenable.merge([seriesPicks, customButton]),
       builder: (context, _) {
         final action = skipAction(
           context,
@@ -781,7 +774,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
         if (action == null) return const SizedBox.shrink();
         return PlayerPillButton(
           icon: Symbols.fast_forward_rounded,
-          label: mpvCustomButton.value?.currentTitle ?? action.value,
+          label: customButton.value?.currentTitle ?? action.value,
           tooltip: action.name,
           onTap: action.onPressed!,
           onLongPress: action.onHold,
@@ -793,8 +786,8 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   Widget danmakuButton() => riv.Consumer(
     builder: (context, ref, _) {
       const gap = EdgeInsets.symmetric(horizontal: ShioriSpace.s4);
-      final provider = getDanmakuProvider(episode: settingsEpisode);
-      final comments = ref.watch(episodeDanmakuProvider(settingsEpisode));
+      final provider = getDanmakuProvider(episode: episode);
+      final comments = ref.watch(episodeDanmakuProvider(episode));
       if (comments.hasError) {
         return Padding(
           padding: gap,
@@ -813,8 +806,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
           ),
         );
       }
-      final elsewhere =
-          ref.watch(danmakuElsewhereProvider(settingsEpisode)) > 0;
+      final elsewhere = ref.watch(danmakuElsewhereProvider(episode)) > 0;
       final on = ref.watch(
         danmakuOptionsStateProvider.select((o) => o.enabled),
       );

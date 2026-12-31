@@ -3332,7 +3332,6 @@ impl SseDecode for crate::api::epub::EpubNovel {
         let mut var_artist = <Option<String>>::sse_decode(deserializer);
         let mut var_chapters = <Vec<crate::api::epub::EpubChapter>>::sse_decode(deserializer);
         let mut var_images = <Vec<crate::api::epub::EpubResource>>::sse_decode(deserializer);
-        let mut var_stylesheets = <Vec<crate::api::epub::EpubResource>>::sse_decode(deserializer);
         return crate::api::epub::EpubNovel {
             name: var_name,
             cover: var_cover,
@@ -3341,7 +3340,6 @@ impl SseDecode for crate::api::epub::EpubNovel {
             artist: var_artist,
             chapters: var_chapters,
             images: var_images,
-            stylesheets: var_stylesheets,
         };
     }
 }
@@ -4996,7 +4994,6 @@ impl flutter_rust_bridge::IntoDart for crate::api::epub::EpubNovel {
             self.artist.into_into_dart().into_dart(),
             self.chapters.into_into_dart().into_dart(),
             self.images.into_into_dart().into_dart(),
-            self.stylesheets.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5943,7 +5940,6 @@ impl SseEncode for crate::api::epub::EpubNovel {
         <Option<String>>::sse_encode(self.artist, serializer);
         <Vec<crate::api::epub::EpubChapter>>::sse_encode(self.chapters, serializer);
         <Vec<crate::api::epub::EpubResource>>::sse_encode(self.images, serializer);
-        <Vec<crate::api::epub::EpubResource>>::sse_encode(self.stylesheets, serializer);
     }
 }
 

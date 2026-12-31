@@ -1288,6 +1288,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'ファイル自体は削除されないため、再スキャンすると再び表示されることがあります。';
 
   @override
+  String get imported_chapters_files_stay =>
+      'チャプターはライブラリから削除されますが、ファイルはこの端末に残ります。';
+
+  @override
   String get default0 => 'デフォルト';
 
   @override

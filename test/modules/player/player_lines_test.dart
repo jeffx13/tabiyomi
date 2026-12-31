@@ -163,6 +163,25 @@ void main() {
     },
   );
 
+  test('a second file from an earlier visit has its lines', () async {
+    final folder = testFolder();
+    await SeriesPicks.load(File('${folder.path}/picks.json'));
+    final file = File('${folder.path}/kept.srt')
+      ..writeAsStringSync(
+        '1\n00:00:01,000 --> 00:00:02,000\nOne\n\n'
+        '2\n00:00:03,000 --> 00:00:04,000\nTwo\n',
+      );
+    final picks = SeriesPicks.of(2);
+    final found = SubtitleTrack.uri(file.path, title: 'Found');
+    await lines(_Mpv([]), picks: picks).addSecond(found);
+    await picks.keepSubtitle(1, file.readAsBytesSync(), found, second: true);
+
+    final own = lines(_Mpv([track(1, 'eng')]), picks: picks);
+    await follow(own);
+    expect(own.around('Two', second: true), 'One\nTwo');
+    await SeriesPicks.flush();
+  });
+
   test('a tap on a word alone has the app draw the first line', () async {
     final mpv = _Mpv([track(1, 'eng')]);
     options.tapSubtitle = true;

@@ -1391,6 +1391,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'لن تُحذف الملفات نفسها، لذا يمكن لإعادة الفحص أن تعيدها.';
 
   @override
+  String get imported_chapters_files_stay =>
+      'ستُزال الفصول من مكتبتك، وتبقى ملفاتها على هذا الجهاز.';
+
+  @override
   String get default0 => 'الافتراضي';
 
   @override

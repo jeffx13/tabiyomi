@@ -10,8 +10,8 @@ import 'package:mangayomi/providers/theme_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-import '../support/pump_until.dart';
-import '../support/test_db.dart';
+import '../../support/pump_until.dart';
+import '../../support/test_db.dart';
 
 Future<Uint8List> _cover(Color color) async {
   final recorder = ui.PictureRecorder();

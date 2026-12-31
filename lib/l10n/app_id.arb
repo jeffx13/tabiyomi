@@ -365,6 +365,7 @@
   "add_chapters": "Tambahkan Bab",
   "delete_chapters": "Hapus dari perpustakaan?",
   "local_chapters_files_stay": "File-nya sendiri tidak dihapus, jadi pemindaian ulang bisa memunculkannya lagi.",
+  "imported_chapters_files_stay": "Bab-bab ini keluar dari perpustakaanmu. File-nya tetap ada di perangkat ini.",
   "default0": "Bawaan",
   "total_chapters": "Total Bab",
   "total_episodes": "Total episode",

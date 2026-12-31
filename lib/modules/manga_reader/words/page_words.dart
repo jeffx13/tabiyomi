@@ -8,6 +8,7 @@ import 'package:mangayomi/modules/lookup/page_lookup.dart';
 import 'package:mangayomi/modules/lookup/translations.dart';
 import 'package:mangayomi/modules/manga_reader/managers/reader_position.dart';
 import 'package:mangayomi/modules/manga_reader/utils/page_image.dart';
+import 'package:mangayomi/modules/reader_common/word_at.dart';
 import 'package:mangayomi/modules/manga_reader/words/bubble_words.dart';
 import 'package:mangayomi/modules/manga_reader/words/page_texts.dart';
 import 'package:mangayomi/modules/manga_reader/words/picture_view.dart';

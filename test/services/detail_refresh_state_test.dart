@@ -493,7 +493,7 @@ void main() {
             _image,
           );
         }
-        expect(pages.isLocaleList, [true]);
+        expect(pages.localImagePaths, [isNotNull]);
       },
     );
   }

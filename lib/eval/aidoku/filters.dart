@@ -120,120 +120,54 @@ Object? _appFilterOf(AidokuFilter filter) {
   }
 }
 
-String _filterId(dynamic f, List<AidokuFilter> declared) {
-  final type = f.type as String?;
-  final name = (f.name as String?) ?? '';
-  const ignoredTypes = {
-    'TextFilter',
-    'SelectFilter',
-    'GroupFilter',
-    'CheckBox',
-    'CheckBoxFilter',
-    'TriState',
-    'SortFilter',
-    'HeaderFilter',
-    'SeparatorFilter',
-    'SelectOption',
-  };
-  if (type != null && type.isNotEmpty && !ignoredTypes.contains(type)) {
-    return type;
-  }
-  final lower = name.toLowerCase();
-  for (final filter in declared) {
-    if (filter.title?.toLowerCase() == lower ||
-        filter.id.toLowerCase() == lower) {
-      return filter.id;
-    }
-  }
-  if (lower == 'author/artist' || lower == 'author') return 'author';
-  if (lower == 'artist') return 'artist';
-  if (lower == 'sort') return 'sort';
-  return lower;
-}
+List<AidokuFilterValue> aidokuValuesOf(List<dynamic> filters) => [
+  for (final filter in filters) ?_valueOf(filter),
+];
 
-List<AidokuFilterValue> aidokuValuesOf(
-  List<dynamic> filters,
-  List<AidokuFilter> declared,
-) {
-  final result = <AidokuFilterValue>[];
-  for (final f in filters) {
-    if (f is m_filter.SelectFilter) {
-      final filterId = _filterId(f, declared);
-      String val = '';
-      if (f.state >= 0 && f.state < f.values.length) {
-        final opt = f.values[f.state];
-        if (opt is m_filter.SelectFilterOption) {
-          val = opt.value;
-        } else if (opt is Map) {
-          val = opt['value']?.toString() ?? opt['name']?.toString() ?? '';
-        } else {
-          val = opt.toString();
-        }
-      }
-      if (val.isNotEmpty) {
-        result.add(AidokuFilterValue.select(id: filterId, value: val));
-      }
-    } else if (f is m_filter.GroupFilter) {
-      final filterId = _filterId(f, declared);
-      final included = <String>[];
-      final excluded = <String>[];
-      for (final item in f.state) {
-        if (item is m_filter.TriStateFilter) {
-          if (item.state == 1) {
-            included.add(item.value);
-          } else if (item.state == 2) {
-            excluded.add(item.value);
-          }
-        } else if (item is m_filter.CheckBoxFilter) {
-          if (item.state == true) {
-            included.add(item.value);
-          }
-        } else if (item is Map) {
-          final typeName = item['type_name'];
-          final state = item['state'];
-          final value = item['value']?.toString() ?? '';
-          if (typeName == 'TriState') {
-            if (state == 1) included.add(value);
-            if (state == 2) excluded.add(value);
-          } else if (typeName == 'CheckBox' && state == true) {
+AidokuFilterValue? _valueOf(dynamic filter) {
+  switch (filter) {
+    case m_filter.SelectFilter(:final type!, :final state, :final values):
+      final value = state >= 0 && state < values.length
+          ? (values[state] as m_filter.SelectFilterOption).value
+          : '';
+      return value.isEmpty
+          ? null
+          : AidokuFilterValue.select(id: type, value: value);
+    case m_filter.GroupFilter(:final type!, :final state):
+      final included = <String>[], excluded = <String>[];
+      for (final item in state) {
+        switch (item) {
+          case m_filter.TriStateFilter(state: 1, :final value) ||
+              m_filter.CheckBoxFilter(state: true, :final value):
             included.add(value);
-          }
+          case m_filter.TriStateFilter(state: 2, :final value):
+            excluded.add(value);
         }
       }
-      if (included.isNotEmpty || excluded.isNotEmpty) {
-        result.add(
-          AidokuFilterValue.multiSelect(
-            id: filterId,
-            included: included,
-            excluded: excluded,
-          ),
-        );
-      }
-    } else if (f is m_filter.CheckBoxFilter) {
-      final filterId = _filterId(f, declared);
-      result.add(AidokuFilterValue.check(id: filterId, value: f.state ? 1 : 0));
-    } else if (f is m_filter.TriStateFilter) {
-      final filterId = _filterId(f, declared);
-      if (f.state != 0) {
-        result.add(
-          AidokuFilterValue.check(id: filterId, value: f.state == 1 ? 1 : -1),
-        );
-      }
-    } else if (f is m_filter.SortFilter) {
-      final filterId = _filterId(f, declared);
-      result.add(
-        AidokuFilterValue.sort(
-          id: filterId,
-          index: f.state.index,
-          ascending: f.state.ascending,
-        ),
+      return included.isEmpty && excluded.isEmpty
+          ? null
+          : AidokuFilterValue.multiSelect(
+              id: type,
+              included: included,
+              excluded: excluded,
+            );
+    case m_filter.CheckBoxFilter(:final type!, :final state):
+      return AidokuFilterValue.check(id: type, value: state ? 1 : 0);
+    case m_filter.TriStateFilter(:final type!, :final state):
+      return state == 0
+          ? null
+          : AidokuFilterValue.check(id: type, value: state == 1 ? 1 : -1);
+    case m_filter.SortFilter(:final type!, :final state):
+      return AidokuFilterValue.sort(
+        id: type,
+        index: state.index,
+        ascending: state.ascending,
       );
-    } else if (f is m_filter.TextFilter) {
-      final filterId = _filterId(f, declared);
-      if (f.state.trim().isNotEmpty) {
-        result.add(AidokuFilterValue.text(id: filterId, value: f.state.trim()));
-      }
-    }
+    case m_filter.TextFilter(:final type!, :final state):
+      final text = state.trim();
+      return text.isEmpty
+          ? null
+          : AidokuFilterValue.text(id: type, value: text);
   }
-  return result;
+  return null;
 }

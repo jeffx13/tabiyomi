@@ -80,12 +80,12 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
 
   int get heightCap;
 
-  bool get stallIsTorrent;
+  bool get isTorrent;
 
   bool get switchesServers =>
       (settingsRepository.currentOrNull?.autoServer ?? false) &&
-      !isLocalForTracks &&
-      !stallIsTorrent;
+      !isLocal &&
+      !isTorrent;
 
   final Set<String> leftServers = {};
 
@@ -93,7 +93,7 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
     if (!switchesServers) return false;
     if (current != null) leftServers.add(serverOf(current));
     final next = otherServer(
-      trackVideos,
+      videos,
       current,
       stalled: leftServers,
       failed: _failedVideoUrls,
@@ -101,7 +101,7 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
     if (next == null) return false;
     final within = videoWithin(
       [
-        for (final video in trackVideos)
+        for (final video in videos)
           if (!leftServers.contains(serverOf(video.quality)) &&
               !_failedVideoUrls.contains(video.url))
             video,
@@ -110,7 +110,7 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
       heightCap,
     );
     botToast(context.l10n.player_trying_server(within.quality), second: 4);
-    playServer(within, play: trackPlayer.state.playing || _failedWhileWatched);
+    playServer(within, play: player.state.playing || _failedWhileWatched);
     return true;
   }
 
@@ -128,9 +128,8 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   List<AudioTrack> _audioTracksForFallback() {
-    final tracks = trackPlayer.state.tracks.audio.toList();
-    for (final sourceTrack
-        in firstVideoForTracks.audios ?? const <vid.Track>[]) {
+    final tracks = player.state.tracks.audio.toList();
+    for (final sourceTrack in firstVideo.audios ?? const <vid.Track>[]) {
       final file = sourceTrack.file;
       if (file == null || file.isEmpty) continue;
       tracks.add(
@@ -152,7 +151,7 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   Future<String?> _nativePreferredAudioLanguage() async {
-    final platform = trackPlayer.platform;
+    final platform = player.platform;
     if (platform is! NativePlayer) return null;
     final alang = await nativeProperty(platform, 'alang');
     for (final language in alang?.split(',') ?? const <String>[]) {
@@ -166,10 +165,10 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
     final normalized = codec?.trim().toLowerCase();
     if (normalized == null || normalized.isEmpty) return false;
     if (activeAudio.codec?.trim().toLowerCase() == normalized) return false;
-    final hasAudioCodec = trackPlayer.state.tracks.audio.any(
+    final hasAudioCodec = player.state.tracks.audio.any(
       (track) => track.codec?.trim().toLowerCase() == normalized,
     );
-    final hasVideoCodec = trackPlayer.state.tracks.video.any(
+    final hasVideoCodec = player.state.tracks.video.any(
       (track) => track.codec?.trim().toLowerCase() == normalized,
     );
     return hasVideoCodec && !hasAudioCodec;
@@ -225,7 +224,7 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
         'trying ${audioTrackLabel(fallback)}.',
         logLevel: LogLevel.warning,
       );
-      await trackPlayer.setAudioTrack(fallback);
+      await player.setAudioTrack(fallback);
     } catch (error, stackTrace) {
       AppLogger.log(
         'Audio track fallback failed: $error\n$stackTrace',
@@ -241,7 +240,7 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   void reportPlaybackFailure(String mpvError) {
-    final failed = selectedVideoPrefs.value;
+    final failed = selectedVideo.value;
     final track = failed?.videoTrack;
     if (!mounted || failed == null || track == null || _reloading) return;
     final cause = _playbackErrorCause ?? mpvError;
@@ -249,17 +248,13 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
         ? cause
         : '$cause (${track.title})';
     AppLogger.log('Playback failed: $reason', logLevel: LogLevel.error);
-    _failedWhileWatched =
-        trackPlayer.state.playing || trackPlayer.state.completed;
-    if (!_hasPlayed &&
-        !isLocalForTracks &&
-        !stallIsTorrent &&
-        openedThrough == null) {
+    _failedWhileWatched = player.state.playing || player.state.completed;
+    if (!_hasPlayed && !isLocal && !isTorrent && openedThrough == null) {
       _reloading = true;
       unawaited(_goThrough(failed, reason));
       return;
     }
-    if (_hasPlayed && _reloadedAt == null && !isLocalForTracks) {
+    if (_hasPlayed && _reloadedAt == null && !isLocal) {
       _reloading = true;
       unawaited(_reloadFailed(failed, reason));
       return;
@@ -269,14 +264,14 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
 
   Future<void> _goThrough(VideoPrefs failed, String reason) async {
     final (:way, :refused) = await wayTo(failed);
-    if (!mounted || !_reloading || selectedVideoPrefs.value != failed) return;
+    if (!mounted || !_reloading || selectedVideo.value != failed) return;
     if (way != null) return _playInstead(failed, play: _failedWhileWatched);
     _reloading = false;
     _showFailure(failed, refused == null ? reason : '$reason · $refused');
   }
 
   Future<void> _reloadFailed(VideoPrefs failed, String reason) async {
-    _reloadedAt = trackPlayer.state.position;
+    _reloadedAt = player.state.position;
     if (!await hasNoConnection() && mounted) {
       await _retry(failed, play: _failedWhileWatched);
     }
@@ -298,7 +293,7 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
 
   Future<void> _switchOrShow(VideoPrefs failed, String reason) async {
     final offline = await hasNoConnection();
-    if (!mounted || selectedVideoPrefs.value != failed) return;
+    if (!mounted || selectedVideo.value != failed) return;
     if (offline || !goOnByItself(failed.videoTrack!.title)) {
       _show(failed, reason);
     }
@@ -306,10 +301,10 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
 
   void _show(VideoPrefs failed, String reason) {
     final track = failed.videoTrack!;
-    final next = isLocalForTracks
+    final next = isLocal
         ? null
-        : otherServer(trackVideos, track.title, failed: _failedVideoUrls) ??
-              trackVideos
+        : otherServer(videos, track.title, failed: _failedVideoUrls) ??
+              videos
                   .where((v) => !_failedVideoUrls.contains(v.url))
                   .firstOrNull;
     playbackFailure.value = (
@@ -340,39 +335,39 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
   );
 
   Future<void> _retry(VideoPrefs failed, {bool play = true}) async {
-    if (isLocalForTracks) return _playInstead(failed);
+    if (isLocal) return _playInstead(failed);
     clearPlaybackFailure();
     var videos = const <vid.Video>[];
     Object? error;
     try {
       (videos, _, _, _) = await ref.refresh(
-        getVideoListProvider(episode: trackEpisode).future,
+        getVideoListProvider(episode: episode).future,
       );
     } catch (e) {
       error = e;
     }
-    if (!mounted || selectedVideoPrefs.value != failed) return;
+    if (!mounted || selectedVideo.value != failed) return;
     if (videos.isEmpty) {
       _reloading = false;
       return _showFailure(failed, '${error ?? context.l10n.video_list_empty}');
     }
-    trackVideos = videos;
+    this.videos = videos;
     final video = videoOfQuality(videos, failed.videoTrack?.title);
     _playInstead(_prefsOf(video), video: video, play: play);
   }
 
   void reopen() {
-    final prefs = selectedVideoPrefs.value;
+    final prefs = selectedVideo.value;
     if (prefs == null) return;
     _playInstead(
       prefs,
       play: playbackFailure.value == null
-          ? trackPlayer.state.playing
+          ? player.state.playing
           : _failedWhileWatched,
     );
   }
 
-  Future<void> loadAgain() => _retry(selectedVideoPrefs.value!);
+  Future<void> loadAgain() => _retry(selectedVideo.value!);
 
   void playServer(vid.Video video, {bool play = true}) {
     sourcePicks.heldServer = serverOf(video.quality);
@@ -394,21 +389,21 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
 
   /// Don't stop a local file, the position drops to 0 and is saved
   void switchVideo(VideoPrefs quality) {
-    selectedVideoPrefs.value = quality;
+    selectedVideo.value = quality;
     serverQuality = null;
     sourcePicks.heldServer = null;
-    if (quality.isLocal && isLocalForTracks) {
-      trackPlayer.setVideoTrack(quality.videoTrack!);
+    if (quality.isLocal && isLocal) {
+      player.setVideoTrack(quality.videoTrack!);
     } else {
       final play =
-          trackPlayer.state.playing ||
+          player.state.playing ||
           pausedWhileCovered ||
           playbackFailure.value != null;
-      final video = trackVideos
+      final video = videos
           .where((v) => v.url == quality.videoTrack?.id)
           .firstOrNull;
       if (video != null) _handOverTracks(video);
-      trackPlayer.stop();
+      player.stop();
       openMediaFromTrackSelection(quality, play: play);
     }
     initSubtitleAndAudio = true;
@@ -419,10 +414,10 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
     _reloading = false;
     if (video != null) _handOverTracks(video);
     final kept = sourcePicks.quality;
-    selectedVideoPrefs.value = prefs;
+    selectedVideo.value = prefs;
     serverQuality = video?.quality ?? serverQuality;
     sourcePicks.quality = kept;
-    trackPlayer.stop();
+    player.stop();
     openMediaFromTrackSelection(prefs, play: play);
     initSubtitleAndAudio = true;
   }

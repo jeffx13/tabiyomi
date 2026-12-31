@@ -8,7 +8,6 @@ part 'get_source_baseurl.g.dart';
 
 @riverpod
 String sourceBaseUrl(Ref ref, {required Source source}) {
-  // The one the source declares, when its code will not run to say.
   try {
     return getCachedExtensionService(
       source,

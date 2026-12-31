@@ -11,7 +11,6 @@ class SelectionAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onAll,
     this.onBetween,
     this.onInvert,
-    this.more = const [],
   });
 
   final int count;
@@ -22,8 +21,6 @@ class SelectionAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   final VoidCallback? onBetween;
   final VoidCallback? onInvert;
-
-  final List<ShioriMenuItem?> more;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -46,8 +43,6 @@ class SelectionAppBar extends StatelessWidget implements PreferredSizeWidget {
           icon: Symbols.flip_to_back_rounded,
           onSelected: onInvert!,
         ),
-      null,
-      ...more,
     ];
     return AppBar(
       backgroundColor: c.chosen,
@@ -71,7 +66,7 @@ class SelectionAppBar extends StatelessWidget implements PreferredSizeWidget {
           onTap: onAll,
           child: ShioriButton.quiet(label: l10n.all, onPressed: onAll),
         ),
-        if (menu.nonNulls.isNotEmpty)
+        if (menu.isNotEmpty)
           ShioriMenuButton(items: menu, tooltip: material.moreButtonTooltip),
       ],
     );

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:mangayomi/modules/widgets/bottom_text_widget.dart';
 import 'package:mangayomi/modules/widgets/text_lines_height.dart';
 import 'package:mangayomi/modules/widgets/whole_text.dart';
@@ -58,8 +57,7 @@ class CoverViewWidget extends StatefulWidget {
 }
 
 class _CoverViewWidgetState extends State<CoverViewWidget> {
-  bool _held = false;
-  bool _pressed = false;
+  final _ok = TvOk();
 
   bool _focused = false;
 
@@ -282,30 +280,8 @@ class _CoverViewWidgetState extends State<CoverViewWidget> {
       card = Focus(
         canRequestFocus: false,
         skipTraversal: true,
-        onKeyEvent: (node, event) {
-          if (!tvIsSelectKey(event.logicalKey)) return KeyEventResult.ignored;
-          if (event is KeyDownEvent) {
-            _held = false;
-            _pressed = true;
-            return KeyEventResult.handled;
-          }
-          if (event is KeyRepeatEvent) {
-            if (_pressed) _held = true;
-            return KeyEventResult.handled;
-          }
-          if (event is KeyUpEvent) {
-            if (!_pressed) return KeyEventResult.ignored;
-            if (_held) {
-              longPress();
-            } else {
-              widget.onTap();
-            }
-            _held = false;
-            _pressed = false;
-            return KeyEventResult.handled;
-          }
-          return KeyEventResult.ignored;
-        },
+        onKeyEvent: (_, event) =>
+            _ok.onKey(event, onTap: widget.onTap, onHold: longPress),
         child: card,
       );
     }

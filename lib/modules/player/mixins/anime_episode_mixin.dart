@@ -560,12 +560,12 @@ mixin AnimeEpisodeMixin
     activeAudioTrack = null;
     initSubtitleAndAudio = true;
     final quality = sourcePicks.quality;
-    video.value = firstPrefs;
+    selectedVideo.value = firstPrefs;
     sourcePicks.quality = quality;
     setState(() {});
     AppLogger.log('[player] on to another file in the same player');
 
-    await openMedia(video.value!, from: start, replace: true);
+    await openMedia(selectedVideo.value!, from: start, replace: true);
     unawaited(PendingDownloadDeletions.flush(open: next));
     if (!mounted) return;
     // Must run after the player drops the old duration and tracks

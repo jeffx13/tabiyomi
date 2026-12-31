@@ -365,6 +365,7 @@
   "add_chapters": "Adicionar Capítulos",
   "delete_chapters": "Eliminar da biblioteca?",
   "local_chapters_files_stay": "Os ficheiros em si não são eliminados, por isso uma nova análise pode recuperá-los.",
+  "imported_chapters_files_stay": "Os capítulos saem da sua biblioteca. Os ficheiros ficam neste dispositivo.",
   "default0": "Padrão",
   "total_chapters": "Total de Capítulos",
   "total_episodes": "Total de episódios",

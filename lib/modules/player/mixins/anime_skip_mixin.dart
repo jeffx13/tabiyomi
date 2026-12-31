@@ -23,12 +23,12 @@ typedef SkipChoice = ({DiscoveryMedia? anime, CinemetaTitle? series});
 
 mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
     on riv.ConsumerState<T>, AnimeTrackSelectionMixin<T> {
-  ValueNotifier<Duration> get skipPosition;
-  ValueNotifier<Duration?> get skipTotal;
+  ValueNotifier<Duration> get position;
+  ValueNotifier<Duration?> get total;
 
   bool endEpisode();
 
-  void skipSeek(Duration to) => unawaited(trackPlayer.seek(to));
+  void skipSeek(Duration to) => unawaited(player.seek(to));
 
   bool get skipsNothing;
 
@@ -55,7 +55,7 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
 
   void startSkips() {
     seriesPicks.addListener(_ownTimesSet);
-    skipTotal.addListener(_placeSkips);
+    total.addListener(_placeSkips);
     _aniSkip = ref.listenManual(
       enableAniSkipStateProvider,
       (_, _) => lookUpSkips(),
@@ -68,7 +68,7 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
     _aniSkip.close();
     _automatic.close();
     seriesPicks.removeListener(_ownTimesSet);
-    skipTotal.removeListener(_placeSkips);
+    total.removeListener(_placeSkips);
     skipReport.dispose();
     skipOffer.dispose();
     skipUndo.dispose();
@@ -112,7 +112,7 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
         _placeSkips();
       });
       final (show, times) = await skipTimesOf(
-        trackEpisode,
+        episode,
         webInfo: ref.read(webEpisodeInfoStateProvider),
         picked: seriesPicks.show,
         found: seriesPicks.foundShow,
@@ -122,7 +122,7 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
       );
       if (show == null) return report(SkipLookup.noShow);
       report(SkipLookup.done, found: times, show: show);
-    } on StateError {
+    } on StateError catch (_) {
     } catch (error, stack) {
       recordError(
         error,
@@ -153,13 +153,13 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
       MarkedTimes(
         ref.read(subtitleNetProvider),
         keptIn: await skipTimesDirectory(),
-      ).of(trackEpisode, length, picked: seriesPicks.series);
+      ).of(episode, length, picked: seriesPicks.series);
 
   Future<Duration> _length() async {
-    final known = skipTotal.value ?? Duration.zero;
+    final known = total.value ?? Duration.zero;
     return known > Duration.zero
         ? known
-        : trackPlayer.stream.duration.firstWhere((d) => d > Duration.zero);
+        : player.stream.duration.firstWhere((d) => d > Duration.zero);
   }
 
   int get openingLength =>
@@ -169,7 +169,7 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
     final own = seriesPicks;
     _guide.spans = episodeSkips(
       _found,
-      skipTotal.value ?? Duration.zero,
+      total.value ?? Duration.zero,
       opening: _answered && own.skipOpening
           ? (
               Duration(seconds: own.openingStart),
@@ -191,12 +191,12 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
     final before = skipRanges.value;
     _placeSkips();
     if (!listEquals(before, skipRanges.value)) {
-      _guide.stayAt(skipPosition.value);
+      _guide.stayAt(position.value);
     }
   }
 
   Duration followSkips(Duration position) {
-    final total = skipTotal.value ?? Duration.zero;
+    final total = this.total.value ?? Duration.zero;
     if (total <= Duration.zero) return total;
     final automatic = _automatic.read();
     final (:skip, :offer) = _guide.follow(position, automatic: automatic);
@@ -211,14 +211,14 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   void skipPart(SkipSpan span, {bool automatic = false}) {
-    final from = skipPosition.value;
+    final from = position.value;
     _guide.leave(span);
     skipOffer.value = null;
     AppLogger.log(
       '[player] ${automatic ? 'skips' : 'skipped'} the ${span.part.name} '
       'at ${from.inSeconds} s, to ${span.end.inSeconds} s',
     );
-    final total = skipTotal.value ?? Duration.zero;
+    final total = this.total.value ?? Duration.zero;
     final ends = runsToEnd(span, total);
     if (ends && endEpisode()) return;
     skipSeek(ends ? total : span.end);
@@ -249,7 +249,7 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
         return;
     }
     unawaited(lookUpSkips());
-    if (trackEpisode.mangaId case final id?) {
+    if (episode.mangaId case final id?) {
       unawaited(ref.read(showInfoProvider(id).notifier).refresh());
     }
   }

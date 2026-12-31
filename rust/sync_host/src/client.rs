@@ -1,6 +1,3 @@
-//! A device's connection to its host: mutual TLS with the device's own
-//! identity, to a host it only accepts under the fingerprint it paired with.
-
 use super::identity::Identity;
 use super::server::{PAIRING_CODE_HEADER, PAIR_PATH, SYNC_PATH};
 use super::verify::PinnedHost;
@@ -20,11 +17,9 @@ pub struct PeerResponse {
     pub body: Vec<u8>,
 }
 
-/// How long to wait for a host to answer the connection itself.
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
 impl PeerClient {
-    /// A client for the host at [base_url], such as `https://192.168.1.20:53400`.
     pub fn new(
         identity: &Identity,
         base_url: &str,
@@ -47,11 +42,8 @@ impl PeerClient {
         let client = reqwest::Client::builder()
             .use_preconfigured_tls(tls)
             .http1_only()
-            // The host is on the local network: a system proxy would only
-            // stand in the way.
+            // LAN host, a system proxy only gets in the way
             .no_proxy()
-            // An invite lists several addresses, some unreachable from where
-            // the device is: give up on one quickly and try the next.
             .connect_timeout(CONNECT_TIMEOUT.min(timeout))
             .timeout(timeout)
             .build()?;

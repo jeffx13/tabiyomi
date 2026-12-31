@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:http/http.dart';
 import 'package:http/io_client.dart';
+import 'package:mangayomi/services/http/file_upload.dart';
 
 Client createDartHttpClient({
   required Duration timeout,
@@ -63,8 +64,12 @@ class _HeaderTimeoutClient extends BaseClient {
   final Duration _timeout;
 
   @override
-  Future<StreamedResponse> send(BaseRequest request) =>
-      _inner.send(request).timeout(_timeout);
+  Future<StreamedResponse> send(BaseRequest request) {
+    final answer = _inner.send(request);
+    return request is FileUpload
+        ? request.unlessStalled(answer, _timeout)
+        : answer.timeout(_timeout);
+  }
 
   @override
   void close() => _inner.close();

@@ -44,17 +44,8 @@ AnkiTargets ankiTargets(BookReaderOptions o) {
   );
 }
 
-Future<void> addToAnki(
-  BuildContext context,
-  WidgetRef ref,
-  VocabularyWord w, {
-  Future<Uint8List?>? picture,
-}) => sendCard(
-  w,
-  ref.read(bookReaderOptionsProvider),
-  context.l10n,
-  picture: picture,
-);
+Future<void> addToAnki(BuildContext context, WidgetRef ref, VocabularyWord w) =>
+    sendCard(w, ref.read(bookReaderOptionsProvider), context.l10n);
 
 Future<void> sendCard(
   VocabularyWord w,

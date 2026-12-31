@@ -1,6 +1,7 @@
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -16,6 +17,11 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
+typedef DetailHead = ({bool atTop, bool coverShown, bool titleShown});
+
+DetailHead detailHeadAt(double offset) =>
+    (atTop: offset == 0, coverShown: offset < 100, titleShown: offset > 200);
+
 class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
   final Manga manga;
   final ItemType itemType;
@@ -23,7 +29,7 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
 
   final List<Chapter> chapters;
 
-  final NotifierProvider<Notifier<double>, double> offsetProvider;
+  final ValueListenable<DetailHead> head;
   final Future<void> Function(BuildContext context, List<Chapter> chapters)
   onDownload;
   final Future<void> Function(DetailAction action) onOverflowAction;
@@ -34,7 +40,7 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
     required this.itemType,
     required this.isLocalArchive,
     required this.chapters,
-    required this.offsetProvider,
+    required this.head,
     required this.onDownload,
     required this.onOverflowAction,
   });
@@ -94,65 +100,68 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
         onInvert: () => selection().invert(chapters),
       );
     }
-    return AppBar(
-      title: ref.watch(offsetProvider.select((val) => val > 200))
-          ? Text(
-              manga.name!,
-              style: context.shiori.text.section.copyWith(
-                color: context.shiori.color.fg,
-              ),
+    return ValueListenableBuilder(
+      valueListenable: head,
+      builder: (context, head, _) => AppBar(
+        title: head.titleShown
+            ? Text(
+                manga.name!,
+                style: context.shiori.text.section.copyWith(
+                  color: context.shiori.color.fg,
+                ),
+              )
+            : null,
+        backgroundColor: head.atTop
+            ? Colors.transparent
+            : context.shiori.color.ink0,
+        actions: [
+          if (!isTv && sourceRepository.hasSourceOf(manga))
+            DownloadQuickMenu(
+              itemType: itemType,
+              manga: manga,
+              onDownload: onDownload,
+            ),
+          NewChapterBell(manga: manga),
+          if (isTv)
+            Builder(
+              builder: (context) {
+                final entries = actions().whereType<DetailAction>().toList();
+                return IconButton(
+                  tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
+                  icon: const Icon(Symbols.more_vert_rounded),
+                  onPressed: () async {
+                    final picked = await showTvMenu(
+                      context,
+                      title: manga.name ?? '',
+                      options: [
+                        for (final e in entries)
+                          TvMenuOption(e.label(l10n, manga)),
+                      ],
+                    );
+                    if (picked != null) {
+                      await onOverflowAction(entries[picked]);
+                    }
+                  },
+                );
+              },
             )
-          : null,
-      backgroundColor: ref.watch(offsetProvider.select((val) => val == 0.0))
-          ? Colors.transparent
-          : context.shiori.color.ink0,
-      actions: [
-        if (!isTv && sourceRepository.hasSourceOf(manga))
-          DownloadQuickMenu(
-            itemType: itemType,
-            manga: manga,
-            onDownload: onDownload,
-          ),
-        NewChapterBell(manga: manga),
-        if (isTv)
-          Builder(
-            builder: (context) {
-              final entries = actions().whereType<DetailAction>().toList();
-              return IconButton(
-                tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
-                icon: const Icon(Symbols.more_vert_rounded),
-                onPressed: () async {
-                  final picked = await showTvMenu(
-                    context,
-                    title: manga.name ?? '',
-                    options: [
-                      for (final e in entries)
-                        TvMenuOption(e.label(l10n, manga)),
-                    ],
-                  );
-                  if (picked != null) {
-                    await onOverflowAction(entries[picked]);
-                  }
-                },
-              );
-            },
-          )
-        else
-          ShioriMenuButton(
-            tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
-            items: [
-              for (final a in actions())
-                if (a == null)
-                  null
-                else
-                  ShioriMenuItem(
-                    label: a.label(l10n, manga),
-                    icon: a.icon,
-                    onSelected: () => onOverflowAction(a),
-                  ),
-            ],
-          ),
-      ],
+          else
+            ShioriMenuButton(
+              tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
+              items: [
+                for (final a in actions())
+                  if (a == null)
+                    null
+                  else
+                    ShioriMenuItem(
+                      label: a.label(l10n, manga),
+                      icon: a.icon,
+                      onSelected: () => onOverflowAction(a),
+                    ),
+              ],
+            ),
+        ],
+      ),
     );
   }
 }

@@ -569,19 +569,23 @@ void _wakeTests() {
     await tester.pumpWidget(_host(index: 0, shrink: 1, onWake: () => wakes++));
     await tester.pumpAndSettle();
 
-    await tester.tapAt(_barRect(tester).center);
+    await tester.tapAt(_barRect(tester).centerLeft + const Offset(3, 0));
     await tester.pumpAndSettle();
     expect(wakes, greaterThan(0));
   });
 
   testWidgets('tapping a tab wakes it as well as selecting', (tester) async {
     var wakes = 0;
-    await tester.pumpWidget(_host(index: 0, shrink: 1, onWake: () => wakes++));
+    final picked = <int>[];
+    await tester.pumpWidget(
+      _host(index: 0, shrink: 1, onWake: () => wakes++, onSelected: picked.add),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.explore_outlined));
     await tester.pumpAndSettle();
     expect(wakes, greaterThan(0));
+    expect(picked, [2]);
   });
 
   testWidgets('dragging the pill wakes it', (tester) async {
@@ -617,6 +621,7 @@ void _wakeTests() {
   });
 
   testWidgets('shrinking never puts the bar in its own layer', (tester) async {
+    // A filterQuality gives Transform its own layer and the glass blurs that
     for (final shrink in const [0.0, 0.5, 1.0]) {
       await tester.pumpWidget(_host(index: 0, shrink: shrink));
       await tester.pumpAndSettle();

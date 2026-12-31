@@ -16,10 +16,9 @@ Future<void> connectWebDav(
   WidgetRef ref,
   WebDavSignIn signIn, {
   Future<void> Function()? onWorks,
-  WebDavStorage Function(WebDavSignIn) open = webDavStorage,
 }) async {
   final container = ProviderScope.containerOf(ref.context, listen: false);
-  final storage = open(signIn);
+  final storage = webDavStorage(signIn);
   await storage.prepare(StorageSync.folder);
   await onWorks?.call();
   final address = '${storage.address}';
@@ -33,14 +32,7 @@ Future<void> connectWebDav(
 }
 
 class WebDavScreen extends ConsumerStatefulWidget {
-  const WebDavScreen({super.key, this.connect = connectWebDav});
-
-  final Future<void> Function(
-    WidgetRef ref,
-    WebDavSignIn signIn, {
-    Future<void> Function()? onWorks,
-  })
-  connect;
+  const WebDavScreen({super.key});
 
   @override
   ConsumerState<WebDavScreen> createState() => _WebDavScreenState();
@@ -91,7 +83,7 @@ class _WebDavScreenState extends ConsumerState<WebDavScreen> {
       context,
       ref,
       kind: SyncPreference.webDav,
-      connect: (onWorks) => widget.connect(
+      connect: (onWorks) => connectWebDav(
         ref,
         WebDavSignIn(
           address: '$address',

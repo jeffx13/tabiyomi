@@ -34,7 +34,6 @@ class SourceNotInstalled implements Exception {
 class GetChapterPagesModel {
   Directory? path;
   List<PageUrl> pageUrls = [];
-  List<bool> isLocaleList = [];
 
   List<String?> localImagePaths = [];
   List<UChapDataPreload> uChapDataPreload;
@@ -43,7 +42,6 @@ class GetChapterPagesModel {
   GetChapterPagesModel({
     required this.path,
     required this.pageUrls,
-    required this.isLocaleList,
     required this.uChapDataPreload,
     required this.localImagePaths,
     this.listedAt,
@@ -132,7 +130,6 @@ Future<GetChapterPagesModel> getChapterPages(
   try {
     Directory? path;
     List<PageUrl> pageUrls = [];
-    List<bool> isLocaleList = [];
     final incognitoMode = ref.read(incognitoModeStateProvider);
     final storageProvider = StorageProvider();
     final mangaDirectory = await storageProvider.getMangaMainDirectory(chapter);
@@ -191,7 +188,6 @@ Future<GetChapterPagesModel> getChapterPages(
     final chapterModel = GetChapterPagesModel(
       path: path,
       pageUrls: pageUrls,
-      isLocaleList: isLocaleList,
       uChapDataPreload: [],
       localImagePaths: <String?>[],
       listedAt: pagesFromCache
@@ -210,7 +206,6 @@ Future<GetChapterPagesModel> getChapterPages(
                 await _archivePagesDirectory(archivePath),
               );
         chapterModel.localImagePaths.addAll(files);
-        isLocaleList.addAll([for (final _ in files) true]);
       } else {
         final pageFiles = downloaded?.pageFiles ?? const <File>[];
         final pageCount = pageUrls.isNotEmpty
@@ -224,13 +219,14 @@ Future<GetChapterPagesModel> getChapterPages(
               ? pageFiles[i]
               : pageFileAmong(kept, i);
           chapterModel.localImagePaths.add(file?.path);
-          isLocaleList.add(file != null);
         }
       }
-      if (pageUrls.length > isLocaleList.length) {
-        pageUrls.removeRange(isLocaleList.length, pageUrls.length);
+      // The reader indexes both lists together
+      final files = chapterModel.localImagePaths;
+      if (pageUrls.length > files.length) {
+        pageUrls.removeRange(files.length, pageUrls.length);
       } else {
-        for (var i = pageUrls.length; i < isLocaleList.length; i++) {
+        for (var i = pageUrls.length; i < files.length; i++) {
           pageUrls.add(PageUrl(""));
         }
       }
@@ -246,13 +242,11 @@ Future<GetChapterPagesModel> getChapterPages(
             chapter,
             path,
             pageUrls[i],
-            isLocaleList[i],
+            files[i] != null,
             i,
             chapterModel,
             i,
-            localImagePath: i < chapterModel.localImagePaths.length
-                ? chapterModel.localImagePaths[i]
-                : null,
+            localImagePath: files[i],
           ),
         );
       }

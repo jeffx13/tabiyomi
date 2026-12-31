@@ -133,7 +133,7 @@ class PageViewport extends ChangeNotifier {
     Duration duration, {
     Curve curve = Curves.easeOutCubic,
   }) {
-    final curved = CurvedAnimation(parent: _animation, curve: curve);
+    final curved = _animation.drive(CurveTween(curve: curve));
     _scaleAnimation = Tween(begin: scale, end: toScale).animate(curved);
     _translationAnimation = Tween(
       begin: translation,

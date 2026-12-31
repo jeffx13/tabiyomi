@@ -5,6 +5,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:mangayomi/services/http/file_upload.dart';
 import 'package:mangayomi/services/sync/storage/drive_sign_in.dart';
 import 'package:mangayomi/services/sync/storage/sync_storage.dart';
 import 'package:mangayomi/services/sync/sync_transport.dart';
@@ -258,20 +259,11 @@ class DriveStorage implements SyncStorage {
     for (var tries = 1; ; tries++) {
       try {
         final response = await _ask(() {
-          final request = http.StreamedRequest('PUT', session)
-            ..contentLength = length - sent;
+          final request = FileUpload('PUT', session, from, length, from: sent);
           if (sent > 0) {
             request.headers['Content-Range'] =
                 'bytes $sent-${length - 1}/$length';
           }
-          from
-              .openRead(sent)
-              .listen(
-                request.sink.add,
-                onError: request.sink.addError,
-                onDone: request.sink.close,
-                cancelOnError: true,
-              );
           return request;
         }, also: const {308});
         if (response.statusCode != 308) {

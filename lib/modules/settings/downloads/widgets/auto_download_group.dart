@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/category.dart';
-import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/downloads_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/services/library_update_rules.dart';
 import 'package:shiori/shiori.dart';
@@ -115,11 +115,6 @@ class _CategoriesRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    String typeOf(Category c) => switch (c.forItemType) {
-      ItemType.manga => l10n.manga,
-      ItemType.anime => l10n.anime,
-      ItemType.novel => l10n.novel,
-    };
     final names = [
       for (final c in categories)
         if (selected.contains(c.id)) c.name ?? '',
@@ -134,7 +129,11 @@ class _CategoriesRow extends StatelessWidget {
           selected: selected.toSet(),
           options: [
             for (final c in categories)
-              ShioriChoice(c.id!, c.name ?? '', subtitle: typeOf(c)),
+              ShioriChoice(
+                c.id!,
+                c.name ?? '',
+                subtitle: c.forItemType.localized(l10n),
+              ),
           ],
         );
         if (picked != null) onChanged(picked.toList());

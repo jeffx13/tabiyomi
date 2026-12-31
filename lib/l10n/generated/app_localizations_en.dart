@@ -1368,6 +1368,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The files themselves will not be deleted, so a rescan can bring them back.';
 
   @override
+  String get imported_chapters_files_stay =>
+      'The chapters leave your library. Their files stay on this device.';
+
+  @override
   String get default0 => 'Default';
 
   @override

@@ -29,7 +29,6 @@ pub struct EpubNovel {
     pub artist: Option<String>,
     pub chapters: Vec<EpubChapter>,
     pub images: Vec<EpubResource>,
-    pub stylesheets: Vec<EpubResource>,
 }
 
 pub fn parse_epub_from_path(epub_path: String, full_data: bool) -> Result<EpubNovel, String> {
@@ -69,7 +68,7 @@ fn parse_epub_with_doc<R: Read + Seek>(
     let artist = doc.mdata("contributor").map(|m| m.value.clone());
     let summary = doc.mdata("description").map(|m| m.value.clone());
     let cover = doc.get_cover().map(|(data, _mime)| data);
-    let (chapters, images, stylesheets) = if full_data {
+    let (chapters, images) = if full_data {
         let spine = doc.spine.clone();
         let toc = doc.toc.clone();
         let mut toc_names = HashMap::new();
@@ -105,18 +104,17 @@ fn parse_epub_with_doc<R: Read + Seek>(
             });
         }
 
-        let (stylesheets, images) = if let Some(path) = epub_path {
-            extract_resources_with_content(path).unwrap_or_else(|_| (vec![], vec![]))
-        } else if let Some(bytes_arc) = epub_bytes {
-            extract_resources_with_content_from_bytes(&bytes_arc)
-                .unwrap_or_else(|_| (vec![], vec![]))
+        let images = if let Some(path) = epub_path {
+            images_of_file(path).unwrap_or_default()
+        } else if let Some(bytes) = epub_bytes {
+            images_of(Cursor::new(bytes)).unwrap_or_default()
         } else {
-            (vec![], vec![])
+            vec![]
         };
 
-        (chapters, images, stylesheets)
+        (chapters, images)
     } else {
-        (vec![], vec![], vec![])
+        (vec![], vec![])
     };
 
     Ok(EpubNovel {
@@ -127,30 +125,15 @@ fn parse_epub_with_doc<R: Read + Seek>(
         artist,
         chapters,
         images,
-        stylesheets,
     })
 }
 
-fn extract_resources_with_content(
-    epub_path: &str,
-) -> Result<(Vec<EpubResource>, Vec<EpubResource>), String> {
-    let file = fs::File::open(epub_path).map_err(|e| format!("Cannot open EPUB file: {}", e))?;
-    let archive = ZipArchive::new(file).map_err(|e| format!("Invalid ZIP archive: {}", e))?;
-    extract_resources_from_archive(archive)
+fn images_of_file(epub_path: &str) -> Result<Vec<EpubResource>, String> {
+    images_of(fs::File::open(epub_path).map_err(|e| format!("Cannot open EPUB file: {}", e))?)
 }
 
-fn extract_resources_with_content_from_bytes(
-    epub_bytes: &[u8],
-) -> Result<(Vec<EpubResource>, Vec<EpubResource>), String> {
-    let cursor = Cursor::new(epub_bytes);
-    let archive = ZipArchive::new(cursor).map_err(|e| format!("Invalid ZIP archive: {}", e))?;
-    extract_resources_from_archive(archive)
-}
-
-fn extract_resources_from_archive<R: Read + Seek>(
-    mut archive: ZipArchive<R>,
-) -> Result<(Vec<EpubResource>, Vec<EpubResource>), String> {
-    let mut stylesheets = Vec::new();
+fn images_of<R: Read + Seek>(epub: R) -> Result<Vec<EpubResource>, String> {
+    let mut archive = ZipArchive::new(epub).map_err(|e| format!("Invalid ZIP archive: {}", e))?;
     let mut images = Vec::new();
 
     for i in 0..archive.len() {
@@ -164,13 +147,7 @@ fn extract_resources_from_archive<R: Read + Seek>(
         };
         let lower = name.to_ascii_lowercase();
 
-        if lower.ends_with(".css") {
-            let mut content = Vec::new();
-            file.read_to_end(&mut content)
-                .map_err(|e| format!("Cannot read CSS file: {}", e))?;
-
-            stylesheets.push(EpubResource { name, content });
-        } else if [".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp", ".avif", ".bmp"]
+        if [".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp", ".avif", ".bmp"]
             .iter()
             .any(|ext| lower.ends_with(ext))
         {
@@ -182,7 +159,7 @@ fn extract_resources_from_archive<R: Read + Seek>(
         }
     }
 
-    Ok((stylesheets, images))
+    Ok(images)
 }
 
 fn toc_names_by_spine<R: Read + Seek>(

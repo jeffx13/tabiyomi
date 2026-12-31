@@ -6,9 +6,9 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-import '../support/pump_until.dart';
-import '../support/test_app.dart';
-import '../support/test_db.dart';
+import '../../support/pump_until.dart';
+import '../../support/test_app.dart';
+import '../../support/test_db.dart';
 
 void main() {
   late Isar db;

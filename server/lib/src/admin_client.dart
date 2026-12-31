@@ -1,5 +1,3 @@
-// The commands' way into a running server: its admin API, found through
-// admin.json in the data directory.
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,7 +14,6 @@ class AdminClient {
       _call('POST', path, query: query);
   Future<Object?> delete(String path) => _call('DELETE', path);
 
-  /// Whether a server answers there.
   Future<bool> reachable() async {
     try {
       await get('/status');
@@ -26,8 +23,7 @@ class AdminClient {
     }
   }
 
-  /// [path] is a path only: a `?` in it would be sent as part of the path,
-  /// and miss its route. Parameters go in [query].
+  /// A `?` in path gets sent as path and misses the route. Use query
   Future<Object?> _call(
     String method,
     String path, {

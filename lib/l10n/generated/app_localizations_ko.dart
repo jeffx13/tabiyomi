@@ -1289,6 +1289,9 @@ class AppLocalizationsKo extends AppLocalizations {
       '파일 자체는 삭제되지 않으므로 다시 스캔하면 다시 나타날 수 있습니다.';
 
   @override
+  String get imported_chapters_files_stay => '챕터는 보관함에서 제거되지만 파일은 이 기기에 남습니다.';
+
+  @override
   String get default0 => '기본값';
 
   @override

@@ -14,13 +14,6 @@ class MangaPages {
       hasNextPage: json['hasNextPage'] == true,
     );
   }
-
-  Map<String, dynamic> toJson(ItemType itemType) => {
-    itemType == ItemType.anime ? "animes" : "mangas": list
-        .map((v) => v.toJson())
-        .toList(),
-    'hasNextPage': hasNextPage,
-  };
 }
 
 class SManga {
@@ -69,17 +62,5 @@ class SManga {
       },
       thumbnailUrl: json['thumbnail_url'],
     );
-  }
-  Map<String, dynamic> toJson() {
-    return {
-      'url': url,
-      'title': title,
-      'artist': artist,
-      'author': author,
-      'description': description,
-      'genre': genre?.join(", "),
-      'status': status,
-      'thumbnail_url': thumbnailUrl,
-    };
   }
 }

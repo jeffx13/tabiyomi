@@ -8,7 +8,7 @@ import 'package:mangayomi/modules/browse/widgets/source_code_error_banner.dart';
 import 'package:mangayomi/services/get_filter_list.dart';
 import 'package:mangayomi/services/source_code_errors.dart';
 
-import '../support/test_app.dart';
+import '../../support/test_app.dart';
 
 class _Developer extends DeveloperModeState {
   _Developer(this.on);

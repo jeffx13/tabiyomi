@@ -932,7 +932,7 @@ void main() {
     await tester.tap(find.byIcon(Symbols.skip_previous_rounded));
     await page.until(() => page.mpv.opened.length == 3);
     expect(page.players, hasLength(1));
-    expect(mpv.mpvBridgePlayer.state.playing, isTrue);
+    expect(mpv.player.state.playing, isTrue);
     await page.close();
   });
 
@@ -953,7 +953,7 @@ void main() {
 
     final mpv =
         tester.state(find.byType(AnimeStreamPage)) as AnimeMpvBridgeMixin;
-    await mpv.mpvBridgePlayer.playOrPause();
+    await mpv.player.playOrPause();
     await page.until(() => page.mpv.opened.length == 2);
     expect(page.mpv.opened.last, 'https://v.test/2.mp3');
     expect(page.saved(1).isRead, isTrue);
@@ -981,7 +981,7 @@ void main() {
     there = true;
     final mpv =
         tester.state(find.byType(AnimeStreamPage)) as AnimeMpvBridgeMixin;
-    await mpv.mpvBridgePlayer.playOrPause();
+    await mpv.player.playOrPause();
     await page.until(() => page.players.length == 2);
     expect(page.players.first.opened, hasLength(1));
     expect(page.mpv.opened, ['https://v.test/2']);
@@ -1326,7 +1326,7 @@ void main() {
     final episode = state as AnimeEpisodeMixin;
     unawaited(
       episode.openMedia(
-        episode.video.value!,
+        episode.selectedVideo.value!,
         from: const Duration(seconds: 200),
       ),
     );
@@ -1389,7 +1389,7 @@ void main() {
     there = true;
     final mpv =
         tester.state(find.byType(AnimeStreamPage)) as AnimeMpvBridgeMixin;
-    await mpv.mpvBridgePlayer.playOrPause();
+    await mpv.player.playOrPause();
     await page.until(() => page.mpv.opened.length == 2);
     expect(page.mpv.opened.last, 'https://v.test/2.mp3');
     expect(find.text('The file is not in “Books”.'), findsNothing);
@@ -1572,8 +1572,8 @@ void main() {
 
     final mpv =
         tester.state(find.byType(AnimeStreamPage)) as AnimeMpvBridgeMixin;
-    mpv.mpvChapterMarks.value = const [('Harbor', 0), ('Open Sea', 75000)];
-    mpv.mpvCurrentChapterMark.value = 0;
+    mpv.chapterMarks.value = const [('Harbor', 0), ('Open Sea', 75000)];
+    mpv.currentChapterMark.value = 0;
     await tester.pump();
     expect(find.text('−0:15'), findsOneWidget);
     final drag = await tester.startGesture(
@@ -1599,7 +1599,7 @@ void main() {
     await page.settle();
     expect(page.mpv.seeks.last, const Duration(seconds: 75));
     expect(page.mpv.state.playing, isTrue);
-    mpv.mpvCurrentChapterMark.value = 0;
+    mpv.currentChapterMark.value = 0;
     await page.settle();
 
     await tester.tap(find.text('Lock'));

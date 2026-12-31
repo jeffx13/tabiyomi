@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
+import 'package:mangayomi/modules/player/utils/player_lock.dart';
 import 'package:mangayomi/utils/desktop_window.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/player/providers/anime_player_controller_provider.dart';
@@ -22,8 +23,6 @@ void forgetPlayerFullscreen() => _firstPlayer = true;
 
 mixin AnimePlayerOrientationMixin<T extends riv.ConsumerStatefulWidget>
     on riv.ConsumerState<T> {
-  ValueNotifier<bool> get orientationLocked;
-
   static const _anyOrientation = [
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
@@ -131,8 +130,8 @@ mixin AnimePlayerOrientationMixin<T extends riv.ConsumerStatefulWidget>
       PhoneOrientation.listen(this, _onPhoneHeld);
       RotationLock.addListener(_onScreenTurned);
     }
-    orientationLocked.addListener(_pinOrientationWhileLocked);
-    if (orientationLocked.value) {
+    playerLocked.addListener(_pinOrientationWhileLocked);
+    if (playerLocked.value) {
       _pinOrientationWhileLocked();
     } else if (landscape) {
       _freeOnceSideways();
@@ -144,7 +143,7 @@ mixin AnimePlayerOrientationMixin<T extends riv.ConsumerStatefulWidget>
     _settling?.cancel();
     final last = PhoneOrientation.cancel(this);
     RotationLock.removeListener(_onScreenTurned);
-    orientationLocked.removeListener(_pinOrientationWhileLocked);
+    playerLocked.removeListener(_pinOrientationWhileLocked);
     if (ReaderChapterNavigation.isNavigatingToChapter) return;
     if (isIOS && screenIsLandscape && _heldSideways != true) {
       RotationLock.standUp();
@@ -210,7 +209,7 @@ mixin AnimePlayerOrientationMixin<T extends riv.ConsumerStatefulWidget>
   bool get _holdsStill =>
       !mounted ||
       _sound ||
-      orientationLocked.value ||
+      playerLocked.value ||
       ref.read(forceLandscapePlayerStateProvider);
 
   void _onScreenTurned(bool landscape) {
@@ -254,7 +253,7 @@ mixin AnimePlayerOrientationMixin<T extends riv.ConsumerStatefulWidget>
         PhoneOrientation.side != _sideAsked &&
         !_free &&
         !_sound &&
-        !orientationLocked.value &&
+        !playerLocked.value &&
         ref.read(fullscreenProvider)) {
       _setOrientation(true);
     }
@@ -291,7 +290,7 @@ mixin AnimePlayerOrientationMixin<T extends riv.ConsumerStatefulWidget>
 
   void _pinOrientationWhileLocked() {
     if (!mounted) return;
-    if (orientationLocked.value) {
+    if (playerLocked.value) {
       _settling?.cancel();
       _sidewaysWhenLocked = _heldSideways;
       if (screenIsLandscape) {

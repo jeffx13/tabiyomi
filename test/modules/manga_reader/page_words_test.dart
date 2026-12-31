@@ -6,6 +6,7 @@ import 'package:flutter/painting.dart';
 import 'package:archive/archive_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/manga_reader/managers/page_reload.dart';
+import 'package:mangayomi/modules/reader_common/word_at.dart';
 import 'package:mangayomi/modules/manga_reader/words/bubble_words.dart';
 import 'package:mangayomi/modules/manga_reader/words/picture_view.dart';
 

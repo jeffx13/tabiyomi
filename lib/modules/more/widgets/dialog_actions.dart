@@ -5,20 +5,18 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 List<Widget> dialogCancelConfirmActions({
   required BuildContext dialogContext,
   required String confirmLabel,
-  Color? confirmColor,
-  VoidCallback? onCancel,
-  VoidCallback? onConfirm,
+  bool destructive = false,
 }) {
   final l10n = dialogContext.l10n;
   return [
     ShioriButton.quiet(
       label: l10n.cancel,
-      onPressed: onCancel ?? () => Navigator.pop(dialogContext, false),
+      onPressed: () => Navigator.pop(dialogContext, false),
     ),
     ShioriButton(
       label: confirmLabel,
-      destructive: confirmColor != null,
-      onPressed: onConfirm ?? () => Navigator.pop(dialogContext, true),
+      destructive: destructive,
+      onPressed: () => Navigator.pop(dialogContext, true),
     ),
   ];
 }

@@ -18,7 +18,6 @@ import 'package:mangayomi/modules/player/providers/anime_player_controller_provi
 import 'package:mangayomi/modules/player/utils/file_chapters.dart';
 import 'package:mangayomi/modules/player/utils/playback_media.dart';
 import 'package:mangayomi/modules/player/utils/player_labels.dart';
-import 'package:mangayomi/modules/player/utils/player_lock.dart';
 import 'package:mangayomi/modules/player/utils/player_pip.dart';
 import 'package:mangayomi/modules/player/utils/player_setup.dart';
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
@@ -93,7 +92,9 @@ mixin AnimePlayerSessionMixin on riv.ConsumerState<AnimeStreamPage> {
     ),
     headers: firstVideo.headers,
   );
-  late final ValueNotifier<VideoPrefs?> video = ValueNotifier(firstPrefs);
+  late final ValueNotifier<VideoPrefs?> selectedVideo = ValueNotifier(
+    firstPrefs,
+  );
 
   static int? startsOver;
 
@@ -184,7 +185,7 @@ mixin AnimePlayerSessionMixin on riv.ConsumerState<AnimeStreamPage> {
   late final scrubPreview = ScrubPreview(_scrubSource);
 
   (Media, double)? _scrubSource() {
-    final track = video.value?.videoTrack;
+    final track = selectedVideo.value?.videoTrack;
     if (track == null ||
         widget.isTorrent ||
         soundOnly ||
@@ -198,7 +199,7 @@ mixin AnimePlayerSessionMixin on riv.ConsumerState<AnimeStreamPage> {
         : playbackMedia(
             openedThrough ?? track.id,
             isLocal: false,
-            httpHeaders: video.value!.headers,
+            httpHeaders: selectedVideo.value!.headers,
           );
     return (media, player.state.videoParams.aspect ?? 16 / 9);
   }
@@ -283,7 +284,7 @@ mixin AnimePlayerSessionMixin on riv.ConsumerState<AnimeStreamPage> {
     scrubPreview.dispose();
     position.dispose();
     total.dispose();
-    video.dispose();
+    selectedVideo.dispose();
     playbackSpeed.dispose();
     tempPosition.dispose();
     fit.dispose();
@@ -294,73 +295,25 @@ mixin AnimePlayerSessionMixin on riv.ConsumerState<AnimeStreamPage> {
     subSpeedController.dispose();
   }
 
-  Player get mpvBridgePlayer => player;
-  bool get mpvUseLibass => setup.useLibass;
-  bool get mpvUseMpvConfig => setup.useMpvConfig;
-  AnimeStreamController get mpvStreamController => streamController;
-  ValueNotifier<ActiveCustomButton?> get mpvCustomButton => customButton;
-  ValueNotifier<List<CustomButton>?> get mpvCustomButtons => customButtons;
-  ValueNotifier<List<(String, int)>> get mpvChapterMarks => chapterMarks;
-  ValueNotifier<int?> get mpvCurrentChapterMark => currentChapterMark;
-  ValueNotifier<String> get mpvSelectedShader => selectedShader;
-  TextEditingController get mpvSubDelayController => subDelayController;
-  TextEditingController get mpvAudioDelayController => audioDelayController;
-  TextEditingController get mpvSubSpeedController => subSpeedController;
-  Future<void> mpvSeekTo(int absoluteSeconds) => seekTo(absoluteSeconds);
-  Future<void> mpvSeekBy(int deltaSeconds) => seekBy(deltaSeconds);
-
-  Player get trackPlayer => player;
-  PlayerLines get settingsLines => lines;
-  Chapter get trackEpisode => episode;
-  List<vid.Video> get trackVideos => videos;
-  set trackVideos(List<vid.Video> value) => videos = value;
-  vid.Video get firstVideoForTracks => firstVideo;
-  bool get isLocalForTracks => isLocal;
   String get defaultSubtitleLanguage => widget.defaultSubtitle;
   bool get subtitlesOnByDefault => ref.read(subtitlesOnByDefaultStateProvider);
   String get preferredAudioLanguagesCsv => setup.audioLanguages;
-  ValueNotifier<VideoPrefs?> get selectedVideoPrefs => video;
-
-  ValueNotifier<Duration> get skipPosition => position;
-  ValueNotifier<Duration?> get skipTotal => total;
+  bool get isTorrent => widget.isTorrent;
 
   bool get skipsNothing =>
       soundOnly || isLocal && isAudioFile(videos.first.url);
-  bool get stallIsTorrent => widget.isTorrent;
 
-  Chapter get settingsEpisode => episode;
-  GlobalKey<VideoState> get settingsVideoStateKey => videoKey;
-  ValueNotifier<double> get settingsPlaybackSpeed => playbackSpeed;
-  ValueNotifier<BoxFit> get settingsFit => fit;
-  ValueNotifier<bool> get settingsAutoplayNext => autoplayNext;
-  bool get settingsSoftwareVideoOutput => setup.softwareVideoOutput;
-  Future<void> settingsSetPlaybackSpeed(double speed) {
+  Future<void> chooseSpeed(double speed) {
     seriesPicks.speed = speed == ref.read(defaultPlayBackSpeedStateProvider)
         ? null
         : speed;
     return setPlaybackSpeed(speed);
   }
 
-  bool get controlsHasPicture => !soundOnly;
-  VideoController get controlsVideoController => videoController;
-  ValueNotifier<Duration?> get controlsTempPosition => tempPosition;
-  ValueNotifier<bool> get controlsIsLocked => playerLocked;
-  ValueNotifier<bool> get orientationLocked => playerLocked;
-  ValueNotifier<int> get controlsReveal => revealControls;
-
-  Player get backgroundPlayer => player;
-  Chapter get backgroundEpisode => episode;
-  bool get backgroundSoundOnly => soundOnly;
   bool get backgroundInPip => pip.active;
   Stopwatch get backgroundWatchStopwatch => record.watched;
   void saveProgressNow({bool history = false}) =>
       saveProgress(history: history);
 
   RemotePlayback? get backgroundRemote;
-
-  bool get castIsTorrent => widget.isTorrent;
-  double get castSpeed => playbackSpeed.value;
-  bool get castSoundOnly => soundOnly;
-  ValueNotifier<Duration> get castPosition => position;
-  ValueNotifier<Duration?> get castDuration => total;
 }

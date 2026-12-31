@@ -3073,8 +3073,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EpubNovel dco_decode_epub_novel(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return EpubNovel(
       name: dco_decode_String(arr[0]),
       cover: dco_decode_opt_list_prim_u_8_strict(arr[1]),
@@ -3083,7 +3083,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       artist: dco_decode_opt_String(arr[4]),
       chapters: dco_decode_list_epub_chapter(arr[5]),
       images: dco_decode_list_epub_resource(arr[6]),
-      stylesheets: dco_decode_list_epub_resource(arr[7]),
     );
   }
 
@@ -4446,7 +4445,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_artist = sse_decode_opt_String(deserializer);
     var var_chapters = sse_decode_list_epub_chapter(deserializer);
     var var_images = sse_decode_list_epub_resource(deserializer);
-    var var_stylesheets = sse_decode_list_epub_resource(deserializer);
     return EpubNovel(
       name: var_name,
       cover: var_cover,
@@ -4455,7 +4453,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       artist: var_artist,
       chapters: var_chapters,
       images: var_images,
-      stylesheets: var_stylesheets,
     );
   }
 
@@ -6037,7 +6034,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.artist, serializer);
     sse_encode_list_epub_chapter(self.chapters, serializer);
     sse_encode_list_epub_resource(self.images, serializer);
-    sse_encode_list_epub_resource(self.stylesheets, serializer);
   }
 
   @protected

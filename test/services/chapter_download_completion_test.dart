@@ -280,7 +280,6 @@ Future<void> _checkDownload(
                     : 'http://127.0.0.1:${server.port}/page/$i',
               ),
           ],
-          isLocaleList: [false, false],
           uChapDataPreload: [],
           localImagePaths: [null, null],
         ),

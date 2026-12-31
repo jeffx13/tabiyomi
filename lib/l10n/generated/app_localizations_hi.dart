@@ -1363,6 +1363,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'फ़ाइलें नहीं हटाई जाएँगी, इसलिए दोबारा स्कैन करने पर वे वापस आ सकती हैं।';
 
   @override
+  String get imported_chapters_files_stay =>
+      'अध्याय आपकी लाइब्रेरी से हट जाएँगे। उनकी फ़ाइलें इस डिवाइस पर बनी रहेंगी।';
+
+  @override
   String get default0 => 'डिफ़ॉल्ट';
 
   @override

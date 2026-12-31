@@ -1364,6 +1364,10 @@ class AppLocalizationsId extends AppLocalizations {
       'File-nya sendiri tidak dihapus, jadi pemindaian ulang bisa memunculkannya lagi.';
 
   @override
+  String get imported_chapters_files_stay =>
+      'Bab-bab ini keluar dari perpustakaanmu. File-nya tetap ada di perangkat ini.';
+
+  @override
   String get default0 => 'Bawaan';
 
   @override

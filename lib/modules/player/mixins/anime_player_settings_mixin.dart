@@ -59,15 +59,14 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
         AnimePlaybackFailureMixin<T>,
         AnimeSkipMixin<T>,
         AnimeSleepMixin<T> {
-  GlobalKey<VideoState> get settingsVideoStateKey;
-  ValueNotifier<BoxFit> get settingsFit;
-  ValueNotifier<bool> get settingsAutoplayNext;
-  bool get settingsSoftwareVideoOutput;
-  Future<void> settingsSetPlaybackSpeed(double speed);
+  GlobalKey<VideoState> get videoKey;
+  ValueNotifier<BoxFit> get fit;
+  ValueNotifier<bool> get autoplayNext;
+  Future<void> chooseSpeed(double speed);
 
   void openSpeed();
   void openSleep();
-  PlayerLines get settingsLines;
+  PlayerLines get lines;
   bool get hasBookChapters;
   void openBookChapters();
   void openBookText();
@@ -92,8 +91,8 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
   ) => showAnimeShareScreenshotActions(
     sheetContext,
     episode: episode,
-    player: trackPlayer,
-    currentPosition: skipPosition.value,
+    player: player,
+    currentPosition: position.value,
     includeSubtitles: () => _includeSubtitles,
     onIncludeSubtitlesChanged: (value) =>
         setState(() => _includeSubtitles = value),
@@ -111,18 +110,18 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
   Widget _videoQualityWidget(BuildContext context) {
     return VideoQualitySectionWidget(
       videoQuality: buildVideoQualityOptions(
-        player: trackPlayer,
-        videos: trackVideos,
-        isLocal: isLocalForTracks,
+        player: player,
+        videos: videos,
+        isLocal: isLocal,
       ),
-      isLocal: isLocalForTracks,
-      localQualityLabel: firstVideoForTracks.quality,
-      currentVideo: selectedVideoPrefs.value,
+      isLocal: isLocal,
+      localQualityLabel: firstVideo.quality,
+      currentVideo: selectedVideo.value,
       onSelect: (quality) {
         switchVideo(quality);
       },
       onDone: () => _popSettings(context),
-      footer: isLocalForTracks
+      footer: isLocal
           ? const []
           : [
               riv.Consumer(
@@ -133,7 +132,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
                   onChanged: ref.read(autoServerStateProvider.notifier).set,
                 ),
               ),
-              if (hasOtherSources(settingsEpisode))
+              if (hasOtherSources(episode))
                 SettingsActionRow(
                   label: context.l10n.release_other_sources,
                   icon: Symbols.travel_explore_rounded,
@@ -154,7 +153,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
 
   void openOtherSources() => openPicturePanel(
     OtherSources(
-      episode: settingsEpisode,
+      episode: episode,
       failed: playbackFailed,
       at: () => placeInFile,
       onOpen: goToEpisode,
@@ -162,16 +161,14 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
   );
 
   VoidCallback? get otherSourcesAction =>
-      !isLocalForTracks && hasOtherSources(settingsEpisode)
-      ? openOtherSources
-      : null;
+      !isLocal && hasOtherSources(episode) ? openOtherSources : null;
 
   bool get settingsSeveralAudios =>
-      trackPlayer.state.tracks.audio
+      player.state.tracks.audio
               .where((t) => t.id != 'auto' && t.id != 'no')
               .length >
           1 ||
-      trackVideos.any((v) => (v.audios?.length ?? 0) > 1);
+      videos.any((v) => (v.audios?.length ?? 0) > 1);
 
   DrilldownSection _does(
     String label,
@@ -229,7 +226,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
     ),
     _openingsSection(context, sound: true),
     if (settingsSeveralAudios) _audioSection(context, context.l10n.audio_track),
-    if (!isLocalForTracks && trackVideos.length > 1) _qualitySection(context),
+    if (!isLocal && videos.length > 1) _qualitySection(context),
     _autoplaySection(context.l10n.autoplay_next_file),
     if (isDesktop) _shortcutsSection(context, more: false),
     if (!isTv) _arrangeSection(context),
@@ -251,12 +248,10 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
     icon: Symbols.hd_rounded,
     featured: featured,
     value: (context, show) => ValueListenableBuilder<VideoPrefs?>(
-      valueListenable: selectedVideoPrefs,
+      valueListenable: selectedVideo,
       builder: (context, v, _) => show(
         shortQualityLabel(
-          isLocalForTracks
-              ? firstVideoForTracks.quality
-              : (v?.videoTrack?.title ?? ''),
+          isLocal ? firstVideo.quality : (v?.videoTrack?.title ?? ''),
         ),
       ),
     ),
@@ -279,7 +274,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
           : trackName(
               audioTrackLabel(
                 effectiveAudioTrack,
-                tracks: trackPlayer.state.tracks.audio,
+                tracks: player.state.tracks.audio,
                 numbered: context.l10n.track_number,
               ),
             ),
@@ -290,7 +285,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
   DrilldownSection _speedSection(BuildContext context, String label) {
     SettingsValue value() =>
         (context, show) => ValueListenableBuilder<double>(
-          valueListenable: settingsPlaybackSpeed,
+          valueListenable: playbackSpeed,
           builder: (context, v, _) => show(speedText(v)),
         );
     if (!isTv) {
@@ -352,7 +347,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
       value: value(),
       contentBuilder: (context) => SleepSectionWidget(
         stops: sleepStops,
-        sound: !controlsHasPicture,
+        sound: soundOnly,
         onSet: setSleep,
         onDone: () => _popSettings(context),
       ),
@@ -396,16 +391,16 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
     Widget content(BuildContext context) => SkipSectionWidget(
       picks: seriesPicks,
       sound: sound,
-      episode: settingsEpisode.id,
+      episode: episode.id,
       onOpeningLength: (seconds) {
-        if (trackPlayer.platform case final NativePlayer mpv) {
+        if (player.platform case final NativePlayer mpv) {
           unawaited(setMpvInt(mpv, introLengthProperty, seconds));
         }
       },
-      title: settingsEpisode.manga.value?.name ?? '',
+      title: episode.manga.value?.name ?? '',
       report: skipReport,
-      position: skipPosition,
-      total: skipTotal,
+      position: position,
+      total: total,
       onShow: pickSkipShow,
       onPickOpeningLength: () => pickSkipLength(
         openingLength,
@@ -439,14 +434,14 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   DrilldownSection _autoplaySection(String label) {
-    final next = autoPlayNextOf(sound: !controlsHasPicture);
+    final next = autoPlayNextOf(sound: soundOnly);
     return DrilldownSection(
       label: label,
       icon: Symbols.autoplay_rounded,
-      toggle: settingsAutoplayNext..value = ref.read(next),
+      toggle: autoplayNext..value = ref.read(next),
       onToggle: (on) {
         if (on != ref.read(next)) ref.read(next.notifier).toggle();
-        settingsAutoplayNext.value = on;
+        autoplayNext.value = on;
       },
     );
   }
@@ -467,8 +462,8 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
         skipIntroSeconds:
             seriesPicks.introLength ??
             ref.read(defaultSkipIntroLengthStateProvider),
-        shaders: controlsHasPicture && mpvUseMpvConfig,
-        sound: !controlsHasPicture,
+        shaders: !soundOnly && setup.useMpvConfig,
+        sound: soundOnly,
         lines: ref.read(learningProvider).lineButtons,
         bindings: ref.read(keyBindingsStateProvider),
       );
@@ -476,7 +471,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
   );
 
   List<DrilldownSection> buildPlayerSettingsEntries(BuildContext context) {
-    if (!controlsHasPicture) return _soundEntries(context);
+    if (soundOnly) return _soundEntries(context);
     final hasSubtitleTrack = _computeHasSubtitleTrack();
     return [
       _qualitySection(context, featured: true),
@@ -501,7 +496,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
         icon: Symbols.aspect_ratio_rounded,
         featured: true,
         value: (context, show) => ValueListenableBuilder<BoxFit>(
-          valueListenable: settingsFit,
+          valueListenable: fit,
           builder: (context, fit, _) => show(fitLabel(context.l10n, fit)),
         ),
         contentBuilder: (context) => _fitSectionWidget(context),
@@ -575,8 +570,8 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
           Symbols.school_rounded,
           () => openPicturePanel(
             LearningPanel(
-              lines: settingsLines,
-              delay: mpvSubDelayController,
+              lines: lines,
+              delay: subDelayController,
               timing: _subtitleTiming,
             ),
           ),
@@ -590,42 +585,40 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
         ),
         _arrangeSection(context),
       ],
-      if (mpvChapterMarks.value.isNotEmpty)
+      if (chapterMarks.value.isNotEmpty)
         DrilldownSection(
           id: PlayerSection.chapters,
           label: context.l10n.chapters,
           icon: Symbols.bookmarks_rounded,
           more: true,
           value: (context, show) => ValueListenableBuilder<int?>(
-            valueListenable: mpvCurrentChapterMark,
+            valueListenable: currentChapterMark,
             builder: (context, i, _) => show(
-              i == null
-                  ? ''
-                  : mpvChapterMarks.value.elementAtOrNull(i)?.$1 ?? '',
+              i == null ? '' : chapterMarks.value.elementAtOrNull(i)?.$1 ?? '',
             ),
           ),
           contentBuilder: (context) => _chaptersSectionWidget(context),
         ),
-      if (mpvUseMpvConfig)
+      if (setup.useMpvConfig)
         DrilldownSection(
           label: context.l10n.shaders,
           icon: Symbols.auto_fix_high_rounded,
           more: true,
           value: (context, show) => ValueListenableBuilder<String>(
-            valueListenable: mpvSelectedShader,
+            valueListenable: selectedShader,
             builder: (context, shader, _) =>
                 show(shader.isEmpty ? context.l10n.off : shader),
           ),
           contentBuilder: (context) => _shadersSectionWidget(context),
         ),
-      if (mpvUseMpvConfig)
+      if (setup.useMpvConfig)
         DrilldownSection(
           label: context.l10n.statistics,
           icon: Symbols.monitoring_rounded,
           more: true,
           contentBuilder: (context) => _statsSectionWidget(context),
         ),
-      if (mpvUseMpvConfig && (mpvCustomButtons.value?.isNotEmpty ?? false))
+      if (setup.useMpvConfig && (customButtons.value?.isNotEmpty ?? false))
         DrilldownSection(
           label: context.l10n.custom_buttons,
           icon: Symbols.smart_button_rounded,
@@ -639,7 +632,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
           icon: Icons.adaptive.share,
           more: true,
           onTap: (sheetContext) {
-            unawaited(settingsShareScreenshot(sheetContext, settingsEpisode));
+            unawaited(settingsShareScreenshot(sheetContext, episode));
           },
         ),
     ];
@@ -655,7 +648,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
                 : context.l10n.off,
           ),
         );
-    final comments = ref.read(episodeDanmakuProvider(settingsEpisode));
+    final comments = ref.read(episodeDanmakuProvider(episode));
     if (comments.hasError) {
       return _does(
         l10n.danmaku,
@@ -687,7 +680,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s16),
             child: DanmakuSourceCard(
-              episode: settingsEpisode,
+              episode: episode,
               onTap: () {
                 Navigator.pop(context);
                 openDanmakuSearch();
@@ -717,40 +710,38 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   Widget _subtitleTiming([VoidCallback? onBack]) => SubtitleTiming(
-    lines: settingsLines,
-    delay: mpvSubDelayController,
-    speed: mpvSubSpeedController,
-    secondMs: settingsLines.ownTiming ? seriesPicks.secondDelayMs : null,
-    onSecond: settingsLines.ownTiming
+    lines: lines,
+    delay: subDelayController,
+    speed: subSpeedController,
+    secondMs: lines.ownTiming ? seriesPicks.secondDelayMs : null,
+    onSecond: lines.ownTiming
         ? (ms) => seriesPicks.secondDelayMs = ms == 0 ? null : ms
         : null,
     onBack: onBack,
   );
 
-  void _openDanmakuPanel() => openPicturePanel(
-    DanmakuPanel(picks: seriesPicks, episode: settingsEpisode),
-  );
+  void _openDanmakuPanel() =>
+      openPicturePanel(DanmakuPanel(picks: seriesPicks, episode: episode));
 
-  void openDanmakuSearch() =>
-      openPicturePanel(DanmakuFind(episode: settingsEpisode));
+  void openDanmakuSearch() => openPicturePanel(DanmakuFind(episode: episode));
 
   Widget _filtersSection() => VideoFiltersSection(
-    available: availableVideoFilters(
-      softwareOutput: settingsSoftwareVideoOutput,
+    available: availableVideoFilters(softwareOutput: setup.softwareVideoOutput),
+    onApply: (filter, value) => (player.platform as NativePlayer).setProperty(
+      filter.mpvProperty,
+      '$value',
     ),
-    onApply: (filter, value) => (trackPlayer.platform as NativePlayer)
-        .setProperty(filter.mpvProperty, '$value'),
   );
 
   void loadDanmakuAgain() =>
-      ref.invalidate(getDanmakuProvider(episode: settingsEpisode));
+      ref.invalidate(getDanmakuProvider(episode: episode));
 
   Widget _trackValue(
     Widget Function(String value) show,
     String Function() label,
   ) => StreamBuilder<Track>(
-    stream: trackPlayer.stream.track,
-    initialData: trackPlayer.state.track,
+    stream: player.stream.track,
+    initialData: player.state.track,
     builder: (context, _) {
       final name = label();
       return show(name.isEmpty ? context.l10n.off : name);
@@ -776,10 +767,10 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
       if (mounted) setState(() {});
       return;
     }
-    final covered = controlsHasPicture && !playerSettingsOpenBeside(context);
+    final covered = !soundOnly && !playerSettingsOpenBeside(context);
     if (covered) {
-      pausedWhileCovered = trackPlayer.state.playing;
-      unawaited(trackPlayer.pause());
+      pausedWhileCovered = player.state.playing;
+      unawaited(player.pause());
     }
     await showUnifiedPlayerSettings(
       context,
@@ -789,15 +780,15 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
     );
     if (!mounted) return;
     setState(() {});
-    if (covered && pausedWhileCovered) unawaited(trackPlayer.play());
+    if (covered && pausedWhileCovered) unawaited(player.play());
     pausedWhileCovered = false;
   }
 
   bool _computeHasSubtitleTrack() {
-    final realPlayerTracks = trackPlayer.state.tracks.subtitle.where(
+    final realPlayerTracks = player.state.tracks.subtitle.where(
       (e) => e.id != 'auto' && e.id != 'no',
     );
-    final hasSourceTracks = trackVideos.any(
+    final hasSourceTracks = videos.any(
       (v) => (v.subtitles?.isNotEmpty ?? false),
     );
     return realPlayerTracks.isNotEmpty || hasSourceTracks;
@@ -805,34 +796,34 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
 
   Widget _appearanceSectionWidget(BuildContext context, bool hasSubtitleTrack) {
     return AppearanceSectionWidget(
-      useLibass: mpvUseLibass,
+      useLibass: setup.useLibass,
       hasSubtitleTrack: hasSubtitleTrack,
     );
   }
 
   Widget _chaptersSectionWidget(BuildContext context) {
     return ChaptersSectionWidget(
-      chapterMarks: mpvChapterMarks.value,
-      currentChapterMark: mpvCurrentChapterMark,
-      onSeek: (ms) => trackPlayer.seek(Duration(milliseconds: ms)),
+      chapterMarks: chapterMarks.value,
+      currentChapterMark: currentChapterMark,
+      onSeek: (ms) => player.seek(Duration(milliseconds: ms)),
       onDone: () => _popSettings(context),
     );
   }
 
   Widget _speedSectionWidget(BuildContext context) {
     return SpeedSectionWidget(
-      playbackSpeed: settingsPlaybackSpeed,
-      onSelect: settingsSetPlaybackSpeed,
+      playbackSpeed: playbackSpeed,
+      onSelect: chooseSpeed,
       onDone: () => _popSettings(context),
     );
   }
 
   Widget _fitSectionWidget(BuildContext context) {
     return FitSectionWidget(
-      fit: settingsFit,
+      fit: fit,
       onSelect: (fit) {
-        settingsFit.value = fit;
-        settingsVideoStateKey.currentState?.update(fit: fit);
+        this.fit.value = fit;
+        videoKey.currentState?.update(fit: fit);
       },
       onDone: () => _popSettings(context),
     );
@@ -840,29 +831,25 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
 
   Widget _shadersSectionWidget(BuildContext context) {
     return ShadersSectionWidget(
-      selectedShader: mpvSelectedShader,
-      onSelect: (arg) => (trackPlayer.platform as NativePlayer).command([
-        "script-message",
-        arg,
-      ]),
+      selectedShader: selectedShader,
+      onSelect: (arg) =>
+          (player.platform as NativePlayer).command(["script-message", arg]),
       onDone: () => _popSettings(context),
     );
   }
 
   Widget _statsSectionWidget(BuildContext context) {
     return StatsSectionWidget(
-      onSelect: (arg) => (trackPlayer.platform as NativePlayer).command([
-        "script-binding",
-        arg,
-      ]),
+      onSelect: (arg) =>
+          (player.platform as NativePlayer).command(["script-binding", arg]),
       onDone: () => _popSettings(context),
     );
   }
 
   Widget _customButtonsSectionWidget(BuildContext context) {
     return CustomButtonsSectionWidget(
-      customButtons: mpvCustomButtons,
-      onSelect: (btn) => (trackPlayer.platform as NativePlayer).command([
+      customButtons: customButtons,
+      onSelect: (btn) => (player.platform as NativePlayer).command([
         "script-message",
         "call_button_${btn.id}",
       ]),
@@ -872,9 +859,9 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
 
   Widget _videoSubtitle(BuildContext context) {
     return SubtitleSectionWidget(
-      player: trackPlayer,
-      video: firstVideoForTracks,
-      isLocal: isLocalForTracks,
+      player: player,
+      video: firstVideo,
+      isLocal: isLocal,
       effectiveSubtitleTrack: effectiveSubtitleTrack,
       isTrackSelected: isSubtitleTrackSelected,
       onSetSubtitleTrack: pickSubtitleTrack,
@@ -887,7 +874,7 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
         Navigator.pop(context);
         openFindSubtitles();
       },
-      second: switch (settingsLines.second) {
+      second: switch (lines.second) {
         null => null,
         final track => subtitleTrackLabel(
           SubtitleTrack(track.id ?? '', track.title, track.language),
@@ -903,10 +890,10 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
 
   void openFindSubtitles({bool second = false}) => openPicturePanel(
     FindSubtitlesPanel(
-      episode: settingsEpisode,
-      isLocal: isLocalForTracks,
-      player: trackPlayer,
-      lines: settingsLines,
+      episode: episode,
+      isLocal: isLocal,
+      player: player,
+      lines: lines,
       second: second,
       onFirst: (track, {timedAnew = false}) async {
         if (timedAnew) resetSubtitleTiming();
@@ -921,15 +908,15 @@ mixin AnimePlayerSettingsMixin<T extends riv.ConsumerStatefulWidget>
   Widget _videoAudios(BuildContext context) {
     return AudioSectionWidget(
       audioOptions: buildUniqueAudioOptions(
-        player: trackPlayer,
-        video: firstVideoForTracks,
+        player: player,
+        video: firstVideo,
         numbered: context.l10n.track_number,
       ),
       effectiveAudioTrack: effectiveAudioTrack,
       isTrackSelected: isAudioTrackSelected,
       onSelect: pickAudioTrack,
       onDone: () => _popSettings(context),
-      audioDelayController: controlsHasPicture ? mpvAudioDelayController : null,
+      audioDelayController: !soundOnly ? audioDelayController : null,
     );
   }
 }

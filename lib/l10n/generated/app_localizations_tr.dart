@@ -1361,6 +1361,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Dosyaların kendisi silinmez, yeniden tarama onları geri getirebilir.';
 
   @override
+  String get imported_chapters_files_stay =>
+      'Bölümler kütüphanenden kaldırılır. Dosyaları bu cihazda kalır.';
+
+  @override
   String get default0 => 'Varsayılan';
 
   @override

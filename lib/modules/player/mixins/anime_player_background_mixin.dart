@@ -52,12 +52,12 @@ bool? saidToBeSound(
 
 mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
     on riv.ConsumerState<T> {
-  Player get backgroundPlayer;
-  Chapter get backgroundEpisode;
+  Player get player;
+  Chapter get episode;
   bool get backgroundHasNext;
   bool get backgroundHasPrevious;
   bool get backgroundInPip;
-  bool get backgroundSoundOnly;
+  bool get soundOnly;
   set pausedWhileCovered(bool covered);
 
   RemotePlayback? get backgroundRemote;
@@ -102,7 +102,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
 
   bool get _soundsAway =>
       backgroundInPip ||
-      backgroundSoundOnly ||
+      soundOnly ||
       _videoWhileAway != null ||
       NowPlaying.supported && ref.read(keepAudioInBackgroundStateProvider);
 
@@ -115,7 +115,6 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
       if (backgroundRemote != null) return;
       Future.delayed(const Duration(seconds: 1), () {
         if (!mounted || backgroundInPip || !_away) return;
-        final player = backgroundPlayer;
         if (player.state.playing && _soundsAway) {
           _goSoundOnly();
           return;
@@ -134,19 +133,18 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
 
   void _onBackInSight() {
     if (_away || ref.read(appLockedProvider)) return;
-    if (!backgroundSoundOnly || backgroundPlayer.state.playing) {
+    if (!soundOnly || player.state.playing) {
       backgroundWatchStopwatch.start();
     }
     if (_pausedOnLeave) {
       _pausedOnLeave = false;
-      backgroundPlayer.play();
+      player.play();
     }
     backgroundBackInSight();
   }
 
   void _goSoundOnly() {
-    if (_videoWhileAway != null || backgroundSoundOnly) return;
-    final player = backgroundPlayer;
+    if (_videoWhileAway != null || soundOnly) return;
     _videoWhileAway = player.state.track.video;
     unawaited(player.setVideoTrack(VideoTrack.no()));
     AppLogger.log('[player] away: sound only');
@@ -156,7 +154,6 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
     final video = _videoWhileAway;
     if (video == null) return;
     _videoWhileAway = null;
-    final player = backgroundPlayer;
     await player.setVideoTrack(video);
     // Seek to the audio position, not mpv's read-ahead position
     await player.seek(player.state.position);
@@ -166,7 +163,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
   void _playFromOutside() {
     if (_away && !backgroundInPip) _goSoundOnly();
     _pausedOnLeave = false;
-    backgroundPlayer.play();
+    player.play();
   }
 
   bool _saidTrouble = false;
@@ -194,9 +191,8 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
     if (_notice != null) sayOnLockScreen(null);
     if (backgroundRemote != null) return;
     sleepAgain();
-    if (stood == null || !backgroundSoundOnly) return;
+    if (stood == null || !soundOnly) return;
     final (since, at) = stood;
-    final player = backgroundPlayer;
     if (playerClock().difference(since) > const Duration(minutes: 1) &&
         (player.state.position - at).abs() < const Duration(seconds: 1)) {
       unawaited(player.seekClamped(const Duration(seconds: -3)));
@@ -206,20 +202,20 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
   void startBackground() {
     _saveTimer = Timer.periodic(const Duration(seconds: 15), (_) {
       final remote = backgroundRemote;
-      if (!(remote?.playing ?? backgroundPlayer.state.playing)) return;
+      if (!(remote?.playing ?? player.state.playing)) return;
       if (remote != null) sleepAgain();
       saveProgressNow();
     });
-    final stream = backgroundPlayer.stream;
+    final stream = player.stream;
     _subs.add(
       stream.playing.listen((playing) {
-        if (backgroundSoundOnly && backgroundRemote == null) {
+        if (soundOnly && backgroundRemote == null) {
           final watch = backgroundWatchStopwatch;
           playing ? watch.start() : watch.stop();
         }
         if (playing) return _onPlayingAgain();
         saveProgressNow();
-        _stood = (playerClock(), backgroundPlayer.state.position);
+        _stood = (playerClock(), player.state.position);
       }),
     );
     ref.listenManual(appLockedProvider, (_, locked) {
@@ -228,7 +224,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
     NowPlaying.claim(this, _onNowPlayingCommand, video: true);
     if (!NowPlaying.supported) return;
     backgroundTroubles?.addListener(_onTrouble);
-    if (backgroundEpisode.mangaId case final id?) {
+    if (episode.mangaId case final id?) {
       ref.listenManual(episodeMatchProvider(id), (_, _) => _pushNowPlaying());
     }
     _subs.addAll([
@@ -276,7 +272,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
     // Nothing else saves a seek made while paused in the background
     if (jumped &&
         _away &&
-        !(backgroundRemote?.playing ?? backgroundPlayer.state.playing)) {
+        !(backgroundRemote?.playing ?? player.state.playing)) {
       saveProgressNow();
     }
     if (jumped || (chapterStart ?? Duration.zero) != _pushedStart) {
@@ -294,7 +290,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
 
   void _pushNowPlaying() {
     if (!mounted) return;
-    final state = backgroundPlayer.state;
+    final state = player.state;
     final remote = backgroundRemote;
     final rate = remote != null
         ? (remote.playing ? remote.rate : 0.0)
@@ -305,7 +301,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
     _pushedAt = DateTime.now();
     _pushedRate = rate;
     final stop = _pushedStop = rate > 0 ? playerSleep.stopsAt : null;
-    final episode = backgroundEpisode;
+    final episode = this.episode;
     final marks = fileChapters.chapters;
     final at = marks.isEmpty ? null : chapterAt(marks, position);
     final (start, end) = at == null
@@ -325,7 +321,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
       rate: rate,
       artworkKey: 'title-${episode.mangaId}',
       artwork: _artwork,
-      sound: backgroundSoundOnly,
+      sound: soundOnly,
       remote: remote != null,
       commands: {
         'play',
@@ -358,7 +354,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   Future<void> _loadArtwork() async {
-    final manga = backgroundEpisode.manga.value;
+    final manga = episode.manga.value;
     if (manga == null) return;
     final bytes = await NowPlaying.coverOf(
       manga,
@@ -379,13 +375,12 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
 
   void _stayPaused() {
     _resumeAfterInterruption = _pausedOnLeave = pausedWhileCovered = false;
-    PlayerLines.of(backgroundPlayer)?.stayPaused();
+    PlayerLines.of(player)?.stayPaused();
   }
 
   void _onNowPlayingCommand(NowPlayingCommand command, double? value) {
     if (!mounted) return;
     if (command == NowPlayingCommand.replaced) return backgroundReplaced();
-    final player = backgroundPlayer;
     Duration seconds(double s) => Duration(milliseconds: (s * 1000).round());
     Duration skip() => seconds(
       value ?? ref.read(defaultDoubleTapToSkipLengthStateProvider).toDouble(),

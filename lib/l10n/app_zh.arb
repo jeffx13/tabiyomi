@@ -365,6 +365,7 @@
   "add_chapters": "添加章节",
   "delete_chapters": "从书架中删除？",
   "local_chapters_files_stay": "文件本身不会被删除，重新扫描后可能会再次出现。",
+  "imported_chapters_files_stay": "这些章节会从书库中移除，文件仍保留在此设备上。",
   "default0": "默认",
   "total_chapters": "总章节数",
   "total_episodes": "总集数",

@@ -30,7 +30,6 @@ GetChapterPagesModel _model(List<UChapDataPreload> pages) =>
     GetChapterPagesModel(
       path: null,
       pageUrls: [],
-      isLocaleList: [],
       uChapDataPreload: pages,
       localImagePaths: [],
     );

@@ -93,7 +93,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   void _openSearch(LibrarySearch search) {
     _searchOpen = true;
-    _ignoreFilters = search.ignoreFilters;
+    _ignoreFilters = false;
     _query.text = search.query;
   }
 

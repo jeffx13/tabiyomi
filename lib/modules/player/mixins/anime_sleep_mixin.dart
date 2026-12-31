@@ -36,8 +36,8 @@ typedef _Ahead = ({
 
 mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
     on riv.ConsumerState<T> {
-  Player get trackPlayer;
-  Chapter get settingsEpisode;
+  Player get player;
+  Chapter get episode;
 
   (Manga, Chapter) get countedEpisode;
 
@@ -45,10 +45,10 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
   ChapterSteps get fileChapters;
   SeriesPicks get seriesPicks;
   RemotePlayback? get backgroundRemote;
-  bool get controlsHasPicture;
+  bool get soundOnly;
   set pausedWhileCovered(bool covered);
 
-  ValueNotifier<double> get settingsPlaybackSpeed;
+  ValueNotifier<double> get playbackSpeed;
 
   ({int file, Duration at})? _setAt;
 
@@ -58,15 +58,13 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
 
   static ({int? file, int of, int at})? _wasAt;
 
-  Duration get _place =>
-      backgroundRemote?.position ?? trackPlayer.state.position;
-  Duration get _length =>
-      backgroundRemote?.duration ?? trackPlayer.state.duration;
-  double get _rate => backgroundRemote?.rate ?? settingsPlaybackSpeed.value;
+  Duration get _place => backgroundRemote?.position ?? player.state.position;
+  Duration get _length => backgroundRemote?.duration ?? player.state.duration;
+  double get _rate => backgroundRemote?.rate ?? playbackSpeed.value;
 
   void startSleep() => playerSleep.attach(
     this,
-    plays: () => backgroundRemote?.playing ?? trackPlayer.state.playing,
+    plays: () => backgroundRemote?.playing ?? player.state.playing,
     asleep: _fellAsleep,
   );
 
@@ -78,7 +76,7 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
     playerSleep.set(sleep);
     if (sleep == null) return;
     followSleep();
-    final file = settingsEpisode.id;
+    final file = episode.id;
     _setAt = file == null ? null : (file: file, at: _place);
     if (seriesPicks.slept != null) seriesPicks.slept = null;
   }
@@ -101,18 +99,18 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
   );
 
   String sleepChaptersSaid(AppLocalizations l10n, int count) =>
-      controlsHasPicture ? l10n.n_episodes(count) : l10n.n_chapters(count);
+      !soundOnly ? l10n.n_episodes(count) : l10n.n_chapters(count);
 
   void _fellAsleep() {
     final remote = backgroundRemote;
     pausedWhileCovered = false;
-    remote == null ? unawaited(trackPlayer.pause()) : remote.pause();
+    remote == null ? unawaited(player.pause()) : remote.pause();
     botToast(localizedMessage((l10n) => l10n.sleep_timer_paused));
     final from = _setAt;
-    final file = settingsEpisode.id;
+    final file = episode.id;
     if (from == null ||
         file == null ||
-        controlsHasPicture ||
+        !soundOnly ||
         ref.read(incognitoModeStateProvider)) {
       return;
     }
@@ -135,7 +133,7 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
     }
     final slept = seriesPicks.slept;
     if (slept == null) return;
-    final file = settingsEpisode.id;
+    final file = episode.id;
     final awake = _place - (file == slept.endFile ? slept.end : Duration.zero);
     if (awake > const Duration(minutes: 5) &&
         (file == slept.endFile || file != slept.file)) {
@@ -163,14 +161,14 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
     final sleep = playerSleep.value;
     if (sleep == null) {
       final slept = seriesPicks.slept;
-      return slept?.file == settingsEpisode.id ? slept!.at : null;
+      return slept?.file == episode.id ? slept!.at : null;
     }
     final length = _length;
     if (length <= Duration.zero) return null;
     if (sleep.end == SleepEnd.file) return length;
     if (sleep.end == SleepEnd.chapter) {
       final stop = _ahead().take(sleep.toGo).last;
-      return identical(stop.file, settingsEpisode) ? stop.end : null;
+      return identical(stop.file, episode) ? stop.end : null;
     }
     final at = _place + sleep.left! * _rate;
     final said = _stopsAt;
@@ -182,7 +180,7 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   SleepPlace? get sleepPlace {
-    final file = settingsEpisode.id;
+    final file = episode.id;
     if (file == null) return null;
     if (sleepMark() case final at?) return (file: file, at: at);
     if (playerSleep.value == null) {
@@ -206,16 +204,9 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   Iterable<_Ahead> _ahead() sync* {
-    yield* _chaptersOf(
-      settingsEpisode,
-      fileChapters.chapters,
-      _length,
-      from: _place,
-    );
+    yield* _chaptersOf(episode, fileChapters.chapters, _length, from: _place);
     for (final file in _whichFile().after) {
-      final inside =
-          !controlsHasPicture &&
-              settingsEpisode.manga.value?.isLocalArchive == true
+      final inside = soundOnly && episode.manga.value?.isLocalArchive == true
           ? BookVoice.instance.marks(file)
           : null;
       yield* _chaptersOf(file, inside ?? const [], _lengthOf(file));
@@ -300,7 +291,7 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
 
   bool get _isWhole =>
       _whichFile().files.length < 2 &&
-      settingsEpisode.manga.value?.isLocalArchive == true;
+      episode.manga.value?.isLocalArchive == true;
 
   List<SleepStop> sleepStops() {
     final l10n = context.l10n;
@@ -308,7 +299,7 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
     final (length, left) = _partOf(SleepEnd.chapter);
     final only = ahead.length == 1;
     final file =
-        !controlsHasPicture &&
+        soundOnly &&
         (fileChapters.apply || only && _whichFile().files.length < 2);
     return [
       if (fileChapters.apply || !file)
@@ -319,7 +310,7 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
               chapters: count,
               name: !only
                   ? null
-                  : controlsHasPicture
+                  : !soundOnly
                   ? l10n.sleep_this_episode
                   : l10n.sleep_this_chapter,
               length: count == 1 ? length : null,
@@ -343,12 +334,12 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
     final sleep = playerSleep.value;
     if (sleep?.end == null) return null;
     final (:file, :marks, :at, end: _, left: _) = sleep!.end == SleepEnd.file
-        ? _ahead().takeWhile((c) => identical(c.file, settingsEpisode)).last
+        ? _ahead().takeWhile((c) => identical(c.file, episode)).last
         : _ahead().take(sleep.toGo).last;
     final l10n = context.l10n;
     if (marks.isNotEmpty) return chapterName(l10n, marks, at);
-    final manga = identical(file, settingsEpisode)
-        ? settingsEpisode.manga.value
+    final manga = identical(file, episode)
+        ? episode.manga.value
         : countedEpisode.$1;
     return manga == null
         ? file.name
@@ -370,7 +361,7 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   ({int? id, List<Chapter> files, int at, List<Chapter> after}) _whichFile() {
-    final id = settingsEpisode.id;
+    final id = this.episode.id;
     if (_fileOf case final known? when known.id == id) return known;
     final (title, episode) = countedEpisode;
     bool here(Chapter file) => file.id == episode.id;

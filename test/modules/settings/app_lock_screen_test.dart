@@ -11,11 +11,12 @@ import 'package:mangayomi/modules/settings/security/security_screen.dart';
 import 'package:mangayomi/providers/security_state_provider.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../support/pump_until.dart';
-import '../support/test_app.dart';
-import '../support/test_db.dart';
+import '../../support/pump_until.dart';
+import '../../support/test_app.dart';
+import '../../support/test_db.dart';
 
 class _Locked extends AppUnlockedState {
   @override
@@ -155,6 +156,8 @@ void _deviceSaysYes(WidgetTester tester) {
 void _switchingOn() {
   testWidgets('switching the lock on leaves the app open; leaving or starting '
       'it again locks', (tester) async {
+    debugPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugPlatformOverride = null);
     await tester.runAsync(openTestDb);
     _deviceSaysYes(tester);
     final container = ProviderContainer();

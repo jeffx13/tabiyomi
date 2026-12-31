@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/modules/player/utils/player_lock.dart';
 import 'package:mangayomi/modules/player/mixins/anime_player_orientation_mixin.dart';
 import 'package:mangayomi/modules/player/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/modules/player/utils/phone_orientation.dart';
@@ -143,11 +144,9 @@ class _IPhone {
 }
 
 class _Player extends ConsumerStatefulWidget {
-  const _Player({super.key, this.fullscreen = false, this.padlock});
+  const _Player({super.key, this.fullscreen = false});
 
   final bool fullscreen;
-
-  final ValueNotifier<bool>? padlock;
 
   @override
   ConsumerState<_Player> createState() => _PlayerState();
@@ -155,9 +154,6 @@ class _Player extends ConsumerStatefulWidget {
 
 class _PlayerState extends ConsumerState<_Player>
     with AnimePlayerOrientationMixin {
-  @override
-  late final orientationLocked = widget.padlock ?? ValueNotifier(false);
-
   @override
   void initState() {
     super.initState();
@@ -170,7 +166,6 @@ class _PlayerState extends ConsumerState<_Player>
   @override
   void dispose() {
     stopOrientation();
-    if (widget.padlock == null) orientationLocked.dispose();
     super.dispose();
   }
 
@@ -184,7 +179,7 @@ class _PlayerState extends ConsumerState<_Player>
           child: const Text('pill'),
         ),
         TextButton(
-          onPressed: () => orientationLocked.value = !orientationLocked.value,
+          onPressed: () => playerLocked.value = !playerLocked.value,
           child: const Text('padlock'),
         ),
         Text(fullscreen ? 'fullscreen' : 'page'),
@@ -213,6 +208,7 @@ void main() {
     final phone = _IPhone(tester)
       ..lock = lock
       ..sideways = sideways;
+    playerLocked.value = false;
     RotationLock.start();
     addTearDown(RotationLock.reset);
     await tester.pumpWidget(
@@ -386,8 +382,6 @@ void main() {
 
   _journey('the next episode keeps the padlock shut', (tester) async {
     final phone = await start(tester);
-    final padlock = ValueNotifier(false);
-    addTearDown(padlock.dispose);
     Future<void> episode(String name) async {
       await tester.pumpWidget(
         ProviderScope(
@@ -396,9 +390,7 @@ void main() {
               (_, _) => false,
             ),
           ],
-          child: MaterialApp(
-            home: _Player(key: ValueKey(name), padlock: padlock),
-          ),
+          child: MaterialApp(home: _Player(key: ValueKey(name))),
         ),
       );
       await phone.settle();

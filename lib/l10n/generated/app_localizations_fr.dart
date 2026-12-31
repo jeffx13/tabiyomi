@@ -1375,6 +1375,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les fichiers eux-mêmes ne seront pas supprimés : une nouvelle analyse peut les faire réapparaître.';
 
   @override
+  String get imported_chapters_files_stay =>
+      'Les chapitres quittent votre bibliothèque. Leurs fichiers restent sur cet appareil.';
+
+  @override
   String get default0 => 'Par défaut';
 
   @override

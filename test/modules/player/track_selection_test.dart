@@ -153,7 +153,7 @@ void main() {
     (tester) async {
       final host = await pump(tester);
       host
-        ..trackVideos = [
+        ..videos = [
           for (final name in [
             'Kwik 1080p Sub',
             'Kwik 720p Sub',
@@ -162,7 +162,7 @@ void main() {
           ])
             Video(name, name, ''),
         ]
-        ..selectedVideoPrefs.value = VideoPrefs(
+        ..selectedVideo.value = VideoPrefs(
           videoTrack: const VideoTrack(
             'Kwik 1080p Sub',
             'Kwik 1080p Sub',
@@ -179,7 +179,7 @@ void main() {
       expect(host.opened.last, 'Vid 1080p Sub');
       expect(host.seriesPicks.heldServer, 'vid');
       expect(host.seriesPicks.quality, 'Kwik 1080p Sub');
-      host.switchVideo(host.selectedVideoPrefs.value!);
+      host.switchVideo(host.selectedVideo.value!);
       expect(host.seriesPicks.heldServer, isNull);
     },
   );
@@ -306,7 +306,8 @@ class _Host extends ConsumerStatefulWidget {
 
 class _HostState extends ConsumerState<_Host>
     with AnimeTrackSelectionMixin<_Host>, AnimePlaybackFailureMixin<_Host> {
-  final player = _Player();
+  @override
+  final _Player player = _Player();
   final opened = <String>[];
   ({String? way, String? refused}) way = (way: null, refused: null);
 
@@ -319,22 +320,20 @@ class _HostState extends ConsumerState<_Host>
   bool? played;
 
   @override
-  Player get trackPlayer => player;
+  final episode = Chapter(mangaId: 1, name: 'Episode 1');
   @override
-  final trackEpisode = Chapter(mangaId: 1, name: 'Episode 1');
-  @override
-  List<Video> trackVideos = [
+  List<Video> videos = [
     Video('1080-0', '1080p', ''),
     Video('720-0', '720p', ''),
   ];
   @override
-  Video get firstVideoForTracks => trackVideos.first;
+  Video get firstVideo => videos.first;
   @override
-  bool get isLocalForTracks => false;
+  bool get isLocal => false;
   @override
   int get heightCap => 0;
   @override
-  bool get stallIsTorrent => false;
+  bool get isTorrent => false;
   @override
   String get defaultSubtitleLanguage => 'English';
   @override
@@ -342,7 +341,7 @@ class _HostState extends ConsumerState<_Host>
   @override
   String get preferredAudioLanguagesCsv => '';
   @override
-  final selectedVideoPrefs = ValueNotifier(
+  final selectedVideo = ValueNotifier(
     VideoPrefs(videoTrack: const VideoTrack('720-0', '720p', '720p')),
   );
   @override

@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
-/// A JavaScript interface the extension added with `addJavascriptInterface`.
 class RemoteJavascriptInterface {
   const RemoteJavascriptInterface(this.name, this.methods);
 
@@ -21,8 +20,6 @@ class RemoteJavascriptInterface {
   int get hashCode => Object.hash(name, Object.hashAll(methods));
 }
 
-/// How the extension's `WebView` is configured, sent by the server with every
-/// navigation so the hosted WebView matches it.
 class RemoteWebViewConfig {
   const RemoteWebViewConfig({
     this.userAgent,
@@ -66,7 +63,6 @@ class RemoteWebViewConfig {
     );
   }
 
-  /// Set with `WebSettings.setUserAgentString`; null keeps the engine's own.
   final String? userAgent;
   final bool javaScriptEnabled;
   final bool domStorageEnabled;
@@ -74,10 +70,8 @@ class RemoteWebViewConfig {
   final bool blockNetworkImage;
   final bool mediaPlaybackRequiresUserGesture;
 
-  /// The extension's `WebViewClient` overrides `shouldInterceptRequest`.
   final bool interceptRequests;
 
-  /// The extension's `WebViewClient` overrides `shouldOverrideUrlLoading`.
   final bool overrideUrlLoading;
   final List<RemoteJavascriptInterface> javascriptInterfaces;
 
@@ -95,7 +89,7 @@ class RemoteWebViewConfig {
     useShouldInterceptRequest: useShouldInterceptRequest,
     useShouldOverrideUrlLoading: overrideUrlLoading,
     useOnLoadResource: true,
-    // Android WebViews do not open new windows unless the app opts in.
+    // Android WebViews do not open new windows unless the app opts in
     supportMultipleWindows: false,
     javaScriptCanOpenWindowsAutomatically: false,
     resourceCustomSchemes: resourceCustomSchemes,
@@ -129,32 +123,15 @@ class RemoteWebViewConfig {
   );
 }
 
-/// Prefix of the `prompt()` message that carries a JavaScript interface call.
 const javascriptInterfacePromptPrefix = '__mangayomi_jsi__:';
 
-/// Path, on the page's own origin, of the synchronous XHR that carries a
-/// JavaScript interface call where `prompt()` cannot be answered.
 String javascriptInterfacePath(String sessionId) =>
     '/__mangayomi_jsi__/$sessionId';
 
-/// Name of the asynchronous fallback handler.
 const javascriptInterfaceHandler = 'mangayomiJavascriptInterface';
 
-/// How a page reaches the extension's JavaScript interfaces.
-enum JavascriptInterfaceTransport {
-  /// A `prompt()` answered by `onJsPrompt`: synchronous, like Android.
-  prompt,
+enum JavascriptInterfaceTransport { prompt, syncXhr, handler }
 
-  /// A synchronous XHR answered by `shouldInterceptRequest`: synchronous too.
-  syncXhr,
-
-  /// `callHandler`, which returns a Promise. Used when nothing synchronous
-  /// is available, and by the other transports when they fail.
-  handler,
-}
-
-/// The document-start script that defines `window.<name>.<method>()` for every
-/// interface, forwarding calls to the extension.
 String buildJavascriptInterfaceScript({
   required List<RemoteJavascriptInterface> interfaces,
   required JavascriptInterfaceTransport transport,
@@ -229,8 +206,7 @@ String buildJavascriptInterfaceScript({
 ''';
 }
 
-/// Android's `WebViewClient.ERROR_*` code for an engine error, or null for
-/// errors Android does not report (a navigation the page or client cancelled).
+/// The numbers are Android's WebViewClient.ERROR_* codes
 int? androidErrorCode(WebResourceErrorType? type) {
   if (type == null) return -1;
   if (type == WebResourceErrorType.CANCELLED ||
@@ -244,27 +220,22 @@ int? androidErrorCode(WebResourceErrorType? type) {
 }
 
 final Map<int, List<WebResourceErrorType>> _androidErrorCodes = {
-  // ERROR_HOST_LOOKUP
   -2: [
     WebResourceErrorType.HOST_LOOKUP,
     WebResourceErrorType.NOT_CONNECTED_TO_INTERNET,
     WebResourceErrorType.INTERNATIONAL_ROAMING_OFF,
     WebResourceErrorType.DATA_NOT_ALLOWED,
   ],
-  // ERROR_UNSUPPORTED_AUTH_SCHEME
   -3: [WebResourceErrorType.UNSUPPORTED_AUTH_SCHEME],
-  // ERROR_AUTHENTICATION
   -4: [
     WebResourceErrorType.USER_AUTHENTICATION_REQUIRED,
     WebResourceErrorType.USER_AUTHENTICATION_FAILED,
     WebResourceErrorType.USER_CANCELLED_AUTHENTICATION,
   ],
-  // ERROR_PROXY_AUTHENTICATION
   -5: [
     WebResourceErrorType.PROXY_AUTHENTICATION,
     WebResourceErrorType.VALID_PROXY_AUTHENTICATION_REQUIRED,
   ],
-  // ERROR_CONNECT
   -6: [
     WebResourceErrorType.CANNOT_CONNECT_TO_HOST,
     WebResourceErrorType.SERVER_UNREACHABLE,
@@ -273,7 +244,6 @@ final Map<int, List<WebResourceErrorType>> _androidErrorCodes = {
     WebResourceErrorType.NETWORK_CONNECTION_LOST,
     WebResourceErrorType.CALL_IS_ACTIVE,
   ],
-  // ERROR_IO
   -7: [
     WebResourceErrorType.IO,
     WebResourceErrorType.BAD_SERVER_RESPONSE,
@@ -285,20 +255,16 @@ final Map<int, List<WebResourceErrorType>> _androidErrorCodes = {
     WebResourceErrorType.REQUEST_BODY_STREAM_EXHAUSTED,
     WebResourceErrorType.RESOURCE_UNAVAILABLE,
   ],
-  // ERROR_TIMEOUT
   -8: [WebResourceErrorType.TIMEOUT],
-  // ERROR_REDIRECT_LOOP
   -9: [
     WebResourceErrorType.TOO_MANY_REDIRECTS,
     WebResourceErrorType.REDIRECT_FAILED,
     WebResourceErrorType.REDIRECT_TO_NON_EXISTENT_LOCATION,
   ],
-  // ERROR_UNSUPPORTED_SCHEME
   -10: [
     WebResourceErrorType.UNSUPPORTED_SCHEME,
     WebResourceErrorType.CANNOT_SHOW_URI,
   ],
-  // ERROR_FAILED_SSL_HANDSHAKE
   -11: [
     WebResourceErrorType.FAILED_SSL_HANDSHAKE,
     WebResourceErrorType.SECURE_CONNECTION_FAILED,
@@ -313,12 +279,10 @@ final Map<int, List<WebResourceErrorType>> _androidErrorCodes = {
     WebResourceErrorType.TLS_CERTIFICATE_GENERIC_ERROR,
     WebResourceErrorType.APP_TRANSPORT_SECURITY_REQUIRES_SECURE_CONNECTION,
   ],
-  // ERROR_BAD_URL
   -12: [
     WebResourceErrorType.BAD_URL,
     WebResourceErrorType.CANNOT_USE_RESTRICTED_PORT,
   ],
-  // ERROR_FILE
   -13: [
     WebResourceErrorType.GENERIC_FILE_ERROR,
     WebResourceErrorType.CANNOT_OPEN_FILE,
@@ -330,15 +294,11 @@ final Map<int, List<WebResourceErrorType>> _androidErrorCodes = {
     WebResourceErrorType.FILE_IS_DIRECTORY,
     WebResourceErrorType.NO_PERMISSIONS_TO_READ_FILE,
   ],
-  // ERROR_FILE_NOT_FOUND
   -14: [WebResourceErrorType.FILE_NOT_FOUND],
-  // ERROR_TOO_MANY_REQUESTS
   -15: [WebResourceErrorType.TOO_MANY_REQUESTS],
-  // ERROR_UNSAFE_RESOURCE
   -16: [WebResourceErrorType.UNSAFE_RESOURCE],
 };
 
-/// Android's `ConsoleMessage.MessageLevel` name for an engine level.
 String androidConsoleLevel(ConsoleMessageLevel? level) {
   if (level == ConsoleMessageLevel.ERROR) return 'ERROR';
   if (level == ConsoleMessageLevel.WARNING) return 'WARNING';

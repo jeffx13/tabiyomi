@@ -1368,6 +1368,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Dateien selbst werden nicht gelöscht, ein erneuter Scan kann sie also zurückholen.';
 
   @override
+  String get imported_chapters_files_stay =>
+      'Die Kapitel verschwinden aus deiner Bibliothek. Ihre Dateien bleiben auf diesem Gerät.';
+
+  @override
   String get default0 => 'Standard';
 
   @override

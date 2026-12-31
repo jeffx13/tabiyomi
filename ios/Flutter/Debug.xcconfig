@@ -1,6 +1,5 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"
 #include "Generated.xcconfig"
 
-// media_kit ships its simulator frameworks for arm64 only: the app cannot
-// import them on an Intel simulator, so it is not built for one.
+// media_kit's simulator frameworks are arm64 only
 EXCLUDED_ARCHS[sdk=iphonesimulator*] = $(inherited) i386 x86_64

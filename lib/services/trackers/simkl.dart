@@ -21,8 +21,6 @@ import 'package:mangayomi/utils/error_toast.dart';
 
 String simklMediaType(bool isManga) => isManga ? "movies" : "anime";
 
-const simklTrending = 'trending';
-
 Map<String, Object> simklEpisodes(int? lastChapterRead) => {
   if ((lastChapterRead ?? 0) > 0)
     'episodes': [

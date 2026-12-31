@@ -257,12 +257,13 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     record.lookingFrom = lookedAt;
     pip.shown.addListener(_followLines);
     ref.listenManual(learningProvider, (_, _) => unawaited(lines.update()));
-    video.addListener(_followLines);
+    selectedVideo.addListener(_followLines);
     fit.addListener(
       () => ref.read(playerVideoFitStateProvider.notifier).set(fit.value),
     );
-    video.addListener(() {
-      if (!isLocal) sourcePicks.quality = video.value?.videoTrack?.title;
+    selectedVideo.addListener(() {
+      if (isLocal) return;
+      sourcePicks.quality = selectedVideo.value?.videoTrack?.title;
     });
     record.watched.start();
     videoController = setup.createController(player);
@@ -311,12 +312,16 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     });
     loadAndroidFont().then((_) {
       if (!mounted) return;
-      openMedia(video.value!, from: position.value, play: startsPlaying);
+      openMedia(
+        selectedVideo.value!,
+        from: position.value,
+        play: startsPlaying,
+      );
       if (widget.isTorrent) {
         Future.delayed(const Duration(seconds: 10)).then((_) {
           if (mounted) {
             openMedia(
-              video.value!,
+              selectedVideo.value!,
               play: record.reached ? player.state.playing : startsPlaying,
             );
           }
@@ -656,7 +661,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
             picks: seriesPicks,
             inPip: pip.shown,
             controlsShown: controlsShown,
-            video: video,
+            video: selectedVideo,
           ),
           controller: videoController,
           width: docked ? null : context.width(1),
@@ -827,7 +832,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
           TvPlayerSettingsPanel(
             player: player,
             speedListenable: playbackSpeed,
-            onSetSpeed: settingsSetPlaybackSpeed,
+            onSetSpeed: chooseSpeed,
             selectedShaderListenable: selectedShader,
             qualityOptions: tvQualityOptions,
             subtitleOptions: tvSubtitleOptions,
@@ -844,7 +849,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
             onSleep: setSleep,
             files: soundOnly
                 ? (row, onDone) => BookChapters(
-                    episode: settingsEpisode,
+                    episode: episode,
                     chapters: fileChapters,
                     player: player,
                     onPlay: playFrom,

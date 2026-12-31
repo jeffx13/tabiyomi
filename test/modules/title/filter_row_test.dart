@@ -4,7 +4,7 @@ import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart
 import 'package:mangayomi/modules/title/widgets/chapter_filter_list_tile_widget.dart';
 import 'package:shiori/shiori.dart';
 
-import '../support/test_app.dart';
+import '../../support/test_app.dart';
 
 void main() {
   Future<void> pump(WidgetTester tester, int type, {VoidCallback? onTap}) =>

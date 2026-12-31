@@ -16,15 +16,7 @@ import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/local_books/local_titles.dart';
 import 'package:mangayomi/services/sourceless_titles.dart';
 import 'package:mangayomi/utils/error_toast.dart';
-
-String _itemTypeLabel(BuildContext context, ItemType itemType) {
-  final l10n = context.l10n;
-  return switch (itemType) {
-    ItemType.manga => l10n.manga,
-    ItemType.anime => l10n.anime,
-    ItemType.novel => l10n.novel,
-  };
-}
+import 'package:mangayomi/utils/item_type_localization.dart';
 
 class DeleteSourceTile extends ConsumerWidget {
   const DeleteSourceTile({super.key});
@@ -117,7 +109,7 @@ Future<void> _deleteSource(BuildContext context, WidgetRef ref) async {
               ? g.source ?? l10n.unknown
               : '${g.source ?? l10n.unknown} (${g.lang})',
           subtitle:
-              '${_itemTypeLabel(context, g.itemType)} · ${g.titles.length}',
+              '${g.itemType.localized(context.l10n)} · ${g.titles.length}',
         ),
     ],
   );
@@ -135,7 +127,7 @@ Future<void> _deleteSource(BuildContext context, WidgetRef ref) async {
     builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, setState) => ShioriDialog(
         title: l10n.delete_source_confirm_title(
-          '$name (${_itemTypeLabel(context, group.itemType)})',
+          '$name (${group.itemType.localized(context.l10n)})',
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -164,7 +156,7 @@ Future<void> _deleteSource(BuildContext context, WidgetRef ref) async {
         actions: dialogCancelConfirmActions(
           dialogContext: dialogContext,
           confirmLabel: l10n.delete_source_button,
-          confirmColor: context.shiori.color.error.foreground,
+          destructive: true,
         ),
       ),
     ),
@@ -217,7 +209,7 @@ Future<void> _mergeDuplicateManga(BuildContext context, WidgetRef ref) async {
           same,
           same.titles.first.name ?? '',
           subtitle: [
-            _itemTypeLabel(context, same.group.itemType),
+            same.group.itemType.localized(context.l10n),
             isOwnFiles(same.group.source)
                 ? l10n.own_files
                 : same.group.source ?? l10n.unknown,

@@ -103,6 +103,9 @@ test('the book ends before a locked chapter, which only a jump asks for', async 
         await reader.goTo('1')
         await t.sleep(200)
         const jumped = [t.here().index, t.told('refused').map(m => m.index), t.asked(1)]
+        const at = t.at()
+        await reader.search('story', true)
+        const unread = t.since(at, 'searchDone')[0].failed
         t.refused.clear()
         await reader.goTo('1')
         await t.until(() => t.here().index === 1, 'chapter two')
@@ -111,9 +114,9 @@ test('the book ends before a locked chapter, which only a jump asks for', async 
         await t.until(() => t.here().index === 2, 'chapter three')
         await reader.prev()
         await t.until(() => t.here().index === 1, 'chapter two again')
-        return { turned, jumped }
+        return { turned, jumped, unread }
     })
-    assert.deepEqual(r, { turned: [true, 0, 1, 0, 0], jumped: [0, [1], 1] })
+    assert.deepEqual(r, { turned: [true, 0, 1, 0, 0], jumped: [0, [1], 1], unread: [1] })
 })
 
 test('a jump to a refused chapter leaves the page and its way back as they are', async (page, assert) => {

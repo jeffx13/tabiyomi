@@ -11,9 +11,9 @@ import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../support/pump_until.dart';
-import '../support/test_app.dart';
-import '../support/test_db.dart';
+import '../../support/pump_until.dart';
+import '../../support/test_app.dart';
+import '../../support/test_db.dart';
 
 Manga _manga(String source) => Manga(
   source: source,
@@ -69,6 +69,7 @@ void main() {
     isar.writeTxnSync(() => isar.settings.putSync(settings));
     await tester.pumpWidget(
       ProviderScope(
+        // A DB watch never ends on the test clock
         overrides: [
           getSettingsStreamProvider.overrideWith((ref) => const Stream.empty()),
         ],
@@ -100,11 +101,13 @@ void main() {
         tester.getTopLeft(find.text(s).last).dy,
     ];
     expect(offered, orderedEquals([...offered]..sort()));
-    final ticked = tester
-        .widgetList<Checkbox>(find.byType(Checkbox))
-        .map((c) => c.value)
-        .toList();
-    expect(ticked.where((v) => v == true), hasLength(1));
+    for (final s in ['Alpha', 'Beta', 'gamma']) {
+      final row = find.ancestor(
+        of: find.text(s).last,
+        matching: find.byType(CheckboxListTile),
+      );
+      expect(tester.widget<CheckboxListTile>(row).value, s == 'Beta');
+    }
   });
 
   testWidgets('the filter stays there to be lifted when the library holds '

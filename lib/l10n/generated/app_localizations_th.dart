@@ -1354,6 +1354,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'ไฟล์จริงจะไม่ถูกลบ การสแกนใหม่จึงนำกลับมาได้';
 
   @override
+  String get imported_chapters_files_stay =>
+      'ตอนเหล่านี้จะหายไปจากชั้นหนังสือของคุณ แต่ไฟล์จะยังอยู่ในอุปกรณ์นี้';
+
+  @override
   String get default0 => 'ค่าเริ่มต้น';
 
   @override

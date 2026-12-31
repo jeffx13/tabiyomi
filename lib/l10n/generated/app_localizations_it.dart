@@ -1371,6 +1371,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'I file non vengono eliminati, quindi una nuova scansione può farli ricomparire.';
 
   @override
+  String get imported_chapters_files_stay =>
+      'I capitoli escono dalla tua libreria. I loro file restano su questo dispositivo.';
+
+  @override
   String get default0 => 'Predefinito';
 
   @override

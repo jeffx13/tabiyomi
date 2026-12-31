@@ -4,9 +4,7 @@ import 'package:code_assets/code_assets.dart';
 
 void main(List<String> args) async {
   await build(args, (input, output) async {
-    // The hook is also invoked when code assets are not being built, and
-    // reading input.config.code in that case throws, which fails the whole
-    // build rather than skipping the native library.
+    // Reading config.code throws when no code assets are built
     if (!input.config.buildCodeAssets) return;
 
     final builder = CBuilder.library(

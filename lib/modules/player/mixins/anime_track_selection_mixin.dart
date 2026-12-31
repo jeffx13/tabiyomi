@@ -14,18 +14,18 @@ import 'package:media_kit/media_kit.dart';
 
 mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     on riv.ConsumerState<T> {
-  Player get trackPlayer;
-  Chapter get trackEpisode;
-  List<vid.Video> get trackVideos;
+  Player get player;
+  Chapter get episode;
+  List<vid.Video> get videos;
 
-  set trackVideos(List<vid.Video> videos);
-  vid.Video get firstVideoForTracks;
-  bool get isLocalForTracks;
+  set videos(List<vid.Video> videos);
+  vid.Video get firstVideo;
+  bool get isLocal;
   String get defaultSubtitleLanguage;
 
   bool get subtitlesOnByDefault;
   String get preferredAudioLanguagesCsv;
-  ValueNotifier<VideoPrefs?> get selectedVideoPrefs;
+  ValueNotifier<VideoPrefs?> get selectedVideo;
   Future<void> openMediaFromTrackSelection(VideoPrefs prefs, {bool play});
 
   SeriesPicks get seriesPicks;
@@ -40,8 +40,8 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     if (!initSubtitleAndAudio) return;
     initSubtitleAndAudio = false;
     final pickedSub = seriesPicks.subtitle;
-    final sourceSubs = firstVideoForTracks.subtitles ?? const <vid.Track>[];
-    final added = seriesPicks.addedSubtitle(trackEpisode.id);
+    final sourceSubs = firstVideo.subtitles ?? const <vid.Track>[];
+    final added = seriesPicks.addedSubtitle(episode.id);
     if (activeSubtitleTrack != null) {
       try {
         unawaited(setSubtitleTrack(activeSubtitleTrack!));
@@ -82,10 +82,10 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   /// Embedded tracks show up long after the first position
   Future<Tracks> _embeddedTracks() async {
     bool known(Tracks t) => t.video.length > 2 || t.audio.length > 2;
-    final tracks = trackPlayer.state.tracks;
+    final tracks = player.state.tracks;
     return known(tracks)
         ? tracks
-        : trackPlayer.stream.tracks.firstWhere(known, orElse: Tracks.new);
+        : player.stream.tracks.firstWhere(known, orElse: Tracks.new);
   }
 
   Future<void> _chooseEmbeddedSubtitle({SubtitleTrack? otherwise}) async {
@@ -148,7 +148,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
 
   void _initializeDefaultAudioTrack() {
     final pickedAudio = seriesPicks.audio;
-    final sourceAudios = firstVideoForTracks.audios ?? const <vid.Track>[];
+    final sourceAudios = firstVideo.audios ?? const <vid.Track>[];
     if (activeAudioTrack != null) {
       try {
         unawaited(setAudioTrack(activeAudioTrack!));
@@ -177,7 +177,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     if (activeSubtitleTrack != null && activeSubtitleTrack!.id == 'no') {
       return activeSubtitleTrack;
     }
-    final playerSubtitle = trackPlayer.state.track.subtitle;
+    final playerSubtitle = player.state.track.subtitle;
     if (playerSubtitle.id == 'no') {
       return playerSubtitle;
     }
@@ -187,11 +187,11 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     if (playerSubtitle.id != 'auto') {
       return playerSubtitle;
     }
-    final tracks = trackPlayer.state.tracks.subtitle
+    final tracks = player.state.tracks.subtitle
         .where((t) => t.id != 'auto' && t.id != 'no')
         .toList();
     if (tracks.isNotEmpty) return _embeddedInLanguage(tracks) ?? tracks.first;
-    final extSubs = firstVideoForTracks.subtitles;
+    final extSubs = firstVideo.subtitles;
     if (extSubs != null && extSubs.isNotEmpty) {
       final preferredExt = findPreferredSourceSubtitleTrack(extSubs);
       return sourceSubtitle(preferredExt ?? extSubs.first);
@@ -256,13 +256,13 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
 
   Future<void> setSubtitleTrack(SubtitleTrack track) async {
     activeSubtitleTrack = track;
-    await trackPlayer.setSubtitleTrack(track);
+    await player.setSubtitleTrack(track);
   }
 
   Future<void> pickSubtitleTrack(SubtitleTrack track) {
     _subtitlePicks++;
     if (track.id != 'no' && !_isAdded(track)) {
-      seriesPicks.forgetSubtitle(trackEpisode.id);
+      seriesPicks.forgetSubtitle(episode.id);
     }
     seriesPicks.subtitle = TrackPick.subtitle(track);
     return setSubtitleTrack(track);
@@ -271,7 +271,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   int _subtitlePicks = 0;
 
   bool _isAdded(SubtitleTrack track) {
-    final added = seriesPicks.addedSubtitle(trackEpisode.id);
+    final added = seriesPicks.addedSubtitle(episode.id);
     if (added == null) return false;
     // mpv lists added files with no name or language as these
     bool named(SubtitleTrack t) =>
@@ -280,13 +280,13 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     return track.id == added.id ||
         !track.uri &&
             named(track) &&
-            trackPlayer.state.tracks.subtitle.where(named).length == 1;
+            player.state.tracks.subtitle.where(named).length == 1;
   }
 
   Future<void> addSubtitleTrack(SubtitleTrack track) async {
-    final episode = trackEpisode.id;
+    final id = episode.id;
     await pickSubtitleTrack(track);
-    if (episode != null) unawaited(_keepSubtitle(episode, track));
+    if (id != null) unawaited(_keepSubtitle(id, track));
   }
 
   Future<void> _keepSubtitle(int episode, SubtitleTrack track) async {
@@ -314,12 +314,12 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   Future<SubtitleTrack> _activeSubtitleTrackFn() async {
-    final selectedSub = trackPlayer.state.track.subtitle;
+    final selectedSub = player.state.track.subtitle;
     if (selectedSub.id != 'auto' && selectedSub.id != 'no') {
       return selectedSub;
     }
 
-    final platform = trackPlayer.platform;
+    final platform = player.platform;
     if (platform is! NativePlayer) return selectedSub;
     final sid = await nativeProperty(platform, 'sid');
     final explicitlySelected = _subtitleTrackForNativeId(sid);
@@ -331,7 +331,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   SubtitleTrack? _subtitleTrackForNativeId(String? id) {
     if (id == null || id == 'auto' || id == '-1') return null;
     if (id == 'no') return SubtitleTrack.no();
-    for (final track in trackPlayer.state.tracks.subtitle) {
+    for (final track in player.state.tracks.subtitle) {
       if (track.id == id) return track;
     }
     return SubtitleTrack(id, null, null);
@@ -341,7 +341,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     if (activeAudioTrack != null && activeAudioTrack!.id == 'no') {
       return activeAudioTrack;
     }
-    final playerAudio = trackPlayer.state.track.audio;
+    final playerAudio = player.state.track.audio;
     if (playerAudio.id == 'no') {
       return playerAudio;
     }
@@ -351,14 +351,14 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
     if (playerAudio.id != 'auto') {
       return playerAudio;
     }
-    final tracks = trackPlayer.state.tracks.audio
+    final tracks = player.state.tracks.audio
         .where((t) => t.id != 'auto' && t.id != 'no')
         .toList();
     if (tracks.isNotEmpty) {
       final preferred = _findPreferredAudioTrack(tracks);
       if (preferred != null) return preferred;
     }
-    final extAudios = firstVideoForTracks.audios;
+    final extAudios = firstVideo.audios;
     if (extAudios != null && extAudios.isNotEmpty) {
       final preferredExt = preferredSourceAudio(extAudios, _preferredAudio);
       final at = preferredExt ?? extAudios.first;
@@ -412,7 +412,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
 
   Future<void> setAudioTrack(AudioTrack track) async {
     activeAudioTrack = track;
-    await trackPlayer.setAudioTrack(track);
+    await player.setAudioTrack(track);
   }
 
   Future<void> pickAudioTrack(AudioTrack track) {
@@ -429,12 +429,12 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   Future<AudioTrack> readAudioTrack() async {
-    final selectedAudio = trackPlayer.state.track.audio;
+    final selectedAudio = player.state.track.audio;
     if (selectedAudio.id != 'auto' && selectedAudio.id != 'no') {
       return selectedAudio;
     }
 
-    final platform = trackPlayer.platform;
+    final platform = player.platform;
     if (platform is! NativePlayer) return selectedAudio;
     final aid = await nativeProperty(platform, 'aid');
     final explicitlySelected = _audioTrackForNativeId(aid);
@@ -454,7 +454,7 @@ mixin AnimeTrackSelectionMixin<T extends riv.ConsumerStatefulWidget>
 
   AudioTrack? _audioTrackForNativeId(String? id) {
     if (id == null || id == 'auto' || id == 'no' || id == '-1') return null;
-    for (final track in trackPlayer.state.tracks.audio) {
+    for (final track in player.state.tracks.audio) {
       if (track.id == id) return track;
     }
     return AudioTrack(id, null, null);

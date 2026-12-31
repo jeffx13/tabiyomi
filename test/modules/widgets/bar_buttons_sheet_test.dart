@@ -8,9 +8,9 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-import '../support/pump_until.dart';
-import '../support/test_app.dart';
-import '../support/test_db.dart';
+import '../../support/pump_until.dart';
+import '../../support/test_app.dart';
+import '../../support/test_db.dart';
 
 ShioriBarAction _action(String id, String name) => ShioriBarAction(
   id: id,

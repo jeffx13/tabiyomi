@@ -365,6 +365,7 @@
   "add_chapters": "Bölümler Ekle",
   "delete_chapters": "Kütüphaneden silinsin mi?",
   "local_chapters_files_stay": "Dosyaların kendisi silinmez, yeniden tarama onları geri getirebilir.",
+  "imported_chapters_files_stay": "Bölümler kütüphanenden kaldırılır. Dosyaları bu cihazda kalır.",
   "default0": "Varsayılan",
   "total_chapters": "Toplam Bölümler",
   "total_episodes": "Toplam Bölümler",

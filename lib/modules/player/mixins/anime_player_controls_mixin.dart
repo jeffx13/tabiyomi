@@ -43,14 +43,13 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
         AnimeTrackSelectionMixin<T>,
         AnimePlaybackFailureMixin<T>,
         AnimePlayerSettingsMixin<T> {
-  VideoController get controlsVideoController;
-  ValueNotifier<Duration?> get controlsTempPosition;
-  ValueNotifier<bool> get controlsIsLocked;
+  VideoController get videoController;
+  ValueNotifier<Duration?> get tempPosition;
 
   ValueNotifier<bool> get controlsShown;
-  ValueNotifier<int> get controlsReveal;
+  ValueNotifier<int> get revealControls;
   FocusNode get controlsTvPanelFocus;
-  bool get controlsHasNextEpisode => mpvStreamController.hasNextEpisode;
+  bool get controlsHasNextEpisode => streamController.hasNextEpisode;
   VoidCallback get controlsGoBackToDetail;
   void openTitle();
   VoidCallback get controlsChangeFit;
@@ -61,26 +60,26 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
 
   void pauseWhileOpen(bool closed) {
     if (!closed || ReaderChapterNavigation.isNavigatingToChapter) {
-      pausedWhileCovered = mpvBridgePlayer.state.playing;
-      mpvBridgePlayer.pause();
+      pausedWhileCovered = player.state.playing;
+      player.pause();
     } else if (pausedWhileCovered) {
       pausedWhileCovered = false;
-      mpvBridgePlayer.play();
+      player.play();
     }
   }
 
   VoidCallback? previousOrNext({required bool next}) {
     final episode = next
         ? controlsHasNextEpisode
-        : mpvStreamController.hasPreviousEpisode;
+        : streamController.hasPreviousEpisode;
     if (!episode && !fileChapters.has(next: next)) return null;
     return () {
       if (fileChapters.go(next: next) || !episode) return;
       mpvPushToNewEpisode(
         context,
         next
-            ? mpvStreamController.getNextEpisode()
-            : mpvStreamController.getPrevEpisode(),
+            ? streamController.getNextEpisode()
+            : streamController.getPrevEpisode(),
       );
     };
   }
@@ -93,7 +92,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
       return ShioriOverlayIconButton(
         tooltip: inFile
             ? (next ? l10n.next_chapter : l10n.previous_chapter)
-            : !controlsHasPicture
+            : soundOnly
             ? (next ? l10n.next_file : l10n.previous_file)
             : (next ? l10n.next_episode : l10n.previous_episode),
         size: 22,
@@ -108,11 +107,11 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
 
   Widget chapterMarkWidget() {
     return ValueListenableBuilder(
-      valueListenable: mpvCurrentChapterMark,
+      valueListenable: currentChapterMark,
       builder: (context, value, child) {
         final chapter = value == null
             ? null
-            : mpvChapterMarks.value.elementAtOrNull(value);
+            : chapterMarks.value.elementAtOrNull(value);
         if (chapter == null) return const SizedBox.shrink();
         final start = Duration(milliseconds: chapter.$2).label();
         final label = chapter.$1.trim().isEmpty
@@ -135,7 +134,6 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   String episodeLabel() {
-    final episode = settingsEpisode;
     final manga = episode.manga.value;
     if (manga == null) return episode.name ?? '';
     return chapterDisplayName(
@@ -161,17 +159,17 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
   Widget _tvControls(String label) {
     return TvPlayerControls(
       shown: controlsShown,
-      player: mpvBridgePlayer,
-      revealControls: controlsReveal,
-      title: settingsEpisode.manga.value?.name ?? '',
+      player: player,
+      revealControls: revealControls,
+      title: episode.manga.value?.name ?? '',
       episodeLabel: label,
-      sound: !controlsHasPicture,
+      sound: soundOnly,
       // pop, not maybePop: must skip the PopScope that handles remote Back
       onBack: controlsGoBackToDetail,
       onTitle: openTitle,
-      onRestart: () => mpvBridgePlayer.seek(Duration.zero),
+      onRestart: () => player.seek(Duration.zero),
       skip: ref.watch(defaultDoubleTapToSkipLengthStateProvider),
-      onSkip: (seconds) => unawaited(mpvSeekBy(seconds)),
+      onSkip: (seconds) => unawaited(seekBy(seconds)),
       onSettings: () {
         if (isTv) {
           controlsOpenTvSettingsPanel();
@@ -184,10 +182,10 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
       },
       onPrevious: previousOrNext(next: false),
       onNext: previousOrNext(next: true),
-      qualityListenable: selectedVideoPrefs,
+      qualityListenable: selectedVideo,
       buildQualityOptions: buildTvQualityOptions,
-      speedListenable: settingsPlaybackSpeed,
-      onSetSpeed: settingsSetPlaybackSpeed,
+      speedListenable: playbackSpeed,
+      onSetSpeed: chooseSpeed,
       onPickSubtitle: (track) => unawaited(pickSubtitleTrack(track)),
       isSubtitleOn: (track) =>
           isSubtitleTrackSelected(track, effectiveSubtitleTrack),
@@ -196,23 +194,19 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
 
   List<TrackOption> tvQualityOptions() {
     final videoQuality = buildVideoQualityOptions(
-      player: trackPlayer,
-      videos: trackVideos,
-      isLocal: isLocalForTracks,
+      player: player,
+      videos: videos,
+      isLocal: isLocal,
     );
     return videoQuality.map((quality) {
       final selected =
-          selectedVideoPrefs.value!.videoTrack!.title ==
-              quality.videoTrack!.title ||
-          isLocalForTracks;
+          selectedVideo.value!.videoTrack!.title == quality.videoTrack!.title ||
+          isLocal;
       return (
-        label: isLocalForTracks
-            ? firstVideoForTracks.quality
-            : quality.videoTrack!.title!,
+        label: isLocal ? firstVideo.quality : quality.videoTrack!.title!,
         selected: selected,
         onTap: () {
-          if (selectedVideoPrefs.value?.videoTrack?.id ==
-              quality.videoTrack?.id) {
+          if (selectedVideo.value?.videoTrack?.id == quality.videoTrack?.id) {
             return;
           }
           switchVideo(quality);
@@ -222,7 +216,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   List<TrackOption> buildTvQualityOptions() => [
-    if (!isLocalForTracks)
+    if (!isLocal)
       for (final option in tvQualityOptions())
         (
           label: shortQualityLabel(option.label),
@@ -233,9 +227,9 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
 
   List<TrackOption> tvSubtitleOptions() {
     final uniqueSubtitle = buildUniqueSubtitleOptions(
-      player: trackPlayer,
-      video: firstVideoForTracks,
-      isLocal: isLocalForTracks,
+      player: player,
+      video: firstVideo,
+      isLocal: isLocal,
     );
     final effective = effectiveSubtitleTrack;
     return uniqueSubtitle.map((sub) {
@@ -258,8 +252,8 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
 
   List<TrackOption> tvAudioOptions() {
     final uniqueAudio = buildUniqueAudioOptions(
-      player: trackPlayer,
-      video: firstVideoForTracks,
+      player: player,
+      video: firstVideo,
       numbered: context.l10n.track_number,
     );
     final effective = effectiveAudioTrack;
@@ -298,7 +292,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
           ? context.l10n.shortcut_seek_back(count)
           : context.l10n.shortcut_seek_forward(count),
       size: 26,
-      onPressed: () => mpvSeekBy(seconds),
+      onPressed: () => seekBy(seconds),
       icon: SkipSecondsIcon(seconds: count, forward: !back),
     );
   }
@@ -320,13 +314,13 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
 
   Widget topButtonBar(BuildContext context, {Widget? instead, Widget? last}) {
     final compactPortrait = usesCompactPortraitControls(context);
-    final sound = !isTv && !controlsHasPicture;
+    final sound = !isTv && soundOnly;
 
     Widget episodesButton() {
       return btnToShowChapterListDialog(
         context,
         context.l10n.episodes,
-        settingsEpisode,
+        episode,
         onChanged: (closed) {
           final size = MediaQuery.sizeOf(context);
           if (closed || size.width <= size.height) pauseWhileOpen(closed);
@@ -345,10 +339,8 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
           : Align(
               alignment: AlignmentDirectional.centerStart,
               child: PlayerTitle(
-                onTap: isOpenedVideo(settingsEpisode.manga.value)
-                    ? null
-                    : openTitle,
-                child: ChapterBarTitle(chapter: settingsEpisode, onImage: true),
+                onTap: isOpenedVideo(episode.manga.value) ? null : openTitle,
+                child: ChapterBarTitle(chapter: episode, onImage: true),
               ),
             ),
     );
@@ -377,14 +369,11 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
           mainAxisSize: MainAxisSize.min,
           children: [
             if (isDesktop) const PinWindowButton(),
-            if (isMobile && !isTv && controlsHasPicture) pipButton(),
+            if (isMobile && !isTv && !soundOnly) pipButton(),
             if (!sound) episodesButton(),
             castButton(),
             if (isDesktop && !sound)
-              btnToShowShareScreenshot(
-                settingsEpisode,
-                onChanged: pauseWhileOpen,
-              ),
+              btnToShowShareScreenshot(episode, onChanged: pauseWhileOpen),
             ?last,
           ],
         ),
@@ -392,7 +381,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (isMobile && !isTv && controlsHasPicture) pipButton(),
+              if (isMobile && !isTv && !soundOnly) pipButton(),
               if (!sound)
                 KeyedSubtree(
                   key: const ValueKey('mobile-player-portrait-episodes'),
@@ -409,20 +398,20 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
 
   Widget wrapWithPlayerShortcuts(Widget child) {
     void seekBy(int seconds) {
-      mpvBridgePlayer.seekClamped(Duration(seconds: seconds));
+      player.seekClamped(Duration(seconds: seconds));
     }
 
     int skip() => ref.read(defaultDoubleTapToSkipLengthStateProvider);
     final bindings = ref.watch(keyBindingsStateProvider);
     final actions = <PlayerShortcut, VoidCallback>{
-      PlayerShortcut.playPause: mpvBridgePlayer.playOrPause,
+      PlayerShortcut.playPause: player.playOrPause,
       PlayerShortcut.seekBackLong: () => seekBy(-playerLongSeekSeconds),
       PlayerShortcut.seekForwardLong: () => seekBy(playerLongSeekSeconds),
       PlayerShortcut.skipIntro: () => seekBy(
         seriesPicks.introLength ??
             ref.read(defaultSkipIntroLengthStateProvider),
       ),
-      PlayerShortcut.mute: () => toggleMute(mpvBridgePlayer),
+      PlayerShortcut.mute: () => toggleMute(player),
       PlayerShortcut.previousEpisode: () => previousOrNext(next: false)?.call(),
       PlayerShortcut.nextEpisode: () => previousOrNext(next: true)?.call(),
       PlayerShortcut.exitFullScreen: () => Navigator.maybePop(context),
@@ -432,21 +421,20 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
           (PlayerShortcut.lineAgain, 0),
           (PlayerShortcut.lineNext, 1),
         ])
-          shortcut: () =>
-              unawaited(PlayerLines.of(mpvBridgePlayer)?.stepLine(by)),
+          shortcut: () => unawaited(PlayerLines.of(player)?.stepLine(by)),
     };
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
         for (final MapEntry(key: shortcut, value: action) in actions.entries)
           for (final combo in bindings[shortcut]!) combo.activator: action,
         const SingleActivator(LogicalKeyboardKey.mediaPlayPause): () {
-          mpvBridgePlayer.playOrPause();
+          player.playOrPause();
         },
         const SingleActivator(LogicalKeyboardKey.mediaPlay): () {
-          mpvBridgePlayer.play();
+          player.play();
         },
         const SingleActivator(LogicalKeyboardKey.mediaPause): () {
-          mpvBridgePlayer.pause();
+          player.pause();
         },
         // Arrow keys stay unbound: they move d-pad focus on TV
         const SingleActivator(LogicalKeyboardKey.mediaRewind): () =>
@@ -461,12 +449,12 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
         },
       },
       child: MouseRegion(
-        onEnter: (_) => controlsReveal.value++,
-        onHover: (_) => controlsReveal.value++,
+        onEnter: (_) => revealControls.value++,
+        onHover: (_) => revealControls.value++,
         child: Listener(
           // Mouse only, on touch the tap hides the controls again
           onPointerDown: (event) {
-            if (event.kind == PointerDeviceKind.mouse) controlsReveal.value++;
+            if (event.kind == PointerDeviceKind.mouse) revealControls.value++;
           },
           child: Focus(autofocus: true, onKeyEvent: onPlayerKey, child: child),
         ),
@@ -486,7 +474,7 @@ mixin AnimePlayerControlsMixin<T extends riv.ConsumerStatefulWidget>
           k == LogicalKeyboardKey.enter ||
           k == LogicalKeyboardKey.numpadEnter ||
           k == LogicalKeyboardKey.gameButtonA;
-      if (isNav) controlsReveal.value++;
+      if (isNav) revealControls.value++;
     }
     return KeyEventResult.ignored;
   }

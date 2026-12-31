@@ -1369,6 +1369,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los archivos no se eliminan, así que al volver a explorar las carpetas pueden reaparecer.';
 
   @override
+  String get imported_chapters_files_stay =>
+      'Los capítulos salen de tu biblioteca. Sus archivos se quedan en este dispositivo.';
+
+  @override
   String get default0 => 'Predeterminado';
 
   @override
@@ -13394,6 +13398,10 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   @override
   String get local_chapters_files_stay =>
       'Los archivos no se eliminan, así que al volver a explorar las carpetas pueden reaparecer.';
+
+  @override
+  String get imported_chapters_files_stay =>
+      'Los capítulos salen de tu biblioteca. Sus archivos se quedan en este dispositivo.';
 
   @override
   String get default0 => 'Predeterminado';

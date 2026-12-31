@@ -13,7 +13,6 @@ class _ValueNotifier<T> extends riverpod.Notifier<T> {
   T build() => _initialValue;
 }
 
-/// Returns a NotifierProvider for the given value creator.
 // ignore: non_constant_identifier_names
 riverpod.NotifierProvider<_ValueNotifier<T>, T> StateProvider<T>(
   T Function() create,

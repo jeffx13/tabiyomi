@@ -454,9 +454,9 @@ class _Page extends ConsumerStatefulWidget {
 class _PageState extends ConsumerState<_Page>
     with WidgetsBindingObserver, AnimePlayerBackgroundMixin {
   @override
-  Player get backgroundPlayer => widget.player;
+  Player get player => widget.player;
   @override
-  final backgroundEpisode = Chapter(mangaId: 1, name: 'Episode 1');
+  final episode = Chapter(mangaId: 1, name: 'Episode 1');
   @override
   bool get backgroundHasPrevious => widget.previous;
   @override
@@ -466,7 +466,7 @@ class _PageState extends ConsumerState<_Page>
   @override
   RemotePlayback? get backgroundRemote => null;
   @override
-  bool get backgroundSoundOnly => widget.soundOnly;
+  bool get soundOnly => widget.soundOnly;
   @override
   bool pausedWhileCovered = false;
   @override

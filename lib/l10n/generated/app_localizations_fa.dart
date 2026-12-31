@@ -1360,6 +1360,10 @@ class AppLocalizationsFa extends AppLocalizations {
       'خود فایل‌ها حذف نمی‌شوند، بنابراین اسکن دوباره می‌تواند آن‌ها را برگرداند.';
 
   @override
+  String get imported_chapters_files_stay =>
+      'فصل‌ها از کتابخانه‌تان حذف می‌شوند و فایل‌هایشان در این دستگاه می‌مانند.';
+
+  @override
   String get default0 => 'پیش‌فرض';
 
   @override

@@ -26,22 +26,22 @@ static inline short read_int16_le(const unsigned char* p) {
 }
 
 static int classify_pixel(unsigned char r, unsigned char g, unsigned char b, unsigned char a) {
-    if (a < 30) return 0; // Transparent
-    if (r > 240 && g > 240 && b > 240) return 1; // White
-    if (r < 25 && g < 25 && b < 25) return 2; // Black
-    return 3; // Other
+    if (a < 30) return 0;                             // Transparent
+    if (r > 240 && g > 240 && b > 240) return 1;     // White
+    if (r < 25 && g < 25 && b < 25) return 2;        // Black
+    return 3;                                          // Other
 }
 
 static void find_margins_rgba(unsigned char* pixels, int w, int h, int* out_left, int* out_top, int* out_right, int* out_bottom) {
     int sample_indices[8] = {
-        0, // top-left corner
-        (w - 1) * 4, // top-right corner
-        (h - 1) * w * 4, // bottom-left corner
-        ((h - 1) * w + (w - 1)) * 4, // bottom-right corner
-        (w / 2) * 4, // top edge midpoint
-        ((h - 1) * w + w / 2) * 4, // bottom edge midpoint
-        (h / 2) * w * 4, // left edge midpoint
-        (h / 2 * w + (w - 1)) * 4, // right edge midpoint
+        0,                               // top-left corner
+        (w - 1) * 4,                     // top-right corner
+        (h - 1) * w * 4,                 // bottom-left corner
+        ((h - 1) * w + (w - 1)) * 4,    // bottom-right corner
+        (w / 2) * 4,                     // top edge midpoint
+        ((h - 1) * w + w / 2) * 4,      // bottom edge midpoint
+        (h / 2) * w * 4,                 // left edge midpoint
+        (h / 2 * w + (w - 1)) * 4,      // right edge midpoint
     };
 
     int counts[4] = { 0, 0, 0, 0 };
@@ -284,16 +284,15 @@ struct ImageDecoderContext {
         BmpDecoderContext* bmp_ctx;
         #ifdef __APPLE__
         struct {
-            CGImageSourceRef source; // Source stream (for metadata/crop detection)
-            CGImageRef cached_image; // Decoded full image, cached across tile calls
+            CGImageSourceRef source;  // Source stream (for metadata/crop detection)
+            CGImageRef cached_image;  // Decoded full image, cached across tile calls
         } apple_ctx;
         #endif
         #ifdef __ANDROID__
         struct {
-            unsigned char* file_bytes; // Raw image bytes loaded once into RAM
+            unsigned char* file_bytes;      // Raw image bytes loaded once into RAM
             size_t file_size;
-            AImageDecoder* cached_decoder;
-            unsigned char* full_rgba; // Full pre-decoded RGBA for O(1) tile extraction
+            unsigned char* full_rgba;       // Full pre-decoded RGBA for O(1) tile extraction
         } android_mem;
         #endif
         #ifdef _WIN32
@@ -301,7 +300,7 @@ struct ImageDecoderContext {
         #endif
         #if !defined(__APPLE__) && !defined(__ANDROID__) && !defined(_WIN32)
         struct {
-            unsigned char* full_rgba; // Full decoded RGBA image held in RAM for tile extraction
+            unsigned char* full_rgba;  // Full decoded RGBA image held in RAM for tile extraction
         } linux_ctx;
         #endif
     };
@@ -435,7 +434,7 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
         ctx->width = *out_width;
         ctx->height = *out_height;
         ctx->bmp_ctx = bmp;
-
+        
         if (crop_borders) {
             perform_bmp_autocrop(ctx);
         } else {
@@ -452,21 +451,21 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
 
     CFStringRef path_str = CFStringCreateWithCString(NULL, file_path, kCFStringEncodingUTF8);
     if (!path_str) return NULL;
-
+    
     CFURLRef url = CFURLCreateWithFileSystemPath(NULL, path_str, kCFURLPOSIXPathStyle, false);
     CFRelease(path_str);
     if (!url) return NULL;
-
+    
     CGImageSourceRef source = CGImageSourceCreateWithURL(url, NULL);
     CFRelease(url);
     if (!source) return NULL;
-
+    
     CFDictionaryRef properties = CGImageSourceCopyPropertiesAtIndex(source, 0, NULL);
     if (!properties) {
         CFRelease(source);
         return NULL;
     }
-
+    
     int w = 0, h = 0;
     CFNumberRef width_num = (CFNumberRef)CFDictionaryGetValue(properties, kCGImagePropertyPixelWidth);
     CFNumberRef height_num = (CFNumberRef)CFDictionaryGetValue(properties, kCGImagePropertyPixelHeight);
@@ -484,14 +483,14 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
         CFRelease(source);
         return NULL;
     }
-
+    
     ImageDecoderContext* ctx = (ImageDecoderContext*)malloc(sizeof(ImageDecoderContext));
     ctx->type = TYPE_NATIVE;
     ctx->width = w;
     ctx->height = h;
     ctx->apple_ctx.source = source;
     ctx->apple_ctx.cached_image = cached_image;
-
+    
     if (crop_borders) {
         perform_apple_autocrop(ctx);
     } else {
@@ -521,18 +520,18 @@ bool decode_region(ImageDecoderContext* ctx, int left, int top, int right, int b
 
     CGImageRef full_image = ctx->apple_ctx.cached_image;
     if (!full_image) return false;
-
+    
     CGRect crop_rect = CGRectMake(raw_left, raw_top, raw_right - raw_left, raw_bottom - raw_top);
     CGImageRef cropped_image = CGImageCreateWithImageInRect(full_image, crop_rect);
     if (!cropped_image) return false;
-
+    
     int dest_width  = (raw_right - raw_left) / sample_size;
     int dest_height = (raw_bottom - raw_top) / sample_size;
     if (dest_width <= 0 || dest_height <= 0) {
         CGImageRelease(cropped_image);
         return false;
     }
-
+    
     CGColorSpaceRef color_space = CGColorSpaceCreateDeviceRGB();
     CGContextRef context = CGBitmapContextCreate(
         out_rgba_buffer,
@@ -548,12 +547,12 @@ bool decode_region(ImageDecoderContext* ctx, int left, int top, int right, int b
         CGImageRelease(cropped_image);
         return false;
     }
-
+    
     CGRect dest_rect = CGRectMake(0, 0, dest_width, dest_height);
     CGContextDrawImage(context, dest_rect, cropped_image);
     CGContextRelease(context);
     CGImageRelease(cropped_image);
-
+    
     return true;
 }
 
@@ -670,7 +669,7 @@ static void perform_android_autocrop(ImageDecoderContext* ctx) {
         return;
     }
 
-    pAImageDecoder_setAndroidBitmapFormat(decoder, 1); // ANDROID_BITMAP_FORMAT_RGBA_8888
+    pAImageDecoder_setAndroidBitmapFormat(decoder, 1);
 
     unsigned char* temp_buf = (unsigned char*)malloc(thumb_w * thumb_h * 4);
     if (!temp_buf) {
@@ -713,7 +712,7 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
         ctx->width = *out_width;
         ctx->height = *out_height;
         ctx->bmp_ctx = bmp;
-
+        
         if (crop_borders) {
             perform_bmp_autocrop(ctx);
         } else {
@@ -782,7 +781,6 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
     ctx->height = h;
     ctx->android_mem.file_bytes = file_bytes;
     ctx->android_mem.file_size = size;
-    ctx->android_mem.cached_decoder = NULL;
     ctx->android_mem.full_rgba = full_rgba;
 
     if (crop_borders) {
@@ -792,6 +790,11 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
         ctx->crop_top = 0;
         ctx->crop_width = w;
         ctx->crop_height = h;
+    }
+
+    if (full_rgba) {
+        free(file_bytes);
+        ctx->android_mem.file_bytes = NULL;
     }
 
     *out_width = ctx->crop_width;
@@ -811,8 +814,6 @@ bool decode_region(ImageDecoderContext* ctx, int left, int top, int right, int b
     if (ctx->type == TYPE_BMP) {
         return decode_bmp_region(ctx->bmp_ctx, raw_left, raw_top, raw_right, raw_bottom, sample_size, out_rgba_buffer);
     }
-
-    if (!ctx->android_mem.file_bytes || !load_imagedecoder_symbols()) return false;
 
     int dest_width  = (raw_right  - raw_left) / sample_size;
     int dest_height = (raw_bottom - raw_top)  / sample_size;
@@ -836,21 +837,18 @@ bool decode_region(ImageDecoderContext* ctx, int left, int top, int right, int b
         return true;
     }
 
-    AImageDecoder* decoder = ctx->android_mem.cached_decoder;
-    bool owns_decoder = false;
-    if (!decoder) {
-        int cr = pAImageDecoder_createFromBuffer(
-            ctx->android_mem.file_bytes, ctx->android_mem.file_size, &decoder);
-        if (cr != 0 || !decoder) return false;
-        owns_decoder = true;
-    }
+    if (!ctx->android_mem.file_bytes || !load_imagedecoder_symbols()) return false;
+    AImageDecoder* decoder = NULL;
+    int created = pAImageDecoder_createFromBuffer(
+        ctx->android_mem.file_bytes, ctx->android_mem.file_size, &decoder);
+    if (created != 0 || !decoder) return false;
 
     int total_dest_width  = ctx->width  / sample_size;
     int total_dest_height = ctx->height / sample_size;
 
     int result = pAImageDecoder_setTargetSize(decoder, total_dest_width, total_dest_height);
     if (result != 0) {
-        if (owns_decoder) pAImageDecoder_delete(decoder);
+        pAImageDecoder_delete(decoder);
         return false;
     }
 
@@ -862,7 +860,7 @@ bool decode_region(ImageDecoderContext* ctx, int left, int top, int right, int b
     ARect crop_rect = { scaled_left, scaled_top, scaled_right, scaled_bottom };
     result = pAImageDecoder_setCrop(decoder, crop_rect);
     if (result != 0) {
-        if (owns_decoder) pAImageDecoder_delete(decoder);
+        pAImageDecoder_delete(decoder);
         return false;
     }
 
@@ -872,7 +870,7 @@ bool decode_region(ImageDecoderContext* ctx, int left, int top, int right, int b
     size_t buffer_size = stride * (size_t)dest_height;
     result = pAImageDecoder_decodeImage(decoder, out_rgba_buffer, stride, buffer_size);
 
-    if (owns_decoder) pAImageDecoder_delete(decoder);
+    pAImageDecoder_delete(decoder);
     return result == 0;
 }
 
@@ -881,10 +879,6 @@ void free_decoder(ImageDecoderContext* ctx) {
         if (ctx->type == TYPE_BMP) {
             free_bmp_decoder(ctx->bmp_ctx);
         } else {
-            if (ctx->android_mem.cached_decoder) {
-                pAImageDecoder_delete(ctx->android_mem.cached_decoder);
-                ctx->android_mem.cached_decoder = NULL;
-            }
             if (ctx->android_mem.full_rgba) {
                 free(ctx->android_mem.full_rgba);
             }
@@ -1001,7 +995,7 @@ ImageDecoderContext* init_decoder(const char* file_path, bool crop_borders, int*
         ctx->width = *out_width;
         ctx->height = *out_height;
         ctx->bmp_ctx = bmp;
-
+        
         if (crop_borders) {
             perform_bmp_autocrop(ctx);
         } else {
@@ -1320,7 +1314,7 @@ static unsigned char* decode_jpeg_rgba(const char* file_path, int* out_w, int* o
             dst[x * 4 + 0] = row_rgb[x * 3 + 0]; // R
             dst[x * 4 + 1] = row_rgb[x * 3 + 1]; // G
             dst[x * 4 + 2] = row_rgb[x * 3 + 2]; // B
-            dst[x * 4 + 3] = 255; // A (fully opaque)
+            dst[x * 4 + 3] = 255;                  // A (fully opaque)
         }
     }
 

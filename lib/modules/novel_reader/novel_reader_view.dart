@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/modules/reader_common/widgets/btn_chapter_list_dialog.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/novel_reader/novel_place_offer.dart';
 import 'package:mangayomi/modules/reader_common/widgets/other_place_offer.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -238,8 +240,6 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
     mangaName: readerController.getMangaName(),
     readerMode: _readerMode,
   );
-
-  late bool _isBookmarked = readerController.getChapterBookmarked();
 
   bool _isView = false;
   final _keyboardFocusNode = FocusNode();
@@ -490,13 +490,10 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
       mangaName: readerController.getMangaName(),
       chapterTitle: readerController.getChapterTitle(),
       isVisible: _isView,
-      isBookmarked: _isBookmarked,
+      isBookmarked: readerController.getChapterBookmarked(),
       backgroundColor: _backgroundColor,
       onBackPressed: () => Navigator.pop(context),
-      onBookmarkPressed: () {
-        final bookmarked = readerController.toggleBookmark();
-        setState(() => _isBookmarked = bookmarked);
-      },
+      onBookmarkPressed: () => setState(readerController.toggleBookmark),
       onWebViewPressed: (chapter.manga.value!.isLocalArchive ?? false)
           ? null
           : () => openChapterPage(context, chapter),
@@ -523,8 +520,18 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
         });
       },
       onToggleTts: _voice.toggle,
+      onChapters: _showChapters,
       onOpenSettings: () => _openSettings(effectivePageMode),
     );
+  }
+
+  Future<void> _showChapters() async {
+    await showChapterListPanel(
+      context,
+      title: context.l10n.chapters,
+      chapter: chapter,
+    );
+    if (mounted) setState(() {});
   }
 
   Future<void> _openSettings(PageMode pageMode) async {

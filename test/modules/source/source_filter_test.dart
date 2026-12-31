@@ -4,7 +4,7 @@ import 'package:mangayomi/eval/model/filter.dart';
 import 'package:mangayomi/modules/source/widget/filter_widget.dart';
 import 'package:shiori/shiori.dart';
 
-import '../support/test_app.dart';
+import '../../support/test_app.dart';
 
 void main() {
   late List<dynamic> filters;

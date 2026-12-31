@@ -33,7 +33,7 @@ void main() {
     await pump(tester, 4);
     expect(find.text('Précédente'), findsOneWidget);
     expect(find.text('Suivante'), findsOneWidget);
-    expect(find.text('PREV'), findsNothing);
+    expect(find.text('Previous'), findsNothing);
     expect(find.text("Touchez n'importe où pour continuer"), findsOneWidget);
   });
 

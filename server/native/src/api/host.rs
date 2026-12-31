@@ -1,13 +1,9 @@
-//! The sync server's transport: the same mutual-TLS host the app runs, its
-//! requests handed to Dart to answer by id.
-
 use crate::frb_generated::StreamSink;
 use flutter_rust_bridge::frb;
 use mangayomi_sync_host as core;
 use std::net::IpAddr;
 use std::time::Duration;
 
-/// The server's key and certificate, and the fingerprint devices pin.
 pub struct ServerIdentity {
     pub private_key_pem: String,
     pub certificate_pem: String,
@@ -29,7 +25,6 @@ pub fn generate_identity() -> anyhow::Result<ServerIdentity> {
     })
 }
 
-/// The identity in these PEMs, its key checked against its certificate.
 #[frb(sync)]
 pub fn load_identity(
     private_key_pem: String,
@@ -53,8 +48,6 @@ pub struct HostOptions {
     pub response_timeout_seconds: u32,
 }
 
-/// A request from a device the host let through. A pairing request names
-/// the device; a sync request carries its body.
 pub struct IncomingRequest {
     pub id: u64,
     pub pairing_device_name: Option<String>,

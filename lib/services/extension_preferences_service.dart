@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:mangayomi/eval/aidoku/package.dart';
 import 'package:mangayomi/eval/aidoku/settings_store.dart';
-import 'package:mangayomi/eval/kept_value.dart';
 import 'package:mangayomi/eval/lib.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/models/source.dart';
@@ -23,8 +22,7 @@ void setPreferenceSetting(SourcePreference sourcePreference, Source source) {
     ),
   );
 
-  if ((source.sourceCodeLanguage == SourceCodeLanguage.aidoku ||
-          source.sourceCodeLanguage == SourceCodeLanguage.lnreader) &&
+  if (source.sourceCodeLanguage == SourceCodeLanguage.aidoku &&
       sourcePreference.key != null) {
     final key = sourcePreference.key!;
     dynamic val;
@@ -46,20 +44,9 @@ void setPreferenceSetting(SourcePreference sourcePreference, Source source) {
       val = sourcePreference.editTextPreference!.value;
     }
     if (val != null) {
-      if (source.sourceCodeLanguage == SourceCodeLanguage.aidoku) {
-        final sourceKey = AidokuPackage.settingsKeyOf(source);
-        if (sourceKey != null) {
-          SettingsStore.shared.setValue('$sourceKey.$key', val);
-        }
-      } else if (source.sourceCodeLanguage == SourceCodeLanguage.lnreader &&
-          source.id != null) {
-        unawaited(
-          sourcePreferenceRepository
-              .saveStringValue(source.id!, key, encodeKept(val))
-              .catchError(
-                (Object e, StackTrace st) => _logSaveFailure(source.id, e, st),
-              ),
-        );
+      final sourceKey = AidokuPackage.settingsKeyOf(source);
+      if (sourceKey != null) {
+        SettingsStore.shared.setValue('$sourceKey.$key', val);
       }
     }
   }

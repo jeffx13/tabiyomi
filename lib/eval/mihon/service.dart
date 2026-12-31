@@ -26,6 +26,7 @@ import 'package:mangayomi/utils/constant.dart';
 
 import '../../models/manga.dart';
 import '../interface.dart';
+import 'install_metadata.dart';
 import 'models.dart';
 
 String resolveMihonDetailUrl(String requestedUrl, String? returnedUrl) {
@@ -78,7 +79,7 @@ class MihonExtensionService implements ExtensionService {
       "method": "$method$name",
       "page": max(1, page),
       "search": search,
-      if (filters != null) "filterList": _convertFilters(filters),
+      if (filters != null) "filterList": mihonFiltersOf(filters),
       "preferences": getSourcePreferences(),
       "data": source.sourceCode,
       "lang": source.lang,
@@ -304,42 +305,6 @@ class MihonExtensionService implements ExtensionService {
     }
     final data = jsonDecode(source.preferenceList!) as List;
     return data.map((e) => SourcePreference.fromJson(e)).toList();
-  }
-
-  List<dynamic> _convertFilters(List<dynamic> filters) {
-    return filters.expand((e) sync* {
-      if (e is TextFilter) {
-        yield {"name": e.name, "stateString": e.state, "type": "TextFilter"};
-      } else if (e is GroupFilter) {
-        yield {
-          "name": e.name,
-          "stateList": e.state.expand((e) sync* {
-            if (e is CheckBoxFilter) {
-              yield {
-                "name": e.name,
-                "stateBoolean": e.state,
-                "type": "CheckBoxFilter",
-              };
-            } else if (e is TriStateFilter) {
-              yield {
-                "name": e.name,
-                "stateInt": e.state,
-                "type": "TriStateFilter",
-              };
-            }
-          }).toList(),
-          "type": "GroupFilter",
-        };
-      } else if (e is SelectFilter) {
-        yield {"name": e.name, "stateInt": e.state, "type": "SelectFilter"};
-      } else if (e is SortFilter) {
-        yield {
-          "name": e.name,
-          "stateSort": {"ascending": e.state.ascending, "index": e.state.index},
-          "type": "SortFilter",
-        };
-      }
-    }).toList();
   }
 
   Map<String, String> getCookie() {

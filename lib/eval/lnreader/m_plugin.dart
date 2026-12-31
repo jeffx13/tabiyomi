@@ -24,16 +24,6 @@ class ChapterItem {
           : json['scanlator']?.toString(),
     );
   }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'name': name,
-      'path': path,
-      'releaseTime': releaseTime,
-      'page': page,
-      'scanlator': scanlator,
-    };
-  }
 }
 
 class NovelItem {
@@ -49,10 +39,6 @@ class NovelItem {
       path: json['path'],
       cover: json['cover'],
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {'name': name, 'path': path, 'cover': cover};
   }
 }
 
@@ -108,23 +94,6 @@ class SourceNovel extends NovelItem {
           : int.tryParse(json['totalPages']?.toString() ?? ''),
     );
   }
-
-  @override
-  Map<String, dynamic> toJson() {
-    return {
-      'name': name,
-      'path': path,
-      'cover': cover,
-      'genres': genres,
-      'summary': summary,
-      'author': author,
-      'artist': artist,
-      'status': status,
-      'rating': rating,
-      'chapters': chapters?.map((item) => item.toJson()).toList(),
-      'totalPages': totalPages,
-    };
-  }
 }
 
 class SourcePage {
@@ -140,9 +109,5 @@ class SourcePage {
               .toList() ??
           [],
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {'chapters': chapters.map((item) => item.toJson()).toList()};
   }
 }

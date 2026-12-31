@@ -142,7 +142,8 @@ class _HostState extends ConsumerState<_Host>
         AnimeTrackSelectionMixin<_Host>,
         AnimePlaybackFailureMixin<_Host>,
         AnimeStallMixin<_Host> {
-  final player = _Player();
+  @override
+  final _Player player = _Player();
   final opened = <String>[];
   ({String? way, String? refused}) way = (way: null, refused: null);
 
@@ -168,18 +169,16 @@ class _HostState extends ConsumerState<_Host>
   }
 
   @override
-  Player get trackPlayer => player;
-  @override
   bool get stallExpected => expected;
   @override
-  bool get stallIsTorrent => widget.torrent;
+  bool get isTorrent => widget.torrent;
   @override
   Future<({int peers, double done})?> torrentProgress(Uri stream) async =>
       torrent;
   @override
-  final trackEpisode = Chapter(mangaId: 1, name: 'Episode 1');
+  final episode = Chapter(mangaId: 1, name: 'Episode 1');
   @override
-  List<Video> trackVideos = [
+  List<Video> videos = [
     Video('kwik-720', 'Kwik 720p', ''),
     Video(
       'vid-720',
@@ -189,9 +188,9 @@ class _HostState extends ConsumerState<_Host>
     ),
   ];
   @override
-  Video get firstVideoForTracks => trackVideos.first;
+  Video get firstVideo => videos.first;
   @override
-  bool get isLocalForTracks => false;
+  bool get isLocal => false;
   @override
   int get heightCap => 0;
   @override
@@ -201,7 +200,7 @@ class _HostState extends ConsumerState<_Host>
   @override
   String get preferredAudioLanguagesCsv => '';
   @override
-  final selectedVideoPrefs = ValueNotifier(
+  final selectedVideo = ValueNotifier(
     VideoPrefs(
       videoTrack: const VideoTrack('kwik-720', 'Kwik 720p', 'Kwik 720p'),
     ),

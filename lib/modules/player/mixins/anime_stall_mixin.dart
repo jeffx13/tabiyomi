@@ -64,7 +64,7 @@ mixin AnimeStallMixin<T extends riv.ConsumerStatefulWidget>
     offline.dispose();
   }
 
-  bool get failedOnline => !isLocalForTracks;
+  bool get failedOnline => !isLocal;
 
   void _onFailure() {
     if (playbackFailure.value != null && failedOnline) {
@@ -98,7 +98,7 @@ mixin AnimeStallMixin<T extends riv.ConsumerStatefulWidget>
 
   void _checkStall() {
     if (!mounted) return;
-    final state = trackPlayer.state;
+    final state = player.state;
     _watch.tick(
       counts:
           state.playing &&
@@ -109,7 +109,7 @@ mixin AnimeStallMixin<T extends riv.ConsumerStatefulWidget>
     );
     if (!_watch.stalled) {
       stall.value = null;
-    } else if (stallIsTorrent) {
+    } else if (isTorrent) {
       unawaited(_checkTorrent());
     } else if (stall.value == null && _watch.due) {
       unawaited(_offerIfOnline());
@@ -134,16 +134,16 @@ mixin AnimeStallMixin<T extends riv.ConsumerStatefulWidget>
   void _offer() {
     if (!_watch.due) return;
     _watch.offered();
-    final current = selectedVideoPrefs.value?.videoTrack?.title;
-    final other = stallIsTorrent
+    final current = selectedVideo.value?.videoTrack?.title;
+    final other = isTorrent
         ? null
         : otherServer(
-            trackVideos,
+            videos,
             current,
             stalled: leftServers,
             failed: failedVideoUrls,
           );
-    if (!stallIsTorrent && goOnByItself(current)) {
+    if (!isTorrent && goOnByItself(current)) {
       stall.value = null;
       _watch.reset();
       return;
@@ -167,7 +167,7 @@ mixin AnimeStallMixin<T extends riv.ConsumerStatefulWidget>
     if (_asking || (stall.value != null && ++_sinceTorrentAsked < 5)) return;
     _asking = true;
     _sinceTorrentAsked = 0;
-    final url = selectedVideoPrefs.value?.videoTrack?.id;
+    final url = selectedVideo.value?.videoTrack?.id;
     final progress = url == null ? null : await torrentProgress(Uri.parse(url));
     _asking = false;
     if (!mounted || !_watch.stalled) return;

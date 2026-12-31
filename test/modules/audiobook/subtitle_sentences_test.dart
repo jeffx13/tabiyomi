@@ -77,6 +77,10 @@ Much later
       4,
     ));
     expect(await wordOfText('a, b', 1, segment: none), isNull);
+    expect(await wordOfText('熱いコーヒー', 3, segment: (_, _) async => 'コーヒー'), (
+      'コーヒー',
+      2,
+    ));
     expect(await wordOfText('数灯光', 1, segment: (_, _) async => '灯光'), (
       '灯光',
       1,

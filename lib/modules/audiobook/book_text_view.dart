@@ -12,6 +12,7 @@ import 'package:mangayomi/modules/audiobook/book_text_files.dart';
 import 'package:mangayomi/modules/lookup/book_lookup.dart';
 import 'package:mangayomi/modules/lookup/lookup_sources.dart';
 import 'package:mangayomi/modules/lookup/page_lookup.dart';
+import 'package:mangayomi/modules/reader_common/word_at.dart';
 import 'package:mangayomi/modules/reader_common/word_place.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/book_voice/book_voice.dart';
@@ -36,39 +37,16 @@ final _kana = RegExp(
   r'[\p{Script=Hiragana}\p{Script=Katakana}]',
   unicode: true,
 );
-final _unspaced = RegExp(
-  r'[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]',
-  unicode: true,
-);
-final _letter = RegExp(r"[\p{L}\p{M}\p{N}'’\-]", unicode: true);
 
 Future<(String, int)?> wordOfText(
   String text,
   int at, {
   required Future<String?> Function(String text, int at) segment,
 }) async {
-  if (!_letter.hasMatch(text[at])) return null;
-  if (_unspaced.hasMatch(text[at])) {
-    final word = await segment(text, at);
-    if (word != null && word.isNotEmpty) {
-      for (
-        var i = text.indexOf(word);
-        i >= 0 && i <= at;
-        i = text.indexOf(word, i + 1)
-      ) {
-        if (at < i + word.length) return (word, i);
-      }
-    }
-    return (text[at], at);
-  }
-  bool part(int i) => _letter.hasMatch(text[i]) && !_unspaced.hasMatch(text[i]);
-  var start = at, end = at + 1;
-  while (start > 0 && part(start - 1)) {
-    start--;
-  }
-  while (end < text.length && part(end)) {
-    end++;
-  }
+  if (!isLetterAt(text, at)) return null;
+  final found = await wordIn(text, at, segment: segment);
+  if (found == null) return null;
+  final (start, end) = found;
   return (text.substring(start, end), start);
 }
 

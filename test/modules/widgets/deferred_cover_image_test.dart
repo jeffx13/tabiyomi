@@ -20,8 +20,6 @@ void main() {
               height: 10,
               builder: (_) => const Text('cover'),
             ),
-            // Ends the scroll while laying out, as a list settling its
-            // position does.
             LayoutBuilder(
               builder: (context, constraints) {
                 if (stopDuringLayout) {

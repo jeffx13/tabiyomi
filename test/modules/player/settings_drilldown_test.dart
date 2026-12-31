@@ -6,7 +6,7 @@ import 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-import '../support/test_app.dart';
+import '../../support/test_app.dart';
 
 void main() {
   Future<void> pump(

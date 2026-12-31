@@ -5,7 +5,6 @@ import FlutterMacOS
 #endif
 import Foundation
 
-/// Bridges [HTTPInterception] to the app's `DarwinRequestInterceptor`.
 public final class RemoteWebViewInterceptorPlugin: NSObject, FlutterPlugin, InterceptionDecider {
     private let channel: FlutterMethodChannel
 
@@ -38,8 +37,6 @@ public final class RemoteWebViewInterceptorPlugin: NSObject, FlutterPlugin, Inte
 
     func shouldInterceptRequest(_ request: [String: Any], completion: @escaping ([String: Any]?) -> Void) {
         channel.invokeMethod("shouldInterceptRequest", arguments: request) { answer in
-            // Anything but a response map (no answer, an error, no handler)
-            // means the request loads from the network.
             guard var response = answer as? [String: Any] else {
                 completion(nil)
                 return

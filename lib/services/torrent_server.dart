@@ -115,13 +115,6 @@ List<String> _normalizeHttpUrls(Iterable<String> values) {
   return (sources, webseeds);
 }
 
-List<String> _mergeTorrentFallbacks(
-  Iterable<String> base,
-  Iterable<String> discovered,
-) {
-  return _normalizeHttpUrls([...base, ...discovered]);
-}
-
 String _normalizeInfoHash(String hash) =>
     MTorrentServer.normalizeInfoHash(hash);
 
@@ -214,12 +207,7 @@ class MTorrentServer {
     }
   }
 
-  Future<String> getInfohash(
-    String url,
-    bool isFilePath, {
-    List<String> sources = const [],
-    List<String> webseeds = const [],
-  }) async {
+  Future<String> getInfohash(String url, bool isFilePath) async {
     final Uint8List torrentByte;
     if (isFilePath) {
       torrentByte = File(url).readAsBytesSync();
@@ -233,10 +221,6 @@ class MTorrentServer {
     request.files.add(
       MultipartFile.fromBytes('file', torrentByte, filename: 'file.torrent'),
     );
-    request.fields.addAll({
-      for (final source in sources) 'source': source,
-      for (final webseed in webseeds) 'webseed': webseed,
-    });
     final response = await http.send(request);
     return parseInfohash(
       response.statusCode,
@@ -255,8 +239,7 @@ class MTorrentServer {
     for (final entry in folder.listSync()) {
       try {
         entry.deleteSync(recursive: true);
-      } on FileSystemException {
-      }
+      } on FileSystemException catch (_) {}
     }
   }
 
@@ -325,47 +308,23 @@ class MTorrentServer {
 
   Future<(List<Video>, String?)> getTorrentPlaylist(
     String? url,
-    String? archivePath, {
-    List<String> sources = const [],
-    List<String> webseeds = const [],
-  }) async {
+    String? archivePath,
+  ) async {
     final isFilePath = archivePath?.isNotEmpty ?? false;
     await _ensureRunning();
     url = isFilePath ? archivePath! : url!;
-    bool isMagnet = url.startsWith("magnet:?");
-    final magnetFallbacks = _extractMagnetFallbacks(url);
-    final mergedSources = _mergeTorrentFallbacks(sources, magnetFallbacks.$1);
-    final mergedWebseeds = _mergeTorrentFallbacks(webseeds, magnetFallbacks.$2);
-    final remoteTorrentSources = !isMagnet && !isFilePath
-        ? _normalizeHttpUrls([url])
-        : const <String>[];
-    final effectiveSources = _mergeTorrentFallbacks(
-      mergedSources,
-      remoteTorrentSources,
-    );
-    String finalUrl = "";
-    String? infohash;
-    if (!isMagnet) {
-      infohash = await getInfohash(
-        url,
-        isFilePath,
-        sources: effectiveSources,
-        webseeds: mergedWebseeds,
-      );
-      finalUrl =
-          '$_baseUrl/torrent/play?${_buildQueryString({
-            'infohash': [infohash],
-            if (effectiveSources.isNotEmpty) 'source': effectiveSources,
-            if (mergedWebseeds.isNotEmpty) 'webseed': mergedWebseeds,
-          })}';
-    } else {
-      finalUrl =
-          '$_baseUrl/torrent/play?${_buildQueryString({
-            'magnet': [url],
-            if (effectiveSources.isNotEmpty) 'source': effectiveSources,
-            if (mergedWebseeds.isNotEmpty) 'webseed': mergedWebseeds,
-          })}';
-    }
+    final isMagnet = url.startsWith("magnet:?");
+    final (magnetSources, webseeds) = _extractMagnetFallbacks(url);
+    final sources = isMagnet || isFilePath
+        ? magnetSources
+        : _normalizeHttpUrls([url]);
+    var infohash = isMagnet ? null : await getInfohash(url, isFilePath);
+    final finalUrl =
+        '$_baseUrl/torrent/play?${_buildQueryString({
+          if (infohash == null) 'magnet': [url] else 'infohash': [infohash],
+          if (sources.isNotEmpty) 'source': sources,
+          if (webseeds.isNotEmpty) 'webseed': webseeds,
+        })}';
 
     final playlistRes = await http
         .get(Uri.parse(finalUrl))

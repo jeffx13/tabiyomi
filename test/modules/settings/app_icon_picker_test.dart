@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/settings/appearance/widgets/app_icon_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../support/test_app.dart';
+import '../../support/test_app.dart';
 
 const _channel = MethodChannel('com.kodjodevf.mangayomi.app_icon');
 

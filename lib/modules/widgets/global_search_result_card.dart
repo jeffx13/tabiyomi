@@ -22,8 +22,6 @@ class GlobalSearchResultCard extends ConsumerStatefulWidget {
   final double width, height;
   final EdgeInsetsGeometry padding;
 
-  final bool autofocus;
-
   final int lines;
   final VoidCallback onActivate;
   final VoidCallback? onLongPress;
@@ -37,7 +35,6 @@ class GlobalSearchResultCard extends ConsumerStatefulWidget {
     required this.padding,
     required this.onActivate,
     this.onLongPress,
-    this.autofocus = false,
     this.lines = 2,
   });
 
@@ -97,7 +94,6 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
     final sameName = matched?.name?.trim() == widget.manga.name?.trim();
     // Without Focus a remote can't reach the covers
     return Focus(
-      autofocus: widget.autofocus,
       onFocusChange: (f) {
         setState(() => _focused = f);
         if (f && context.mounted && Scrollable.maybeOf(context) != null) {

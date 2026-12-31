@@ -7,6 +7,7 @@ import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/local_books/local_archive.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
@@ -73,9 +74,8 @@ Future<void> _clearLibrary(BuildContext context, WidgetRef ref) async {
     title: l10n.clear_library,
     confirmLabel: l10n.remove,
     options: [
-      ShioriChoice(ItemType.manga, l10n.manga),
-      ShioriChoice(ItemType.anime, l10n.anime),
-      ShioriChoice(ItemType.novel, l10n.novel),
+      for (final type in ItemType.values)
+        ShioriChoice(type, type.localized(l10n)),
     ],
   );
   if (types == null || types.isEmpty || !context.mounted) return;

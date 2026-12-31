@@ -8,7 +8,6 @@ import 'package:mangayomi/modules/novel_reader/novel_place.dart';
 import 'package:mangayomi/modules/reader_common/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_font_size_sheet.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_progress_slider.dart';
-import 'package:mangayomi/modules/reader_common/widgets/btn_chapter_list_dialog.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
@@ -48,6 +47,7 @@ class NovelBottomBar extends ConsumerWidget {
     required this.showTts,
     required this.onLayoutModeCycled,
     required this.onToggleTts,
+    required this.onChapters,
     required this.onOpenSettings,
   });
 
@@ -65,6 +65,7 @@ class NovelBottomBar extends ConsumerWidget {
   final bool showTts;
   final void Function(ReaderMode mode, PageMode pageMode) onLayoutModeCycled;
   final VoidCallback onToggleTts;
+  final VoidCallback onChapters;
   final VoidCallback onOpenSettings;
 
   Widget _chapterButton(
@@ -218,11 +219,7 @@ class NovelBottomBar extends ConsumerWidget {
                                     size: 22,
                                   ),
                                   tooltip: context.l10n.chapters,
-                                  onPressed: () => showChapterListPanel(
-                                    context,
-                                    title: context.l10n.chapters,
-                                    chapter: chapter,
-                                  ),
+                                  onPressed: onChapters,
                                 ),
                                 _action(
                                   context,

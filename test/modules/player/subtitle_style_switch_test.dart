@@ -7,10 +7,10 @@ import 'package:mangayomi/modules/player/widgets/subtitle_setting_widget.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:shiori/shiori.dart';
 
-import '../support/pump_until.dart';
-import '../support/shots.dart';
-import '../support/test_app.dart';
-import '../support/test_db.dart';
+import '../../support/pump_until.dart';
+import '../../support/shots.dart';
+import '../../support/test_app.dart';
+import '../../support/test_db.dart';
 
 void main() {
   setUp(openTestDb);

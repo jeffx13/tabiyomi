@@ -8,7 +8,7 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-import '../support/test_app.dart';
+import '../../support/test_app.dart';
 
 const _screen = Size(393, 852);
 

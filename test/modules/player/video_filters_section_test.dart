@@ -9,8 +9,8 @@ import 'package:mangayomi/modules/player/widgets/video_filters_section.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../support/test_app.dart';
-import '../support/test_db.dart';
+import '../../support/test_app.dart';
+import '../../support/test_db.dart';
 
 void main() {
   setUp(openTestDb);

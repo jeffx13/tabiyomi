@@ -31,8 +31,7 @@ class TvPill extends StatefulWidget {
 
 class _TvPillState extends State<TvPill> {
   bool _focused = false;
-  bool _held = false;
-  bool _pressed = false;
+  final _ok = TvOk();
 
   @override
   Widget build(BuildContext context) {
@@ -65,29 +64,11 @@ class _TvPillState extends State<TvPill> {
           onMenu();
           return KeyEventResult.handled;
         }
-        if (!tvIsSelectKey(event.logicalKey)) return KeyEventResult.ignored;
-        if (event is KeyDownEvent) {
-          _held = false;
-          _pressed = true;
-          return KeyEventResult.handled;
-        }
-        if (event is KeyRepeatEvent) {
-          if (_pressed) _held = true;
-          return KeyEventResult.handled;
-        }
-        if (event is KeyUpEvent) {
-          if (!_pressed) return KeyEventResult.ignored;
-          final longPress = widget.onLongPress;
-          if (_held && longPress != null) {
-            longPress();
-          } else {
-            widget.onTap();
-          }
-          _held = false;
-          _pressed = false;
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
+        return _ok.onKey(
+          event,
+          onTap: widget.onTap,
+          onHold: widget.onLongPress,
+        );
       },
       child: GestureDetector(
         onTap: widget.onTap,

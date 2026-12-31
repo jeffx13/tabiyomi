@@ -1,5 +1,3 @@
-// What the server says while it runs, on stderr, so stdout stays for what a
-// command was asked to print.
 import 'dart:io';
 
 enum LogLevel { fine, info, error }

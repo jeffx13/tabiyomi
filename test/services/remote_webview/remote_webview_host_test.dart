@@ -70,7 +70,6 @@ void main() {
         (request) => RemoteWebViewHost.accept(request, token: token),
       );
 
-      // The handshake OkHttp sends, offering permessage-deflate.
       final socket = await Socket.connect('127.0.0.1', server.port);
       addTearDown(socket.destroy);
       socket.write(
@@ -87,7 +86,6 @@ void main() {
       final received = StringBuffer();
       await for (final chunk in socket) {
         received.write(latin1.decode(chunk));
-        // The hello frame follows the response headers.
         if (received.toString().contains('"hello"')) break;
       }
       final [head, ...] = received.toString().split('\r\n\r\n');

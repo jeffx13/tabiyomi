@@ -3,7 +3,7 @@ import 'package:mangayomi/modules/widgets/swipe_to_delete.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-import '../support/test_app.dart';
+import '../../support/test_app.dart';
 
 void main() {
   testWidgets('two taps on the bin delete one line', (tester) async {

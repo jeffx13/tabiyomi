@@ -124,8 +124,7 @@ class TvRowButton extends StatefulWidget {
 
 class _TvRowButtonState extends State<TvRowButton> {
   bool _focused = false;
-  bool _held = false;
-  bool _pressed = false;
+  final _ok = TvOk();
 
   @override
   Widget build(BuildContext context) {
@@ -145,35 +144,13 @@ class _TvRowButtonState extends State<TvRowButton> {
         }
       },
       onKeyEvent: (node, event) {
+        final onHold = widget.onLongPress;
+        if (onHold != null) {
+          return _ok.onKey(event, onTap: widget.onTap, onHold: onHold);
+        }
         if (!tvIsSelectKey(event.logicalKey)) return KeyEventResult.ignored;
-        final longPress = widget.onLongPress;
-        if (longPress == null) {
-          if (event is KeyDownEvent) {
-            widget.onTap();
-          }
-          return KeyEventResult.handled;
-        }
-        if (event is KeyDownEvent) {
-          _held = false;
-          _pressed = true;
-          return KeyEventResult.handled;
-        }
-        if (event is KeyRepeatEvent) {
-          if (_pressed) _held = true;
-          return KeyEventResult.handled;
-        }
-        if (event is KeyUpEvent) {
-          if (!_pressed) return KeyEventResult.ignored;
-          if (_held) {
-            longPress();
-          } else {
-            widget.onTap();
-          }
-          _held = false;
-          _pressed = false;
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
+        if (event is KeyDownEvent) widget.onTap();
+        return KeyEventResult.handled;
       },
       child: GestureDetector(
         onTap: widget.onTap,

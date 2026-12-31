@@ -181,7 +181,6 @@ void main() {
     final model = GetChapterPagesModel(
       path: directory,
       pageUrls: [for (var i = 0; i < 3; i++) PageUrl('')],
-      isLocaleList: [true, true, true],
       uChapDataPreload: [],
       localImagePaths: [for (final file in files) file.path],
     );
@@ -1046,7 +1045,6 @@ void main() {
       final model = GetChapterPagesModel(
         path: directory,
         pageUrls: [for (var i = 0; i < count; i++) PageUrl('')],
-        isLocaleList: [for (var i = 0; i < count; i++) true],
         uChapDataPreload: [],
         localImagePaths: [for (var i = 0; i < count; i++) file.path],
       );

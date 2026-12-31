@@ -31,7 +31,6 @@ void main() {
           for (var i = 0; i < count; i++)
             PageUrl('https://$host.test/${chapter.id}/$i'),
         ],
-        isLocaleList: [],
         uChapDataPreload: [],
         localImagePaths: [],
         listedAt: listedAt,

@@ -16,6 +16,7 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/custom_button.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/player/providers/anime_player_controller_provider.dart';
+import 'package:mangayomi/modules/player/utils/player_setup.dart';
 import 'package:mangayomi/modules/player/utils/mpv_subtitle_options.dart';
 import 'package:mangayomi/modules/player/widgets/mobile_player_controls_layout.dart';
 import 'package:mangayomi/modules/player/widgets/settings/number_wheel.dart';
@@ -31,31 +32,30 @@ import 'package:mangayomi/utils/platform_utils.dart';
 
 mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
     on riv.ConsumerState<T> {
-  Player get mpvBridgePlayer;
-  bool get mpvUseLibass;
-  bool get mpvUseMpvConfig;
-  AnimeStreamController get mpvStreamController;
-  ValueNotifier<ActiveCustomButton?> get mpvCustomButton;
-  ValueNotifier<List<CustomButton>?> get mpvCustomButtons;
-  ValueNotifier<List<(String, int)>> get mpvChapterMarks;
-  ValueNotifier<int?> get mpvCurrentChapterMark;
-  ValueNotifier<String> get mpvSelectedShader;
-  TextEditingController get mpvSubDelayController;
+  Player get player;
+  PlayerSetup get setup;
+  AnimeStreamController get streamController;
+  ValueNotifier<ActiveCustomButton?> get customButton;
+  ValueNotifier<List<CustomButton>?> get customButtons;
+  ValueNotifier<List<(String, int)>> get chapterMarks;
+  ValueNotifier<int?> get currentChapterMark;
+  ValueNotifier<String> get selectedShader;
+  TextEditingController get subDelayController;
 
   SeriesPicks get seriesPicks;
-  TextEditingController get mpvSubSpeedController;
-  TextEditingController get mpvAudioDelayController;
+  TextEditingController get subSpeedController;
+  TextEditingController get audioDelayController;
 
-  Future<void> mpvSeekTo(int absoluteSeconds);
-  Future<void> mpvSeekBy(int deltaSeconds);
+  Future<void> seekTo(int absoluteSeconds);
+  Future<void> seekBy(int deltaSeconds);
   Future<void> mpvPushToNewEpisode(BuildContext context, Chapter episode);
 
   Future<void> applySubtitleSettingsToMpv(
     PlayerSubtitleSettings settings,
   ) async {
-    if (!mpvUseLibass) return;
+    if (!setup.useLibass) return;
     try {
-      final nativePlayer = mpvBridgePlayer.platform as NativePlayer;
+      final nativePlayer = player.platform as NativePlayer;
       for (final MapEntry(:key, :value) in mpvSubtitleStyle(settings).entries) {
         await nativePlayer.setProperty(key, value);
       }
@@ -72,7 +72,7 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
         final end = event.ref.data.cast<generated.mpv_event_end_file>().ref;
         if (end.reason ==
             generated.mpv_end_file_reason.MPV_END_FILE_REASON_ERROR) {
-          final mpv = (mpvBridgePlayer.platform as NativePlayer).mpv;
+          final mpv = (player.platform as NativePlayer).mpv;
           reportPlaybackFailure(
             mpv.mpv_error_string(end.error).cast<Utf8>().toDartString(),
           );
@@ -116,7 +116,7 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
     String propName,
     Pointer<generated.mpv_node> value,
   ) async {
-    final nativePlayer = mpvBridgePlayer.platform as NativePlayer;
+    final nativePlayer = player.platform as NativePlayer;
     switch (propName.substring(10)) {
       case "aniyomi/show_text":
         final text = _readMpvString(value);
@@ -136,9 +136,9 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
       case "aniyomi/set_button_title":
         final text = _readMpvString(value);
         if (text == null) break;
-        final temp = mpvCustomButton.value;
+        final temp = customButton.value;
         if (temp == null) break;
-        mpvCustomButton.value = temp.copyWith(currentTitle: text);
+        customButton.value = temp.copyWith(currentTitle: text);
         unawaited(
           nativePlayer.setProperty("user-data/aniyomi/set_button_title", ""),
         );
@@ -146,9 +146,9 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
       case "aniyomi/reset_button_title":
         final text = _readMpvString(value);
         if (text == null) break;
-        final temp = mpvCustomButton.value;
+        final temp = customButton.value;
         if (temp == null) break;
-        mpvCustomButton.value = temp.copyWith(
+        customButton.value = temp.copyWith(
           currentTitle: temp.button.title ?? "",
         );
         unawaited(
@@ -158,17 +158,17 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
       case "aniyomi/toggle_button":
         final text = _readMpvString(value);
         if (text == null) break;
-        final temp = mpvCustomButton.value;
+        final temp = customButton.value;
         if (temp == null) break;
         switch (text) {
           case "show":
-            mpvCustomButton.value = temp.copyWith(visible: true);
+            customButton.value = temp.copyWith(visible: true);
             break;
           case "hide":
-            mpvCustomButton.value = temp.copyWith(visible: false);
+            customButton.value = temp.copyWith(visible: false);
             break;
           case "toggle":
-            mpvCustomButton.value = temp.copyWith(visible: !temp.visible);
+            customButton.value = temp.copyWith(visible: !temp.visible);
             break;
         }
         unawaited(
@@ -179,16 +179,16 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
         final text = _readMpvString(value);
         if (text == null) break;
         switch (text) {
-          case "n" when mpvStreamController.hasNextEpisode:
+          case "n" when streamController.hasNextEpisode:
             await mpvPushToNewEpisode(
               context,
-              mpvStreamController.getNextEpisode(),
+              streamController.getNextEpisode(),
             );
             break;
-          case "p" when mpvStreamController.hasPreviousEpisode:
+          case "p" when streamController.hasPreviousEpisode:
             await mpvPushToNewEpisode(
               context,
-              mpvStreamController.getPrevEpisode(),
+              streamController.getPrevEpisode(),
             );
             break;
         }
@@ -201,13 +201,13 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
         if (text == null) break;
         switch (text) {
           case "pause":
-            await mpvBridgePlayer.pause();
+            await player.pause();
             break;
           case "unpause":
-            await mpvBridgePlayer.play();
+            await player.play();
             break;
           case "pauseunpause":
-            await mpvBridgePlayer.playOrPause();
+            await player.playOrPause();
             break;
         }
         unawaited(nativePlayer.setProperty("user-data/aniyomi/pause", ""));
@@ -216,21 +216,21 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
         final text = _readMpvString(value);
         if (text == null) break;
         final data = int.parse(text.replaceAll("\"", ""));
-        await mpvSeekBy(data);
+        await seekBy(data);
         unawaited(nativePlayer.setProperty("user-data/aniyomi/seek_by", ""));
         break;
       case "aniyomi/seek_to":
         final text = _readMpvString(value);
         if (text == null) break;
         final data = int.parse(text.replaceAll("\"", ""));
-        await mpvSeekTo(data);
+        await seekTo(data);
         unawaited(nativePlayer.setProperty("user-data/aniyomi/seek_to", ""));
         break;
       case "aniyomi/seek_by_with_text":
         final text = _readMpvString(value);
         if (text == null) break;
         final data = text.split("|");
-        await mpvSeekBy(int.parse(data[0].replaceAll("\"", "")));
+        await seekBy(int.parse(data[0].replaceAll("\"", "")));
         unawaited(nativePlayer.command(["show-text", data[1]]));
         unawaited(
           nativePlayer.setProperty("user-data/aniyomi/seek_by_with_text", ""),
@@ -240,7 +240,7 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
         final text = _readMpvString(value);
         if (text == null) break;
         final data = text.split("|");
-        await mpvSeekTo(int.parse(data[0].replaceAll("\"", "")));
+        await seekTo(int.parse(data[0].replaceAll("\"", "")));
         unawaited(nativePlayer.command(["show-text", data[1]]));
         unawaited(
           nativePlayer.setProperty("user-data/aniyomi/seek_to_with_text", ""),
@@ -261,7 +261,7 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
           step: step,
           property: data[5],
           current: data[5] == introLengthProperty
-              ? titleSeconds(mpvCustomButton.value?.currentTitle ?? '')
+              ? titleSeconds(customButton.value?.currentTitle ?? '')
               : null,
         );
         unawaited(
@@ -272,7 +272,7 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
         if (value.ref.format == generated.mpv_format.MPV_FORMAT_STRING) {
           final text = value.ref.u.string.cast<Utf8>().toDartString();
           final data = jsonDecode(text) as List<dynamic>;
-          mpvChapterMarks.value = data
+          chapterMarks.value = data
               .map(
                 (e) => (
                   e["title"] as String,
@@ -284,7 +284,7 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
         break;
       case "mangayomi/selected_shader":
         final text = _readMpvString(value);
-        mpvSelectedShader.value = text ?? '';
+        selectedShader.value = text ?? '';
         break;
     }
   }
@@ -308,7 +308,7 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
     required String property,
     int? current,
   }) async {
-    NativePlayer mpv() => mpvBridgePlayer.platform as NativePlayer;
+    NativePlayer mpv() => player.platform as NativePlayer;
     final now = current ?? readMpvNumber(await mpv().getProperty(property));
     if (!mounted) return;
     final value = property == introLengthProperty
@@ -336,13 +336,13 @@ mixin AnimeMpvBridgeMixin<T extends riv.ConsumerStatefulWidget>
   Future<void> _handleMpvNumberEvents(String propName, int value) async {
     switch (propName.substring(10)) {
       case "mangayomi/current_chapter":
-        mpvCurrentChapterMark.value = max(value, 0);
+        currentChapterMark.value = max(value, 0);
         break;
     }
   }
 
   Future<void> initCustomButton() async {
-    if (!mpvUseMpvConfig) return;
+    if (!setup.useMpvConfig) return;
     final customButtons = customButtonRepository.getAllSortedByPos();
     if (customButtons.isEmpty) return;
     final primaryButton =
@@ -376,9 +376,9 @@ mp.register_script_message('call_button_${button.id}_long', button${button.id}lo
       );
     }
     await mpvFile.writeAsString(content.toString());
-    final nativePlayer = mpvBridgePlayer.platform as NativePlayer;
+    final nativePlayer = player.platform as NativePlayer;
     await nativePlayer.command(["load-script", mpvFile.path]);
-    mpvCustomButton.value = ActiveCustomButton(
+    customButton.value = ActiveCustomButton(
       currentTitle: primaryButton.title!,
       visible: true,
       button: primaryButton,
@@ -391,27 +391,27 @@ mp.register_script_message('call_button_${button.id}_long', button${button.id}lo
         "call_button_${primaryButton.id}_long",
       ]),
     );
-    mpvCustomButtons.value = customButtons;
+    this.customButtons.value = customButtons;
   }
 
   void onSubDelayChanged() {
-    final delayMs = int.tryParse(mpvSubDelayController.text);
+    final delayMs = int.tryParse(subDelayController.text);
     if (delayMs == null) return;
-    if (mpvBridgePlayer.platform case final NativePlayer mpv) {
+    if (player.platform case final NativePlayer mpv) {
       mpv.setProperty('sub-delay', '${delayMs / 1000}');
     }
     seriesPicks.subDelayMs = delayMs == 0 ? null : delayMs;
   }
 
   void resetSubtitleTiming() {
-    mpvSubDelayController.text = '0';
-    mpvSubSpeedController.text = '1.00';
+    subDelayController.text = '0';
+    subSpeedController.text = '1.00';
   }
 
   void onAudioDelayChanged() {
-    final delayMs = int.tryParse(mpvAudioDelayController.text);
+    final delayMs = int.tryParse(audioDelayController.text);
     if (delayMs == null) return;
-    (mpvBridgePlayer.platform as NativePlayer).setProperty(
+    (player.platform as NativePlayer).setProperty(
       'audio-delay',
       '${delayMs / 1000}',
     );
@@ -420,18 +420,15 @@ mp.register_script_message('call_button_${button.id}_long', button${button.id}lo
   }
 
   void onSubSpeedChanged() {
-    final speed = double.tryParse(mpvSubSpeedController.text);
+    final speed = double.tryParse(subSpeedController.text);
     if (speed == null) return;
     final kept = speed.clamp(0.1, 10).toDouble();
-    (mpvBridgePlayer.platform as NativePlayer).setProperty(
-      'sub-speed',
-      '$kept',
-    );
+    (player.platform as NativePlayer).setProperty('sub-speed', '$kept');
     seriesPicks.subSpeed = kept == 1 ? null : kept;
   }
 
   Future<void> loadAndroidFont() async {
-    if (isAndroid && mpvUseLibass) {
+    if (isAndroid && setup.useLibass) {
       try {
         final subDir = await getApplicationDocumentsDirectory();
         final fontPath = path.join(subDir.path, 'subfont.ttf');
@@ -446,7 +443,7 @@ mp.register_script_message('call_button_${button.id}_long', button${button.id}lo
           await fontFile.create(recursive: true);
           await fontFile.writeAsBytes(bytes);
         }
-        final nativePlayer = mpvBridgePlayer.platform as NativePlayer;
+        final nativePlayer = player.platform as NativePlayer;
         await nativePlayer.setProperty('sub-fonts-dir', subDir.path);
         await nativePlayer.setProperty('sub-font', 'Droid Sans Fallback');
       } catch (_) {}

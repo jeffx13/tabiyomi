@@ -13,7 +13,6 @@ void main() {
       expect(budget.count, 1);
 
       budget.register('page2', 50, () => released2 = true);
-      // Total 110 > 100, so page1 is trimmed.
       expect(released1, isTrue);
       expect(released2, isFalse);
       expect(budget.totalBytes, 50);

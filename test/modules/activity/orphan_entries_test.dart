@@ -11,9 +11,10 @@ import 'package:mangayomi/modules/updates/updates_tab.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../support/pump_until.dart';
-import '../support/test_app.dart';
-import '../support/test_db.dart';
+import '../../support/pump_until.dart';
+import '../../support/test_app.dart';
+import '../../support/test_db.dart';
+import '../../support/titles.dart';
 
 void main() {
   Widget host(Widget child, [dynamic overrides]) {
@@ -56,27 +57,31 @@ void main() {
   });
 
   testWidgets('history: a chapter or a series that is gone', (tester) async {
-    final chapter = orphanChapter();
-    final entries = [
-      History(
-        mangaId: 999,
-        chapterId: chapter.id,
-        date: '0',
-        itemType: ItemType.manga,
-      ),
-      History(
-        mangaId: 999,
-        chapterId: 12345,
-        date: '0',
-        itemType: ItemType.manga,
-      ),
-    ];
-    isar.writeTxnSync(() => isar.historys.putAllSync(entries));
+    final orphan = orphanChapter();
+    isar.writeTxnSync(() {
+      final manga = testManga(id: 1, name: 'Still here');
+      isar.mangas.putSync(manga);
+      final chapter = Chapter(mangaId: 1, name: 'Chapter 7', dateUpload: '0')
+        ..manga.value = manga;
+      isar.chapters.putSync(chapter);
+      chapter.manga.saveSync();
+      for (final id in [chapter.id, orphan.id, 12345]) {
+        final entry = History(
+          mangaId: 1,
+          chapterId: id,
+          date: '0',
+          itemType: ItemType.manga,
+        )..chapter.value = chapter;
+        isar.historys.putSync(entry);
+        entry.chapter.saveSync();
+      }
+    });
     await tester.pumpWidget(
       host(const HistoryTab(kinds: [ItemType.manga], query: '')),
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
+    expect(find.text('Still here'), findsOneWidget);
     await unmountAndClose(tester, isar);
   });
 

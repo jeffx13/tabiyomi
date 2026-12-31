@@ -105,7 +105,7 @@ void main() {
     final state = host.currentState!..startSkips();
     addTearDown(state.disposeSkips);
     state.seriesPicks.show = (malId: 5, title: 'Show');
-    state.skipTotal.value = const Duration(minutes: 24);
+    state.total.value = const Duration(minutes: 24);
     return state;
   }
 
@@ -215,7 +215,7 @@ void main() {
     expect(asked, ['api.theintrodb.org tt3 2 5', 'api.introdb.app tt3 2 5']);
     expect(state.skipReport.value.show, 'tt3 · 2019');
     expect(state.skipRanges.value, [(0, 95000), (1380000, 1440000)]);
-    final player = state.trackPlayer as _Player;
+    final player = state.player;
     state.followSkips(const Duration(seconds: 5));
     expect(player.seeks, [const Duration(seconds: 95)]);
     state.followSkips(const Duration(minutes: 23, seconds: 1));
@@ -255,7 +255,7 @@ void main() {
       ),
     ];
     await state.lookUpSkips();
-    final player = state.trackPlayer as _Player;
+    final player = state.player;
 
     state.followSkips(const Duration(seconds: 5));
     state.followSkips(const Duration(seconds: 6));
@@ -274,7 +274,7 @@ void main() {
       ..goesOn = false
       ..undoSkip()
       ..followSkips(const Duration(minutes: 22))
-      ..skipPosition.value = const Duration(minutes: 23);
+      ..position.value = const Duration(minutes: 23);
     await state.lookUpSkips();
     state.skipPart(state.found.last, automatic: true);
     expect(player.seeks.last, const Duration(minutes: 24));
@@ -308,9 +308,9 @@ class _HostState extends ConsumerState<_Host>
   }
 
   @override
-  final skipPosition = ValueNotifier(Duration.zero);
+  final position = ValueNotifier(Duration.zero);
   @override
-  final skipTotal = ValueNotifier<Duration?>(null);
+  final total = ValueNotifier<Duration?>(null);
   @override
   bool endEpisode() {
     if (goesOn) ended++;
@@ -321,15 +321,15 @@ class _HostState extends ConsumerState<_Host>
   bool get skipsNothing => false;
 
   @override
-  final Player trackPlayer = _Player();
+  final _Player player = _Player();
   @override
-  Chapter get trackEpisode => widget.episode;
+  Chapter get episode => widget.episode;
   @override
-  List<Video> trackVideos = [Video('v', '720p', '')];
+  List<Video> videos = [Video('v', '720p', '')];
   @override
-  Video get firstVideoForTracks => trackVideos.first;
+  Video get firstVideo => videos.first;
   @override
-  bool get isLocalForTracks => false;
+  bool get isLocal => false;
   @override
   String get defaultSubtitleLanguage => 'English';
   @override
@@ -337,7 +337,7 @@ class _HostState extends ConsumerState<_Host>
   @override
   String get preferredAudioLanguagesCsv => '';
   @override
-  final selectedVideoPrefs = ValueNotifier<VideoPrefs?>(null);
+  final selectedVideo = ValueNotifier<VideoPrefs?>(null);
   @override
   final seriesPicks = SeriesPicks();
   @override

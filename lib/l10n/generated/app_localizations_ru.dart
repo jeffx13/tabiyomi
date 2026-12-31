@@ -1396,6 +1396,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Сами файлы не удаляются, поэтому повторное сканирование может их вернуть.';
 
   @override
+  String get imported_chapters_files_stay =>
+      'Главы исчезнут из библиотеки. Их файлы останутся на этом устройстве.';
+
+  @override
   String get default0 => 'По умолчанию';
 
   @override

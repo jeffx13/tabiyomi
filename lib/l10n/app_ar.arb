@@ -365,6 +365,7 @@
   "add_chapters": "إضافة فصول",
   "delete_chapters": "الحذف من المكتبة؟",
   "local_chapters_files_stay": "لن تُحذف الملفات نفسها، لذا يمكن لإعادة الفحص أن تعيدها.",
+  "imported_chapters_files_stay": "ستُزال الفصول من مكتبتك، وتبقى ملفاتها على هذا الجهاز.",
   "default0": "الافتراضي",
   "total_chapters": "مجموع الفصول",
   "total_episodes": "إجمالي الحلقات",

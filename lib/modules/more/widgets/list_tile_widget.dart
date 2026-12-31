@@ -8,7 +8,6 @@ class ListTileWidget extends StatelessWidget {
   final String title;
   final IconData icon;
   final String? subtitle;
-  final Widget? trailing;
 
   final bool autofocus;
   const ListTileWidget({
@@ -17,13 +16,12 @@ class ListTileWidget extends StatelessWidget {
     required this.title,
     required this.icon,
     this.subtitle,
-    this.trailing,
     this.autofocus = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (isTv && trailing == null) {
+    if (isTv) {
       return TvListRow(
         children: [
           Expanded(
@@ -46,7 +44,6 @@ class ListTileWidget extends StatelessWidget {
       title: title,
       subtitle: subtitle,
       icon: icon,
-      trailing: trailing,
     );
   }
 }

@@ -22,7 +22,7 @@ void main() {
     test('changing direction starts the run over', () {
       final shrink = NavShrink();
       shrink.update(NavShrink.downTrigger - 5);
-      shrink.update(-1); // direction flip discards the run so far
+      shrink.update(-1);
       expect(shrink.update(5), isFalse);
       expect(shrink.shrunk, isFalse);
     });

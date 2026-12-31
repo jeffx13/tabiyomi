@@ -365,6 +365,7 @@
   "add_chapters": "เพิ่มตอน",
   "delete_chapters": "ลบออกจากชั้นหนังสือไหม",
   "local_chapters_files_stay": "ไฟล์จริงจะไม่ถูกลบ การสแกนใหม่จึงนำกลับมาได้",
+  "imported_chapters_files_stay": "ตอนเหล่านี้จะหายไปจากชั้นหนังสือของคุณ แต่ไฟล์จะยังอยู่ในอุปกรณ์นี้",
   "default0": "ค่าเริ่มต้น",
   "total_chapters": "ตอนทั้งหมด",
   "total_episodes": "รวมตอน",

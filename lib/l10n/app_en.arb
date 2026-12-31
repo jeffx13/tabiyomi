@@ -455,6 +455,7 @@
   "add_chapters": "Add chapters",
   "delete_chapters": "Delete from the library?",
   "local_chapters_files_stay": "The files themselves will not be deleted, so a rescan can bring them back.",
+  "imported_chapters_files_stay": "The chapters leave your library. Their files stay on this device.",
   "default0": "Default",
   "total_chapters": "Total chapters",
   "total_episodes": "Total episodes",

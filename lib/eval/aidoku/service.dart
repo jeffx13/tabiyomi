@@ -205,7 +205,7 @@ class AidokuExtensionService implements ExtensionService, PictureSource {
     final engine = await _withLists();
     final chosen = query.isNotEmpty && _package.hidesFiltersWhileSearching
         ? const <AidokuFilterValue>[]
-        : aidokuValuesOf(filters, _filters ?? _package.filters);
+        : aidokuValuesOf(filters);
     return aidokuPagesOf(await engine.searchMangaList(query, page, chosen));
   }
 

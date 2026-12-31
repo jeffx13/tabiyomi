@@ -46,7 +46,6 @@ import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
-import 'package:mangayomi/utils/riverpod.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -157,15 +156,16 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
     _scroll.dispose();
     _listController.dispose();
     _topRow.dispose();
+    _head.dispose();
     super.dispose();
   }
 
-  final offetProvider = StateProvider(() => 0.0);
+  final _head = ValueNotifier(detailHeadAt(0));
 
   late final _scroll = ScrollController()..addListener(_reportOffset);
 
   void _reportOffset() {
-    ref.read(offetProvider.notifier).state = _scroll.offset;
+    _head.value = detailHeadAt(_scroll.offset);
     final top = _listController.isAttached
         ? _listController.visibleRange?.$1 ?? 0
         : 0;
@@ -497,7 +497,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
     final instead = widget.manga!.chapters.isEmpty ? widget.instead : null;
     final page = Stack(
       children: [
-        DetailBanner(manga: widget.manga!, offsetProvider: offetProvider),
+        DetailBanner(manga: widget.manga!, head: _head),
         Scaffold(
           backgroundColor: Colors.transparent,
           extendBodyBehindAppBar: true,
@@ -506,7 +506,7 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
             itemType: widget.itemType,
             isLocalArchive: isLocalArchive,
             chapters: chapters,
-            offsetProvider: offetProvider,
+            head: _head,
             onDownload: _download,
             onOverflowAction: _onDetailOverflow,
           ),
@@ -552,11 +552,10 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
                                         ),
                                     ],
                                   );
-                                  return Consumer(
-                                    builder: (context, ref, child) => HeroMode(
-                                      enabled: ref.watch(
-                                        offetProvider.select((v) => v < 100),
-                                      ),
+                                  return ValueListenableBuilder(
+                                    valueListenable: _head,
+                                    builder: (context, head, child) => HeroMode(
+                                      enabled: head.coverShown,
                                       child: child!,
                                     ),
                                     child: top,

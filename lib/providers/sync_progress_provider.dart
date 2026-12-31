@@ -2,7 +2,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'sync_progress_provider.g.dart';
 
-/// UI-only, unpersisted progress for a sync's network round trip; `total` mixes upload chunks and download rows as generic units of work and stays null until the server's totalCounts arrives.
 class SyncProgressState {
   final bool active;
   final int done;

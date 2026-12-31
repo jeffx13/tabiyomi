@@ -71,8 +71,6 @@ class BookKeeper {
       ? book.rowOfSection[index]
       : row ?? book.opened;
 
-  Chapter? get historyRow => _historyRow;
-
   Map<String, dynamic>? positionOf(Chapter row) {
     try {
       return jsonDecode(row.position ?? '') as Map<String, dynamic>;

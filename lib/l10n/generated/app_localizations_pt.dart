@@ -1366,6 +1366,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Os ficheiros em si não são eliminados, por isso uma nova análise pode recuperá-los.';
 
   @override
+  String get imported_chapters_files_stay =>
+      'Os capítulos saem da sua biblioteca. Os ficheiros ficam neste dispositivo.';
+
+  @override
   String get default0 => 'Padrão';
 
   @override
@@ -13376,6 +13380,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get local_chapters_files_stay =>
       'Os arquivos em si não são excluídos, por isso uma nova análise pode recuperá-los.';
+
+  @override
+  String get imported_chapters_files_stay =>
+      'Os capítulos saem da sua biblioteca. Os arquivos ficam neste dispositivo.';
 
   @override
   String get default0 => 'Padrão';

@@ -131,7 +131,6 @@ Future<(String, EpubNovel?)> _localBook(Chapter chapter) async {
         artist: meta.artist,
         chapters: const [],
         images: epubImagesUsedBy(archivePath, htmlContent),
-        stylesheets: const [],
       );
     } else {
       book = await parseEpubFromPath(epubPath: archivePath, fullData: true);

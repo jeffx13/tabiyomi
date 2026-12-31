@@ -2,8 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
 
-/// Lists keyboard shortcuts in a dialog: what each does, and its keys as key
-/// caps. The readers and the video player each give their own [shortcuts].
 Future<void> showKeyboardShortcuts(
   BuildContext context,
   List<(String label, List<String> keys)> shortcuts,
@@ -34,7 +32,6 @@ Future<void> showKeyboardShortcuts(
   );
 }
 
-/// One shortcut: what it does, then its keys.
 class KeyboardShortcutRow extends StatelessWidget {
   const KeyboardShortcutRow({
     super.key,
@@ -69,7 +66,6 @@ class KeyboardShortcutRow extends StatelessWidget {
   }
 }
 
-/// One key, drawn as a key cap.
 class KeyCap extends StatelessWidget {
   const KeyCap(this.label, {super.key});
 

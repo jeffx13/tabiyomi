@@ -27,10 +27,11 @@ mixin AnimeCastMixin<T extends riv.ConsumerStatefulWidget>
     implements CastHost {
   late final cast = CastController(this);
 
-  bool get castIsTorrent;
-  bool get castSoundOnly;
-  ValueNotifier<Duration> get castPosition;
-  ValueNotifier<Duration?> get castDuration;
+  bool get isTorrent;
+  bool get soundOnly;
+  ValueNotifier<Duration> get position;
+  ValueNotifier<Duration?> get total;
+  ValueNotifier<double> get playbackSpeed;
   bool get castHasPrevious;
   bool get castHasNext;
   void castPrevious();
@@ -63,8 +64,8 @@ mixin AnimeCastMixin<T extends riv.ConsumerStatefulWidget>
 
   void initCast() {
     cast.addListener(_onCast);
-    _castPlaying = trackPlayer.stream.playing.listen((playing) {
-      if (playing && cast.active) unawaited(trackPlayer.pause());
+    _castPlaying = player.stream.playing.listen((playing) {
+      if (playing && cast.active) unawaited(player.pause());
     });
   }
 
@@ -81,7 +82,7 @@ mixin AnimeCastMixin<T extends riv.ConsumerStatefulWidget>
   }
 
   void _openCastSheet() =>
-      unawaited(showCastSheet(context, cast, sound: castSoundOnly));
+      unawaited(showCastSheet(context, cast, sound: soundOnly));
 
   Widget castButton() => isTv
       ? const SizedBox.shrink()
@@ -101,10 +102,10 @@ mixin AnimeCastMixin<T extends riv.ConsumerStatefulWidget>
                 cast: cast,
                 title: PlayerTitle(
                   onTap: openTitle,
-                  child: ChapterBarTitle(chapter: trackEpisode, onImage: true),
+                  child: ChapterBarTitle(chapter: episode, onImage: true),
                 ),
-                sound: castSoundOnly,
-                picture: CastPicture(episode: trackEpisode),
+                sound: soundOnly,
+                picture: CastPicture(episode: episode),
                 skipSeconds: ref.watch(
                   defaultDoubleTapToSkipLengthStateProvider,
                 ),
@@ -130,7 +131,6 @@ mixin AnimeCastMixin<T extends riv.ConsumerStatefulWidget>
 
   @override
   Future<CastSource> castSource() async {
-    final player = trackPlayer;
     if (player.state.duration <= Duration.zero) {
       try {
         await player.stream.duration
@@ -150,11 +150,11 @@ mixin AnimeCastMixin<T extends riv.ConsumerStatefulWidget>
       }
     }
 
-    final video = selectedVideoPrefs.value!;
-    final local = isLocalForTracks;
-    final manga = trackEpisode.manga.value!;
+    final video = selectedVideo.value!;
+    final local = isLocal;
+    final manga = episode.manga.value!;
     final subtitles = _castSubtitles = [
-      for (final track in [...?firstVideoForTracks.subtitles])
+      for (final track in [...?firstVideo.subtitles])
         if (track.file?.isNotEmpty ?? false) sourceSubtitle(track),
     ];
     int? shown;
@@ -175,10 +175,10 @@ mixin AnimeCastMixin<T extends riv.ConsumerStatefulWidget>
         await property('current-tracks/video/albumart') != 'yes' &&
         await property('current-tracks/video/image') != 'yes';
     return CastSource(
-      url: local ? firstVideoForTracks.originalUrl : video.videoTrack!.id,
+      url: local ? firstVideo.originalUrl : video.videoTrack!.id,
       headers: local ? const {} : video.headers ?? const {},
       isLocal: local,
-      isTorrent: castIsTorrent,
+      isTorrent: isTorrent,
       container: await property('file-format'),
       videoCodec: picture ? await property('video-format') : null,
       pixelFormat:
@@ -191,11 +191,11 @@ mixin AnimeCastMixin<T extends riv.ConsumerStatefulWidget>
       ],
       subtitle: shown,
       title: manga.name ?? '',
-      episode: trackEpisode.name ?? '',
+      episode: episode.name ?? '',
       duration: player.state.duration > Duration.zero
           ? player.state.duration
-          : castDuration.value,
-      sound: castSoundOnly,
+          : total.value,
+      sound: soundOnly,
     );
   }
 
@@ -209,13 +209,16 @@ mixin AnimeCastMixin<T extends riv.ConsumerStatefulWidget>
   );
 
   @override
-  Duration get castFrom => castPosition.value;
+  Duration get castFrom => position.value;
 
   @override
-  bool get castWasPlaying => trackPlayer.state.playing;
+  double get castSpeed => playbackSpeed.value;
 
   @override
-  Future<void> castPauseHere() => trackPlayer.pause();
+  bool get castWasPlaying => player.state.playing;
+
+  @override
+  Future<void> castPauseHere() => player.pause();
 
   @override
   void castAt(CastStatus status) => castMoved(status);
@@ -226,13 +229,12 @@ mixin AnimeCastMixin<T extends riv.ConsumerStatefulWidget>
   @override
   void castReturned(Duration at, {required bool play}) {
     if (!mounted) return;
-    castPosition.value = at;
+    position.value = at;
     unawaited(() async {
       try {
-        await trackPlayer.seek(at);
-        if (play && mounted) await trackPlayer.play();
-      } catch (_) {
-      }
+        await player.seek(at);
+        if (play && mounted) await player.play();
+      } catch (_) {}
     }());
   }
 
@@ -240,7 +242,7 @@ mixin AnimeCastMixin<T extends riv.ConsumerStatefulWidget>
   void castProblem(CastProblem problem) {
     if (!mounted) return;
     botToast(
-      castProblemText(context.l10n, problem, sound: castSoundOnly),
+      castProblemText(context.l10n, problem, sound: soundOnly),
       second: 5,
     );
   }

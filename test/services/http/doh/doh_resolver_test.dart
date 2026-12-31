@@ -55,6 +55,17 @@ void main() {
     DoHResolver.reset();
   });
 
+  test('a lookup that found nothing is asked again at once', () async {
+    status = 500;
+    var answer = <String>[];
+    DoHResolver.systemLookup = (host) async => answer;
+    Future<List<String>> ask() =>
+        DoHResolver.resolve('cdn.example.com', provider: provider);
+    expect(await ask(), isEmpty);
+    answer = ['192.0.2.7'];
+    expect(await ask(), ['192.0.2.7']);
+  });
+
   test(
     'many lookups of one host in a burst make one query and all succeed',
     () async {

@@ -278,7 +278,7 @@ class PanelReading {
       to = max(1, min(frame.width / panel.width, frame.height / panel.height));
       target = -panel.center * to;
     }
-    final curve = CurvedAnimation(parent: _move, curve: Curves.easeOutCubic);
+    final curve = _move.drive(CurveTween(curve: Curves.easeOutCubic));
     void frameStep() => spread.updateMultiple(
       scale: from + (to - from) * curve.value,
       position: Offset.lerp(position, target, curve.value),

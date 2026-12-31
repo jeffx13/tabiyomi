@@ -224,6 +224,10 @@ class PlayerLines extends ChangeNotifier {
       _ownTiming = own;
       notifyListeners();
     }
+    if (second case LineTrack(:final file?, :final codec)
+        when !file.startsWith('http') && !_isPictures(codec)) {
+      await _linesIn(file);
+    }
   }
 
   bool _ofStream(LineTrack track) =>
@@ -367,8 +371,7 @@ class PlayerLines extends ChangeNotifier {
         final bytes = await File(track.id).readAsBytes();
         await picks.keepSubtitle(episode, bytes, track, second: true);
         final copy = picks.addedSubtitle(episode, second: true)?.id;
-        final lines = files[track.id];
-        if (copy != null && lines != null) files[copy] = lines;
+        if (copy != null) files.remove(copy);
       } catch (error, stack) {
         recordError(error, stack: stack, source: 'second subtitle');
       }
@@ -390,9 +393,13 @@ class PlayerLines extends ChangeNotifier {
   Future<void> stepLine(int by) =>
       mpv?.command(['sub-seek', '$by']) ?? Future.value();
 
-  Duration timeInVideo(Duration time) =>
+  Duration timeInVideo(Duration time, {bool second = false}) =>
       time * (picks.subSpeed ?? 1) +
-      Duration(milliseconds: picks.subDelayMs ?? 0);
+      Duration(
+        milliseconds:
+            (second && _ownTiming ? picks.secondDelayMs : picks.subDelayMs) ??
+            0,
+      );
 
   final _heard = <String, Map<Duration, SubtitleLine>>{};
   final heard = ValueNotifier(0);
@@ -508,7 +515,9 @@ class PlayerLines extends ChangeNotifier {
     final file = files[(second ? _second : _first)?.file];
     if (file != null) {
       final at = player.state.position;
-      var i = file.indexWhere((l) => timeInVideo(l.end) >= at);
+      final i = file.indexWhere(
+        (l) => timeInVideo(l.end, second: second) >= at,
+      );
       if (i >= 0) {
         return [
           for (var n = i - 2; n <= i + 2; n++)

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
+import 'package:mangayomi/services/http/file_upload.dart';
 import 'package:mangayomi/services/sync/storage/sync_storage.dart';
 import 'package:mangayomi/services/sync/sync_transport.dart';
 import 'package:xml/xml.dart';
@@ -250,15 +251,7 @@ class WebDavStorage implements SyncStorage {
     while (true) {
       final http.BaseRequest request;
       if (from case (final file, final length)) {
-        final streamed = http.StreamedRequest(method, target)
-          ..contentLength = length;
-        file.openRead().listen(
-          streamed.sink.add,
-          onError: streamed.sink.addError,
-          onDone: streamed.sink.close,
-          cancelOnError: true,
-        );
-        request = streamed;
+        request = FileUpload(method, target, file, length);
       } else {
         final held = http.Request(method, target);
         if (body != null) held.bodyBytes = body;

@@ -5,7 +5,7 @@ import 'package:mangayomi/modules/widgets/gridview_widget.dart';
 import 'package:mangayomi/modules/widgets/listview_widget.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
-import '../support/test_app.dart';
+import '../../support/test_app.dart';
 
 const _screen = Size(400, 800);
 const _itemCount = 40;

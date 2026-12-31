@@ -4,7 +4,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/browse/extension/widgets/foreign_updates_dialog.dart';
 
-import '../support/test_app.dart';
+import '../../support/test_app.dart';
 
 final _source = Source(id: 1, name: 'Asura Scans')
   ..repo = Repo(name: 'Origin', jsonUrl: 'https://origin.test/index.json')

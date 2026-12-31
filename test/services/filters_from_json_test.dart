@@ -21,6 +21,37 @@ void main() {
     expect(select.values.map((o) => o.value), ['a', 'c', '3']);
   });
 
+  test('a box or tri-state is sent back in a group and outside one', () {
+    const box = {'name': 'Completed', 'state': true};
+    const genre = {
+      'name': 'Action',
+      'state': 2,
+      'included': false,
+      'ignored': false,
+      'excluded': true,
+    };
+    const sent = [
+      {'name': 'Completed', 'stateBoolean': true, 'type': 'CheckBoxFilter'},
+      {'name': 'Action', 'stateInt': 2, 'type': 'TriStateFilter'},
+    ];
+    expect(
+      mihonFiltersOf(
+        filtersFromJson([
+          box,
+          genre,
+          {
+            'name': 'Genres',
+            'state': [box, genre],
+          },
+        ]),
+      ),
+      [
+        ...sent,
+        {'name': 'Genres', 'stateList': sent, 'type': 'GroupFilter'},
+      ],
+    );
+  });
+
   test('malformed vals and sort values do not drop the whole list', () {
     final filters = filtersFromJson([
       {

@@ -187,7 +187,11 @@ class ChapterSelectionBar extends ConsumerWidget {
         return ShioriDialog(
           title: l10n.delete_chapters,
           content: Text(
-            isLastChapters ? warningMessage : l10n.local_chapters_files_stay,
+            isLastChapters
+                ? warningMessage
+                : manga.isImported
+                ? l10n.imported_chapters_files_stay
+                : l10n.local_chapters_files_stay,
             style: isLastChapters
                 ? TextStyle(color: context.shiori.color.error.foreground)
                 : null,

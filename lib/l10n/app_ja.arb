@@ -365,6 +365,7 @@
   "add_chapters": "チャプターを追加",
   "delete_chapters": "ライブラリから削除しますか？",
   "local_chapters_files_stay": "ファイル自体は削除されないため、再スキャンすると再び表示されることがあります。",
+  "imported_chapters_files_stay": "チャプターはライブラリから削除されますが、ファイルはこの端末に残ります。",
   "default0": "デフォルト",
   "total_chapters": "総チャプター数",
   "total_episodes": "総エピソード数",

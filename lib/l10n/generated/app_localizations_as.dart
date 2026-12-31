@@ -1363,6 +1363,10 @@ class AppLocalizationsAs extends AppLocalizations {
       'ফাইলবোৰ মচা নহ\'ব, গতিকে পুনৰ স্কেন কৰিলে সেইবোৰ ঘূৰি আহিব পাৰে।';
 
   @override
+  String get imported_chapters_files_stay =>
+      'অধ্যায়বোৰ আপোনাৰ পুথিভঁৰালৰ পৰা আঁতৰি যাব। সেইবোৰৰ ফাইল এই ডিভাইচতে থাকিব।';
+
+  @override
   String get default0 => 'ডিফল্ট';
 
   @override
