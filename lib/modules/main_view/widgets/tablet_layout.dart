@@ -197,7 +197,7 @@ class _TabletLayoutState extends ConsumerState<MainTabletLayout> {
     Widget row = Row(
       children: [
         AnimatedContainer(
-          duration: Duration(milliseconds: isTv ? 220 : 0),
+          duration: isTv ? ShioriMotion.standard : Duration.zero,
           curve: Curves.easeOutCubic,
           width: !shown
               ? 0

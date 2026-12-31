@@ -1121,9 +1121,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get from_library => 'ライブラリから';
 
   @override
-  String get downloaded_chapter => 'ダウンロード済みチャプター';
-
-  @override
   String get all_pages => 'すべてのページ';
 
   @override
@@ -2473,9 +2470,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get get_sync_server => '同期サーバーをここで入手';
-
-  @override
-  String get undefined => '未定義';
 
   @override
   String get remove_extensions_repo => 'リポジトリを削除';

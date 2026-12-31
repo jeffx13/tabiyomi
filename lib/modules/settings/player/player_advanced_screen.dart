@@ -180,7 +180,6 @@ class _PlayerAdvancedSettingsState
         return false;
       }
       botToast(l10n.mpv_config_ready);
-      return true;
     }
     return context.mounted;
   }

@@ -1190,9 +1190,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get from_library => 'Kütüphaneden';
 
   @override
-  String get downloaded_chapter => 'İndirilen Bölüm';
-
-  @override
   String get all_pages => 'Tüm sayfalar';
 
   @override
@@ -2600,9 +2597,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get get_sync_server => 'Senkronizasyon Sunucusunu buradan alın';
-
-  @override
-  String get undefined => 'Tanımsız';
 
   @override
   String get remove_extensions_repo => 'Depoyu kaldır';

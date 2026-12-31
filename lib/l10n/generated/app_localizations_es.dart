@@ -1197,9 +1197,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get from_library => 'Desde la biblioteca';
 
   @override
-  String get downloaded_chapter => 'Capítulo descargado';
-
-  @override
   String get all_pages => 'Todas las páginas';
 
   @override
@@ -2616,9 +2613,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get get_sync_server => 'Obtener servidor de sincronización aquí';
-
-  @override
-  String get undefined => 'Indefinido';
 
   @override
   String get remove_extensions_repo => 'Eliminar repositorio';
@@ -13228,9 +13222,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get from_library => 'Desde la biblioteca';
 
   @override
-  String get downloaded_chapter => 'Capítulo descargado';
-
-  @override
   String get all_pages => 'Todas las páginas';
 
   @override
@@ -14646,9 +14637,6 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get get_sync_server => 'Obtener servidor de sincronización aquí';
-
-  @override
-  String get undefined => 'Indefinido';
 
   @override
   String get remove_extensions_repo => 'Eliminar repositorio';

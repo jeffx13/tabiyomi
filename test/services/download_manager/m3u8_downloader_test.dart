@@ -49,8 +49,7 @@ _streamServer(
   });
   DownloadIsolatePool.configureForTesting();
   addTearDown(DownloadIsolatePool.instance.dispose);
-  final original = M3u8Downloader.httpClient;
-  addTearDown(() => M3u8Downloader.httpClient = original);
+  addTearDown(() => M3u8Downloader.httpClient = null);
   M3u8Downloader.httpClient = IOClient();
   final chapter = Chapter(mangaId: 1, name: 'episode')
     ..id = 7
@@ -430,8 +429,7 @@ void main() {
     'a stop asked for during the playlist fetch ends the download',
     () async {
       final dir = testFolder();
-      final original = M3u8Downloader.httpClient;
-      addTearDown(() => M3u8Downloader.httpClient = original);
+      addTearDown(() => M3u8Downloader.httpClient = null);
       var stop = false;
       final requested = <Uri>[];
       M3u8Downloader.httpClient = MockClient((request) async {

@@ -1192,9 +1192,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get from_library => 'পুথিভঁৰালৰ পৰা';
 
   @override
-  String get downloaded_chapter => 'ডাউনলোড কৰা অধ্যায়';
-
-  @override
   String get all_pages => 'সকলো পৃষ্ঠা';
 
   @override
@@ -2592,9 +2589,6 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get get_sync_server => 'সিংক চাৰ্ভাৰ ইয়াত প্ৰাপ্ত কৰক';
-
-  @override
-  String get undefined => 'অপৰিভাষিত';
 
   @override
   String get remove_extensions_repo => 'ৰিপজিটৰী আঁতৰাওক';

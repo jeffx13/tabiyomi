@@ -1225,9 +1225,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get from_library => 'Из библиотеки';
 
   @override
-  String get downloaded_chapter => 'Загруженная глава';
-
-  @override
   String get all_pages => 'Все страницы';
 
   @override
@@ -2651,9 +2648,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get get_sync_server => 'Получить сервер синхронизации здесь';
-
-  @override
-  String get undefined => 'Не определено';
 
   @override
   String get remove_extensions_repo => 'Удалить репозиторий';

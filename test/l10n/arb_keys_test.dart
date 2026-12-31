@@ -80,15 +80,15 @@ void main() {
 
   test('every message in app_en.arb is used', () {
     final used = <String>{};
-    final word = RegExp(r'[A-Za-z_]\w*');
+    final member = RegExp(r'\.\s*([A-Za-z_]\w*)');
     for (final dir in ['lib', 'packages']) {
       for (final file in Directory(dir).listSync(recursive: true)) {
         if (file is! File || !file.path.endsWith('.dart')) continue;
         if (file.path.replaceAll(r'\', '/').contains('l10n/generated')) {
           continue;
         }
-        for (final m in word.allMatches(file.readAsStringSync())) {
-          used.add(m[0]!);
+        for (final m in member.allMatches(file.readAsStringSync())) {
+          used.add(m[1]!);
         }
       }
     }

@@ -174,7 +174,9 @@ class _AboutTitleState extends State<_AboutTitle> {
                             ),
                             ShioriButton.quiet(
                               label: context.l10n.retry,
-                              onPressed: () => setState(() => _more = _ask()),
+                              onPressed: () => setState(() {
+                                _more = _ask();
+                              }),
                             ),
                           ],
                         ),

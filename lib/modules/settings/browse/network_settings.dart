@@ -30,7 +30,6 @@ class _NetworkSettingsState extends ConsumerState<NetworkSettings> {
     final l10n = context.l10n;
     final userAgent = ref.watch(userAgentStateProvider);
     final doHState = ref.watch(doHProviderStateProvider);
-    final availableProviders = ref.watch(availableDoHProvidersProvider);
     return ShioriSettingsGroup(
       title: l10n.group_network,
       children: [
@@ -50,8 +49,7 @@ class _NetworkSettingsState extends ConsumerState<NetworkSettings> {
                       : '${l10n.custom} · ${DohCustomStore.url.trim()}')
                 : (DoHProviders.byId[doHState.providerId ?? 0]?.name ??
                       DoHProviders.cloudflare.name),
-            onTap: () =>
-                _pickDohProvider(doHState.providerId ?? 0, availableProviders),
+            onTap: () => _pickDohProvider(doHState.providerId ?? 0),
           ),
         ShioriSettingRow(
           title: l10n.default_user_agent,
@@ -88,16 +86,13 @@ class _NetworkSettingsState extends ConsumerState<NetworkSettings> {
     );
   }
 
-  Future<void> _pickDohProvider(
-    int current,
-    List<DoHProvider> providers,
-  ) async {
+  Future<void> _pickDohProvider(int current) async {
     final picked = await showShioriChoice<int>(
       context,
       title: context.l10n.dns_provider,
       selected: current,
       options: [
-        for (final provider in providers)
+        for (final provider in DoHProviders.all)
           ShioriChoice(provider.id, provider.name),
         ShioriChoice(DoHProviders.customId, context.l10n.custom),
       ],

@@ -1190,9 +1190,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get from_library => 'از کتابخانه';
 
   @override
-  String get downloaded_chapter => 'فصل دانلودشده';
-
-  @override
   String get all_pages => 'همه صفحه‌ها';
 
   @override
@@ -2601,9 +2598,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get get_sync_server => 'دریافت سرور همگام‌سازی از اینجا';
-
-  @override
-  String get undefined => 'تعریف‌نشده';
 
   @override
   String get remove_extensions_repo => 'حذف مخزن';

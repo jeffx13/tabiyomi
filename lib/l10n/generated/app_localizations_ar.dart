@@ -1219,9 +1219,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get from_library => 'من المكتبة';
 
   @override
-  String get downloaded_chapter => 'الفصل المنزَّل';
-
-  @override
   String get all_pages => 'كل الصفحات';
 
   @override
@@ -2643,9 +2640,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get get_sync_server => 'احصل على خادم المزامنة من هنا';
-
-  @override
-  String get undefined => 'غير محدد';
 
   @override
   String get remove_extensions_repo => 'إزالة المستودع';

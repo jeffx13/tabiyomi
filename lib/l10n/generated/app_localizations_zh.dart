@@ -1112,9 +1112,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get from_library => '来自书架';
 
   @override
-  String get downloaded_chapter => '已下载章节';
-
-  @override
   String get all_pages => '全部页面';
 
   @override
@@ -2449,9 +2446,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get get_sync_server => '在此获取同步服务器';
-
-  @override
-  String get undefined => '未定义';
 
   @override
   String get remove_extensions_repo => '移除仓库';

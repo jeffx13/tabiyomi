@@ -1199,9 +1199,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get from_library => 'Dalla libreria';
 
   @override
-  String get downloaded_chapter => 'Capitolo scaricato';
-
-  @override
   String get all_pages => 'Tutte le pagine';
 
   @override
@@ -2617,9 +2614,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get get_sync_server => 'Ottieni il server di sincronizzazione qui';
-
-  @override
-  String get undefined => 'Non definito';
 
   @override
   String get remove_extensions_repo => 'Rimuovi repository';

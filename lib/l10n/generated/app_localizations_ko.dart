@@ -1121,9 +1121,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get from_library => '보관함에서';
 
   @override
-  String get downloaded_chapter => '다운로드한 화';
-
-  @override
   String get all_pages => '모든 페이지';
 
   @override
@@ -2476,9 +2473,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get get_sync_server => '여기에서 동기화 서버 받기';
-
-  @override
-  String get undefined => '정의되지 않음';
 
   @override
   String get remove_extensions_repo => '저장소 삭제';

@@ -48,7 +48,7 @@ class M3u8Downloader {
   static Client get httpClient =>
       _client ?? MClient.downloadClient(MClient.dohProvider);
   @visibleForTesting
-  static set httpClient(Client client) => _client = client;
+  static set httpClient(Client? client) => _client = client;
 
   M3u8Downloader({
     required this.m3u8Url,

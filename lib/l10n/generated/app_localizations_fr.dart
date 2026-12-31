@@ -1203,9 +1203,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get from_library => 'De la bibliothèque';
 
   @override
-  String get downloaded_chapter => 'Chapitre téléchargé';
-
-  @override
   String get all_pages => 'Toutes les pages';
 
   @override
@@ -2629,9 +2626,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get get_sync_server => 'Obtenir le serveur de synchronisation ici';
-
-  @override
-  String get undefined => 'Indéfini';
 
   @override
   String get remove_extensions_repo => 'Supprimer le dépôt';

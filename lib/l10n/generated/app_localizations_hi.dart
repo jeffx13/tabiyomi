@@ -1192,9 +1192,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get from_library => 'लाइब्रेरी से';
 
   @override
-  String get downloaded_chapter => 'डाउनलोड किया गया अध्याय';
-
-  @override
   String get all_pages => 'सभी पेज';
 
   @override
@@ -2592,9 +2589,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get get_sync_server => 'सिंक सर्वर यहां प्राप्त करें';
-
-  @override
-  String get undefined => 'अपरिभाषित';
 
   @override
   String get remove_extensions_repo => 'रिपॉज़िटरी हटाएँ';

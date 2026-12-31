@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:fixnum/fixnum.dart';
 import 'package:http/http.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/proto/mihon_extension_store.pb.dart';
@@ -23,31 +22,33 @@ Future<ExtensionStoreFetchResult> parseProtobufStore(
       ? store.contact.website
       : null;
 
-  List<ExtensionStoreItem> extensionItems = [];
-
+  var sources = <Source>[];
   if (store.hasField(101) && store.extensionList.extensions.isNotEmpty) {
-    extensionItems = store.extensionList.extensions;
+    sources = _convertProtobufExtensionsToSources(
+      indexUrl,
+      store.extensionList.extensions,
+    );
   } else if (store.extensionListUrl.isNotEmpty) {
     final listUrl = Uri.parse(indexUrl)
         .resolve(store.extensionListUrl)
         .toString();
     final listBytes = await fetchIndexBytes(client, listUrl);
-    if (listBytes[0] == 0x7B) {
-      extensionItems = [
-        for (final extJson in _extensionsOf(listUrl, listBytes))
-          _extensionItemFromJson(extJson),
-      ];
-    } else {
-      extensionItems = ExtensionStoreExtensionList.fromBuffer(listBytes)
-          .extensions;
-    }
+    sources = listBytes[0] == 0x7B
+        ? _convertJsonExtensionsToSources(
+            indexUrl,
+            _extensionsOf(listUrl, listBytes),
+          )
+        : _convertProtobufExtensionsToSources(
+            indexUrl,
+            ExtensionStoreExtensionList.fromBuffer(listBytes).extensions,
+          );
   }
 
   return ExtensionStoreFetchResult(
     name: repoName,
     website: website,
     indexUrl: indexUrl,
-    sources: _convertProtobufExtensionsToSources(indexUrl, extensionItems),
+    sources: sources,
   );
 }
 
@@ -215,33 +216,4 @@ List<Source> _convertJsonExtensionsToSources(
   }
 
   return sources;
-}
-
-ExtensionStoreItem _extensionItemFromJson(Map<String, dynamic> json) {
-  final resourcesJson = json['resources'] as Map<String, dynamic>?;
-  final sourcesList = (json['sources'] as List?) ?? [];
-
-  return ExtensionStoreItem(
-    name: json['name'] as String?,
-    packageName: json['packageName'] as String?,
-    resources: ExtensionStoreResources(
-      apkUrl: resourcesJson?['apkUrl'] as String?,
-      iconUrl: resourcesJson?['iconUrl'] as String?,
-    ),
-    extensionLib: json['extensionLib'] as String?,
-    versionName: json['versionName'] as String?,
-    contentWarning: json['contentWarning'] as int?,
-    sources: sourcesList.map((s) {
-      final srcMap = s as Map<String, dynamic>;
-      final id = srcMap['id'];
-      return ExtensionStoreSource(
-        id: id == null ? null : Int64.parseInt('$id'),
-        name: srcMap['name'] as String?,
-        language:
-            (srcMap['language'] as String?) ?? (srcMap['lang'] as String?),
-        homeUrl:
-            (srcMap['homeUrl'] as String?) ?? (srcMap['baseUrl'] as String?),
-      );
-    }),
-  );
 }

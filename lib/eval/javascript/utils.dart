@@ -5,9 +5,7 @@ import 'dart:io';
 import 'package:flutter_qjs/flutter_qjs.dart';
 import 'package:mangayomi/eval/javascript/epub_cache.dart';
 import 'package:mangayomi/eval/javascript/js_common.dart';
-import 'package:http/http.dart' as http;
-import 'package:mangayomi/eval/source_deadline.dart';
-import 'package:mangayomi/services/http/webview_address.dart';
+import 'package:mangayomi/eval/webview_scripts.dart';
 import 'package:mangayomi/src/rust/api/epub.dart';
 import 'package:path/path.dart' as p;
 import 'package:js_packer/js_packer.dart';
@@ -54,26 +52,13 @@ class JsUtils {
       final locale = args[2]?.toString() ?? '';
       return parseDates(list, format, locale);
     });
-    runtime.onMessage('evaluateJavascriptViaWebview', (dynamic args) async {
-      return http
-          .post(
-            Uri.parse('http://localhost:$cfPort/evaluateJavascriptViaWebview'),
-            headers: webviewServerHeaders,
-            body: jsonEncode({
-              'url': args[0]!,
-              'headers': (args[1]! as Map).toMapStringString!,
-              'scripts': (args[2]! as List).map((e) => e.toString()).toList(),
-              "time": args.length > 3 ? args[3] ?? 30 : 30,
-            }),
-          )
-          .then((res) {
-            if (res.statusCode == 200) {
-              final data = jsonDecode(res.body) as Map<String, dynamic>;
-              return data['result']?.toString() ?? '';
-            }
-            return '';
-          })
-          .whenComplete(sourceAnswered);
+    runtime.onMessage('evaluateJavascriptViaWebview', (dynamic args) {
+      return evaluateInWebview(
+        args[0]!,
+        (args[1]! as Map).toMapStringString!,
+        (args[2]! as List).map((e) => e.toString()).toList(),
+        seconds: args.length > 3 && args[3] is num ? args[3] : null,
+      );
     });
     runtime.onMessage('createHlsProxyUrl', (dynamic args) async {
       final url = args[0]?.toString() ?? '';

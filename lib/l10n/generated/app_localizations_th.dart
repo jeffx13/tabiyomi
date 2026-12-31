@@ -1184,9 +1184,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get from_library => 'จากชั้นหนังสือ';
 
   @override
-  String get downloaded_chapter => 'ตอนที่ดาวน์โหลด';
-
-  @override
   String get all_pages => 'ทุกหน้า';
 
   @override
@@ -2581,9 +2578,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get get_sync_server => 'รับเซิร์ฟเวอร์ซิงค์ที่นี่';
-
-  @override
-  String get undefined => 'ไม่ได้กำหนด';
 
   @override
   String get remove_extensions_repo => 'ลบที่เก็บ';

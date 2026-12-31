@@ -2,9 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/utils/url_protocol/windows_protocol.dart';
 
 void main() {
-  test('the command quotes the executable and its arguments', () {
+  test('the command quotes the executable and the link', () {
     expect(
-      protocolCommand(r'C:\Program Files\Tabiyomi\app.exe', ['%s']),
+      protocolCommand(r'C:\Program Files\Tabiyomi\app.exe'),
       r'"C:\Program Files\Tabiyomi\app.exe" "%1"',
     );
   });
@@ -17,10 +17,5 @@ void main() {
     expect(free(r'"C:\Apps\mangayomi.exe" "%1"'), isFalse);
     expect(free(r'"C:\Apps\mangayomi.exe" "%1"', there: false), isTrue);
     expect(free(r'C:\Program Files\other.exe %1', there: false), isFalse);
-  });
-
-  test('arguments without a %s placeholder are refused', () {
-    expect(() => protocolArguments(['x']), throwsArgumentError);
-    expect(protocolArguments(['a', '%s']), ['a', '%s']);
   });
 }

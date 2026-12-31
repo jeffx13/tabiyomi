@@ -1192,9 +1192,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get from_library => 'Dari perpustakaan';
 
   @override
-  String get downloaded_chapter => 'Bab yang diunduh';
-
-  @override
   String get all_pages => 'Semua halaman';
 
   @override
@@ -2602,9 +2599,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get get_sync_server => 'Dapatkan Server Sinkronisasi di sini';
-
-  @override
-  String get undefined => 'Tidak terdefinisi';
 
   @override
   String get remove_extensions_repo => 'Hapus repositori';

@@ -2038,12 +2038,6 @@ abstract class AppLocalizations {
   /// **'From library'**
   String get from_library;
 
-  /// No description provided for @downloaded_chapter.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloaded chapter'**
-  String get downloaded_chapter;
-
   /// No description provided for @all_pages.
   ///
   /// In en, this message translates to:
@@ -4485,12 +4479,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Get the sync server here'**
   String get get_sync_server;
-
-  /// No description provided for @undefined.
-  ///
-  /// In en, this message translates to:
-  /// **'undefined'**
-  String get undefined;
 
   /// No description provided for @remove_extensions_repo.
   ///

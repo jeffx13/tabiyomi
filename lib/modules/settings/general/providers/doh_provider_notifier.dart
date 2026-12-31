@@ -67,7 +67,3 @@ class DoHProviderNotifier extends Notifier<DoHProviderState> {
     state = state.copyWith(enabled: true, providerId: DoHProviders.customId);
   }
 }
-
-final availableDoHProvidersProvider = Provider<List<DoHProvider>>((ref) {
-  return DoHProviders.all;
-});
