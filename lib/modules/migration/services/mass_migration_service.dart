@@ -249,6 +249,7 @@ List<Chapter> _listedChapters(
         duration: previewChapter.duration,
         number: previewChapter.number,
         isExtra: previewChapter.extra ?? false,
+        locked: previewChapter.locked,
       ),
   ];
   return setPlaces(title, chapters) ? chapters : chapters.reversed.toList();

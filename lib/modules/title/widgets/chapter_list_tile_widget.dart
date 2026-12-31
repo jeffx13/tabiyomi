@@ -28,6 +28,8 @@ import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/title/widgets/go_to_number_sheet.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_swipe.dart';
 import 'package:mangayomi/modules/downloads/download_page_widget.dart';
+import 'package:mangayomi/modules/widgets/locked_row.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -104,6 +106,7 @@ class ChapterListTileWidget extends ConsumerWidget {
         ? episodePicture(chapter, manga, web)
         : (url: null, wide: false);
     final line = _heardOfRow();
+    final locked = ref.watchLockOf(chapter);
     final marks = [
       if (filler) ..._mark(context, Symbols.label_rounded, l10n.filler),
       if (trailer) ..._mark(context, Symbols.movie_rounded, l10n.trailer),
@@ -112,13 +115,20 @@ class ChapterListTileWidget extends ConsumerWidget {
 
     return ChapterSwipe(
       chapter: chapter,
-      enabled: !isLongPressed,
+      enabled: !isLongPressed && locked == null,
       builder: (context) {
         final isRead = part?.heard ?? chapter.isRead!;
         final metaColor = c.fgMuted;
-        final meta = part == null
+        var meta = part == null
             ? _meta(context, ref, released: released, name: named)
             : _partMeta(context);
+        if (locked != null) {
+          meta = (
+            about: [lockInWords(l10n, locked), ...meta.about],
+            progress: meta.progress,
+            more: meta.more,
+          );
+        }
         final told =
             marks.isNotEmpty ||
             [...meta.about, ?meta.progress, ...meta.more].isNotEmpty;
@@ -134,6 +144,7 @@ class ChapterListTileWidget extends ConsumerWidget {
           child: Material(
             type: MaterialType.transparency,
             child: Semantics(
+              enabled: locked == null,
               selected: selected,
               value: [
                 switch ((manga.itemType, isRead)) {
@@ -147,9 +158,15 @@ class ChapterListTileWidget extends ConsumerWidget {
                 if (marked && (chapter.isBookmarked ?? false)) l10n.bookmarked,
               ].join(', '),
               child: InkWell(
-                onTap: () async => _handleInteraction(ref, context: context),
-                onLongPress: () => _handleInteraction(ref, held: true),
-                onSecondaryTap: () => _handleInteraction(ref),
+                onTap: locked != null
+                    ? null
+                    : () => _handleInteraction(ref, context: context),
+                onLongPress: locked != null
+                    ? null
+                    : () => _handleInteraction(ref, held: true),
+                onSecondaryTap: locked != null
+                    ? null
+                    : () => _handleInteraction(ref),
                 child: Padding(
                   padding: EdgeInsetsDirectional.only(
                     start:
@@ -167,102 +184,109 @@ class ChapterListTileWidget extends ConsumerWidget {
                         width: 3,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: isRead ? c.hairline : c.accent,
+                          color: isRead || locked != null
+                              ? c.hairline
+                              : c.accent,
                           borderRadius: BorderRadius.circular(ShioriShape.pill),
                         ),
                       ),
                       const SizedBox(width: ShioriSpace.s12),
                       if (picture != null)
-                        _thumbnailPreview(
-                          context,
-                          wide
-                              ? coverProvider(picture)
-                              : sourcePicture(picture, manga, ref),
-                          wide: wide,
-                          blurred: spoiler && !isRead,
-                          openable: !isLongPressed && !(spoiler && !isRead),
+                        LockedFaint(
+                          locked: locked != null,
+                          child: _thumbnailPreview(
+                            context,
+                            wide
+                                ? coverProvider(picture)
+                                : sourcePicture(picture, manga, ref),
+                            wide: wide,
+                            blurred: spoiler && !isRead,
+                            openable: !isLongPressed && !(spoiler && !isRead),
+                          ),
                         ),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (marked && chapter.isBookmarked!)
-                                  Padding(
-                                    padding: const EdgeInsetsDirectional.only(
-                                      end: ShioriSpace.s4,
-                                    ),
-                                    child: Icon(
-                                      Symbols.bookmark_rounded,
-                                      fill: 1,
-                                      size: tokens.scaled(16),
-                                      color: c.accentInk,
-                                      semanticLabel: l10n.bookmarked,
-                                    ),
-                                  ),
-                                chapter.description != null && part == null
-                                    ? Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            _buildTitle(
-                                              title,
-                                              context,
-                                              isRead: isRead,
-                                              here: line != null,
-                                            ),
-                                            Text(
-                                              chapter.description!,
-                                              style: tokens.text.meta.copyWith(
-                                                color: metaColor,
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ],
-                                        ),
-                                      )
-                                    : Expanded(
-                                        child: _buildTitle(
-                                          title,
-                                          context,
-                                          isRead: isRead,
-                                          here: line != null,
-                                        ),
+                        child: LockedFaint(
+                          locked: locked != null,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (marked && chapter.isBookmarked!)
+                                    Padding(
+                                      padding: const EdgeInsetsDirectional.only(
+                                        end: ShioriSpace.s4,
                                       ),
+                                      child: Icon(
+                                        Symbols.bookmark_rounded,
+                                        fill: 1,
+                                        size: tokens.scaled(16),
+                                        color: c.accentInk,
+                                        semanticLabel: l10n.bookmarked,
+                                      ),
+                                    ),
+                                  chapter.description != null && part == null
+                                      ? Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              _buildTitle(
+                                                title,
+                                                context,
+                                                isRead: isRead,
+                                                here: line != null,
+                                              ),
+                                              Text(
+                                                chapter.description!,
+                                                style: tokens.text.meta
+                                                    .copyWith(color: metaColor),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ],
+                                          ),
+                                        )
+                                      : Expanded(
+                                          child: _buildTitle(
+                                            title,
+                                            context,
+                                            isRead: isRead,
+                                            here: line != null,
+                                          ),
+                                        ),
+                                ],
+                              ),
+                              if (told) ...[
+                                const SizedBox(height: 2),
+                                _secondLine(
+                                  context,
+                                  marks,
+                                  meta,
+                                  keepProgress: named != null,
+                                  color: metaColor,
+                                ),
                               ],
-                            ),
-                            if (told) ...[
-                              const SizedBox(height: 2),
-                              _secondLine(
-                                context,
-                                marks,
-                                meta,
-                                keepProgress: named != null,
-                                color: metaColor,
-                              ),
+                              if (line != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    top: ShioriSpace.s4,
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(
+                                      ShioriShape.pill,
+                                    ),
+                                    child: LinearProgressIndicator(
+                                      value: line,
+                                      minHeight: 3,
+                                      backgroundColor: c.hairline,
+                                      color: c.accent,
+                                    ),
+                                  ),
+                                ),
                             ],
-                            if (line != null)
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  top: ShioriSpace.s4,
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(
-                                    ShioriShape.pill,
-                                  ),
-                                  child: LinearProgressIndicator(
-                                    value: line,
-                                    minHeight: 3,
-                                    backgroundColor: c.hairline,
-                                    color: c.accent,
-                                  ),
-                                ),
-                              ),
-                          ],
+                          ),
                         ),
                       ),
                       if (selected) ...[
@@ -274,7 +298,9 @@ class ChapterListTileWidget extends ConsumerWidget {
                           color: c.accentInk,
                         ),
                       ],
-                      if (!isTv &&
+                      if (locked != null)
+                        const LockMark()
+                      else if (!isTv &&
                           !(manga.isLocalArchive ?? false) &&
                           showsDownload(
                             ref,
@@ -436,11 +462,7 @@ class ChapterListTileWidget extends ConsumerWidget {
     if (part case final part?) {
       tappedPlace = (chapter.id!, part.at ?? part.start);
     }
-    try {
-      await pushMangaReaderView(context: context, chapter: chapter);
-    } finally {
-      if (part != null) tappedPlace = null;
-    }
+    await pushMangaReaderView(context: context, chapter: chapter);
   }
 
   ({List<String> about, String? progress, List<String> more}) _meta(

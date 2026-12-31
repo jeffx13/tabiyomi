@@ -40,7 +40,7 @@ final class ReadAloudProvider extends $NotifierProvider<ReadAloud, Spoken?> {
   }
 }
 
-String _$readAloudHash() => r'93aaad92186fb5036fee52c84121545bb92dbbfa';
+String _$readAloudHash() => r'12420ac6c92d41bd255e5b698d5287999654bc06';
 
 abstract class _$ReadAloud extends $Notifier<Spoken?> {
   Spoken? build();

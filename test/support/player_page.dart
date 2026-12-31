@@ -233,6 +233,7 @@ class PlayerPage {
     int episodes = 3,
     int episode = 1,
     List<vid.Video> Function(Chapter episode) videos = oneVideo,
+    Set<int> torrents = const {},
     List<Override> overrides = const [],
     Settings? settings,
     bool picture = true,
@@ -346,7 +347,12 @@ class PlayerPage {
           getVideoListProvider.overrideWith((ref, chapter) async {
             page.asked.add(chapter.id!);
             await page._held;
-            return (videos(chapter), false, <String>[], null);
+            return (
+              videos(chapter),
+              false,
+              [if (torrents.contains(chapter.id)) 'hash${chapter.id}'],
+              null,
+            );
           }),
           getDanmakuProvider.overrideWith((ref, _) async => const []),
           danmakuSearchFactoryProvider.overrideWithValue((chapter) {

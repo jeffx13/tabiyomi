@@ -5883,6 +5883,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trailer => '预告';
 
   @override
+  String get chapter_needs_membership => '会员';
+
+  @override
+  String get chapter_to_buy => '单独购买';
+
+  @override
+  String get chapter_locked => '未解锁';
+
+  @override
+  String get next_chapter_locked => '下一章尚未解锁';
+
+  @override
+  String get next_episode_locked => '下一集尚未解锁';
+
+  @override
+  String get rest_is_locked => '没有可下载的：其余均未解锁';
+
+  @override
   String get obsolete => '已过时';
 
   @override

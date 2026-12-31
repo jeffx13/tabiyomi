@@ -26,7 +26,7 @@ Future<bool> confirmExtensionUpdate(BuildContext context, Source source) async {
 
 final extensionsInstalling = ValueNotifier<Map<int, Future<void>>>(const {});
 
-Future<void> fetchExtension(WidgetRef ref, Source source) {
+Future<void> fetchExtension(ProviderContainer container, Source source) {
   final id = source.id!;
   if (extensionsInstalling.value[id] case final running?) return running;
   final running = Future.microtask(() async {
@@ -36,8 +36,8 @@ Future<void> fetchExtension(WidgetRef ref, Source source) {
         reFresh: true,
         itemType: source.itemType,
       );
-      ref.invalidate(provider);
-      await ref.read(provider.future);
+      container.invalidate(provider);
+      await container.read(provider.future);
     } catch (e, stack) {
       toastError(e, stack: stack, source: 'extension install');
     } finally {
@@ -49,15 +49,12 @@ Future<void> fetchExtension(WidgetRef ref, Source source) {
   return running;
 }
 
-Future<bool> updateSource(
-  BuildContext context,
-  WidgetRef ref,
-  Source source,
-) async {
+Future<bool> updateSource(BuildContext context, Source source) async {
+  final container = ProviderScope.containerOf(context, listen: false);
   if (!await confirmExtensionUpdate(context, source) || !context.mounted) {
     return false;
   }
-  await fetchExtension(ref, source);
+  await fetchExtension(container, source);
   final now = sourceRepository.getById(source.id!);
   return now != null && !hasUpdate(now);
 }
@@ -67,24 +64,23 @@ Widget? updateSourceAction(Source? source, {required VoidCallback onUpdated}) =>
     ? null
     : _UpdateSourceButton(source: source, onUpdated: onUpdated);
 
-class _UpdateSourceButton extends ConsumerStatefulWidget {
+class _UpdateSourceButton extends StatefulWidget {
   const _UpdateSourceButton({required this.source, required this.onUpdated});
 
   final Source source;
   final VoidCallback onUpdated;
 
   @override
-  ConsumerState<_UpdateSourceButton> createState() =>
-      _UpdateSourceButtonState();
+  State<_UpdateSourceButton> createState() => _UpdateSourceButtonState();
 }
 
-class _UpdateSourceButtonState extends ConsumerState<_UpdateSourceButton> {
+class _UpdateSourceButtonState extends State<_UpdateSourceButton> {
   var _busy = false;
 
   Future<void> _update() async {
     final onUpdated = widget.onUpdated;
     setState(() => _busy = true);
-    final done = await updateSource(context, ref, widget.source);
+    final done = await updateSource(context, widget.source);
     if (mounted) setState(() => _busy = false);
     if (done) onUpdated();
   }

@@ -4,18 +4,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/modules/updates/providers/updates_last_seen_provider.dart';
+import 'package:mangayomi/modules/updates/updates_tab.dart';
+import 'package:mangayomi/modules/updates/widgets/series_updates.dart';
+import 'package:mangayomi/modules/updates/widgets/update_chapter_list_tile_widget.dart';
+import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/modules/activity/activity_part.dart';
 import 'package:mangayomi/modules/activity/activity_screen.dart';
 import 'package:mangayomi/modules/main_view/widgets/kind_titles.dart';
 import 'package:mangayomi/utils/constant.dart';
+import 'package:shiori/shiori.dart';
 
 import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
+import '../../support/titles.dart';
 
 void main() {
   test('a missing cover is drawn without a request', () {
@@ -127,6 +134,19 @@ void main() {
     expect(db.updates.countSync(), 1);
     await rest();
 
+    void lock(ChapterLock? locked) => db.writeTxnSync(
+      () => db.chapters.putSync(db.chapters.getSync(1)!..locked = locked),
+    );
+    final activity = tester.state<UpdateTabState>(find.byType(UpdateTab).first);
+    lock(ChapterLock.purchase);
+    activity.selectAll();
+    expect(activity.selected, isEmpty);
+    lock(null);
+    activity.selectAll();
+    expect(activity.selected, {1});
+    activity.clearSelection();
+    await rest();
+
     updatesKindAsked.value = ItemType.anime;
     await tester.pump();
     expect(
@@ -134,6 +154,120 @@ void main() {
       ItemType.anime,
     );
     expect(updatesKindAsked.value, isNull);
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('a row says what is locked: what a tap reads, and the new one', (
+    tester,
+  ) async {
+    final db = (await tester.runAsync(openTestDb))!;
+    final manga = testManga(id: 1);
+    Chapter chapter(int id, {ChapterLock? locked}) =>
+        Chapter(id: id, mangaId: 1, name: 'Chapter $id', locked: locked);
+    final open = chapter(90);
+    final sold = chapter(100, locked: ChapterLock.purchase);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: testApp(
+          Column(
+            children: [
+              UpdateChapterListTileWidget(
+                chapter: sold,
+                manga: manga,
+                opens: open,
+              ),
+              UpdateChapterListTileWidget(
+                chapter: open,
+                manga: manga,
+                opens: sold,
+              ),
+              SeriesUpdatesTile(
+                manga: manga,
+                chapters: [
+                  sold,
+                  chapter(99, locked: ChapterLock.purchase),
+                ],
+                opens: sold,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final rows = tester
+        .widgetList<ShioriListRow>(find.byType(ShioriListRow))
+        .toList();
+    expect(
+      [for (final row in rows) (row.subtitle, row.onTap != null)],
+      [
+        ('Chapter 100 · next: Chapter 90', true),
+        ('Chapter 90 · next: Chapter 100 · Buy separately', false),
+        ('2 new · next: Chapter 100 · Buy separately', false),
+      ],
+    );
+    expect(find.byType(LockMark), findsOneWidget);
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('what is locked is never picked, alone or with its series', (
+    tester,
+  ) async {
+    final db = (await tester.runAsync(openTestDb))!;
+    final manga = testManga(id: 1);
+    Chapter chapter(int id, {ChapterLock? locked}) =>
+        Chapter(id: id, mangaId: 1, name: 'Chapter $id', locked: locked);
+    final open = chapter(90);
+    final sold = chapter(100, locked: ChapterLock.purchase);
+    final asked = <List<int>>[];
+    Future<List<ShioriListRow>> rows(Set<int> picked) async {
+      final picks = UpdatePicks(picked, (ids) => asked.add([...ids]));
+      await tester.pumpWidget(
+        ProviderScope(
+          child: testApp(
+            Column(
+              children: [
+                UpdateChapterListTileWidget(
+                  chapter: sold,
+                  manga: manga,
+                  opens: open,
+                  picks: picks,
+                ),
+                for (final chapters in [
+                  [sold, open],
+                  [sold],
+                ])
+                  SeriesUpdatesTile(
+                    manga: manga,
+                    chapters: chapters,
+                    opens: open,
+                    picks: picks,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      return tester
+          .widgetList<ShioriListRow>(find.byType(ShioriListRow))
+          .toList();
+    }
+
+    final [alone, mixed, locked] = await rows({});
+    expect((alone.onLongPress, alone.onSecondaryTap), (null, null));
+    expect((locked.onLongPress, locked.onSecondaryTap), (null, null));
+    mixed.onLongPress!();
+    expect(asked, [
+      [90],
+    ]);
+
+    final picking = await rows({90});
+    expect([for (final row in picking) row.selected], [false, true, false]);
+    expect(
+      [for (final row in picking) row.onTap != null],
+      [false, true, false],
+    );
     await unmountAndClose(tester, db);
   });
 }

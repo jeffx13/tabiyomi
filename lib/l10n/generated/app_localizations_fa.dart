@@ -6363,6 +6363,24 @@ class AppLocalizationsFa extends AppLocalizations {
   String get trailer => 'تریلر';
 
   @override
+  String get chapter_needs_membership => 'نیازمند اشتراک';
+
+  @override
+  String get chapter_to_buy => 'خرید جداگانه';
+
+  @override
+  String get chapter_locked => 'قفل';
+
+  @override
+  String get next_chapter_locked => 'فصل بعدی قفل است';
+
+  @override
+  String get next_episode_locked => 'قسمت بعدی قفل است';
+
+  @override
+  String get rest_is_locked => 'چیزی برای دانلود نیست: بقیه قفل است';
+
+  @override
   String get obsolete => 'منسوخ‌شده';
 
   @override

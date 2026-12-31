@@ -1,5 +1,6 @@
 import 'package:d4rt/d4rt.dart';
 import 'package:mangayomi/eval/model/m_chapter.dart';
+import 'package:mangayomi/models/chapter_lock.dart';
 
 class MChapterBridge {
   final mChapterBridgedClass = BridgedClass(
@@ -19,6 +20,7 @@ class MChapterBridge {
           duration: namedArgs.get<String?>('duration'),
           number: namedArgs.get<num?>('number')?.toDouble(),
           extra: namedArgs.get<bool?>('extra') ?? false,
+          locked: ChapterLock.of(namedArgs['locked']),
         );
       },
     },
@@ -34,6 +36,7 @@ class MChapterBridge {
       'duration': (visitor, target) => (target as MChapter).duration,
       'number': (visitor, target) => (target as MChapter).number,
       'extra': (visitor, target) => (target as MChapter).extra,
+      'locked': (visitor, target) => (target as MChapter).locked?.name,
     },
     setters: {
       'name': (visitor, target, value) =>
@@ -58,6 +61,8 @@ class MChapterBridge {
           (target as MChapter).number = (value as num?)?.toDouble(),
       'extra': (visitor, target, value) =>
           (target as MChapter).extra = value as bool?,
+      'locked': (visitor, target, value) =>
+          (target as MChapter).locked = ChapterLock.of(value),
     },
   );
   void registerBridgedClasses(D4rt interpreter) {

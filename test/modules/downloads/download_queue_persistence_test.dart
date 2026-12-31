@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -318,6 +319,24 @@ void main() {
         BotToast.cleanAll();
         await tester.pumpAndSettle();
       }
+      database.writeTxnSync(
+        () => database.chapters.putSync(
+          Chapter(
+            id: id + 10,
+            mangaId: id,
+            name: 'Two',
+            locked: ChapterLock.purchase,
+          )..manga.value = title,
+        ),
+      );
+      await queueNextDownloads(container, [title], count: 5);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Nothing to download: the rest is locked'),
+        findsOneWidget,
+      );
+      BotToast.cleanAll();
+      await tester.pumpAndSettle();
     }
   });
 

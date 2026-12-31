@@ -14,6 +14,8 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/router/push_router.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
+import 'package:mangayomi/services/reader/locked_chapters.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/log/logger.dart';
@@ -26,6 +28,17 @@ class BookEnding {
   final BookKeeper keeper;
   final BuildContext context;
   final WidgetRef ref;
+
+  Chapter get last {
+    final rows = book.rows;
+    if (!book.web) return rows.last;
+    var at = rows.indexWhere((r) => r.id == keeper.row?.id);
+    if (at < 0) return rows.last;
+    while (at + 1 < rows.length && lockOf(rows[at + 1]) == null) {
+      at++;
+    }
+    return rows[at];
+  }
 
   bool _showing = false;
 
@@ -47,16 +60,23 @@ class BookEnding {
   }();
 
   void show() {
-    if (keeper.visit == null) keeper.finishBook();
+    final last = this.last;
+    if (keeper.visit == null) {
+      book.web ? keeper.markRead(last) : keeper.finishBook();
+    }
     if (!context.mounted || _showing) return;
     _showing = true;
     AfterBook after() {
-      final last = book.rows.last;
       final now = mangaRepository.findById(book.manga.id!) ?? book.manga;
       final next = book.web
           ? ChapterControllerMixin.neighboursIn(now, last).next
           : _nextBookAfter(book.rows, book.opened, now.id);
-      return (next: next, heldBack: next == null && now.holdsBackAfter(last));
+      final locked = book.web && next == null ? now.lockedAfter(last) : null;
+      return (
+        next: next,
+        locked: locked,
+        heldBack: next == null && locked == null && now.holdsBackAfter(last),
+      );
     }
 
     final follows = after();
@@ -92,7 +112,7 @@ Chapter? _nextBookAfter(List<Chapter> rows, Chapter opened, int? mangaId) {
       .firstOrNull;
 }
 
-typedef AfterBook = ({Chapter? next, bool heldBack});
+typedef AfterBook = ({Chapter? next, Chapter? locked, bool heldBack});
 
 Future<void> showBookEnd(
   BuildContext context, {
@@ -108,25 +128,38 @@ Future<void> showBookEnd(
     future: coming,
     initialData: follows,
     builder: (sheet, found) {
-      final (:next, :heldBack) = found.data ?? follows;
+      final (:next, :locked, :heldBack) = found.data ?? follows;
+      final (headline, why) = locked != null
+          ? switch (lockedNextInWords(sheet.l10n, title, locked)) {
+              (:final title, :final detail) => (title, detail),
+            }
+          : heldBack
+          ? (
+              sheet.l10n.no_more_downloaded,
+              sheet.l10n.mode_is_on(sheet.l10n.downloaded_only),
+            )
+          : (sheet.l10n.book_finished, null);
       return SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Symbols.auto_stories_rounded, size: 40),
+              Icon(
+                locked == null
+                    ? Symbols.auto_stories_rounded
+                    : Symbols.lock_rounded,
+                size: 40,
+              ),
               const SizedBox(height: 12),
               Text(
-                heldBack
-                    ? sheet.l10n.no_more_downloaded
-                    : sheet.l10n.book_finished,
+                headline,
                 textAlign: TextAlign.center,
                 style: Theme.of(sheet).textTheme.titleLarge,
               ),
-              if (heldBack)
+              if (why != null)
                 Text(
-                  sheet.l10n.mode_is_on(sheet.l10n.downloaded_only),
+                  why,
                   textAlign: TextAlign.center,
                   style: sheet.shiori.caption,
                 ),

@@ -6499,6 +6499,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get trailer => 'إعلان ترويجي';
 
   @override
+  String get chapter_needs_membership => 'عضوية';
+
+  @override
+  String get chapter_to_buy => 'يُشترى منفردًا';
+
+  @override
+  String get chapter_locked => 'مقفل';
+
+  @override
+  String get next_chapter_locked => 'الفصل التالي مقفل';
+
+  @override
+  String get next_episode_locked => 'الحلقة التالية مقفلة';
+
+  @override
+  String get rest_is_locked => 'لا شيء للتنزيل: الباقي مقفل';
+
+  @override
   String get obsolete => 'قديمة';
 
   @override

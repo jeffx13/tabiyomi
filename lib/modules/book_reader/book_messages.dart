@@ -70,7 +70,7 @@ class BookMessages {
       case 'relocate':
         page.held != null ? page.held!.add(m) : reading.relocated(m);
       case 'refused':
-        unawaited(reading.refused((m['index'] as num).toInt()));
+        reading.refused((m['index'] as num).toInt());
       case 'chrome':
         if (auto.on && !auto.control && !chrome.bars) {
           auto.showControl();

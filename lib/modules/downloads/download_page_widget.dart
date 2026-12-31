@@ -18,7 +18,7 @@ import 'package:mangayomi/services/web_chapter_files.dart';
 import 'package:mangayomi/utils/share.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
+import 'package:mangayomi/providers/chapter_downloads_provider.dart';
 
 const _targetSize = 44.0;
 const _targetConstraints = BoxConstraints.tightFor(

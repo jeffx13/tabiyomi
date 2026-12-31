@@ -46,7 +46,7 @@ export const bookEnds = dir => {
     const { book, renderer } = view
     if (!(dir > 0 ? renderer.atEnd : renderer.atStart)) return false
     const last = dir > 0 ? book.sections.length - 1 : 0
-    return kind !== 'web' || renderer.getContents().some(c => c.index === last)
+    return kind !== 'web' || renderer.getContents().some(c => c.index === last || book.locked.has(c.index + dir))
 }
 
 export const heldUp = dir => kind === 'web' && !!view?.renderer
@@ -59,6 +59,7 @@ const parsed = html => new DOMParser().parseFromString(html, 'text/html')
 export const makeWebBook = ({ sections, title, language }) => {
     const cache = new Map()
     const failed = new Set()
+    const locked = new Set(sections.flatMap((s, i) => s.locked ? [i] : []))
     const fetchHtml = async index => {
         let timer
         const late = new Promise(resolve => { timer = setTimeout(resolve, 45000) })
@@ -66,6 +67,7 @@ export const makeWebBook = ({ sections, title, language }) => {
         clearTimeout(timer)
         const got = typeof page === 'string'
         failed[got ? 'delete' : 'add'](index)
+        if (got) locked.delete(index)
         return got ? page : null
     }
     const pending = new Set()
@@ -92,6 +94,7 @@ export const makeWebBook = ({ sections, title, language }) => {
             size: 3000,
             ready: async jump => {
                 if (jump) failed.delete(i)
+                else if (locked.has(i)) return false
                 if (!failed.has(i)) {
                     const fetched = html(i)
                     watchLoading(s.title, fetched)
@@ -100,7 +103,7 @@ export const makeWebBook = ({ sections, title, language }) => {
                 return !failed.has(i)
             },
             refused: () => post('refused', { index: i }),
-            get shut() { return failed.has(i) },
+            get shut() { return failed.has(i) || locked.has(i) },
             load: async () => {
                 const page = await html(i)
                 if (page == null) throw new Error('refused')
@@ -113,7 +116,7 @@ export const makeWebBook = ({ sections, title, language }) => {
                 for (const url of urls.get(i) ?? []) URL.revokeObjectURL(url)
                 urls.delete(i)
             },
-            createDocument: async () => parsed(searchingLoaded && !cache.has(i) && !onDevice.has(i)
+            createDocument: async () => parsed(locked.has(i) || searchingLoaded && !cache.has(i) && !onDevice.has(i)
                 ? EMPTY
                 : await (cache.get(i) ?? fetchHtml(i)) ?? EMPTY),
             loaded: () => cache.has(i),
@@ -134,6 +137,7 @@ export const makeWebBook = ({ sections, title, language }) => {
             return page == null ? null : parsed(page)
         },
         failed,
+        locked,
         isFetching: () => pending.size > 0,
     }
 }

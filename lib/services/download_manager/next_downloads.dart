@@ -17,7 +17,9 @@ List<Chapter> selectNextDownloads(
   return chapters
       .where(
         (chapter) =>
-            chapter.isRead != true && !unavailable.contains(chapter.id),
+            chapter.isRead != true &&
+            chapter.locked == null &&
+            !unavailable.contains(chapter.id),
       )
       .take(count)
       .toList();

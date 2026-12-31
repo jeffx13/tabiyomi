@@ -140,7 +140,7 @@ List<({IconData icon, String label, VoidCallback onTap})> _ways(
         icon: Symbols.download_rounded,
         label: l10n.update_named(source.name ?? ''),
         onTap: () async {
-          if (await updateSource(context, ref, source)) onRetry();
+          if (await updateSource(context, source)) onRetry();
         },
       ),
     if (gone) change,

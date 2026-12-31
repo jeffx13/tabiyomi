@@ -18,6 +18,7 @@ import 'package:mangayomi/modules/player/widgets/player_settings_sections.dart';
 import 'package:mangayomi/modules/widgets/sleep_panel.dart';
 import 'package:mangayomi/utils/sleep_timer.dart';
 import 'package:mangayomi/utils/speed_text.dart';
+import 'package:mangayomi/modules/widgets/locked_row.dart';
 
 class TvPlayerSettingsPanel extends ConsumerStatefulWidget {
   const TvPlayerSettingsPanel({
@@ -282,7 +283,8 @@ class _TvPlayerSettingsPanelState extends ConsumerState<TvPlayerSettingsPanel> {
           bool faint = false,
           required bool selected,
           required bool under,
-          required VoidCallback onTap,
+          bool locked = false,
+          required VoidCallback? onTap,
         }) => _OptionRow(
           accent: accent,
           autofocus: selected,
@@ -292,6 +294,7 @@ class _TvPlayerSettingsPanelState extends ConsumerState<TvPlayerSettingsPanel> {
           faint: faint,
           under: under,
           selected: selected,
+          locked: locked,
           onTap: onTap,
         );
         if (widget.files case final files?) return files(row, widget.onClose);
@@ -503,6 +506,7 @@ class _OptionRow extends StatefulWidget {
     this.under = false,
     this.detail,
     this.faint = false,
+    this.locked = false,
   });
   final Color accent;
   final String label;
@@ -511,8 +515,10 @@ class _OptionRow extends StatefulWidget {
   final bool under;
   final String? detail;
   final bool faint;
+
+  final bool locked;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool autofocus;
 
   @override
@@ -529,7 +535,7 @@ class _OptionRowState extends State<_OptionRow> {
       onFocusChange: (f) => setState(() => _focused = f),
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent && isTvPlayerSelectKey(event.logicalKey)) {
-          widget.onTap();
+          widget.onTap?.call();
           return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;
@@ -552,40 +558,46 @@ class _OptionRowState extends State<_OptionRow> {
             spacing: ShioriSpace.s8,
             children: [
               Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.label,
-                      style: TextStyle(
-                        fontSize: ShioriType.reference.body.fontSize,
-                        fontWeight: widget.selected
-                            ? FontWeight.w700
-                            : FontWeight.normal,
-                        color: widget.faint
-                            ? context.shiori.color.fgMuted
-                            : null,
+                child: LockedFaint(
+                  locked: widget.locked,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.label,
+                        style: TextStyle(
+                          fontSize: ShioriType.reference.body.fontSize,
+                          fontWeight: widget.selected
+                              ? FontWeight.w700
+                              : FontWeight.normal,
+                          color: widget.faint
+                              ? context.shiori.color.fgMuted
+                              : null,
+                        ),
                       ),
-                    ),
-                    if (widget.detail case final detail?)
-                      Text(detail, style: context.shiori.caption),
-                  ],
+                      if (widget.detail case final detail?)
+                        Text(detail, style: context.shiori.caption),
+                    ],
+                  ),
                 ),
               ),
               if (widget.hint case final hint?)
                 Text(hint, style: context.shiori.caption),
-              SizedBox.square(
-                dimension: 20,
-                child: widget.selected
-                    ? Icon(
-                        Symbols.check_rounded,
-                        fill: 1,
-                        size: 20,
-                        color: widget.accent,
-                      )
-                    : null,
-              ),
+              if (widget.locked)
+                const LockMark(box: 20)
+              else
+                SizedBox.square(
+                  dimension: 20,
+                  child: widget.selected
+                      ? Icon(
+                          Symbols.check_rounded,
+                          fill: 1,
+                          size: 20,
+                          color: widget.accent,
+                        )
+                      : null,
+                ),
             ],
           ),
         ),

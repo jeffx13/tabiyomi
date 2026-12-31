@@ -11,8 +11,10 @@ import 'package:mangayomi/eval/model/m_pages.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/modules/upcoming/find_episode_sheet.dart';
 import 'package:mangayomi/services/get_detail.dart';
+import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/services/search.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -95,6 +97,9 @@ void main() {
                   MManga(name: 'Another', link: '/another'),
               ],
             ),
+          ),
+          getVideoListProvider.overrideWith(
+            (_, _) async => ([Video('a', 'One', '')], false, <String>[], null),
           ),
           getDetailProvider.overrideWith((ref, args) async {
             await held?.future;

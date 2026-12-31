@@ -1,5 +1,4 @@
 import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
-import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/reader_common/open_title_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
@@ -13,8 +12,10 @@ import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/providers/chapter_downloads_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
 
 class ChapterTransitionPage extends ConsumerWidget {
   final Chapter currentChapter;
@@ -384,8 +385,12 @@ class ChapterTransitionPage extends ConsumerWidget {
     final l10n = context.l10n;
     final tokens = context.shiori;
     final c = tokens.color;
-    final heldBack =
-        currentChapter.manga.value?.holdsBackAfter(currentChapter) ?? false;
+    final manga = currentChapter.manga.value;
+    final heldBack = manga?.holdsBackAfter(currentChapter) ?? false;
+    final locked = switch (manga?.lockedAfter(currentChapter)) {
+      final next? => lockedNextInWords(l10n, manga!, next),
+      null => null,
+    };
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: ShioriSpace.s16,
@@ -401,26 +406,30 @@ class ChapterTransitionPage extends ConsumerWidget {
         spacing: ShioriSpace.s4,
         children: [
           RotatedBox(
-            quarterTurns: readerMode.isVertical
+            quarterTurns: locked != null
+                ? 0
+                : readerMode.isVertical
                 ? 1
                 : readerMode.isRTL
                 ? 2
                 : 0,
             child: Icon(
-              Symbols.last_page_rounded,
+              locked == null ? Symbols.last_page_rounded : Symbols.lock_rounded,
               color: c.fgMuted,
               size: tokens.scaled(24),
             ),
           ),
           Text(
-            heldBack ? l10n.no_more_downloaded : l10n.no_next_chapter,
+            locked?.title ??
+                (heldBack ? l10n.no_more_downloaded : l10n.no_next_chapter),
             style: tokens.text.section.copyWith(color: c.fg),
             textAlign: TextAlign.center,
           ),
           Text(
-            heldBack
-                ? l10n.mode_is_on(l10n.downloaded_only)
-                : l10n.you_have_finished_reading,
+            locked?.detail ??
+                (heldBack
+                    ? l10n.mode_is_on(l10n.downloaded_only)
+                    : l10n.you_have_finished_reading),
             style: tokens.caption,
             textAlign: TextAlign.center,
           ),

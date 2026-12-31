@@ -7,6 +7,7 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/reader/locked_chapters.dart';
 import 'package:mangayomi/utils/chapter_gaps.dart';
 import 'package:mangayomi/utils/chapter_order.dart';
 import 'package:mangayomi/utils/frame_gaps.dart';
@@ -169,6 +170,13 @@ extension MangaExtensions on Manga {
     final list = getChapterListForReading(current: last, toDownload: true);
     final at = list.indexWhere((c) => c.id == last.id);
     return at >= 0 && at + 1 < list.length;
+  }
+
+  Chapter? lockedAfter(Chapter last) {
+    final list = getChapterListForReading(current: last);
+    final at = list.indexWhere((c) => c.id == last.id);
+    final next = at < 0 ? null : list.elementAtOrNull(at + 1);
+    return next != null && lockOf(next) != null ? next : null;
   }
 
   List<Chapter> getFilteredChapters({bool toDownload = false}) => _filtered(

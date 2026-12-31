@@ -113,6 +113,9 @@ class ChapterRepository {
             .isTrailerEqualTo(true)
             .countSync();
 
+  int countLockedByMangaId(int? mangaId) =>
+      mangaId == null ? 0 : _of(mangaId).filter().lockedIsNotNull().countSync();
+
   int countedByMangaId(int? mangaId, {List<String> without = const []}) =>
       mangaId == null
       ? 0

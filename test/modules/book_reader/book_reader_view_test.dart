@@ -6,10 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/javascript/js_errors.dart';
 import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/reader_common/word_place.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_view.dart';
+import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/services/keep_awake.dart';
 import 'package:mangayomi/services/source_failure.dart';
@@ -40,18 +42,14 @@ void main() {
     await settle(tester);
     expect(await page.send('section', {'index': 1}), contains('First'));
     expect(await page.send('section', {'index': 2}), isNull);
-    expect(find.byType(ShioriDialog), findsNothing);
+    expect(find.byType(ShioriToastCard), findsNothing);
 
     page
       ..send('refused', {'index': 2})
       ..send('refused', {'index': 2});
     await settle(tester);
-    expect(find.widgetWithText(ShioriDialog, 'Chapter 3'), findsOneWidget);
-    expect(find.text('这是起点的付费章节'), findsOneWidget);
+    expect(find.widgetWithText(ShioriToastCard, '这是起点的付费章节'), findsOneWidget);
     expect(find.text('Retry'), findsNothing);
-    await tester.tap(find.text('Close'));
-    await settle(tester);
-    expect(find.byType(ShioriDialog), findsNothing);
     expect(page.calls.map((c) => c.$1), isNot(contains('askAgain')));
 
     refuses[3] = 'SocketException: Connection refused';
@@ -101,8 +99,6 @@ void main() {
     expect(page.calls.last.$2, ['epubcfi(/4/2:20)', 2, 'a']);
     expect(find.text('Back'), findsOneWidget);
     page.send('refused', {'index': 2});
-    await settle(tester);
-    await tester.tap(find.text('Close'));
     await settle(tester);
     expect(find.text('Back'), findsNothing);
     page.show(0, 0.4, 'page');
@@ -296,6 +292,42 @@ void main() {
     final (name, args) = platform.page!.calls.single;
     expect(name, 'open');
     expect((args.single as Map)['position'], {'section': '3'});
+  });
+
+  journey('a locked chapter is grey in the contents, and the book ends before '
+      'it', (tester) async {
+    final page = await openAndShow(
+      tester,
+      2,
+      prepare: () => db.writeTxn(
+        () async => db.chapters.put(
+          (await db.chapters.get(3))!..locked = ChapterLock.purchase,
+        ),
+      ),
+    );
+    final sections = (page.calls.first.$2.single as Map)['sections'];
+    expect([for (final s in sections as List) s['locked']], [null, null, true]);
+
+    page.show(1, 0.5, 'page');
+    await settle(tester);
+    page.send('end');
+    await settle(tester);
+    expect(find.text('The next chapter is locked'), findsOneWidget);
+    expect(find.text('Chapter 3 · Buy separately'), findsOneWidget);
+    expect(stored(2).isRead, isTrue);
+    await tester.tap(find.text('Close'));
+    await settle(tester);
+
+    page.send('chrome');
+    await settle(tester);
+    await tester.tap(find.byTooltip('Contents'));
+    await settle(tester);
+    ListTile row(String name) =>
+        tester.widget(find.widgetWithText(ListTile, name));
+    expect(row('Chapter 1').onTap, isNotNull);
+    expect(row('Chapter 3').onTap, isNull);
+    expect(find.byType(LockMark), findsOneWidget);
+    expect(find.text('Buy separately'), findsOneWidget);
   });
 
   journey('a phone turned while the book loads has it laid out for that', (

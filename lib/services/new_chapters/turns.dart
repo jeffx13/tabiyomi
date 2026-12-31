@@ -33,10 +33,12 @@ bool dueOnOpen(
   Manga manga, {
   required int asked,
   required int now,
+  required bool locked,
   required bool Function() ended,
 }) {
-  if (manga.getsNothingMore) return false;
+  if (!locked && manga.getsNothingMore) return false;
   final wait = switch (manga.status) {
+    _ when locked => const Duration(minutes: 1),
     Status.ongoing ||
     Status.unknown ||
     Status.completed when !ended() => const Duration(hours: 1),

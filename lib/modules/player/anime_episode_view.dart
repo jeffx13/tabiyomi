@@ -4,8 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/modules/player/widgets/other_sources.dart';
 import 'package:mangayomi/modules/player/widgets/picture_panel.dart';
-import 'package:mangayomi/repositories/download_repository.dart';
-import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/browse/extension/widgets/update_extension.dart';
@@ -17,6 +15,7 @@ import 'package:mangayomi/modules/player/player_session.dart';
 import 'package:mangayomi/modules/player/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/modules/player/utils/player_lifecycle.dart';
 import 'package:mangayomi/modules/player/utils/player_lock.dart';
+import 'package:mangayomi/modules/player/utils/picked_copy.dart';
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/modules/player/utils/server_choice.dart';
@@ -37,7 +36,6 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/services/now_playing.dart';
-import 'package:mangayomi/services/same_chapter.dart';
 import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/services/torrent_server.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
@@ -98,6 +96,7 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
     if (_listLoading) unawaited(_loadList());
     unawaited(_readHeightCap());
     _fromElsewhere();
+    WidgetsBinding.instance.addPostFrameCallback((_) => VideosForPage.taken());
   }
 
   Future<void> _readHeightCap() async {
@@ -110,31 +109,16 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
   }
 
   void _fromElsewhere() {
-    final manga = episode.manga.value;
-    final other = SeriesPicks.of(episode.mangaId).elsewhere;
-    if (manga == null || other == null || other == manga.id) return;
-    final copy = mangaRepository.findById(other);
-    if (copy == null ||
-        downloadRepository.getByChapterId(episode.id)?.isDownload == true ||
-        getSource(
-              copy.lang ?? '',
-              copy.source ?? '',
-              copy.sourceId,
-              installedOnly: true,
-            ) ==
-            null) {
-      return;
-    }
-    Chapter? listed() =>
-        Listing.of(copy).same(episode, Listing.of(manga)).firstOrNull;
-    if (listed() case final found?) return _playFrom(found);
+    final other = pickedTitleFor(episode);
+    if (other == null) return;
+    if (copyIn(other, episode) case final found?) return _playFrom(found);
     _askingElsewhere = true;
     unawaited(() async {
       try {
         await ref
             .read(
               updateMangaDetailProvider(
-                mangaId: other,
+                mangaId: other.id!,
                 isInit: false,
                 showToast: false,
               ).future,
@@ -145,7 +129,7 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
       }
       if (!mounted) return;
       setState(() {
-        if (listed() case final found?) _playFrom(found);
+        if (copyIn(other, episode) case final found?) _playFrom(found);
         _askingElsewhere = false;
       });
     }());
@@ -158,7 +142,7 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
     if (!newer && (episode.lastPageRead ?? '').isNotEmpty) {
       AnimePlayerSessionMixin.startsAt = (found.id!, keptPlaceOf(episode));
     }
-    episode = found;
+    episode = VideosAhead.handedTo(found.id!) ?? found;
   }
 
   void _tellWithoutPage() {
@@ -238,7 +222,12 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
       if (_openPages == 0) MTorrentServer().settleHandOver(const []);
     }
     if (!_arrived) {
-      unawaited(_coming?.then((videos) => _letGo(videos.$3), onError: (_) {}));
+      unawaited(
+        _coming?.then(
+          (videos) => letGoOfTorrents(videos.$3, playerOpen: _openPages > 0),
+          onError: (_) {},
+        ),
+      );
     }
     if (!switching) {
       if (!kept) restoreSystemUI();
@@ -257,11 +246,6 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
       NowPlaying.endVideo();
     }
     super.dispose();
-  }
-
-  static void _letGo(List<String> hashes) {
-    if (_openPages > 0) return MTorrentServer.handOver(hashes);
-    hashes.forEach(MTorrentServer().removeTorrent);
   }
 
   bool? get _saidSound {
@@ -361,10 +345,12 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
                   failed: true,
                   at: () => keptPlaceOf(episode),
                   onOpen: (next) {
-                    _episodeReplacementInProgress = true;
-                    pushReplacementMangaReaderView(
-                      context: this.context,
-                      chapter: next,
+                    ReaderChapterNavigation.markNavigatingToChapter();
+                    unawaited(
+                      pushReplacementMangaReaderView(
+                        context: this.context,
+                        chapter: next,
+                      ),
                     );
                   },
                 ),

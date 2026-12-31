@@ -6462,6 +6462,24 @@ class AppLocalizationsPt extends AppLocalizations {
   String get trailer => 'Trailer';
 
   @override
+  String get chapter_needs_membership => 'Subscrição';
+
+  @override
+  String get chapter_to_buy => 'Comprado à parte';
+
+  @override
+  String get chapter_locked => 'Bloqueado';
+
+  @override
+  String get next_chapter_locked => 'O próximo capítulo está bloqueado';
+
+  @override
+  String get next_episode_locked => 'O próximo episódio está bloqueado';
+
+  @override
+  String get rest_is_locked => 'Nada para transferir: o resto está bloqueado';
+
+  @override
   String get obsolete => 'Obsoleta';
 
   @override
@@ -18230,6 +18248,24 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get trailer => 'Trailer';
+
+  @override
+  String get chapter_needs_membership => 'Assinatura';
+
+  @override
+  String get chapter_to_buy => 'Comprado à parte';
+
+  @override
+  String get chapter_locked => 'Bloqueado';
+
+  @override
+  String get next_chapter_locked => 'O próximo capítulo está bloqueado';
+
+  @override
+  String get next_episode_locked => 'O próximo episódio está bloqueado';
+
+  @override
+  String get rest_is_locked => 'Nada para baixar: o resto está bloqueado';
 
   @override
   String get obsolete => 'Obsoleto';

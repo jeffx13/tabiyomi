@@ -8,6 +8,7 @@ import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/reader/locked_chapters.dart';
 import 'package:mangayomi/utils/chapter_order.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -41,7 +42,7 @@ class ChaptersListState extends _$ChaptersListState {
     state = [
       ...state,
       for (final c in chapters)
-        if (ids.add(c.id)) c,
+        if (lockOf(c) == null && ids.add(c.id)) c,
     ];
   }
 
@@ -49,7 +50,7 @@ class ChaptersListState extends _$ChaptersListState {
     final ids = {for (final c in state) c.id};
     state = [
       for (final c in chapters)
-        if (!ids.contains(c.id)) c,
+        if (lockOf(c) == null && !ids.contains(c.id)) c,
     ];
     if (state.isEmpty) {
       ref.read(isLongPressedStateProvider.notifier).update(false);

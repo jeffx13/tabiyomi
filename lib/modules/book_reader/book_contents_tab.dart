@@ -5,7 +5,10 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/book_reader/book_way_back.dart';
 import 'package:mangayomi/modules/book_reader/open_book.dart';
 import 'package:mangayomi/modules/widgets/chapter_range_chips.dart';
+import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
+import 'package:mangayomi/services/reader/locked_chapters.dart';
 import 'package:shiori/shiori.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
@@ -107,10 +110,9 @@ class _ContentsState extends State<BookContentsTab> {
       itemBuilder: (context, i) {
         final (item, depth, key) = rows[i];
         final current = item['href'] == _current;
-        final read =
-            !current &&
-            (i < here ||
-                (_chapterAt(item['href'] as String?)?.isRead ?? false));
+        final chapter = _chapterAt(item['href'] as String?);
+        final locked = current || chapter == null ? null : lockOf(chapter);
+        final read = !current && (i < here || (chapter?.isRead ?? false));
         final page = current
             ? _pageInChapter(context) ?? item['page']
             : item['page'];
@@ -123,23 +125,37 @@ class _ContentsState extends State<BookContentsTab> {
           selected: current,
           selectedColor: colors.fg,
           selectedTileColor: colors.chosen,
-          title: Text(
-            '${item['label']}',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: context.shiori.text.row.copyWith(
-              color: read ? colors.fgMuted : colors.fg,
-              fontWeight: current
-                  ? FontWeight.w700
-                  : depth == 0
-                  ? null
-                  : FontWeight.w400,
+          title: LockedFaint(
+            locked: locked != null,
+            child: Text(
+              '${item['label']}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.shiori.text.row.copyWith(
+                color: read ? colors.fgMuted : colors.fg,
+                fontWeight: current
+                    ? FontWeight.w700
+                    : depth == 0
+                    ? null
+                    : FontWeight.w400,
+              ),
             ),
           ),
+          subtitle: locked == null
+              ? null
+              : LockedFaint(
+                  locked: true,
+                  child: Text(
+                    lockInWords(context.l10n, locked),
+                    style: context.shiori.caption,
+                  ),
+                ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (page != null)
+              if (locked != null)
+                const LockMark()
+              else if (page != null)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(
                     end: ShioriSpace.s8,
@@ -167,19 +183,21 @@ class _ContentsState extends State<BookContentsTab> {
                 ),
             ],
           ),
-          onTap: () {
-            final href = item['href'];
-            if (href is! String || href.isEmpty) {
-              if (hasSub) {
-                setState(() {
-                  if (!_collapsed.remove(key)) _collapsed.add(key);
-                });
-              }
-              return;
-            }
-            Navigator.pop(context);
-            unawaited(widget.moves.jump('goTo', [href]));
-          },
+          onTap: locked != null
+              ? null
+              : () {
+                  final href = item['href'];
+                  if (href is! String || href.isEmpty) {
+                    if (hasSub) {
+                      setState(() {
+                        if (!_collapsed.remove(key)) _collapsed.add(key);
+                      });
+                    }
+                    return;
+                  }
+                  Navigator.pop(context);
+                  unawaited(widget.moves.jump('goTo', [href]));
+                },
         );
       },
     );

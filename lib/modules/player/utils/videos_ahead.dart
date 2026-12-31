@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riv;
@@ -5,6 +6,9 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/video.dart' as vid;
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
 import 'package:mangayomi/services/get_video_list.dart';
+import 'package:mangayomi/services/torrent_server.dart';
+import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/utils/plays_on.dart';
 
 typedef VideoList = (List<vid.Video>, bool, List<String>, Directory?);
 
@@ -85,4 +89,55 @@ class VideosAhead {
   static void _forget(Chapter? episode) {
     if (_handed?.$1 == episode) _handed = null;
   }
+}
+
+class VideosForPage {
+  VideosForPage(riv.ProviderContainer container, this.episode)
+    : _held = container.listen(
+        getVideoListProvider(episode: episode).future,
+        (_, _) {},
+      ) {
+    _next?._held.close();
+    _next = this;
+    VideosAhead._handed = (episode, playerClock());
+  }
+
+  final Chapter episode;
+  final riv.ProviderSubscription<Future<VideoList>> _held;
+  late final Future<VideoList> _coming = _held.read();
+
+  static VideosForPage? _next;
+
+  Future<void> get there async {
+    if ((await _coming).$1.isEmpty) {
+      throw localizedMessage((l10n) => l10n.video_list_empty);
+    }
+  }
+
+  static void taken() {
+    final next = _next;
+    if (next == null) return;
+    _next = null;
+    next._held.close();
+    VideosAhead._forget(next.episode);
+  }
+
+  void drop() {
+    if (_next == this) {
+      _next = null;
+      VideosAhead._forget(episode);
+    }
+    _held.close();
+    unawaited(
+      _coming.then((videos) {
+        if (_next?.episode == episode) return;
+        letGoOfTorrents(videos.$3, playerOpen: playerOpen.value);
+      }, onError: (_) {}),
+    );
+  }
+}
+
+void letGoOfTorrents(List<String> hashes, {required bool playerOpen}) {
+  if (playerOpen) return MTorrentServer.handOver(hashes);
+  hashes.forEach(MTorrentServer().removeTorrent);
 }

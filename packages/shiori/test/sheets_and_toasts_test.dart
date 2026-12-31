@@ -156,7 +156,10 @@ void main() {
             ShioriToastCard(
               message: message,
               showIcon: showIcon,
-              actions: [ShioriToastAction('Undo', () {})],
+              actions: [
+                ShioriToastAction('Undo', () {}),
+                ShioriToastAction('Close', () {}),
+              ],
             ),
           ),
         );
@@ -168,15 +171,15 @@ void main() {
       }
     });
 
-    testWidgets('has an action beside a short message, on one line', (
-      tester,
-    ) async {
+    testWidgets('has its one button at the end, in the middle of what '
+        'happened and what to do', (tester) async {
       await tester.pumpWidget(
         pageHost(
           SizedBox(
             width: 361,
             child: ShioriToastCard(
               message: 'Removed',
+              detail: 'From the library',
               actions: [ShioriToastAction('Undo', () {})],
             ),
           ),
@@ -185,10 +188,12 @@ void main() {
 
       final card = tester.getRect(find.byType(ShioriToastCard));
       final message = tester.getRect(find.text('Removed'));
-      final undo = tester.getRect(find.text('Undo'));
-      expect(undo.center.dy, moreOrLessEquals(message.center.dy, epsilon: 1));
-      expect(card.right - undo.right, ShioriSpace.s16);
-      expect(card.height, ShioriDensity.phone.minTarget);
+      final hint = tester.getRect(find.text('From the library'));
+      final undo = tester.getRect(find.byType(TextButton));
+      expect(undo.center.dy, moreOrLessEquals(card.center.dy, epsilon: 1));
+      expect(card.right - undo.right, ShioriSpace.s8);
+      expect(hint.top, greaterThanOrEqualTo(message.bottom));
+      expect(hint.left, message.left);
     });
 
     testWidgets('is announced when it appears', (tester) async {

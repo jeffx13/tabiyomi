@@ -1,3 +1,5 @@
+import 'package:mangayomi/models/chapter_lock.dart';
+
 class MChapter {
   String? name;
 
@@ -21,6 +23,8 @@ class MChapter {
 
   bool? extra;
 
+  ChapterLock? locked;
+
   MChapter({
     this.name,
     this.url,
@@ -33,6 +37,7 @@ class MChapter {
     this.duration,
     this.number,
     this.extra = false,
+    this.locked,
   });
   factory MChapter.fromJson(Map<String, dynamic> json) {
     return MChapter(
@@ -47,6 +52,7 @@ class MChapter {
       duration: json['duration']?.toString(),
       number: (json['number'] as num?)?.toDouble(),
       extra: json['extra'] == true,
+      locked: ChapterLock.of(json['locked']),
     );
   }
   Map<String, dynamic> toJson() => {
@@ -61,5 +67,6 @@ class MChapter {
     'duration': duration,
     'number': number,
     'extra': extra,
+    'locked': locked?.name,
   };
 }

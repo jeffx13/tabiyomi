@@ -6356,6 +6356,24 @@ class AppLocalizationsTr extends AppLocalizations {
   String get trailer => 'Fragman';
 
   @override
+  String get chapter_needs_membership => 'Üyelik';
+
+  @override
+  String get chapter_to_buy => 'Ayrıca satın alınır';
+
+  @override
+  String get chapter_locked => 'Kilitli';
+
+  @override
+  String get next_chapter_locked => 'Sonraki bölüm kilitli';
+
+  @override
+  String get next_episode_locked => 'Sonraki bölüm kilitli';
+
+  @override
+  String get rest_is_locked => 'İndirilecek bir şey yok: kalanı kilitli';
+
+  @override
   String get obsolete => 'Eskimiş';
 
   @override

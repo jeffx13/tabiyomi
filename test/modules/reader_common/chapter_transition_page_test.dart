@@ -7,12 +7,13 @@ import 'package:isar_community/isar.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
 import 'package:mangayomi/modules/reader_common/widgets/chapter_transition_page.dart';
+import 'package:mangayomi/providers/chapter_downloads_provider.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -202,6 +203,28 @@ void main() {
       expect(find.text(title), findsOneWidget);
       expect(find.text(why), findsOneWidget);
     }
+  });
+
+  testWidgets('before a locked chapter, says what it takes', (tester) async {
+    final manga = testManga(id: 1);
+    final chapters = [
+      for (final n in [1, 2])
+        Chapter(
+          id: n,
+          mangaId: 1,
+          name: 'Chapter $n',
+          locked: n == 2 ? ChapterLock.membership : null,
+        ),
+    ];
+    db.writeTxnSync(() {
+      db.mangas.putSync(manga);
+      for (final chapter in chapters) {
+        db.chapters.putSync(chapter..manga.value = manga);
+      }
+    });
+    await pump(tester, current: '', chapter: chapters[0]);
+    expect(find.text('The next chapter is locked'), findsOneWidget);
+    expect(find.text('Chapter 2 · Membership'), findsOneWidget);
   });
 
   testWidgets('at the end of a series, leads back to it, also where the '

@@ -19,6 +19,7 @@ import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 import 'package:mangayomi/services/now_playing.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/utils/duration_text.dart';
 import 'package:mangayomi/utils/headers.dart';
 import 'package:mangayomi/utils/localized_message.dart';
@@ -403,7 +404,17 @@ class ReadAloud extends _$ReadAloud {
     if (!identical(state?.text, now.text)) return null;
     _finish(book, chapter);
     final next = book.after(end);
-    if (stops || next == null) return null;
+    if (stops) return null;
+    if (next == null) {
+      if (book.lockedAfter(end) case final locked?) {
+        String said(String Function(({String title, String detail})) part) =>
+            localizedMessage(
+              (l10n) => part(lockedNextInWords(l10n, book.manga, locked)),
+            );
+        botToast(said((it) => it.title), detail: said((it) => it.detail));
+      }
+      return null;
+    }
     final found = await firstReadable(next, book.after, book.textOf);
     if (!identical(state?.text, now.text)) return null;
     final at = found?.$1;

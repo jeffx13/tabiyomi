@@ -9,6 +9,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/modules/updates/widgets/update_chapter_list_tile_widget.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
@@ -98,16 +99,20 @@ class _SeriesUpdatesTileState extends ConsumerState<SeriesUpdatesTile> {
     final chapters = widget.chapters;
     final opens = widget.opens;
     final unread = chapters.any((c) => !(c.isRead ?? false));
+    final locked = ref.watchLockOf(opens);
     void read() => pushMangaReaderView(
       context: context,
       chapter: opens..manga.value = manga,
     );
-    void menu() => showUpdateMenu(context, manga, chapters);
+    final open = [
+      for (final c in chapters)
+        if (ref.watchLockOf(c) == null) c,
+    ];
     final picks = widget.picks;
     final picking = picks?.on ?? false;
-    final ids = [for (final c in chapters) c.id!];
-    final picked = picking && picks!.picked.containsAll(ids);
-    void pick() => picks?.toggle(ids);
+    final ids = [for (final c in open) c.id!];
+    final picked = picking && ids.isNotEmpty && picks!.picked.containsAll(ids);
+    final pick = ids.isEmpty ? null : () => picks?.toggle(ids);
     ShioriListRow row({
       VoidCallback? onTap,
       VoidCallback? onHold,
@@ -127,8 +132,9 @@ class _SeriesUpdatesTileState extends ConsumerState<SeriesUpdatesTile> {
           l10n.next_named(nameOfChapter(opens, manga, l10n))
         else
           nameOfChapter(chapters.first, manga, l10n),
+        if (locked != null) lockInWords(l10n, locked),
       ].join(' · '),
-      dimmed: !unread,
+      dimmed: !unread || locked != null,
       selected: picked,
       onTap: onTap,
       onLongPress: onHold,
@@ -156,8 +162,10 @@ class _SeriesUpdatesTileState extends ConsumerState<SeriesUpdatesTile> {
             children: [
               Expanded(
                 child: TvRowButton(
-                  onTap: read,
-                  onLongPress: menu,
+                  onTap: locked == null ? read : () {},
+                  onLongPress: open.isEmpty
+                      ? null
+                      : () => showUpdateMenu(context, manga, open),
                   child: row(),
                 ),
               ),
@@ -171,7 +179,11 @@ class _SeriesUpdatesTileState extends ConsumerState<SeriesUpdatesTile> {
               children: [
                 Expanded(
                   child: row(
-                    onTap: picking ? pick : read,
+                    onTap: picking
+                        ? pick
+                        : locked == null
+                        ? read
+                        : null,
                     onHold: pick,
                     onCover: picking
                         ? null

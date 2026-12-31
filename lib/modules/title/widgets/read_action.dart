@@ -6,6 +6,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/browse/sourceless/missing_sources.dart';
 import 'package:mangayomi/modules/title/providers/isar_providers.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
+import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
@@ -115,6 +116,7 @@ class ReadActionButton extends ConsumerWidget {
       }
     }
     if (chapters.isEmpty) return const SizedBox.shrink();
+    ref.watchLocks(manga);
     final incognito = ref.watch(incognitoModeStateProvider);
     final named = namedChapterOf(manga, chapters, incognito: incognito);
     final (start, startAgain) = isAudioTitle(manga)
@@ -122,6 +124,10 @@ class ReadActionButton extends ConsumerWidget {
         : manga.itemType == ItemType.anime
         ? (l10n.watch, l10n.watch_again)
         : (l10n.read, l10n.read_again);
+    final locked = named?.again ?? false
+        ? null
+        : lockedNextOf(manga, incognito: incognito);
+    final lock = locked == null ? null : ref.watchLockOf(locked);
     final read = IconTheme.merge(
       data: const IconThemeData(fill: 1),
       child: ShioriButton(
@@ -130,12 +136,15 @@ class ReadActionButton extends ConsumerWidget {
             : ShioriButtonVariant.secondary,
         expand: true,
         maxLines: 2,
-        icon: Symbols.play_arrow_rounded,
-        label: named == null
+        icon: lock == null ? Symbols.play_arrow_rounded : Symbols.lock_rounded,
+        label: lock != null
+            ? '${_named(locked!, l10n, again: false)} · '
+                  '${lockInWords(l10n, lock)}'
+            : named == null
             ? start
             : '${named.again ? startAgain : l10n.continue_reading} · '
                   '${_named(named.chapter, l10n, again: named.again)}',
-        onPressed: ref.watch(isLongPressedStateProvider)
+        onPressed: lock != null || ref.watch(isLongPressedStateProvider)
             ? null
             : () => pushMangaReaderView(
                 context: context,

@@ -58,13 +58,16 @@ Future<({List<Chapter> queued, List<Manga> unloaded})> queueNextDownloads(
       toDownload: true,
     );
     unread = unread || listed.any((c) => c.isRead != true);
+    final next = selectNextDownloadsFrom(
+      listed,
+      opening,
+      count: count,
+      downloads: downloads,
+    );
     wanted.addAll(
-      selectNextDownloadsFrom(
-        listed,
-        opening,
-        count: count,
-        downloads: downloads,
-      ),
+      next.isNotEmpty
+          ? next
+          : listed.where((c) => c.isRead != true && c.locked != null),
     );
   }
   final note = unloaded.isEmpty

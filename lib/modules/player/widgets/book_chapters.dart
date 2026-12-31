@@ -5,8 +5,10 @@ import 'package:mangayomi/modules/player/utils/file_chapters.dart';
 import 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
 import 'package:mangayomi/modules/widgets/chapter_range_chips.dart';
+import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/utils/chapter_marks.dart';
 import 'package:mangayomi/utils/duration_text.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
@@ -24,7 +26,8 @@ typedef ChapterRow = Widget Function({
   bool faint,
   required bool selected,
   required bool under,
-  required VoidCallback onTap,
+  bool locked,
+  required VoidCallback? onTap,
 });
 
 class BookChapters extends ConsumerStatefulWidget {
@@ -147,7 +150,8 @@ class _BookChaptersState extends ConsumerState<BookChapters> {
     String? detail,
     bool faint = false,
     bool moon = false,
-    required VoidCallback onTap,
+    bool locked = false,
+    required VoidCallback? onTap,
   }) =>
       widget.row?.call(
         label: label,
@@ -156,6 +160,7 @@ class _BookChaptersState extends ConsumerState<BookChapters> {
         faint: faint,
         selected: selected,
         under: under,
+        locked: locked,
         onTap: onTap,
       ) ??
       SettingsOptionRow(
@@ -168,12 +173,14 @@ class _BookChaptersState extends ConsumerState<BookChapters> {
         detail: detail,
         faint: faint,
         moon: moon,
+        locked: locked,
         onTap: onTap,
       );
 
   Widget _fileRow(Chapter file, {required bool byNumber}) {
     final playing = file.id == widget.episode.id;
     final opens = playing && widget.chapters.apply;
+    final lock = playing ? null : ref.watchLockOf(file);
     final length = playing
         ? widget.player.state.duration
         : Duration(milliseconds: int.tryParse(file.duration ?? '') ?? 0);
@@ -186,7 +193,11 @@ class _BookChaptersState extends ConsumerState<BookChapters> {
         web: ref.episodeDetail(_manga, file),
       ),
       hint: length > Duration.zero ? clockTime(length) : null,
-      detail: playing ? null : audioTimeLeft(context.l10n, file),
+      detail: lock != null
+          ? lockInWords(context.l10n, lock)
+          : playing
+          ? null
+          : audioTimeLeft(context.l10n, file),
       faint: !playing && (file.isRead ?? false),
       moon: _sleepsIn(file) && !(opens && _open),
       selected: playing,
@@ -195,11 +206,14 @@ class _BookChaptersState extends ConsumerState<BookChapters> {
           : _open
           ? Symbols.expand_less_rounded
           : Symbols.expand_more_rounded,
-      onTap: () {
-        if (opens) return setState(() => _open = !_open);
-        widget.onDone();
-        if (!playing) widget.onOpen(file);
-      },
+      locked: lock != null,
+      onTap: lock != null
+          ? null
+          : () {
+              if (opens) return setState(() => _open = !_open);
+              widget.onDone();
+              if (!playing) widget.onOpen(file);
+            },
     );
   }
 

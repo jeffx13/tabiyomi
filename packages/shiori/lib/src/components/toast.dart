@@ -145,7 +145,7 @@ class _Line extends StatelessWidget {
             spacing: ShioriSpace.s8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(line.title, style: tokens.text.row.copyWith(color: c.fg)),
+              Text(line.title, style: _title(tokens)),
               if (line.detail case final detail?)
                 Text(
                   detail,
@@ -159,19 +159,7 @@ class _Line extends StatelessWidget {
         ),
       ],
     );
-    final buttons = [
-      _ToastButton(line.action),
-      if (line.onClose case final close?)
-        IconButton(
-          icon: Icon(
-            Symbols.close_rounded,
-            size: tokens.scaled(20),
-            color: c.fgMuted,
-            semanticLabel: line.closeLabel,
-          ),
-          onPressed: close,
-        ),
-    ];
+    final close = line.onClose;
     return Semantics(
       liveRegion: !line.runs,
       container: true,
@@ -180,32 +168,99 @@ class _Line extends StatelessWidget {
         padding: EdgeInsetsDirectional.fromSTEB(
           ShioriStandingToast._inset,
           ShioriSpace.s4,
-          line.onClose == null ? ShioriSpace.s16 : ShioriSpace.s4,
+          line.onClose == null ? ShioriSpace.s8 : ShioriSpace.s4,
           ShioriSpace.s4,
         ),
-        child: MediaQuery.textScalerOf(context).scale(1) > 1.3
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: ShioriSpace.s8),
-                    child: words,
+        child: _WithButton(
+          words: words,
+          label: line.action.label,
+          besides: close == null ? 0 : tokens.density.minTarget,
+          button: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _ToastPill(line.action),
+              // No tooltip, messages are above the overlay that would show it
+              if (close != null)
+                IconButton(
+                  icon: Icon(
+                    Symbols.close_rounded,
+                    size: tokens.scaled(20),
+                    color: c.fgMuted,
+                    semanticLabel: line.closeLabel,
                   ),
-                  Row(mainAxisSize: MainAxisSize.min, children: buttons),
-                ],
-              )
-            : Row(
-                children: [
-                  Expanded(child: words),
-                  const SizedBox(width: ShioriSpace.s8),
-                  ...buttons,
-                ],
-              ),
+                  onPressed: close,
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
+
+class _WithButton extends StatelessWidget {
+  const _WithButton({
+    required this.words,
+    required this.button,
+    required this.label,
+    this.besides = 0,
+  });
+
+  final Widget words;
+  final Widget button;
+  final String label;
+
+  final double besides;
+
+  static const _least = 128.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final scaler = MediaQuery.textScalerOf(context);
+      final pill = TextPainter.computeWidth(
+        text: TextSpan(
+          text: label,
+          style: DefaultTextStyle.of(context).style
+              .merge(_buttonText(context.shiori)),
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+      );
+      final left =
+          box.maxWidth - besides - pill - 2 * _pillInset - ShioriSpace.s12;
+      return left >= scaler.scale(_least)
+          ? Row(
+              children: [
+                Expanded(child: words),
+                const SizedBox(width: ShioriSpace.s12),
+                button,
+              ],
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: ShioriSpace.s8),
+                  child: words,
+                ),
+                button,
+              ],
+            );
+    },
+  );
+}
+
+const _pillInset = ShioriSpace.s16;
+
+TextStyle _buttonText(ShioriTokens tokens) =>
+    tokens.text.meta.copyWith(fontWeight: FontWeight.w700);
+
+TextStyle _title(ShioriTokens tokens) => tokens.text.row.copyWith(
+  color: tokens.color.fg,
+  fontWeight: FontWeight.w600,
+);
 
 (IconData, Color) _look(BuildContext context, ShioriToastTone tone) {
   final c = context.shiori.color;
@@ -237,14 +292,38 @@ class _Surface extends StatelessWidget {
   );
 }
 
-class _ToastButton extends StatelessWidget {
-  const _ToastButton(this.action);
+class _ToastPill extends StatelessWidget {
+  const _ToastPill(this.action);
 
   final ShioriToastAction action;
 
   @override
+  Widget build(BuildContext context) => _ToastButton(
+    action,
+    style: TextButton.styleFrom(
+      backgroundColor: context.shiori.color.ink3,
+      padding: const EdgeInsets.symmetric(horizontal: _pillInset),
+      minimumSize: const Size(0, 40),
+      shape: const StadiumBorder(),
+    ),
+  );
+}
+
+class _ToastButton extends StatelessWidget {
+  const _ToastButton(this.action, {this.style});
+
+  final ShioriToastAction action;
+  final ButtonStyle? style;
+
+  @override
   Widget build(BuildContext context) {
     final tokens = context.shiori;
+    final plain = TextButton.styleFrom(
+      foregroundColor: tokens.color.fg,
+      padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s8),
+      minimumSize: Size(0, tokens.density.minTarget),
+      textStyle: _buttonText(tokens),
+    );
     return Semantics(
       container: true,
       button: true,
@@ -253,12 +332,7 @@ class _ToastButton extends StatelessWidget {
       excludeSemantics: action.semanticLabel != null,
       child: TextButton(
         onPressed: action.onPressed,
-        style: TextButton.styleFrom(
-          foregroundColor: tokens.color.fg,
-          padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s8),
-          minimumSize: Size(0, tokens.density.minTarget),
-          textStyle: tokens.text.meta.copyWith(fontWeight: FontWeight.w700),
-        ),
+        style: style?.merge(plain) ?? plain,
         child: Text(action.label),
       ),
     );
@@ -269,6 +343,7 @@ class ShioriToastCard extends StatelessWidget {
   const ShioriToastCard({
     super.key,
     required this.message,
+    this.detail,
     this.tone = ShioriToastTone.info,
     this.actions = const [],
     this.maxLines = 6,
@@ -277,6 +352,8 @@ class ShioriToastCard extends StatelessWidget {
   });
 
   final String message;
+
+  final String? detail;
   final ShioriToastTone tone;
 
   final List<ShioriToastAction> actions;
@@ -292,60 +369,105 @@ class ShioriToastCard extends StatelessWidget {
     final c = tokens.color;
     final (icon, tint) = _look(context, tone);
 
-    final body = tokens.text.row.copyWith(color: c.fg, height: 1.35);
-    final buttons = Wrap(
-      spacing: ShioriSpace.s8,
-      children: [for (final action in actions) _ToastButton(action)],
-    );
-
+    final Widget words;
+    if (actions.length == 1) {
+      final iconSize = tokens.scaled(20);
+      words = Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          ShioriSpace.s16 + ShioriSpace.s4,
+          ShioriSpace.s8,
+          ShioriSpace.s8,
+          ShioriSpace.s8,
+        ),
+        child: _WithButton(
+          words: Row(
+            spacing: ShioriSpace.s12,
+            children: [
+              if (showIcon) Icon(icon, size: iconSize, color: tint),
+              Expanded(child: _words(tokens, _title(tokens))),
+            ],
+          ),
+          label: actions.single.label,
+          besides: showIcon ? iconSize + ShioriSpace.s12 : 0,
+          button: _focused(_ToastPill(actions.single)),
+        ),
+      );
+    } else {
+      words = Padding(
+        padding: EdgeInsetsDirectional.only(
+          start: showIcon ? ShioriSpace.s16 : ShioriSpace.s8,
+          end: actions.isEmpty ? ShioriSpace.s16 : ShioriSpace.s8,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: ShioriSpace.s4,
+          children: [
+            if (showIcon)
+              Padding(
+                padding: const EdgeInsets.only(top: ShioriSpace.s12 + 1),
+                child: Icon(icon, size: tokens.scaled(20), color: tint),
+              ),
+            Expanded(
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: -ShioriSpace.s8,
+                children: [
+                  Padding(
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      ShioriSpace.s8,
+                      ShioriSpace.s12,
+                      actions.isEmpty ? 0 : ShioriSpace.s8,
+                      ShioriSpace.s12,
+                    ),
+                    child: _words(
+                      tokens,
+                      tokens.text.row.copyWith(color: c.fg, height: 1.35),
+                    ),
+                  ),
+                  if (actions.isNotEmpty)
+                    _focused(
+                      Wrap(
+                        spacing: ShioriSpace.s8,
+                        children: [
+                          for (final action in actions) _ToastButton(action),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Semantics(
       liveRegion: true,
       container: true,
-      child: _Surface(
-        child: Padding(
-          padding: EdgeInsetsDirectional.only(
-            start: showIcon ? ShioriSpace.s16 : ShioriSpace.s8,
-            end: actions.isEmpty ? ShioriSpace.s16 : ShioriSpace.s8,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: ShioriSpace.s4,
-            children: [
-              if (showIcon)
-                Padding(
-                  padding: const EdgeInsets.only(top: ShioriSpace.s12 + 1),
-                  child: Icon(icon, size: tokens.scaled(20), color: tint),
-                ),
-              Expanded(
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  runSpacing: -ShioriSpace.s8,
-                  children: [
-                    Padding(
-                      padding: EdgeInsetsDirectional.fromSTEB(
-                        ShioriSpace.s8,
-                        ShioriSpace.s12,
-                        actions.isEmpty ? 0 : ShioriSpace.s8,
-                        ShioriSpace.s12,
-                      ),
-                      child: Text(
-                        message,
-                        style: body,
-                        maxLines: maxLines,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (actions.isNotEmpty)
-                      takesFocus ? _TakesFocus(child: buttons) : buttons,
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      child: _Surface(child: words),
     );
+  }
+
+  Widget _focused(Widget buttons) =>
+      takesFocus ? _TakesFocus(child: buttons) : buttons;
+
+  Widget _words(ShioriTokens tokens, TextStyle style) {
+    final said = Text(
+      message,
+      style: style,
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+    );
+    return detail == null
+        ? said
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              said,
+              Text(detail!, style: tokens.caption),
+            ],
+          );
   }
 }
 

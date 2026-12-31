@@ -116,6 +116,7 @@ class ListedChapters {
       number: chapter.number,
       isExtra: (chapter.extra ?? false) || isTrailer,
       isTrailer: isTrailer,
+      locked: chapter.locked,
       isRead: isRead,
       lastPageRead: isRead && !isTrailer ? '1' : '',
     )..manga.value = manga;
@@ -151,7 +152,8 @@ class ListedChapters {
       ..dateUpload = dateToKeep(row.dateUpload, chapter.dateUpload, now)
       ..number = chapter.number
       ..isExtra = (chapter.extra ?? false) || isTrailer
-      ..isTrailer = isTrailer;
+      ..isTrailer = isTrailer
+      ..locked = chapter.locked;
     if (isTrailer) {
       row.isRead = true;
     } else if (_trailers.contains(row)) {
@@ -404,6 +406,7 @@ Object _fromSource(Chapter c) => (
   c.number,
   c.isExtra,
   c.isTrailer,
+  c.locked,
   c.place,
   c.unlistedSince,
   c.isUnlisted,

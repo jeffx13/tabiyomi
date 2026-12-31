@@ -150,7 +150,9 @@ Future<void> retryFailedDownloads(
       .nonNulls
       .toList();
   if (chapters.isEmpty) return;
-  await downloadRepository.enqueueAll(chapters);
+  for (final chapter in chapters) {
+    await downloadRepository.enqueue(chapter);
+  }
   restartQueue(container);
   await container.read(processDownloadsProvider.future);
 }
@@ -249,12 +251,20 @@ Future<List<Chapter>> queueDownloads(
   bool wants(Download? entry) =>
       needsDownload(entry) ||
       entry!.byItself == true && entry.isDownload != true;
-  final wanted = [
+  final missing = [
     for (final c in chapters)
       if (wants(downloadRepository.getByChapterId(c.id))) c,
   ];
+  final wanted = missing.where((c) => c.locked == null).toList();
   if (wanted.isEmpty) {
-    botToast(said((l10n) => l10n.already_downloaded_or_queued), second: 3);
+    botToast(
+      said(
+        (l10n) => missing.isEmpty
+            ? l10n.already_downloaded_or_queued
+            : l10n.rest_is_locked,
+      ),
+      second: 3,
+    );
     return const [];
   }
   if (!await _allowedOverRoom()) return const [];

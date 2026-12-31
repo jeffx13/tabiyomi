@@ -1,6 +1,7 @@
 import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/eval/model/m_pages.dart';
+import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/src/rust/api/aidoku_wasm.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
@@ -53,6 +54,7 @@ MManga aidokuMangaOf(AidokuManga m, String fallbackUrl) {
       dateUpload: _millisecondsOf(c.dateUploaded)?.toString(),
       scanlator: c.scanlators?.join(', '),
       thumbnailUrl: c.thumbnail,
+      locked: ChapterLock.of(c.locked),
     );
   }).toList();
 

@@ -9,6 +9,7 @@ import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/changed.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -23,6 +24,7 @@ import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/services/get_detail.dart';
 import 'package:mangayomi/services/listed_chapters.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -68,8 +70,14 @@ void main() {
     });
     tearDown(() => dbWriteQueue.run(() {}));
 
-    Future<void> refresh(List<String> names) async {
-      listed = [for (final name in names) MChapter(name: name, url: '/$name')];
+    Future<void> refresh(
+      List<String> names, {
+      Map<String, ChapterLock> locked = const {},
+    }) async {
+      listed = [
+        for (final name in names)
+          MChapter(name: name, url: '/$name', locked: locked[name]),
+      ];
       container.invalidate(updateMangaDetailProvider);
       await container.read(
         updateMangaDetailProvider(
@@ -112,6 +120,17 @@ void main() {
       await refresh(['Chapter 3', 'Chapter 2', 'Chapter 1']);
       expect([gone(), unsure()], [isEmpty, false]);
       expect(db.chapters.filter().unlistedSinceIsNotNull().countSync(), 0);
+    });
+
+    test('locks and unlocks what is here already', () async {
+      List<ChapterLock?> locks() => [
+        for (final c in title().chaptersInOrder()) c.locked,
+      ];
+      const names = ['Chapter 2', 'Chapter 1'];
+      await refresh(names, locked: {'Chapter 2': ChapterLock.purchase});
+      expect(locks(), [null, ChapterLock.purchase]);
+      await refresh(names, locked: {'Chapter 1': ChapterLock.membership});
+      expect(locks(), [ChapterLock.membership, null]);
     });
 
     test('says nothing of one that no list of the title ever had', () async {

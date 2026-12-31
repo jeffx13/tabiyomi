@@ -280,6 +280,11 @@ Future<FakePage> open(
 
 const opened = <String, Object?>{
   'title': '',
+  'toc': [
+    {'label': 'Chapter 1', 'href': '0'},
+    {'label': 'Chapter 2', 'href': '1'},
+    {'label': 'Chapter 3', 'href': '2'},
+  ],
   'sectionIds': ['0', '1', '2'],
   'linear': [true, true, true],
   'starts': [0, 1 / 3, 2 / 3, 1],
@@ -290,8 +295,15 @@ Future<FakePage> openAndShow(
   int id, {
   String? options,
   bool incognito = false,
+  Future<void> Function()? prepare,
 }) async {
-  final page = await open(tester, id, options: options, incognito: incognito);
+  final page = await open(
+    tester,
+    id,
+    options: options,
+    incognito: incognito,
+    prepare: prepare,
+  );
   page.picture = curlPicture;
   page.send('ready');
   await settle(tester);

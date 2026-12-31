@@ -6468,6 +6468,24 @@ class AppLocalizationsRu extends AppLocalizations {
   String get trailer => 'Трейлер';
 
   @override
+  String get chapter_needs_membership => 'Подписка';
+
+  @override
+  String get chapter_to_buy => 'Покупается отдельно';
+
+  @override
+  String get chapter_locked => 'Закрыто';
+
+  @override
+  String get next_chapter_locked => 'Следующая глава закрыта';
+
+  @override
+  String get next_episode_locked => 'Следующий эпизод закрыт';
+
+  @override
+  String get rest_is_locked => 'Скачивать нечего: остальное закрыто';
+
+  @override
   String get obsolete => 'Устарело';
 
   @override

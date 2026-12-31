@@ -52,7 +52,8 @@ class _MessageHostState extends State<MessageHost> {
 
 final tabBarFoot = ValueNotifier<double?>(null);
 
-final _lines = ValueNotifier<List<ValueListenable<ShioriToastLine>>>(const []);
+typedef _Standing = ({ValueListenable<ShioriToastLine> line, bool everywhere});
+final _lines = ValueNotifier<List<_Standing>>(const []);
 
 final _standing = ValueNotifier(0.0);
 void Function()? _closeBar;
@@ -208,6 +209,7 @@ class _MakesWayState extends State<_MakesWay>
 
 void Function() botToast(
   String title, {
+  String? detail,
   int second = 10,
   double alignX = 0,
   double alignY = 0.99,
@@ -220,6 +222,7 @@ void Function() botToast(
   String? detailsLabel,
   ShioriToastTone? tone,
   List<ShioriToastAction> actions = const [],
+  VoidCallback? onClosed,
 }) {
   if (MessageHost._hosts == 0) return () {};
   final spoken = WidgetsBinding
@@ -231,6 +234,7 @@ void Function() botToast(
   Widget card(void Function() cancel, {required bool closes}) =>
       ShioriToastCard(
         message: title,
+        detail: detail,
         maxLines: maxLines,
         showIcon: showIcon,
         tone: tone ?? ShioriToastTone.info,
@@ -262,21 +266,29 @@ void Function() botToast(
     dismissDirections: dismissDirections,
     duration: kept ? null : Duration(seconds: second),
     passes: !kept && second <= 10,
-    onClose: kept ? () => scheduleMicrotask(() => keptMessages.value--) : null,
+    // Deferred, notifiers can't change during dispose
+    onClose: () => scheduleMicrotask(() {
+      if (kept) keptMessages.value--;
+      onClosed?.call();
+    }),
     animation: Duration(milliseconds: animationDuration),
     card: (cancel) => card(cancel, closes: kept),
   );
 }
 
-void Function() standingLine(ValueListenable<ShioriToastLine> line) {
+void Function() standingLine(
+  ValueListenable<ShioriToastLine> line, {
+  bool everywhere = false,
+}) {
   if (MessageHost._hosts == 0) return () {};
-  _lines.value = [..._lines.value, line];
+  final standing = (line: line, everywhere: everywhere);
+  _lines.value = [..._lines.value, standing];
   _closeBar ??= _showBar();
   return () {
-    if (!_lines.value.contains(line)) return;
+    if (!_lines.value.contains(standing)) return;
     _lines.value = [
       for (final other in _lines.value)
-        if (other != line) other,
+        if (other != standing) other,
     ];
     if (_lines.value.isNotEmpty) return;
     _standing.value = 0;
@@ -327,18 +339,26 @@ class _StandingBarState extends State<_StandingBar> {
       if (_lines.value.isNotEmpty) _standing.value = size.height;
     },
     child: _MakesWay(
-      child: _OffReading(
-        child: ValueListenableBuilder(
+      child: _ByPage(
+        (_, page) => ValueListenableBuilder(
           valueListenable: _lines,
-          builder: (_, lines, _) => lines.isEmpty
-              ? _shown
-              : _shown = ListenableBuilder(
-                  listenable: Listenable.merge(lines),
-                  builder: (_, _) => ShioriStandingToast(
-                    lines: [for (final line in lines) line.value]
-                        .sortedBy<num>((line) => line.runs ? 0 : 1),
-                  ),
-                ),
+          builder: (_, lines, _) {
+            if (lines.isEmpty) return _shown;
+            final reads = _reading.contains(page);
+            final here = [
+              for (final (:line, :everywhere) in lines)
+                if (everywhere || !reads) line,
+            ];
+            return _shown = here.isEmpty
+                ? const SizedBox()
+                : ListenableBuilder(
+                    listenable: Listenable.merge(here),
+                    builder: (_, _) => ShioriStandingToast(
+                      lines: [for (final line in here) line.value]
+                          .sortedBy<num>((line) => line.runs ? 0 : 1),
+                    ),
+                  );
+          },
         ),
       ),
     ),
@@ -448,22 +468,7 @@ class _ByPage extends StatelessWidget {
   }
 }
 
-class _OffReading extends StatelessWidget {
-  const _OffReading({required this.child});
-
-  final Widget child;
-
-  static const _pages = {
-    '/mangaReaderView',
-    '/novelReaderView',
-    '/animePlayerView',
-  };
-
-  @override
-  Widget build(BuildContext context) => _ByPage(
-    (_, page) => Offstage(offstage: _pages.contains(page), child: child),
-  );
-}
+const _reading = {'/mangaReaderView', '/novelReaderView', '/animePlayerView'};
 
 /// Only iOS blurs a web view from above, elsewhere its text shows through
 class _Legible extends StatelessWidget {

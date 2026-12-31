@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/player/mixins/anime_sleep_mixin.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/video.dart';
@@ -38,6 +39,7 @@ import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/services/keep_awake.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/sleep_timer.dart';
+import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart' hide Track;
 import 'package:media_kit_video/media_kit_video.dart' as mkv;
@@ -838,6 +840,51 @@ void main() {
     await page.close();
   });
 
+  testWidgets('before a locked episode it stops and says why, and the list '
+      'leads nowhere there', (tester) async {
+    useScreen(tester, const Size(393, 852));
+    final page = await PlayerPage.open(
+      tester,
+      videos: mp3,
+      picture: false,
+      settings: Settings()..playerGestureHintSeen = true,
+      seed: () => isar.chapters.putSync(
+        isar.chapters.getSync(2)!..locked = ChapterLock.purchase,
+      ),
+    );
+    page.mpv.has(const Tracks(video: [], audio: [AudioTrack('1', null, null)]));
+    page.mpv.plays(const Duration(minutes: 24));
+    await page.settle();
+    await tester.tap(find.text('Chapters'));
+    await page.settle();
+    Finder row(String name) => find.widgetWithText(SettingsOptionRow, name);
+    final locked = row('Episode 2');
+    expect(
+      find.descendant(of: locked, matching: find.byType(LockMark)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: locked, matching: find.text('Buy separately')),
+      findsOneWidget,
+    );
+    await tester.tap(locked, warnIfMissed: false);
+    await page.settle();
+    expect(row('Episode 3'), findsOneWidget);
+    expect(page.asked, [1]);
+    await tester.tapAt(const Offset(200, 20));
+    await page.settle();
+
+    page.mpv.ends();
+    await page.until(
+      () => find.text('The next episode is locked').evaluate().isNotEmpty,
+    );
+    expect(find.text('Episode 2 · Buy separately'), findsOneWidget);
+    expect(page.asked, [1]);
+    expect(page.mpv.opened, hasLength(1));
+    expect(page.saved(1).isRead, isTrue);
+    await page.close();
+  });
+
   testWidgets("a book's next file opens in the same player, at its beginning "
       'where it went on by itself', (tester) async {
     final page = await PlayerPage.open(
@@ -945,6 +992,23 @@ void main() {
       await page.close();
     },
   );
+
+  testWidgets('a torrent that is next while casting opens on its own page, and '
+      'is not asked for over and over', (tester) async {
+    _airPlays(tester);
+    final page = await PlayerPage.open(tester, torrents: {2});
+    page.mpv.plays(const Duration(minutes: 1));
+    await page.settle();
+    final state = tester.state(find.byType(AnimeStreamPage));
+    unawaited((state as AnimeCastMixin).cast.startAirPlay('TV'));
+    await page.settle();
+    state.castNext();
+    await page.until(() => page.players.length == 2);
+    await page.settle();
+    expect(page.asked.where((id) => id == 2).length, lessThanOrEqualTo(3));
+    await tester.pump(const Duration(seconds: 10));
+    await page.close();
+  });
 
   testWidgets('a file of sound keeps the clock and battery, also after a '
       'double tap; a video hides them', (tester) async {
@@ -1058,6 +1122,28 @@ void main() {
     await page.settle();
     expect((playerSleep.value, page.mpv.opened.length), (null, 2));
     expect(page.mpv.state.playing, isFalse);
+    await page.close();
+  });
+
+  testWidgets('an episode picked while its videos are slow opens, though the '
+      'one playing ends first', (tester) async {
+    final page = await PlayerPage.open(tester, episodes: 4);
+    page.mpv.plays(const Duration(minutes: 1));
+    await page.settle();
+    final state =
+        tester.state(find.byType(AnimeStreamPage)) as AnimeEpisodeMixin;
+    final answer = page.holdVideos();
+    state.goToEpisode(isar.chapters.getSync(4)!);
+    await page.settle();
+    page.mpv.plays(const Duration(minutes: 24));
+    await page.settle();
+    page.mpv.ends();
+    await page.settle();
+    expect(page.players, hasLength(1));
+    answer();
+    await page.until(() => page.players.length == 2);
+    await page.until(() => page.mpv.opened.isNotEmpty);
+    expect(page.mpv.opened, ['https://v.test/4']);
     await page.close();
   });
 

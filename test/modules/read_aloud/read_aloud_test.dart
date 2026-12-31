@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/book_reader/section_text.dart';
@@ -701,6 +702,21 @@ void main() {
       await tester.tap(find.byTooltip('Stop'));
       await tester.pumpAndSettle();
       expect(find.byType(InkWell), findsNothing);
+    });
+
+    test('the voice ends before a locked chapter', () async {
+      final book = _book(const [
+        (1, 'One.'),
+        (2, 'Two.'),
+        (3, 'Three.'),
+      ], web: true);
+      book.rows[1].locked = ChapterLock.membership;
+      await start(book, 0);
+      expect(voice().sleepStops(), hasLength(1));
+      expect(engine.upcoming, isEmpty);
+      await end();
+      expect(at(), (null, 'Chapter 1'));
+      expect(book.lockedAfter(0)?.name, 'Chapter 2');
     });
 
     test('it keeps the place, the chapters read and the history', () async {

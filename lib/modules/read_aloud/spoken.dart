@@ -3,6 +3,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/book_reader/section_text.dart';
 import 'package:mangayomi/modules/read_aloud/sentences.dart';
 import 'package:mangayomi/modules/read_aloud/speech_part.dart';
+import 'package:mangayomi/services/reader/locked_chapters.dart';
 
 class SpokenBook {
   const SpokenBook({
@@ -34,7 +35,17 @@ class SpokenBook {
 
   final Future<String?> Function(int section) textOf;
 
-  int? after(int section) {
+  int? after(int section) => switch (_next(section)) {
+    final next? when lockOf(rows[next]) == null => next,
+    _ => null,
+  };
+
+  Chapter? lockedAfter(int section) => switch (_next(section)) {
+    final next? when lockOf(rows[next]) != null => rows[next],
+    _ => null,
+  };
+
+  int? _next(int section) {
     for (var i = section + 1; i < rows.length; i++) {
       if (linear[i]) return i;
     }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:mangayomi/modules/widgets/cover_hero.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -61,7 +63,27 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
     _isLoading = manga != null && _neverHad(manga);
     _flight = takeCoverFlight(widget.mangaId);
     _atOpening = manga;
+    _front = AppLifecycleListener(onResume: _backInFront);
     _open();
+  }
+
+  void _backInFront() {
+    final manga = mangaRepository.findById(widget.mangaId);
+    if (manga == null || !_anyLocked) return;
+    if (ModalRoute.of(context)?.isCurrent ?? true) {
+      unawaited(_lookQuietly(manga));
+    }
+  }
+
+  late final AppLifecycleListener _front;
+
+  bool get _anyLocked =>
+      chapterRepository.countLockedByMangaId(widget.mangaId) > 0;
+
+  @override
+  void dispose() {
+    _front.dispose();
+    super.dispose();
   }
 
   bool _neverHad(Manga manga) =>
@@ -130,6 +152,7 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
           manga,
           asked: asked[widget.mangaId] ?? 0,
           now: now,
+          locked: _anyLocked,
           ended: () => hasEndedInFull(manga),
         )) {
       return;

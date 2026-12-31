@@ -14,6 +14,7 @@ import 'package:mangayomi/modules/read_aloud/read_aloud.dart';
 import 'package:mangayomi/services/chapter_cache.dart';
 import 'package:mangayomi/modules/reader_common/mixins/chapter_controller_mixin.dart';
 import 'package:mangayomi/modules/reader_common/word_place.dart';
+import 'package:mangayomi/services/reader/locked_chapters.dart';
 import 'package:mangayomi/services/reader/next_chapter.dart';
 
 class LookedPlace {
@@ -145,7 +146,9 @@ class BookKeeper {
         read &&
         (m['atEnd'] == true || m['sectionEnd'] == true && ahead)) {
       markRead(next);
-      if (m['atEnd'] == true && next.id == book.rows.last.id) finishBook();
+      if (!book.web && m['atEnd'] == true && next.id == book.rows.last.id) {
+        finishBook();
+      }
     }
     if (!looking && read && next.id != from?.id) downloadAhead(ref, next);
     if (next.id != from?.id) unawaited(_keepTexts(next));
@@ -172,7 +175,10 @@ class BookKeeper {
     final texts = book.webTexts;
     final from = book.rows.indexWhere((r) => r.id == row.id);
     if (from < 0) return;
-    for (final chapter in book.rows.skip(from).take(2)) {
+    for (final chapter in [
+      row,
+      ...book.rows.skip(from + 1).take(1).where((r) => lockOf(r) == null),
+    ]) {
       try {
         await ChapterCache().keepText(chapter, await texts.of(chapter));
       } catch (_) {
@@ -225,7 +231,6 @@ class BookKeeper {
   }
 
   void finishBook() {
-    if (book.web) return markRead(book.rows.last);
     if (book.reading.incognitoMode) return;
     for (final row in book.rows.take(book.rows.length - 1)) {
       final id = row.id;

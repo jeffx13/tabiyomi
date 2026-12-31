@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/modules/widgets/next_release_line.dart';
 import 'package:flutter/services.dart';
 import 'package:mangayomi/models/chapter.dart';
@@ -22,6 +23,7 @@ class TvDetailLeftInfo extends StatelessWidget {
     required this.length,
     required this.watched,
     required this.resume,
+    required this.locked,
     required this.actionFocus,
     required this.trouble,
     required this.install,
@@ -42,6 +44,8 @@ class TvDetailLeftInfo extends StatelessWidget {
   final String length;
   final int watched;
   final Chapter? resume;
+
+  final Chapter? locked;
   final List<FocusNode> actionFocus;
 
   final Widget? trouble;
@@ -82,9 +86,13 @@ class TvDetailLeftInfo extends StatelessWidget {
     final resumeName = resume == null
         ? ''
         : nameOfChapter(resume!, manga, l10n).trim();
-    final resumeLabel = resumeName.isEmpty
-        ? resumeWord
-        : '$resumeWord  ·  $resumeName';
+    final resumeLabel = switch (locked) {
+      final next? =>
+        '${nameOfChapter(next, manga, l10n).trim()}  ·  '
+            '${lockInWords(l10n, next.locked!)}',
+      null when resumeName.isEmpty => resumeWord,
+      null => '$resumeWord  ·  $resumeName',
+    };
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(32, 20, 32, 16),
@@ -198,11 +206,13 @@ class TvDetailLeftInfo extends StatelessWidget {
             autofocus: true,
             accent: accent,
             primary: true,
-            icon: install == null
-                ? Symbols.play_arrow_rounded
-                : Symbols.download_rounded,
+            icon: install != null
+                ? Symbols.download_rounded
+                : locked != null
+                ? Symbols.lock_rounded
+                : Symbols.play_arrow_rounded,
             label: install?.label ?? resumeLabel,
-            onPressed: install?.onPressed ?? onPlay,
+            onPressed: install?.onPressed ?? (locked == null ? onPlay : null),
             onExitUp: onExitUp,
           ),
           const SizedBox(height: 4),
@@ -294,7 +304,8 @@ class TvDetailActionButton extends StatefulWidget {
   final Color accent;
   final IconData icon;
   final String label;
-  final VoidCallback onPressed;
+
+  final VoidCallback? onPressed;
   final FocusNode? focusNode;
   final bool autofocus;
   final bool primary;
@@ -324,7 +335,7 @@ class _TvDetailActionButtonState extends State<TvDetailActionButton> {
       onFocusChange: (f) => setState(() => _focused = f),
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent && isTvSelectKey(event.logicalKey)) {
-          widget.onPressed();
+          widget.onPressed?.call();
           return KeyEventResult.handled;
         }
         if (event is KeyDownEvent || event is KeyRepeatEvent) {
@@ -351,28 +362,31 @@ class _TvDetailActionButtonState extends State<TvDetailActionButton> {
             color: bg,
             borderRadius: BorderRadius.circular(ShioriShape.card),
           ),
-          child: Row(
-            children: [
-              Icon(
-                widget.icon,
-                fill: widget.filled ? 1 : 0,
-                color: _focused ? ShioriColors.onFill(accent) : accent,
-                size: 22,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  widget.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: fg,
-                    fontWeight: FontWeight.w600,
-                    fontSize: ShioriType.reference.body.fontSize,
+          child: LockedFaint(
+            locked: widget.onPressed == null,
+            child: Row(
+              children: [
+                Icon(
+                  widget.icon,
+                  fill: widget.filled ? 1 : 0,
+                  color: _focused ? ShioriColors.onFill(accent) : accent,
+                  size: 22,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: fg,
+                      fontWeight: FontWeight.w600,
+                      fontSize: ShioriType.reference.body.fontSize,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -6352,6 +6352,24 @@ class AppLocalizationsHi extends AppLocalizations {
   String get trailer => 'ट्रेलर';
 
   @override
+  String get chapter_needs_membership => 'सदस्यता';
+
+  @override
+  String get chapter_to_buy => 'अलग से खरीदें';
+
+  @override
+  String get chapter_locked => 'लॉक है';
+
+  @override
+  String get next_chapter_locked => 'अगला अध्याय लॉक है';
+
+  @override
+  String get next_episode_locked => 'अगला एपिसोड लॉक है';
+
+  @override
+  String get rest_is_locked => 'डाउनलोड करने को कुछ नहीं: बाकी लॉक है';
+
+  @override
   String get obsolete => 'पुराना';
 
   @override

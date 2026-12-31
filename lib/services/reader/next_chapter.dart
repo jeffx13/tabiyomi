@@ -9,6 +9,7 @@ import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/reader/chapter_progress.dart';
+import 'package:mangayomi/services/reader/locked_chapters.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 
 bool canOpenChapter(Manga manga, Chapter chapter) =>
@@ -51,10 +52,29 @@ Chapter pickUpAfter(Manga manga, Chapter last, {bool toDownload = false}) {
   final i = ordered.indexWhere((c) => c.id == last.id);
   if (i < 0 || i + 1 >= ordered.length) return last;
   final next = ordered[i + 1];
+  if (lockOf(next) != null) return last;
   if (isPastStart(manga.itemType, next.lastPageRead)) return next;
-  return ordered
+  final unread = ordered
       .skip(i + 1)
-      .firstWhere((c) => !(c.isRead ?? false), orElse: () => next);
+      .firstWhereOrNull((c) => !(c.isRead ?? false));
+  return unread == null || lockOf(unread) != null ? next : unread;
+}
+
+Chapter? lockedNextOf(Manga manga, {required bool incognito}) {
+  if (!manga.chapters.any((c) => c.locked != null)) return null;
+  final last = resumeChapterFor(manga, incognito: incognito);
+  if (last == null) {
+    final first = firstUnreadChapterFor(manga);
+    return first != null && !(first.isRead ?? false) && lockOf(first) != null
+        ? first
+        : null;
+  }
+  if (!isFinished(manga.itemType, last)) {
+    return lockOf(last) == null ? null : last;
+  }
+  return pickUpAfter(manga, last).id == last.id
+      ? manga.lockedAfter(last)
+      : null;
 }
 
 final pickUpsProvider = Provider((ref) {
@@ -75,13 +95,15 @@ class PickUps {
     if (!isFinished(manga.itemType, last)) return last;
     final settings = settingsRepository.current;
     if (_byBookmarks(settings, manga)) return pickUpAfter(manga, last);
+    final locked = chapterRepository.countLockedByMangaId(manga.id);
     final asOf = (
       last.id,
       chapterRepository.countedByMangaId(manga.id),
       chapterRepository.countReadByMangaId(manga.id),
+      locked,
       settings.updatedAt,
       _ownFilters(settings, manga.id!),
-      manga.goesByDownloads ? downloads : null,
+      manga.goesByDownloads || locked > 0 ? downloads : null,
     );
     if (_kept[manga.id] case (final known, final next) when known == asOf) {
       return chapterRepository.findByIdSync(next.id!) ?? next;

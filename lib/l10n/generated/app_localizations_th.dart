@@ -6301,6 +6301,24 @@ class AppLocalizationsTh extends AppLocalizations {
   String get trailer => 'ตัวอย่าง';
 
   @override
+  String get chapter_needs_membership => 'ต้องเป็นสมาชิก';
+
+  @override
+  String get chapter_to_buy => 'ซื้อแยก';
+
+  @override
+  String get chapter_locked => 'ล็อกอยู่';
+
+  @override
+  String get next_chapter_locked => 'ตอนถัดไปล็อกอยู่';
+
+  @override
+  String get next_episode_locked => 'ตอนถัดไปล็อกอยู่';
+
+  @override
+  String get rest_is_locked => 'ไม่มีอะไรให้ดาวน์โหลด: ที่เหลือล็อกอยู่';
+
+  @override
   String get obsolete => 'ล้าสมัย';
 
   @override

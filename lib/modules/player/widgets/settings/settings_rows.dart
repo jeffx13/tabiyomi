@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
 
@@ -6,7 +7,7 @@ class SettingsOptionRow extends StatelessWidget {
   final String label;
   final bool selected;
   final String? hint;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   final int? maxLines;
 
@@ -20,6 +21,8 @@ class SettingsOptionRow extends StatelessWidget {
 
   final bool moon;
 
+  final bool locked;
+
   const SettingsOptionRow({
     super.key,
     required this.label,
@@ -32,6 +35,7 @@ class SettingsOptionRow extends StatelessWidget {
     this.detail,
     this.faint = false,
     this.moon = false,
+    this.locked = false,
   });
 
   @override
@@ -49,6 +53,7 @@ class SettingsOptionRow extends StatelessWidget {
     return MergeSemantics(
       child: Semantics(
         button: true,
+        enabled: onTap != null,
         selected: selected,
         inMutuallyExclusiveGroup: true,
         child: Material(
@@ -66,21 +71,24 @@ class SettingsOptionRow extends StatelessWidget {
                   spacing: ShioriSpace.s12,
                   children: [
                     Expanded(
-                      child: detail == null
-                          ? name
-                          : Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: ShioriSpace.s8,
+                      child: LockedFaint(
+                        locked: locked,
+                        child: detail == null
+                            ? name
+                            : Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: ShioriSpace.s8,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    name,
+                                    Text(detail!, style: tokens.caption),
+                                  ],
+                                ),
                               ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  name,
-                                  Text(detail!, style: tokens.caption),
-                                ],
-                              ),
-                            ),
+                      ),
                     ),
                     if (moon)
                       Icon(
@@ -97,17 +105,20 @@ class SettingsOptionRow extends StatelessWidget {
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
-                    SizedBox.square(
-                      dimension: 24,
-                      child: mark != null
-                          ? Icon(mark, color: tokens.color.fgMuted)
-                          : selected
-                          ? Icon(
-                              Symbols.check_rounded,
-                              color: tokens.color.accentInk,
-                            )
-                          : null,
-                    ),
+                    if (locked)
+                      const LockMark(box: 24)
+                    else
+                      SizedBox.square(
+                        dimension: 24,
+                        child: mark != null
+                            ? Icon(mark, color: tokens.color.fgMuted)
+                            : selected
+                            ? Icon(
+                                Symbols.check_rounded,
+                                color: tokens.color.accentInk,
+                              )
+                            : null,
+                      ),
                   ],
                 ),
               ),

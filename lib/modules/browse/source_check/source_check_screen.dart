@@ -372,7 +372,7 @@ class _FailedSource extends ConsumerWidget {
   }
 
   Future<void> _update(BuildContext context, WidgetRef ref) async {
-    if (!await updateSource(context, ref, source)) return;
+    if (!await updateSource(context, source)) return;
     await sourceCheck.again(sourceRepository.getById(source.id!) ?? source);
   }
 

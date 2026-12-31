@@ -34,6 +34,7 @@ import 'package:mangayomi/services/http/hls_proxy.dart';
 import 'package:mangayomi/services/opened_videos.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/utils/desktop_window.dart';
 import 'package:mangayomi/utils/localized_message.dart';
@@ -283,13 +284,25 @@ mixin AnimeEpisodeMixin
         }
         return;
       case EpisodeEnd.next:
-        return playOn();
+        if (_asking == 0) return playOn();
+        _ended = true;
+        return;
       case EpisodeEnd.seriesOver || EpisodeEnd.stays:
         _ended = true;
         if (playerSleep.atAnEnd || playerSleep.goesPast && !hasNext) {
           playerSleep.fallAsleep();
         }
         seriesOver.value = end == EpisodeEnd.seriesOver;
+        if (isTv || kept) {
+          if (streamController.lockedNext case final locked?) {
+            final (:title, :detail) = lockedNextInWords(
+              context.l10n,
+              locked.manga.value ?? episode.manga.value!,
+              locked,
+            );
+            botToast(title, detail: detail);
+          }
+        }
         if (seriesOver.value) {
           widget.session.forget();
           if (kept) return widget.session.end();
@@ -480,7 +493,9 @@ mixin AnimeEpisodeMixin
       }
     }
     if (onScreen) {
-      unawaited(pushToNewEpisode(context, next, fromStart: fromStart));
+      unawaited(
+        pushToNewEpisode(context, next, fromStart: fromStart, onItsPage: true),
+      );
     } else {
       _episodeWhenBack = (next, fromStart);
     }
@@ -565,12 +580,33 @@ mixin AnimeEpisodeMixin
   bool _leaving = false;
   bool videoTextureVisible = true;
 
+  int _asking = 0;
+
   Future<void> pushToNewEpisode(
     BuildContext context,
     Chapter next, {
     bool fromStart = false,
+    bool onItsPage = false,
   }) async {
     if (_leaving) return;
+    _asking++;
+    final bool came;
+    try {
+      came = await videosCome(
+        context,
+        next,
+        open: (root, episode) => mounted
+            ? _goTo(episode, fromStart: fromStart)
+            : unawaited(pushMangaReaderView(context: root, chapter: episode)),
+      );
+    } finally {
+      _asking--;
+    }
+    if (!came || _leaving || !context.mounted) return;
+    if (!onItsPage && (_offScreen || cast.active)) {
+      _goTo(VideosAhead.handedTo(next.id!) ?? next, fromStart: fromStart);
+      return VideosForPage.taken();
+    }
     _leaving = true;
     AnimePlayerSessionMixin.startsOver = fromStart ? next.id : null;
     widget.desktopFullScreenPlayer.call(ref.read(fullscreenProvider));

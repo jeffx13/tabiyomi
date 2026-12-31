@@ -1,5 +1,6 @@
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/services/episode_match.dart';
@@ -22,6 +23,29 @@ String nameOfChapter(Chapter chapter, Manga? manga, AppLocalizations l10n) {
       ChapterRecognition().rawSeasonAndNumber(title, name).$2 == null &&
       chapterRepository.countedIdsOf(manga.id).length == 1;
   return film ? title : name;
+}
+
+String lockInWords(AppLocalizations l10n, ChapterLock lock) => switch (lock) {
+  ChapterLock.membership => l10n.chapter_needs_membership,
+  ChapterLock.purchase => l10n.chapter_to_buy,
+  ChapterLock.other => l10n.chapter_locked,
+};
+
+({String title, String detail}) lockedNextInWords(
+  AppLocalizations l10n,
+  Manga manga,
+  Chapter next,
+) {
+  final lock = next.locked;
+  return (
+    title: manga.itemType == ItemType.anime && !isAudioTitle(manga)
+        ? l10n.next_episode_locked
+        : l10n.next_chapter_locked,
+    detail: [
+      nameOfChapter(next, manga, l10n),
+      if (lock != null && lock != ChapterLock.other) lockInWords(l10n, lock),
+    ].join(' · '),
+  );
 }
 
 String countOfChapters(AppLocalizations l10n, ItemType kind, int count) =>

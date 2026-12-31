@@ -6370,6 +6370,24 @@ class AppLocalizationsId extends AppLocalizations {
   String get trailer => 'Trailer';
 
   @override
+  String get chapter_needs_membership => 'Keanggotaan';
+
+  @override
+  String get chapter_to_buy => 'Dibeli terpisah';
+
+  @override
+  String get chapter_locked => 'Terkunci';
+
+  @override
+  String get next_chapter_locked => 'Bab berikutnya terkunci';
+
+  @override
+  String get next_episode_locked => 'Episode berikutnya terkunci';
+
+  @override
+  String get rest_is_locked => 'Tidak ada yang bisa diunduh: sisanya terkunci';
+
+  @override
   String get obsolete => 'Usang';
 
   @override

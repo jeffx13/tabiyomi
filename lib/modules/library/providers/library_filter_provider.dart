@@ -7,11 +7,10 @@ import 'package:mangayomi/modules/library/providers/book_progress.dart';
 import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
-import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/services/library_updater.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:mangayomi/models/download.dart';
+import 'package:mangayomi/providers/chapter_downloads_provider.dart';
 import 'package:mangayomi/utils/pinyin.dart';
 part 'library_filter_provider.g.dart';
 
@@ -35,23 +34,6 @@ List<T> sortByUnreadCount<T>(
     },
   );
   return sorted;
-}
-
-@riverpod
-Stream<Set<int>> downloadedChapterIds(Ref ref) {
-  return downloadRepository.watchDownloaded().map(
-    (list) => list.map((d) => d.id).whereType<int>().toSet(),
-  );
-}
-
-@riverpod
-Stream<Map<int, Download>> pendingDownloads(Ref ref) {
-  return downloadRepository.watchPending().map(
-    (list) => {
-      for (final d in list)
-        if (d.id != null) d.id!: d,
-    },
-  );
 }
 
 @riverpod

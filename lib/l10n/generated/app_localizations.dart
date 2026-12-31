@@ -10413,6 +10413,42 @@ abstract class AppLocalizations {
   /// **'Trailer'**
   String get trailer;
 
+  /// No description provided for @chapter_needs_membership.
+  ///
+  /// In en, this message translates to:
+  /// **'Membership'**
+  String get chapter_needs_membership;
+
+  /// No description provided for @chapter_to_buy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy separately'**
+  String get chapter_to_buy;
+
+  /// No description provided for @chapter_locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get chapter_locked;
+
+  /// No description provided for @next_chapter_locked.
+  ///
+  /// In en, this message translates to:
+  /// **'The next chapter is locked'**
+  String get next_chapter_locked;
+
+  /// No description provided for @next_episode_locked.
+  ///
+  /// In en, this message translates to:
+  /// **'The next episode is locked'**
+  String get next_episode_locked;
+
+  /// No description provided for @rest_is_locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to download: the rest is locked'**
+  String get rest_is_locked;
+
   /// No description provided for @obsolete.
   ///
   /// In en, this message translates to:

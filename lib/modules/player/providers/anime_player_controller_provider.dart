@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
@@ -11,8 +12,10 @@ import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
 import 'package:mangayomi/services/opened_videos.dart';
+import 'package:mangayomi/services/reader/locked_chapters.dart';
 import 'package:mangayomi/services/same_chapter.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -96,7 +99,10 @@ class AnimeStreamController extends _$AnimeStreamController
         settingsRepository.current.downloadedOnlyMode ?? false;
     Chapter? from(Chapter? chapter) => chapter == null || downloadedOnly
         ? chapter
-        : there.same(chapter, here).firstOrNull ?? chapter;
+        : there
+                  .same(chapter, here)
+                  .firstWhereOrNull((c) => lockOf(c) == null) ??
+              chapter;
     final next = from(ours.next);
     if (next != null && next.mangaId == library.id && !downloadedOnly) {
       unawaited(_askTheirs());
@@ -149,6 +155,14 @@ class AnimeStreamController extends _$AnimeStreamController
 
   bool get hasPreviousEpisode => _neighbours.previous != null;
   bool get hasNextEpisode => _neighbours.next != null;
+
+  Chapter? get lockedNext => hasNextEpisode
+      ? null
+      : switch (_library) {
+          (:final title, :final rows) when rows.isNotEmpty =>
+            title.lockedAfter(rows.first) ?? getManga().lockedAfter(episode),
+          _ => getManga().lockedAfter(episode),
+        };
 
   Duration getCurrentPosition() =>
       incognitoMode ? Duration.zero : keptPlaceOf(episode);

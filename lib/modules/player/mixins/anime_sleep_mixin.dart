@@ -17,6 +17,7 @@ import 'package:mangayomi/modules/widgets/sleep_panel.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/book_voice/book_voice.dart';
+import 'package:mangayomi/services/reader/locked_chapters.dart';
 import 'package:mangayomi/utils/chapter_marks.dart';
 import 'package:mangayomi/utils/duration_text.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
@@ -379,7 +380,11 @@ mixin AnimeSleepMixin<T extends riv.ConsumerStatefulWidget>
       id: id,
       files: files,
       at: files.indexWhere(here),
-      after: reading.skipWhile((file) => !here(file)).skip(1).toList(),
+      after: reading
+          .skipWhile((file) => !here(file))
+          .skip(1)
+          .takeWhile((file) => lockOf(file) == null)
+          .toList(),
     );
   }
 }

@@ -93,6 +93,7 @@ class DownloadRepository {
         return isar.writeTxnSync(() {
           final queued = <Chapter>[];
           for (final chapter in chapters) {
+            if (chapter.locked != null) continue;
             final result = _enqueueSync(chapter, byItself);
             if (result != null) queued.add(result);
           }

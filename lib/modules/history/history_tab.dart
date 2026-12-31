@@ -26,7 +26,7 @@ import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/modules/settings/settings_pages.dart';
 import 'package:mangayomi/modules/widgets/tv_row_button.dart';
 import 'package:mangayomi/modules/library/providers/isar_providers.dart';
-import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
+import 'package:mangayomi/providers/chapter_downloads_provider.dart';
 import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
 import 'package:mangayomi/providers/history_filters_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';

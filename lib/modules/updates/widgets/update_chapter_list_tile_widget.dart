@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/downloads/download_page_widget.dart';
@@ -11,6 +12,7 @@ import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/installed_sources_provider.dart';
+import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/modules/widgets/tv_row_button.dart';
 import 'package:shiori/shiori.dart';
 
@@ -56,9 +58,11 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
     VoidCallback? onHold,
     bool openDetail = false,
     bool picked = false,
+    ChapterLock? locked,
     Widget? trailing,
   }) {
     final l10n = context.l10n;
+    final lock = locked == null ? null : lockInWords(l10n, locked);
     final name = nameOfChapter(chapter, manga, l10n);
     if (underTitle) {
       return ShioriListRow(
@@ -74,8 +78,8 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
         ),
         title: name,
         titleMaxLines: 2,
-        subtitle: chapter.scanlator,
-        dimmed: chapter.isRead ?? false,
+        subtitle: lock ?? chapter.scanlator,
+        dimmed: lock != null || (chapter.isRead ?? false),
         selected: picked,
         onTap: onTap,
         onLongPress: onHold,
@@ -94,10 +98,13 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
       ),
       title: manga.name!,
       titleMaxLines: 2,
-      subtitle: _target.id == chapter.id || (_target.isRead ?? false)
-          ? name
-          : '$name · ${l10n.next_named(nameOfChapter(_target, manga, l10n))}',
-      dimmed: chapter.isRead ?? false,
+      subtitle: [
+        name,
+        if (_target.id != chapter.id && !(_target.isRead ?? false))
+          l10n.next_named(nameOfChapter(_target, manga, l10n)),
+        ?lock,
+      ].join(' · '),
+      dimmed: lock != null || (chapter.isRead ?? false),
       selected: picked,
       onTap: onTap,
       onLongPress: onHold,
@@ -114,18 +121,23 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
       chapter,
       canFetch: sources != null && hasInstalledSource(sources, manga),
     );
-    void menu() => showUpdateMenu(context, manga, [chapter]);
+    final locked = ref.watchLockOf(_target);
+    final mark = ref.watchLockOf(chapter) != null;
     if (isTv) {
       return TvListRow(
         children: [
           Expanded(
             child: TvRowButton(
-              onTap: () => _read(context),
-              onLongPress: menu,
-              child: _row(context, ref),
+              onTap: locked == null ? () => _read(context) : () {},
+              onLongPress: mark
+                  ? null
+                  : () => showUpdateMenu(context, manga, [chapter]),
+              child: _row(context, ref, locked: locked),
             ),
           ),
-          if (hasDownload)
+          if (mark)
+            const LockMark()
+          else if (hasDownload)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: ShioriSpace.s8),
               child: ChapterPageDownload(chapter: chapter),
@@ -136,15 +148,22 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
     final picks = this.picks;
     final picking = picks?.on ?? false;
     final picked = picks?.picked.contains(chapter.id) ?? false;
-    void pick() => picks?.toggle([chapter.id!]);
+    final pick = mark ? null : () => picks?.toggle([chapter.id!]);
     return _row(
       context,
       ref,
       openDetail: !picking,
       picked: picked,
-      onTap: picking ? pick : () => _read(context),
+      locked: locked,
+      onTap: picking
+          ? pick
+          : locked == null
+          ? () => _read(context)
+          : null,
       onHold: pick,
-      trailing: hasDownload && !picking
+      trailing: mark
+          ? const LockMark()
+          : hasDownload && !picking
           ? ChapterPageDownload(chapter: chapter)
           : null,
     );

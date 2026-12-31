@@ -35,7 +35,7 @@ class ExtensionListTileWidget extends ConsumerWidget {
     if (!context.mounted) return;
     final l10n = context.l10n;
     final installing = !_sourceNotEmpty;
-    await fetchExtension(ref, source);
+    await fetchExtension(ProviderScope.containerOf(context), source);
     if (installing) _offerToOpen(source, l10n);
   }
 

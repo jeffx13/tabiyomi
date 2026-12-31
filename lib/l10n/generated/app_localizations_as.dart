@@ -6343,6 +6343,24 @@ class AppLocalizationsAs extends AppLocalizations {
   String get trailer => 'ট্ৰেইলাৰ';
 
   @override
+  String get chapter_needs_membership => 'সদস্যপদ';
+
+  @override
+  String get chapter_to_buy => 'বেলেগে কিনিব লাগিব';
+
+  @override
+  String get chapter_locked => 'লক কৰা';
+
+  @override
+  String get next_chapter_locked => 'পৰৱৰ্তী অধ্যায়টো লক কৰা আছে';
+
+  @override
+  String get next_episode_locked => 'পৰৱৰ্তী খণ্ডটো লক কৰা আছে';
+
+  @override
+  String get rest_is_locked => 'ডাউনলোড কৰিবলৈ একো নাই: বাকীবোৰ লক কৰা আছে';
+
+  @override
   String get obsolete => 'পুৰণি';
 
   @override

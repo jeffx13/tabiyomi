@@ -1,4 +1,5 @@
 import 'package:isar_community/isar.dart';
+import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/models/manga.dart';
 part 'chapter.g.dart';
 
@@ -63,6 +64,9 @@ class Chapter {
 
   bool? isTrailer;
 
+  @Enumerated(EnumType.name)
+  ChapterLock? locked;
+
   int? place;
 
   int? unlistedSince;
@@ -101,6 +105,7 @@ class Chapter {
     this.number,
     this.isExtra = false,
     this.isTrailer = false,
+    this.locked,
   });
 
   /// "1" marks it as changed, or sync brings the bookmark back
@@ -131,6 +136,7 @@ class Chapter {
     number = (json['number'] as num?)?.toDouble();
     isExtra = json['isExtra'] ?? false;
     isTrailer = json['isTrailer'] ?? false;
+    locked = ChapterLock.of(json['locked']);
     place = json['place'];
     unlistedSince = json['unlistedSince'];
     isUnlisted = json['isUnlisted'];
@@ -161,6 +167,7 @@ class Chapter {
     'number': number,
     'isExtra': isExtra ?? false,
     'isTrailer': isTrailer ?? false,
+    'locked': locked?.name,
     'place': place,
     'unlistedSince': unlistedSince,
     'isUnlisted': isUnlisted,

@@ -41,7 +41,7 @@ final class ChaptersListStateProvider
   }
 }
 
-String _$chaptersListStateHash() => r'7bb83f00d979fd0155318b73ed723194e14c58a2';
+String _$chaptersListStateHash() => r'aa479073b8b17129c6278bd49a96c241b941fb85';
 
 abstract class _$ChaptersListState extends $Notifier<List<Chapter>> {
   List<Chapter> build();

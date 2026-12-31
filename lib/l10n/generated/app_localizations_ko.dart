@@ -5941,6 +5941,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get trailer => '예고편';
 
   @override
+  String get chapter_needs_membership => '멤버십';
+
+  @override
+  String get chapter_to_buy => '개별 구매';
+
+  @override
+  String get chapter_locked => '잠김';
+
+  @override
+  String get next_chapter_locked => '다음 화가 잠겨 있습니다';
+
+  @override
+  String get next_episode_locked => '다음 에피소드가 잠겨 있습니다';
+
+  @override
+  String get rest_is_locked => '다운로드할 것이 없습니다. 나머지는 잠겨 있습니다';
+
+  @override
   String get obsolete => '지원 중단';
 
   @override

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/services/reader/locked_chapters.dart';
 import 'package:mangayomi/modules/settings/settings_pages.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/browse/sourceless/missing_sources.dart';
@@ -259,12 +260,14 @@ class _MangaReaderViewState extends ConsumerState<MangaReaderView> {
     _failed.add(failed.id!);
     final copy = manga
         .onDevice(manga.copiesOf([failed]))
-        .firstWhereOrNull((c) => !_failed.contains(c.id));
+        .firstWhereOrNull((c) => !_failed.contains(c.id) && lockOf(c) == null);
     if (copy != null) return (copy: copy, next: null);
     final list = manga.getChapterListForReading(current: failed);
     final at = list.indexWhere((c) => c.id == failed.id);
-    if (at < 0 || at + 1 >= list.length) return null;
-    return (copy: null, next: list[at + 1]);
+    final next = at < 0 ? null : list.elementAtOrNull(at + 1);
+    return next == null || lockOf(next) != null
+        ? null
+        : (copy: null, next: next);
   }
 
   Widget scaffoldWith(

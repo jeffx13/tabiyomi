@@ -15,6 +15,22 @@ abstract final class ReaderChapterNavigation {
     _instant = false;
   }
 
+  static void Function() takeBack() {
+    final (navigates, at, place, instant) = (
+      _isNavigatingToChapter,
+      _openAt,
+      _place,
+      _instant,
+    );
+    reset();
+    return () {
+      _isNavigatingToChapter = navigates;
+      _openAt = at;
+      _place = place;
+      _instant = instant;
+    };
+  }
+
   static bool consume() {
     final value = _isNavigatingToChapter;
     _isNavigatingToChapter = false;

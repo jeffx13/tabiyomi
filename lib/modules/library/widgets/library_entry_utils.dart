@@ -2,7 +2,6 @@ import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/providers/book_progress.dart';
-import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/title/widgets/manga_image_card_widget.dart';
@@ -20,6 +19,7 @@ import 'package:shiori/shiori.dart';
 
 import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
+import 'package:mangayomi/providers/chapter_downloads_provider.dart';
 
 void handleLongOrSecondaryTap(bool isLongPressed, WidgetRef ref, Manga entry) {
   ref.read(mangasListStateProvider.notifier).update(entry);

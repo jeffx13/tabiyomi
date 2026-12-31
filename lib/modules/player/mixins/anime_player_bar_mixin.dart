@@ -407,7 +407,8 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   bool get hasBookChapters =>
       fileChapters.apply ||
       controlsHasNextEpisode ||
-      mpvStreamController.hasPreviousEpisode;
+      mpvStreamController.hasPreviousEpisode ||
+      placeInBook.of > 1;
 
   VoidCallback? castEpisodes(BuildContext context) => _sound && hasBookChapters
       ? openBookChapters

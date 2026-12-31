@@ -6462,6 +6462,24 @@ class AppLocalizationsIt extends AppLocalizations {
   String get trailer => 'Trailer';
 
   @override
+  String get chapter_needs_membership => 'Abbonamento';
+
+  @override
+  String get chapter_to_buy => 'Da acquistare a parte';
+
+  @override
+  String get chapter_locked => 'Bloccato';
+
+  @override
+  String get next_chapter_locked => 'Il capitolo successivo è bloccato';
+
+  @override
+  String get next_episode_locked => 'Il prossimo episodio è bloccato';
+
+  @override
+  String get rest_is_locked => 'Niente da scaricare: il resto è bloccato';
+
+  @override
   String get obsolete => 'Obsoleta';
 
   @override

@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/widgets/chapter_range_chips.dart';
+import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/services/reader/chapter_name.dart';
+import 'package:mangayomi/services/reader/locked_chapters.dart';
 import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:mangayomi/utils/duration_text.dart';
 import 'package:shiori/shiori.dart';
@@ -178,8 +181,11 @@ class _TvDetailEpisodeRowState extends State<TvDetailEpisodeRow> {
   Widget build(BuildContext context) {
     final ep = widget.episode;
     final watched = ep.isRead ?? false;
+    final locked = lockOf(ep);
     final trailer = ep.isTrailer ?? false;
-    final mark = trailer
+    final mark = locked != null
+        ? lockInWords(context.l10n, locked)
+        : trailer
         ? context.l10n.trailer
         : widget.filler || (ep.isFiller ?? false)
         ? context.l10n.filler
@@ -206,13 +212,13 @@ class _TvDetailEpisodeRowState extends State<TvDetailEpisodeRow> {
           }
         }
         if (event is KeyDownEvent && isTvSelectKey(event.logicalKey)) {
-          widget.onOpen();
+          if (locked == null) widget.onOpen();
           return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;
       },
       child: GestureDetector(
-        onTap: widget.onOpen,
+        onTap: locked == null ? widget.onOpen : null,
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -229,7 +235,7 @@ class _TvDetailEpisodeRowState extends State<TvDetailEpisodeRow> {
                 height: 34,
                 margin: const EdgeInsetsDirectional.only(end: 12),
                 decoration: BoxDecoration(
-                  color: watched
+                  color: watched || locked != null
                       ? context.shiori.color.fgMuted.withValues(alpha: 0.3)
                       : widget.accent,
                   borderRadius: BorderRadius.circular(ShioriShape.card),
@@ -245,13 +251,16 @@ class _TvDetailEpisodeRowState extends State<TvDetailEpisodeRow> {
                 const SizedBox(width: 10),
               ],
               Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: watched ? context.shiori.color.fgMuted : null,
-                    fontWeight: FontWeight.w500,
+                child: LockedFaint(
+                  locked: locked != null,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: watched ? context.shiori.color.fgMuted : null,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ),
@@ -274,7 +283,9 @@ class _TvDetailEpisodeRowState extends State<TvDetailEpisodeRow> {
                     ),
                   ),
                 ),
-              if (duration.isNotEmpty) ...[
+              if (locked != null)
+                const LockMark()
+              else if (duration.isNotEmpty) ...[
                 const SizedBox(width: 10),
                 Text(
                   duration,
@@ -284,7 +295,7 @@ class _TvDetailEpisodeRowState extends State<TvDetailEpisodeRow> {
                   ),
                 ),
               ],
-              if (watched && !trailer)
+              if (watched && !trailer && locked == null)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 10),
                   child: Icon(

@@ -5936,6 +5936,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trailer => '予告編';
 
   @override
+  String get chapter_needs_membership => '会員限定';
+
+  @override
+  String get chapter_to_buy => '個別購入';
+
+  @override
+  String get chapter_locked => 'ロック中';
+
+  @override
+  String get next_chapter_locked => '次のチャプターはロックされています';
+
+  @override
+  String get next_episode_locked => '次のエピソードはロックされています';
+
+  @override
+  String get rest_is_locked => 'ダウンロードできるものがありません。残りはロックされています';
+
+  @override
   String get obsolete => '廃止';
 
   @override

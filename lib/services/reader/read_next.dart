@@ -6,6 +6,7 @@ import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/local_books/folder_rules.dart';
+import 'package:mangayomi/services/reader/locked_chapters.dart';
 import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/utils/item_type_filters.dart';
@@ -91,6 +92,7 @@ Future<List<ReadNext>> findReadNext(
         firstUnreadChapterFor(manga);
     if (chapter == null ||
         (chapter.isRead ?? false) ||
+        lockOf(chapter) != null ||
         !canOpenChapter(manga, chapter) ||
         manga.onDevice([chapter]).isEmpty) {
       continue;

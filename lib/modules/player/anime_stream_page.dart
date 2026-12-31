@@ -772,6 +772,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
                 ? const SizedBox.shrink()
                 : SeriesEndCard(
                     manga: episode.manga.value!,
+                    locked: streamController.lockedNext,
                     onOpen: (next) => pushToNewEpisode(context, next),
                     onClose: () => seriesOver.value = false,
                   ),

@@ -9,10 +9,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/history/history_entry.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
 import 'package:mangayomi/modules/widgets/chapter_range_chips.dart';
+import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/modules/widgets/side_panel.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
@@ -310,12 +312,20 @@ class _ChapterListTileState extends State<ChapterListTile> {
 
   @override
   Widget build(BuildContext context) {
+    return Consumer(
+      builder: (context, ref, _) => isPictured(chapter.manga.value!)
+          ? _episode(context, ref, _lockOf(ref))
+          : _chapter(context, ref, _lockOf(ref)),
+    );
+  }
+
+  ChapterLock? _lockOf(WidgetRef ref) =>
+      widget.currentChap ? null : ref.watchLockOf(chapter);
+
+  Widget _chapter(BuildContext context, WidgetRef ref, ChapterLock? locked) {
     final tokens = context.shiori;
     final c = tokens.color;
     final isRead = chapter.isRead!;
-    if (isPictured(chapter.manga.value!)) {
-      return Consumer(builder: (context, ref, _) => _episode(context, ref));
-    }
     final current = widget.currentChap;
     final manga = chapter.manga.value!;
     return Semantics(
@@ -323,7 +333,7 @@ class _ChapterListTileState extends State<ChapterListTile> {
       child: Material(
         color: current ? c.chosen : Colors.transparent,
         child: InkWell(
-          onTap: _open,
+          onTap: locked == null ? _open : null,
           child: Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(
               ShioriSpace.s16,
@@ -340,7 +350,7 @@ class _ChapterListTileState extends State<ChapterListTile> {
                     end: ShioriSpace.s12,
                   ),
                   decoration: BoxDecoration(
-                    color: isRead ? c.hairline : c.accent,
+                    color: isRead || locked != null ? c.hairline : c.accent,
                     borderRadius: BorderRadius.circular(ShioriShape.badge),
                   ),
                 ),
@@ -362,6 +372,7 @@ class _ChapterListTileState extends State<ChapterListTile> {
                           ? null
                           : ref.released(manga, chapter);
                       final about = [
+                        if (locked != null) lockInWords(context.l10n, locked),
                         ?_progress(context),
                         if (released != null)
                           dateFormat('$released', ref: ref, context: context),
@@ -370,37 +381,44 @@ class _ChapterListTileState extends State<ChapterListTile> {
                       ].join(' · ');
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              name,
-                              style: tokens.text.row.copyWith(
-                                fontWeight: current
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: isRead && !current ? c.fgMuted : c.fg,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 2,
-                            ),
-                            if (about.isNotEmpty)
+                        child: LockedFaint(
+                          locked: locked != null,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
                               Text(
-                                about,
-                                style: tokens.caption,
+                                name,
+                                style: tokens.text.row.copyWith(
+                                  fontWeight: current
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: isRead && !current ? c.fgMuted : c.fg,
+                                ),
                                 overflow: TextOverflow.ellipsis,
                                 maxLines: 2,
                               ),
-                          ],
+                              if (about.isNotEmpty)
+                                Text(
+                                  about,
+                                  style: tokens.caption,
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 2,
+                                ),
+                            ],
+                          ),
                         ),
                       );
                     },
                   ),
                 ),
                 const SizedBox(width: ShioriSpace.s8),
-                _bookmark(c),
-                if (widget.download) ?chapterDownloadButton?.call(chapter),
+                if (locked != null)
+                  const LockMark()
+                else ...[
+                  _bookmark(c),
+                  if (widget.download) ?chapterDownloadButton?.call(chapter),
+                ],
               ],
             ),
           ),
@@ -409,7 +427,7 @@ class _ChapterListTileState extends State<ChapterListTile> {
     );
   }
 
-  Widget _episode(BuildContext context, WidgetRef ref) {
+  Widget _episode(BuildContext context, WidgetRef ref, ChapterLock? locked) {
     final tokens = context.shiori;
     final c = tokens.color;
     final l10n = context.l10n;
@@ -448,6 +466,7 @@ class _ChapterListTileState extends State<ChapterListTile> {
         ? null
         : ref.released(manga, chapter);
     final about = [
+      if (locked != null) lockInWords(l10n, locked),
       if (released != null) dateFormat('$released', ref: ref, context: context),
       if (!isRead)
         ?historyProgress(
@@ -467,7 +486,7 @@ class _ChapterListTileState extends State<ChapterListTile> {
       child: Material(
         color: playing ? c.chosen : Colors.transparent,
         child: InkWell(
-          onTap: _open,
+          onTap: locked == null ? _open : null,
           child: Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(
               ShioriSpace.s16,
@@ -488,55 +507,66 @@ class _ChapterListTileState extends State<ChapterListTile> {
                         end: ShioriSpace.s8,
                       ),
                       decoration: BoxDecoration(
-                        color: isRead ? c.hairline : c.accent,
+                        color: isRead || locked != null ? c.hairline : c.accent,
                         borderRadius: BorderRadius.circular(ShioriShape.pill),
                       ),
                     ),
-                    _EpisodePicture(
-                      url: episodePicture(chapter, manga, web).url,
-                      number: number == null || number < 0
-                          ? null
-                          : '$number'.replaceFirst(RegExp(r'\.0$'), ''),
-                      width: width,
-                      height: height,
-                      blurred: blurred,
-                      dimmed: isRead && !playing,
-                      playing: playing,
-                      progress: !isRead && at > 0 && length > at
-                          ? at / length
-                          : null,
+                    LockedFaint(
+                      locked: locked != null,
+                      child: _EpisodePicture(
+                        url: episodePicture(chapter, manga, web).url,
+                        number: number == null || number < 0
+                            ? null
+                            : '$number'.replaceFirst(RegExp(r'\.0$'), ''),
+                        width: width,
+                        height: height,
+                        blurred: blurred,
+                        dimmed: isRead && !playing,
+                        playing: playing,
+                        progress: !isRead && at > 0 && length > at
+                            ? at / length
+                            : null,
+                      ),
                     ),
                     const SizedBox(width: ShioriSpace.s12),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 2,
-                        children: [
-                          Text(
-                            first,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: tokens.text.row.copyWith(
-                              color: isRead && !playing ? c.fgMuted : c.fg,
-                              fontWeight: playing
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                            ),
-                          ),
-                          if (name != null && numbered != null)
-                            Text(numbered, style: tokens.caption),
-                          if (about.isNotEmpty)
+                      child: LockedFaint(
+                        locked: locked != null,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 2,
+                          children: [
                             Text(
-                              about,
+                              first,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: tokens.caption,
+                              style: tokens.text.row.copyWith(
+                                color: isRead && !playing ? c.fgMuted : c.fg,
+                                fontWeight: playing
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
                             ),
-                        ],
+                            if (name != null && numbered != null)
+                              Text(numbered, style: tokens.caption),
+                            if (about.isNotEmpty)
+                              Text(
+                                about,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: tokens.caption,
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                    _bookmark(c),
-                    if (widget.download) ?chapterDownloadButton?.call(chapter),
+                    if (locked != null)
+                      const LockMark()
+                    else ...[
+                      _bookmark(c),
+                      if (widget.download)
+                        ?chapterDownloadButton?.call(chapter),
+                    ],
                   ],
                 );
               },

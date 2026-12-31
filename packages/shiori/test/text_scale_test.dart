@@ -51,6 +51,12 @@ void main() {
       tone: ShioriToastTone.success,
       actions: [ShioriToastAction('Share', () {})],
     ),
+    'ShioriToastCard with a hint': ShioriToastCard(
+      message: 'Verbindung zu www.eine-lange-adresse.example fehlgeschlagen',
+      detail: 'Check your connection, then try again.',
+      tone: ShioriToastTone.error,
+      actions: [ShioriToastAction('Wiederholen', () {})],
+    ),
     'ShioriStandingToast': ShioriStandingToast(
       lines: [
         ShioriToastLine(

@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/book_reader/book_finds.dart';
 import 'package:mangayomi/modules/book_reader/book_way_back.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 import 'package:mangayomi/models/book_annotation.dart';
+import 'package:mangayomi/providers/chapter_downloads_provider.dart';
 
 class BookSearchTab extends StatefulWidget {
   const BookSearchTab({

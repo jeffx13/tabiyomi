@@ -6460,6 +6460,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get trailer => 'Trailer';
 
   @override
+  String get chapter_needs_membership => 'Mitgliedschaft';
+
+  @override
+  String get chapter_to_buy => 'Einzeln zu kaufen';
+
+  @override
+  String get chapter_locked => 'Gesperrt';
+
+  @override
+  String get next_chapter_locked => 'Das nächste Kapitel ist gesperrt';
+
+  @override
+  String get next_episode_locked => 'Die nächste Episode ist gesperrt';
+
+  @override
+  String get rest_is_locked =>
+      'Nichts zum Herunterladen: Der Rest ist gesperrt';
+
+  @override
   String get obsolete => 'Veraltet';
 
   @override

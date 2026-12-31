@@ -51,10 +51,16 @@ void main() {
   });
 
   test("a title's page asks again after an hour while it comes out", () {
-    bool asks(Manga manga, {required int ago, int asked = 0}) => dueOnOpen(
+    bool asks(
+      Manga manga, {
+      required int ago,
+      int asked = 0,
+      bool locked = false,
+    }) => dueOnOpen(
       manga..lastUpdate = _now - ago,
       asked: asked,
       now: _now,
+      locked: locked,
       ended: () => manga.status == Status.completed,
     );
     for (final status in [Status.ongoing, Status.unknown]) {
@@ -65,11 +71,21 @@ void main() {
     expect(asks(finished, ago: 13 * _day), isFalse);
     expect(asks(finished, ago: 15 * _day), isTrue);
     expect(
-      dueOnOpen(finished, asked: 0, now: _now + _hour, ended: () => false),
+      dueOnOpen(
+        finished,
+        asked: 0,
+        now: _now + _hour,
+        locked: false,
+        ended: () => false,
+      ),
       isTrue,
     );
     expect(asks(_manga('a'), ago: _day, asked: _now - _hour ~/ 2), isFalse);
     final over = _manga('a')..releasePlan = ReleasePlan.nothingMore.encode();
     expect(asks(over, ago: 90 * _day), isFalse);
+    for (final manga in [_manga('a'), finished, over]) {
+      expect(asks(manga, ago: 5 * 60000, locked: true), isTrue);
+      expect(asks(manga, ago: 10000, locked: true), isFalse);
+    }
   });
 }

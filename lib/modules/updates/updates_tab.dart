@@ -18,11 +18,11 @@ import 'dart:async';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
+import 'package:mangayomi/services/reader/locked_chapters.dart';
 import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
-import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/widgets/custom_sliver_grouped_list_view.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
@@ -42,6 +42,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/today_provider.dart';
 import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
+import 'package:mangayomi/providers/chapter_downloads_provider.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:shiori/shiori.dart';
 import 'package:go_router/go_router.dart';
@@ -250,8 +251,11 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
   Chapter? _chapterOf(Update update) => (update.chapter..loadSync()).value;
 
   @override
-  void selectAll() =>
-      setSelection([for (final update in _all) ?_chapterOf(update)?.id]);
+  void selectAll() => setSelection([
+    for (final update in _all)
+      if (_chapterOf(update) case final chapter? when lockOf(chapter) == null)
+        chapter.id!,
+  ]);
 
   @override
   List<ShioriBarAction> selectionActions(BuildContext context) {
@@ -473,6 +477,7 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
                               pendingDownloadsProvider.select(
                                 (pending) => day.any(
                                   (c) =>
+                                      c.locked == null &&
                                       !downloaded.contains(c.id) &&
                                       needsDownload(
                                         pending.asData?.value[c.id],

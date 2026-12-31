@@ -16,13 +16,13 @@ const slowHelpers = () => {
 }
 
 const refusingHelpers = () => {
-    t.refusing = async (titles, refused, { long = 30, ...more } = {}) => {
+    t.refusing = async (titles, refused, { long = 30, locked = [], ...more } = {}) => {
         const text = i => `<!DOCTYPE html><html><body>${Array.from({ length: long },
             (_, n) => `<p>Chapter ${i}, paragraph ${n}. ${'Some more text. '.repeat(8)}</p>`).join('')}</body></html>`
         t.refused = new Set(refused)
         globalThis.__answer = m => m.type !== 'section' ? null : t.refused.has(m.index) ? null : text(m.index)
         const at = t.at()
-        await reader.open({ sections: titles.map(title => ({ title })), title: 'Web', language: 'en', ...more })
+        await reader.open({ sections: titles.map((title, i) => ({ title, locked: locked.includes(i) })), title: 'Web', language: 'en', ...more })
         t.told = type => t.since(at, type)
         t.here = () => t.told('relocate').at(-1)
         t.asked = i => t.told('section').filter(m => m.index === i).length
@@ -89,6 +89,31 @@ test('turning back to a refused chapter stays too, and asking again goes to its 
         return { stayed, back: t.here().sectionFraction > 0.5 }
     })
     assert.deepEqual(r, { stayed: [1, false, [0]], back: true })
+})
+
+test('the book ends before a locked chapter, which only a jump asks for', async (page, assert) => {
+    await page.evaluate(refusingHelpers)
+    const r = await page.evaluate(async () => {
+        await t.refusing(['One', 'Two', 'Three'], [1], { locked: [1], options: { view: 'paged', pageTurn: 'none' } })
+        await t.toEnd()
+        const end = t.here()
+        await reader.next()
+        await t.sleep(300)
+        const turned = [end.atEnd, t.here().index, t.told('end').length, t.told('refused').length, t.asked(1)]
+        await reader.goTo('1')
+        await t.sleep(200)
+        const jumped = [t.here().index, t.told('refused').map(m => m.index), t.asked(1)]
+        t.refused.clear()
+        await reader.goTo('1')
+        await t.until(() => t.here().index === 1, 'chapter two')
+        await t.toEnd()
+        await reader.next()
+        await t.until(() => t.here().index === 2, 'chapter three')
+        await reader.prev()
+        await t.until(() => t.here().index === 1, 'chapter two again')
+        return { turned, jumped }
+    })
+    assert.deepEqual(r, { turned: [true, 0, 1, 0, 0], jumped: [0, [1], 1] })
 })
 
 test('a jump to a refused chapter leaves the page and its way back as they are', async (page, assert) => {

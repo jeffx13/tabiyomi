@@ -14,6 +14,7 @@ import 'package:mangayomi/modules/book_reader/book_translation.dart';
 import 'package:mangayomi/modules/book_reader/open_book.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_lock.dart';
 import 'package:mangayomi/providers/learning_provider.dart';
+import 'package:mangayomi/services/reader/locked_chapters.dart';
 
 class BookPageFeed {
   BookPageFeed(
@@ -98,7 +99,8 @@ class BookPageFeed {
         'covered': !load.ready,
         if (book.web) ...{
           'sections': [
-            for (final r in book.rows) {'title': r.name ?? ''},
+            for (final r in book.rows)
+              {'title': r.name ?? '', if (lockOf(r) != null) 'locked': true},
           ],
           'title': book.manga.name ?? '',
           'language': book.manga.lang ?? '',

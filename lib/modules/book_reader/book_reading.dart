@@ -231,22 +231,20 @@ class BookReading {
         : null;
   }
 
-  bool _refusing = false;
-
-  Future<void> refused(int index) async {
-    if (!load.ready || _refusing) return;
+  void refused(int index) {
+    if (!load.ready) return;
     if (auto.on) auto.stop();
     final jump = moves.stay();
-    _refusing = true;
-    final again = await showRefusedChapter(
-      context,
+    tellRefused(
+      Navigator.of(context, rootNavigator: true).context,
       book.rows[index],
       _refusalOf(index),
+      again: () {
+        if (!context.mounted) return;
+        if (jump != null) return jump();
+        unawaited(page.call('askAgain', [index]));
+      },
     );
-    _refusing = false;
-    if (!again || !context.mounted) return;
-    if (jump != null) return jump();
-    unawaited(page.call('askAgain', [index]));
   }
 
   Future<void> openWebView() async {
@@ -310,7 +308,7 @@ class BookReading {
     final read = BookKeeper.reading.contains(m['reason']);
     moves.follow(m);
     keeper.moved(m, row);
-    if (book.web && row.id == book.rows.last.id) {
+    if (book.web && row.id == ending.last.id) {
       unawaited(ending.askForNewer());
     }
     if (read && m['auto'] != true) chrome.bars = false;

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/modules/title/detail_overflow_actions.dart';
 import 'package:mangayomi/modules/title/widgets/catch_up_line.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_list_head.dart';
@@ -12,7 +13,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/modules/library/providers/library_filter_provider.dart';
 import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart';
 import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
 import 'package:mangayomi/modules/title/audio_length.dart';
@@ -28,6 +28,7 @@ import 'package:mangayomi/modules/title/widgets/tracking_menu.dart';
 import 'package:mangayomi/modules/title/widgets/unlisted_chapters.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
+import 'package:mangayomi/providers/chapter_downloads_provider.dart';
 import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
@@ -145,6 +146,7 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
       _linksAt = change;
       manga.chapters.loadSync();
     }
+    ref.watchLocks(manga);
     final episodes = manga.getSortedFilteredChapters();
     final resume =
         resumeTargetFor(
@@ -152,6 +154,9 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
           incognito: ref.watch(incognitoModeStateProvider),
         ) ??
         firstUnreadChapterFor(manga);
+    final locked = hasUnread(manga)
+        ? lockedNextOf(manga, incognito: ref.watch(incognitoModeStateProvider))
+        : null;
     final counted = withoutTrailers(episodes);
     final watched = counted.where((c) => c.isRead ?? false).length;
     final cover = resolveCoverImage(manga, ref);
@@ -226,6 +231,7 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
                               length: length,
                               watched: watched,
                               resume: resume,
+                              locked: locked,
                               actionFocus: _actionFocus,
                               trouble: trouble == null
                                   ? null

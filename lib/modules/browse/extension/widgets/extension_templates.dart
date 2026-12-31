@@ -138,6 +138,9 @@ class TestSource extends MProvider {
   ///   `name` and `url` are required. `dateUpload` is optional: the upload
   ///   time in milliseconds since 1970, written as a String.
   ///   `scanlator` is optional: the group that released it.
+  ///   `locked` is optional, for a chapter that the reader's account cannot
+  ///   open now: "membership", "purchase", or true for any other reason. The
+  ///   app shows it gray and does not open it.
   ///
   /// Helpers for filling these in:
   /// - `parseStatus(text, statusList)` turns the status text of the website
@@ -429,7 +432,10 @@ class DefaultExtension extends MProvider {
      *     chapters: one object per chapter, or per episode for anime. name
      *     and url are required. dateUpload is optional: the upload time in
      *     milliseconds since 1970, written as a string. scanlator is
-     *     optional: the group that released it. Anime episodes can also have
+     *     optional: the group that released it. locked is optional, for a
+     *     chapter that the reader's account cannot open now: "membership",
+     *     "purchase", or true for any other reason. The app shows it gray
+     *     and does not open it. Anime episodes can also have
      *     thumbnailUrl, description, duration, downloadSize and isFiller.
      *     To get dateUpload from the website's date text, use
      *     parseDates(dates, format, locale): it takes an array of date texts,

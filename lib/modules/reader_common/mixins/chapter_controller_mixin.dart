@@ -9,6 +9,7 @@ import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/reading_day_repository.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/reader/locked_chapters.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 
 mixin ChapterControllerMixin {
@@ -38,16 +39,15 @@ mixin ChapterControllerMixin {
       i = list.indexWhere(here);
     }
     return (
-      previous: i > 0 ? list[i - 1] : null,
-      next: i >= 0 && i + 1 < list.length ? list[i + 1] : null,
+      previous: i > 0 ? _open(list[i - 1]) : null,
+      next: i < 0 ? null : _open(list.elementAtOrNull(i + 1)),
     );
   }
 
-  Chapter? chapterAfter(Chapter from) {
-    final list = getManga().getChapterListForReading(current: from);
-    final i = list.indexWhere((c) => c.id == from.id);
-    return i >= 0 && i + 1 < list.length ? list[i + 1] : null;
-  }
+  static Chapter? _open(Chapter? chapter) =>
+      chapter == null || lockOf(chapter) != null ? null : chapter;
+
+  Chapter? chapterAfter(Chapter from) => neighboursIn(getManga(), from).next;
 
   bool get listens => false;
 

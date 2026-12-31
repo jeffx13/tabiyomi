@@ -12,6 +12,7 @@ import 'package:isar_community/isar.dart';
 import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -23,6 +24,8 @@ import 'package:mangayomi/modules/title/widgets/chapter_list_tile_widget.dart';
 import 'package:mangayomi/modules/title/widgets/download_quick_menu.dart';
 import 'package:mangayomi/modules/title/widgets/read_action.dart';
 import 'package:mangayomi/modules/title/widgets/source_trouble.dart';
+import 'package:mangayomi/modules/title/tv/widgets/tv_detail_left_info.dart';
+import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
 import 'package:mangayomi/services/get_detail.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
@@ -459,6 +462,51 @@ void main() {
     expect(spinners, 1);
   });
 
+  testWidgets('on a TV Play says what is locked, and does nothing', (
+    tester,
+  ) async {
+    debugIsTvOverride = true;
+    addTearDown(() => debugIsTvOverride = null);
+    await withSource(tester, lastUpdate: DateTime.now().millisecondsSinceEpoch);
+    await tester.runAsync(
+      () => db.writeTxn(() async {
+        final manga = (await db.mangas.where().findFirst())!;
+        await db.mangas.put(manga..itemType = ItemType.anime);
+        for (final row in await db.chapters.where().findAll()) {
+          await db.chapters.put(
+            row
+              ..isRead = row.name == 'Chapter 1'
+              ..locked = row.name == 'Chapter 1'
+                  ? null
+                  : ChapterLock.membership,
+          );
+        }
+      }),
+    );
+    useScreen(tester, const Size(960, 540));
+    final manga = await tester.runAsync(() => db.mangas.where().findFirst());
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          getDetailProvider.overrideWith(
+            (ref, args) => Completer<MManga>().future,
+          ),
+        ],
+        child: testApp(MangaReaderDetail(mangaId: manga!.id!)),
+      ),
+    );
+    final play = find.ancestor(
+      of: find.text('Chapter 2  ·  Membership'),
+      matching: find.byType(TvDetailActionButton),
+    );
+    await pumpUntil(tester, () => play.evaluate().isNotEmpty);
+    final does = tester.widget<TvDetailActionButton>(play).onPressed;
+    final marks = find.byType(LockMark).evaluate().length;
+    await unmountAndClose(tester, db);
+    expect((does, marks), (null, 2));
+  });
+
   testWidgets("the TV's anime page says why a title did not load", (
     tester,
   ) async {
@@ -642,6 +690,62 @@ void main() {
     await unmountAndClose(tester, db);
     expect(selecting, before);
     expect([one, all, ...ways], [1, 1, 1, 1]);
+  });
+
+  testWidgets('a locked chapter says what it takes and leads nowhere', (
+    tester,
+  ) async {
+    await withSource(tester, lastUpdate: DateTime.now().millisecondsSinceEpoch);
+    await tester.runAsync(
+      () => db.writeTxn(() async {
+        for (final row in await db.chapters.where().findAll()) {
+          if (row.name == 'Chapter 1') continue;
+          await db.chapters.put(
+            row
+              ..locked = row.name == 'Chapter 2'
+                  ? ChapterLock.membership
+                  : ChapterLock.purchase,
+          );
+        }
+      }),
+    );
+    await open(
+      tester,
+      const Size(400, 900),
+      overrides: [
+        getDetailProvider.overrideWith(
+          (ref, args) => Completer<MManga>().future,
+        ),
+      ],
+    );
+    await pumpUntil(tester, () => find.text('Chapter 2').evaluate().isNotEmpty);
+    final row = find.widgetWithText(ChapterListTileWidget, 'Chapter 2');
+    Finder within(Type type) =>
+        find.descendant(of: row, matching: find.byType(type));
+    final said = [
+      for (final words in ['Membership', 'Buy separately'])
+        find.text(words).evaluate().length,
+      find.text('Chapter 2 · Membership').evaluate().length,
+      within(LockMark).evaluate().length,
+    ];
+    final taps = tester.widget<InkWell>(within(InkWell).first);
+    final reads = tester
+        .widget<ShioriButton>(
+          find.descendant(
+            of: find.byType(ReadActionButton),
+            matching: find.byType(ShioriButton),
+          ),
+        )
+        .onPressed;
+    await tester.longPress(find.text('Chapter 1'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('All'));
+    await tester.pump(const Duration(seconds: 1));
+    final selected = find.text('1 selected').evaluate().length;
+    await unmountAndClose(tester, db);
+    expect(said, [1, 1, 1, 1]);
+    expect((taps.onTap, taps.onLongPress, reads), (null, null, null));
+    expect(selected, 1);
   });
 
   testWidgets('a title never loaded shows why, and Retry loads it', (

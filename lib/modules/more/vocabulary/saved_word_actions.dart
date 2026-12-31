@@ -128,11 +128,7 @@ Future<void> goToPlace(BuildContext context, VocabularyWord w) async {
   if (w.cfi case final place? when place.isNotEmpty) {
     pendingPlace = (chapterId: chapter.id!, place: place);
   }
-  try {
-    await pushMangaReaderView(context: context, chapter: chapter);
-  } finally {
-    pendingPlace = null;
-  }
+  await pushMangaReaderView(context: context, chapter: chapter);
 }
 
 bool get canSpeakSaved => NovelTtsService.instance.isSupported || isIOS;
