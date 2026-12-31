@@ -10,6 +10,7 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/novel_reader/novel_reader_view.dart';
 import 'package:mangayomi/modules/novel_reader/widgets/novel_bottom_bar.dart';
+import 'package:mangayomi/modules/novel_reader/widgets/novel_reader_settings_sheet.dart';
 import 'package:mangayomi/services/get_html_content.dart';
 import 'package:mangayomi/services/keep_awake.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -20,6 +21,8 @@ import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 import '../../support/titles.dart';
+
+import 'package:shiori/shiori.dart';
 
 Future<Isar> open(WidgetTester tester, {bool downloadedOnly = false}) async {
   late Isar isar;
@@ -129,6 +132,33 @@ void main() {
     await unmountAndClose(tester, isar);
   });
 
+  testWidgets('the settings show the reading mode picked, back from another '
+      'tab', (tester) async {
+    final isar = await open(tester);
+    await tester.tapAt(const Offset(500, 300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Settings').first);
+    await tester.pumpAndSettle();
+    ReaderSettingsTab shown() => tester.widget(find.byType(ReaderSettingsTab));
+    final mode = shown().currentReaderMode!;
+    final other = find.byIcon(
+      mode.isContinuous
+          ? Symbols.auto_stories_rounded
+          : Symbols.swap_vert_rounded,
+    );
+    await tester.ensureVisible(other);
+    await tester.pumpAndSettle();
+    await tester.tap(other);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('General'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReaderSettingsTab), findsNothing);
+    await tester.tap(find.text('Reader'));
+    await tester.pumpAndSettle();
+    expect(shown().currentReaderMode!.isContinuous, !mode.isContinuous);
+    await unmountAndClose(tester, isar);
+  });
+
   testWidgets('with Downloaded only on, the next chapter follows once its '
       'download ends', (tester) async {
     final isar = await open(tester, downloadedOnly: true);
@@ -174,9 +204,7 @@ void main() {
         .position
         .jumpTo(200);
     await tester.pump(const Duration(seconds: 5));
-    await aMoment(tester);
-    await tester.pumpAndSettle();
-    expect(saved(), isNot(before));
+    await pumpUntil(tester, () => saved() != before);
     expect(isar.chapters.getSync(1)!.isBookmarked, isTrue);
 
     await unmountAndClose(tester, isar);

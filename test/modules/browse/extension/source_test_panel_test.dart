@@ -49,6 +49,24 @@ void main() {
     expect(run.result, isNotNull);
   });
 
+  testWidgets('each function has its own fields', (tester) async {
+    final code = CodeLineEditingController();
+    final run = SourceTestRun(null, code);
+    addTearDown(code.dispose);
+    addTearDown(run.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: testApp(Scaffold(body: SourceTestPanel(run: run))),
+      ),
+    );
+    expect(find.widgetWithText(TextFormField, '1'), findsWidgets);
+
+    run.select(3);
+    await tester.pumpAndSettle();
+    final url = tester.widget<TextFormField>(find.byType(TextFormField));
+    expect(url.controller!.text, run.url);
+  });
+
   testWidgets('a panel shorter than its inputs scrolls them', (tester) async {
     final code = CodeLineEditingController();
     final run = SourceTestRun(null, code);

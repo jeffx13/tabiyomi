@@ -13,6 +13,8 @@ void main() {
     expect(quoted('「行く」と言った。『本』だ。'), ['「行く」', '『本』']);
     expect(quoted('Il dit « non » et ‹ oui ›.'), ['« non »', '‹ oui ›.']);
     expect(quoted('Er rief »Halt« und ging.'), ['»Halt«']);
+    expect(quoted('Er sagte „nein“ und „doch“.'), ['„nein“', '„doch“.']);
+    expect(quoted('Powiedział „nie” i wyszedł.'), ['„nie”']);
     expect(quoted('Say "no" now'), ['"no"']);
   });
 
@@ -22,9 +24,8 @@ void main() {
     ]);
   });
 
-  test('a measure, or marks that are not quotes, start no dialogue', () {
+  test('a measure starts no dialogue', () {
     expect(quoted('A 5" pipe.'), isEmpty);
-    expect(quoted('Er sagte „nein“ und ging.'), isEmpty);
     expect(quoted('It was late.'), isEmpty);
   });
 

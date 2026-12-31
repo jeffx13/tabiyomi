@@ -16,7 +16,9 @@ String? languageOfText(String text) {
     return count('[پچژگ]') > 0 ? 'fa' : 'ar';
   }
   if (mostly(count(r'\p{Script=Devanagari}'))) return 'hi';
-  if (mostly(count(r'\p{Script=Bengali}'))) return 'as';
+  if (mostly(count(r'\p{Script=Bengali}'))) {
+    return count('[ৰৱ]') > 0 ? 'as' : 'bn';
+  }
   if (!mostly(count(r'\p{Script=Latin}'))) return null;
   final words = sample.toLowerCase().split(
     RegExp(r"[^\p{L}']+", unicode: true),

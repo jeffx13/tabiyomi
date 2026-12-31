@@ -1,9 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/modules/player/utils/player_shortcuts.dart';
 import 'package:mangayomi/modules/reader_common/mixins/reader_gestures.dart';
 import 'package:mangayomi/modules/reader_common/key_bindings.dart';
+
+import '../../support/test_db.dart';
 
 void main() {
   const ctrlB = KeyCombo(LogicalKeyboardKey.keyB, control: true);
@@ -31,6 +34,29 @@ void main() {
     expect(
       shortcutFor(defaultKeyBindings, f1, sameKindAs: ReaderShortcut.leave),
       isNull,
+    );
+  });
+
+  test('a key another action has taken is not given back by a reset', () async {
+    await openTestDb();
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.listen(keyBindingsStateProvider, (_, _) {});
+    final keys = container.read(keyBindingsStateProvider.notifier)
+      ..set(ReaderShortcut.nextPage, [ctrlB])
+      ..set(ReaderShortcut.previousChapter, [
+        defaultKeyBindings[ReaderShortcut.nextPage]!.first,
+      ]);
+    expect(keys.reset(ReaderShortcut.nextPage), ReaderShortcut.previousChapter);
+    expect(container.read(keyBindingsStateProvider)[ReaderShortcut.nextPage], [
+      ctrlB,
+    ]);
+
+    expect(keys.reset(ReaderShortcut.previousChapter), isNull);
+    expect(keys.reset(ReaderShortcut.nextPage), isNull);
+    expect(
+      encodeKeyBindings(container.read(keyBindingsStateProvider)),
+      isEmpty,
     );
   });
 

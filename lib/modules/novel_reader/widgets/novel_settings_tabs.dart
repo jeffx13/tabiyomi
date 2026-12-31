@@ -12,7 +12,7 @@ Future<void> showNovelSettings(
   BuildContext context, {
   required NovelReaderController readerController,
   required ValueNotifier<ReaderMode> readerMode,
-  required PageMode pageMode,
+  required PageMode Function() pageMode,
   required ValueChanged<ReaderMode> onReaderModeChanged,
   required ValueChanged<PageMode> onPageModeChanged,
   required ValueNotifier<bool> autoScroll,
@@ -27,12 +27,14 @@ Future<void> showNovelSettings(
     if (readAloudAvailable) Tab(text: context.l10n.book_read_aloud),
   ],
   children: [
-    ReaderSettingsTab(
-      readerController: readerController,
-      currentReaderMode: readerMode.value,
-      onReaderModeChanged: onReaderModeChanged,
-      currentPageMode: pageMode,
-      onPageModeChanged: onPageModeChanged,
+    Builder(
+      builder: (_) => ReaderSettingsTab(
+        readerController: readerController,
+        currentReaderMode: readerMode.value,
+        onReaderModeChanged: onReaderModeChanged,
+        currentPageMode: pageMode(),
+        onPageModeChanged: onPageModeChanged,
+      ),
     ),
     GeneralSettingsTab(
       autoScrollPage: autoScrollPage,

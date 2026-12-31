@@ -15,9 +15,21 @@ void main() {
       normalizeAndroidProxyAddress('10.0.0.5:9000'),
       'http://10.0.0.5:9000',
     );
+    expect(normalizeAndroidProxyAddress('10.0.0.5:80'), 'http://10.0.0.5:80');
+    expect(
+      normalizeAndroidProxyAddress('https://10.0.0.5:443/'),
+      'https://10.0.0.5:443',
+    );
     expect(
       normalizeAndroidProxyAddress('https://example.com/'),
       'https://example.com',
+    );
+  });
+
+  test('a password of digits is no port', () {
+    expect(
+      normalizeAndroidProxyAddress('user:2024@192.168.1.5'),
+      'http://user:2024@192.168.1.5:8080',
     );
   });
 

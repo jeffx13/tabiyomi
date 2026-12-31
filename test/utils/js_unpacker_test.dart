@@ -22,6 +22,14 @@ void main() {
       );
     });
 
+    test('reads base 95 indexes', () {
+      final words = List.generate(40, (i) => 'w$i').join('|');
+      expect(
+        JsUnpacker.unpackAndCombine(_packed('0 9', 95, 40, words)),
+        'w16 w25',
+      );
+    });
+
     for (final (name, script) in [
       ('empty input', ''),
       ('plain script', 'var a = 1;'),

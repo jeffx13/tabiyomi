@@ -14,6 +14,8 @@ void main() {
       languageOfText('El viaje de un niño por las montañas con su perro'),
       'es',
     );
+    expect(languageOfText('একটি ছেলের গল্প, যে গ্রাম ছেড়ে যায়।'), 'bn');
+    expect(languageOfText('এজন ল’ৰাৰ কাহিনী, যি গাঁও এৰি যায়।'), 'as');
     expect(languageOfText('Naruto Shippuden'), isNull);
   });
 }

@@ -1,9 +1,18 @@
 typedef SpeechRun = ({int start, int end, bool quoted});
 
-const _pairs = {'“': '”', '"': '"', '「': '」', '『': '』', '‹': '›', '«': '»'};
+const _pairs = {
+  '“': '”',
+  '„': '“',
+  '"': '"',
+  '「': '」',
+  '『': '』',
+  '‹': '›',
+  '«': '»',
+};
 
 final _letter = RegExp(r'[\p{L}\p{N}]', unicode: true);
 final _digit = RegExp(r'\d');
+final _highQuote = RegExp('[“”]');
 
 List<SpeechRun> dialogueRuns(String text) {
   final pairs = {..._pairs};
@@ -24,12 +33,12 @@ List<SpeechRun> dialogueRuns(String text) {
     if (open == null) {
       if (!pairs.containsKey(c)) continue;
       if (c == '"' && i > 0 && _digit.hasMatch(text[i - 1])) continue;
-      if (c == '“' && i > 0) {
-        final low = text.lastIndexOf('„', i - 1);
-        if (low >= 0 && low > text.lastIndexOf('“', i - 1)) continue;
-      }
       open = c;
       close = pairs[c];
+      // German „so“, Polish „so”
+      if (c == '„' && text.substring(i).contains(_highQuote)) {
+        close = text[text.indexOf(_highQuote, i)];
+      }
       from = i;
       depth = 1;
     } else if (c == close) {

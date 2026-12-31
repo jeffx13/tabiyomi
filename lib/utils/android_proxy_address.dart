@@ -7,7 +7,7 @@ String normalizeAndroidProxyAddress(String raw) {
   if (!address.startsWith('http')) address = 'http://$address';
   final uri = Uri.tryParse(address);
   if (uri != null &&
-      !uri.hasPort &&
+      !_port.hasMatch(address) &&
       (uri.host == 'localhost' || _ipv4.hasMatch(uri.host))) {
     return uri.replace(port: 8080).toString();
   }
@@ -28,6 +28,9 @@ bool isValidAndroidProxyAddress(String raw) {
   final address = normalizeAndroidProxyAddress(raw);
   return address.isEmpty || (Uri.tryParse(address)?.host.isNotEmpty ?? false);
 }
+
+// Uri drops a typed :80 or :443
+final _port = RegExp(r'^https?://[^/?#]*:\d+(?=[/?#]|$)');
 
 final _ipv4 = RegExp(
   r'^((25[0-5]|(2[0-4]|1[0-9]|[1-9]|)[0-9])(\.(?!$)|$)){4}$',

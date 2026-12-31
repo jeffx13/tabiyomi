@@ -62,7 +62,12 @@ class _PairingInviteDialogState extends ConsumerState<_PairingInviteDialog> {
       before,
       after,
     ) {
-      if (before != null && after == null && mounted) Navigator.pop(context);
+      if (before != null &&
+          after == null &&
+          mounted &&
+          (ModalRoute.isCurrentOf(context) ?? false)) {
+        Navigator.pop(context);
+      }
     });
 
     if (pending != null) {

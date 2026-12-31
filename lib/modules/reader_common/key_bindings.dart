@@ -288,8 +288,16 @@ class KeyBindingsState extends _$KeyBindingsState {
 
   void set(Enum action, List<KeyCombo> keys) => _save({...state, action: keys});
 
-  void reset(Enum action) =>
-      _save({...state, action: defaultKeyBindings[action]!});
+  Enum? reset(Enum action) {
+    final keys = defaultKeyBindings[action]!;
+    final others = {...state}..remove(action);
+    for (final key in keys) {
+      final taken = shortcutFor(others, key, sameKindAs: action);
+      if (taken != null) return taken;
+    }
+    set(action, keys);
+    return null;
+  }
 
   void resetAll() => _save({...defaultKeyBindings});
 

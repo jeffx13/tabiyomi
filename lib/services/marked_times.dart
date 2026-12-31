@@ -72,11 +72,20 @@ class MarkedTimes {
     }
     final guessed = series == null && length == Duration.zero;
     final key = (playing.seriesId, asked.season, series?.imdb, guessed);
-    final place = await (_places[key] ??= _placeOf(asked, length, series)
-        .onError<Object>((error, stack) {
-          _places.remove(key);
-          Error.throwWithStackTrace(error, stack);
-        }));
+    Future<_Place?> find() => _placeOf(asked, length, series);
+    final shared = _places[key];
+    var place =
+        await (shared ??
+            (_places[key] = find()
+                .then((place) {
+                  if (place == null) _places.remove(key);
+                  return place;
+                })
+                .onError<Object>((error, stack) {
+                  _places.remove(key);
+                  Error.throwWithStackTrace(error, stack);
+                })));
+    if (place == null && shared != null) place = await find();
     if (place == null) return (null, const <SkipSpan>[]);
     final (said, :whole) = await _ask(
       place.series.imdb,

@@ -1,3 +1,4 @@
+import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,9 +40,15 @@ class DiscordSettings extends ConsumerWidget {
           ShioriSwitchRow(
             title: l10n.hide_discord_rpc_incognito,
             value: hideDiscordRpcInIncognito,
-            onChanged: (v) => ref
-                .read(hideDiscordRpcInIncognitoStateProvider.notifier)
-                .set(v),
+            onChanged: (v) {
+              ref.read(hideDiscordRpcInIncognitoStateProvider.notifier).set(v);
+              if (!ref.read(incognitoModeStateProvider)) return;
+              if (v) {
+                discordRpc?.disconnect();
+              } else {
+                discordRpc?.connect(ref);
+              }
+            },
           ),
           ShioriSwitchRow(
             title: l10n.rpc_show_reading_watching_progress,

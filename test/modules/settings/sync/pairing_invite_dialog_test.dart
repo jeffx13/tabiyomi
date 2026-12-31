@@ -34,9 +34,7 @@ class _Host extends SyncHostController {
 }
 
 void main() {
-  testWidgets('an invite wrong codes closed makes way for a new one', (
-    tester,
-  ) async {
+  Future<_Host> invite(WidgetTester tester) async {
     final host = _Host();
     await tester.pumpWidget(
       ProviderScope(
@@ -44,18 +42,55 @@ void main() {
         child: testApp(
           Consumer(
             builder: (context, ref, _) => Scaffold(
-              body: TextButton(
-                onPressed: () => showPairingInvite(context, ref),
-                child: const Text('open'),
+              body: Builder(
+                builder: (page) => TextButton(
+                  onPressed: () => Navigator.push(
+                    page,
+                    MaterialPageRoute<void>(
+                      builder: (context) => Scaffold(
+                        body: TextButton(
+                          onPressed: () => showPairingInvite(context, ref),
+                          child: const Text('add'),
+                        ),
+                      ),
+                    ),
+                  ),
+                  child: const Text('open'),
+                ),
               ),
             ),
           ),
         ),
       ),
     );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
+    for (final button in ['open', 'add']) {
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+    }
     expect(find.byType(InviteQrCode), findsOneWidget);
+    return host;
+  }
+
+  for (final calledOff in [true, false]) {
+    testWidgets('an invite ${calledOff ? 'called off' : 'used'} closes alone', (
+      tester,
+    ) async {
+      final host = await invite(tester);
+      if (calledOff) {
+        await tester.tap(find.text('Cancel'));
+      } else {
+        host.closePairing();
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(InviteQrCode), findsNothing);
+      expect(find.text('add'), findsOneWidget);
+    });
+  }
+
+  testWidgets('an invite wrong codes closed makes way for a new one', (
+    tester,
+  ) async {
+    final host = await invite(tester);
     expect(find.text('New code'), findsNothing);
 
     host.wrongCodes();

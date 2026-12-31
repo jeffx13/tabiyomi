@@ -47,16 +47,11 @@ class DiscordRPC {
     await FlutterDiscordRPC.initialize(applicationId);
   }
 
-  Future<void> connect([dynamic ref]) async {
-    final enableDiscordRpc = ref != null
-        ? ref.read(enableDiscordRpcStateProvider) as bool
-        : (settingsRepository.current.enableDiscordRpc ?? true);
-    final incognitoMode = ref != null
-        ? ref.read(incognitoModeStateProvider) as bool
-        : (settingsRepository.current.incognitoMode ?? false);
-    final hideDiscordRpcInIncognito = ref != null
-        ? ref.read(hideDiscordRpcInIncognitoStateProvider) as bool
-        : (settingsRepository.current.hideDiscordRpcInIncognito ?? true);
+  Future<void> connect(dynamic ref) async {
+    final enableDiscordRpc = ref.read(enableDiscordRpcStateProvider) as bool;
+    final incognitoMode = ref.read(incognitoModeStateProvider) as bool;
+    final hideDiscordRpcInIncognito =
+        ref.read(hideDiscordRpcInIncognitoStateProvider) as bool;
     if (enableDiscordRpc && (!hideDiscordRpcInIncognito || !incognitoMode)) {
       final rpc = FlutterDiscordRPC.instance;
       if (rpc.isConnected) {
@@ -107,15 +102,10 @@ class DiscordRPC {
       (l10n) => nameOfChapter(chapter, chapter.manga.value, l10n),
     );
     final imageUrl = chapter.manga.value!.imageUrl;
-    final rpcShowTitle = ref != null
-        ? ref.read(rpcShowTitleStateProvider) as bool
-        : (settingsRepository.current.rpcShowTitle ?? true);
-    final rpcShowProgress = ref != null
-        ? ref.read(rpcShowReadingWatchingProgressStateProvider) as bool
-        : (settingsRepository.current.rpcShowReadingWatchingProgress ?? true);
-    final rpcShowCoverImage = ref != null
-        ? ref.read(rpcShowCoverImageStateProvider) as bool
-        : (settingsRepository.current.rpcShowCoverImage ?? true);
+    final rpcShowTitle = ref.read(rpcShowTitleStateProvider) as bool;
+    final rpcShowProgress =
+        ref.read(rpcShowReadingWatchingProgressStateProvider) as bool;
+    final rpcShowCoverImage = ref.read(rpcShowCoverImageStateProvider) as bool;
     await updateActivity(
       details: rpcShowTitle ? "$status $title" : "Idle",
       state: rpcShowTitle && rpcShowProgress ? chapterTitle : "-----",
@@ -157,11 +147,7 @@ class DiscordRPC {
     String? state,
     String? details,
     RPCTimestamps? timestamps,
-    RPCParty? party,
     RPCAssets? assets,
-    RPCSecrets? secrets,
-    List<RPCButton>? buttons,
-    ActivityType? activityType,
   }) async {
     if (!FlutterDiscordRPC.instance.isConnected) {
       return;
@@ -175,20 +161,8 @@ class DiscordRPC {
     if (timestamps != null) {
       activity.timestamps = timestamps;
     }
-    if (party != null) {
-      activity.party = party;
-    }
     if (assets != null) {
       activity.assets = assets;
-    }
-    if (secrets != null) {
-      activity.secrets = secrets;
-    }
-    if (buttons != null) {
-      activity.buttons = buttons;
-    }
-    if (activityType != null) {
-      activity.activityType = activityType;
     }
     await FlutterDiscordRPC.instance.setActivity(
       activity: activity.toRPCActivity(),
@@ -222,9 +196,7 @@ class RpcActivity {
   String? state;
   String? details;
   RPCTimestamps? timestamps;
-  RPCParty? party;
   RPCAssets? assets;
-  RPCSecrets? secrets;
   List<RPCButton>? buttons;
   ActivityType? activityType;
 
@@ -232,9 +204,7 @@ class RpcActivity {
     this.state,
     this.details,
     this.timestamps,
-    this.party,
     this.assets,
-    this.secrets,
     this.buttons,
     this.activityType,
   });
@@ -244,9 +214,7 @@ class RpcActivity {
       state: state,
       details: details,
       timestamps: timestamps,
-      party: party,
       assets: assets,
-      secrets: secrets,
       buttons: buttons,
       activityType: activityType,
     );

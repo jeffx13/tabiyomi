@@ -537,13 +537,14 @@ class _NovelWebViewState extends ConsumerState<NovelWebView>
   Future<void> _openSettings(PageMode pageMode) async {
     final scrolling = _autoScroll.value;
     _autoScroll.value = false;
+    var shown = pageMode;
     await showNovelSettings(
       context,
       readerController: readerController,
       readerMode: _readerModeNotifier,
-      pageMode: pageMode,
+      pageMode: () => shown,
       onReaderModeChanged: (mode) => setState(() => _readerMode = mode),
-      onPageModeChanged: (mode) => setState(() => _pageMode = mode),
+      onPageModeChanged: (mode) => setState(() => _pageMode = shown = mode),
       autoScroll: _autoScroll,
       autoScrollPage: _autoScrollPage,
       pageOffset: _pageOffset,

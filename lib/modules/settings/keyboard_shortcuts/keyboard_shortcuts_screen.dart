@@ -1,3 +1,4 @@
+import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,8 +91,17 @@ class _KeyboardShortcutsScreenState
               IconButton(
                 tooltip: l10n.reset,
                 icon: const Icon(Symbols.undo_rounded),
-                onPressed: () =>
-                    ref.read(keyBindingsStateProvider.notifier).reset(shortcut),
+                onPressed: () {
+                  final taken = ref
+                      .read(keyBindingsStateProvider.notifier)
+                      .reset(shortcut);
+                  if (taken != null) {
+                    botToast(
+                      l10n.shortcut_key_in_use(_label(taken)),
+                      tone: ShioriToastTone.warning,
+                    );
+                  }
+                },
               ),
             if (listening)
               const KeyCap('…')

@@ -71,13 +71,14 @@ void main() {
     Duration length, {
     bool offline = false,
     String? down,
+    Duration slow = Duration.zero,
   }) async {
     final (film, spans) = await MarkedTimes(
       ServiceNet(
         client: MockClient(
           (request) async => offline || request.url.host == down
               ? throw const SocketException('offline')
-              : answer(request),
+              : Future.delayed(slow, () => answer(request)),
         ),
       ),
       keptIn: kept,
@@ -151,6 +152,35 @@ void main() {
     await times(row, length);
     expect(asked, isEmpty);
   });
+
+  test(
+    'an episode the site does not know hides nothing of the others',
+    () async {
+      Chapter episode(int id, int number) {
+        final title = testManga(id: id, name: 'Dune', itemType: ItemType.anime);
+        final row = Chapter(
+          id: id * 10 + number,
+          mangaId: id,
+          name: 'Episode $number',
+        )..manga.value = title;
+        db.writeTxnSync(() {
+          db.mangas.putSync(title);
+          db.chapters.putSync(row);
+        });
+        return row;
+      }
+
+      const length = Duration(minutes: 45);
+      expect((await times(episode(7, 2), length)).$1, isNull);
+      expect((await times(episode(7, 1), length)).$1?.imdb, 'tt00');
+
+      final atOnce = await Future.wait([
+        times(episode(8, 2), length, slow: const Duration(milliseconds: 100)),
+        times(episode(8, 1), length),
+      ]);
+      expect([for (final (found, _) in atOnce) found?.imdb], [null, 'tt00']);
+    },
+  );
 
   test('a longer cut of a film is found, and ends later', () async {
     final (found, spans) = await times(film(2), const Duration(minutes: 184));

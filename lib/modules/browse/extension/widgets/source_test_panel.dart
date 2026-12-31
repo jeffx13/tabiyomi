@@ -44,6 +44,7 @@ class SourceTestPanel extends ConsumerWidget {
         ),
         if (run.serviceIndex <= 2)
           _TestField(
+            key: const ValueKey('page'),
             label: l10n.code_page,
             hint: "1",
             icon: Symbols.numbers_rounded,
@@ -53,6 +54,7 @@ class SourceTestPanel extends ConsumerWidget {
           ),
         if (run.serviceIndex == 2)
           _TestField(
+            key: const ValueKey('query'),
             label: l10n.code_query,
             hint: "one piece",
             icon: Symbols.search_rounded,
@@ -61,6 +63,7 @@ class SourceTestPanel extends ConsumerWidget {
           ),
         if (run.serviceIndex >= 3 && run.serviceIndex <= 6)
           _TestField(
+            key: const ValueKey('url'),
             label: l10n.code_url,
             hint: "https://…",
             icon: Symbols.link_rounded,
@@ -70,6 +73,7 @@ class SourceTestPanel extends ConsumerWidget {
           ),
         if (run.serviceIndex == 7)
           _TestField(
+            key: const ValueKey('html'),
             label: l10n.code_html,
             hint: "<p>Text</p>",
             icon: Symbols.code_rounded,
@@ -251,6 +255,7 @@ IconData _serviceIcon(int index) => switch (index) {
 
 class _TestField extends StatefulWidget {
   const _TestField({
+    super.key,
     required this.label,
     required this.hint,
     required this.icon,
