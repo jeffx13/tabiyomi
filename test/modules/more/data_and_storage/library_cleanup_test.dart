@@ -160,6 +160,11 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
+    expect(find.text('Remove 1 title and its history?'), findsOneWidget);
+    expect(
+      find.text('2 titles you only opened before go too, with their history.'),
+      findsOneWidget,
+    );
     await tester.tap(find.byType(ShioriSwitchRow));
     await tester.pumpAndSettle();
     await _remove(tester, () => _titles().length == 1);
@@ -374,6 +379,14 @@ void main() {
             link: 'Books/$id',
             isLocalArchive: true,
           ),
+        testManga(
+          id: 3,
+          name: 'Title 3',
+          source: 'local',
+          link: 'Books/3',
+          favorite: false,
+          isLocalArchive: true,
+        ),
       ]),
     );
     final base = Platform.isIOS ? directory.path : '${directory.path}/Tabiyomi';
@@ -385,9 +398,10 @@ void main() {
     await _pumpRows(tester);
     await tester.tap(find.text('Local titles'));
     await tester.pumpAndSettle();
+    expect(find.text('Remove 2 titles from the library?'), findsOneWidget);
     await _remove(tester, () => !copy(1).existsSync());
 
-    expect(_titles(), {2});
+    expect(_titles(), {2, 3});
     expect(copy(1).existsSync(), isFalse);
     expect(copy(2).existsSync(), isTrue);
   });

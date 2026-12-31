@@ -118,21 +118,24 @@ String _pageOf(Chapter chapter) => switch (chapter.manga.value!.itemType) {
 };
 
 VoidCallback _takeBack() {
-  final (word, tapped, voice, copy) = (
+  final (word, tapped, voice, copy, paused) = (
     pendingPlace,
     tappedPlace,
     pendingReadAloud,
     AnimePlayerSessionMixin.startsAt,
+    AnimePlayerSessionMixin.opensPaused,
   );
   pendingPlace = null;
   tappedPlace = null;
   pendingReadAloud = null;
   AnimePlayerSessionMixin.startsAt = null;
+  AnimePlayerSessionMixin.opensPaused = null;
   return () {
     pendingPlace ??= word;
     tappedPlace ??= tapped;
     pendingReadAloud ??= voice;
     AnimePlayerSessionMixin.startsAt ??= copy;
+    AnimePlayerSessionMixin.opensPaused ??= paused;
   };
 }
 

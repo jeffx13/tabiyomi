@@ -1888,6 +1888,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get create_backup => 'Backup erstellen';
 
   @override
+  String get backup_contents => 'Inhalt des Backups';
+
+  @override
   String get backup_now_without_keys =>
       'Alles außer Schlüsseln und Anmeldungen';
 
@@ -2476,9 +2479,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get storage_cache => 'Cache';
-
-  @override
-  String get downloads_largest_first => 'Nach Titel, die größten zuerst';
 
   @override
   String get cache_cleared => 'Cache gelöscht';
@@ -3439,7 +3439,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Dadurch werden die Titel aus lokalen Ordnern und Archiven aus deiner Bibliothek entfernt. Titel aus Ordnern behalten ihren Lesefortschritt und kommen beim nächsten Scan nicht zurück. Importierte Titel werden mitsamt den Kopien ihrer Dateien in der App entfernt; Dateien in deinen Ordnern bleiben erhalten.';
+      'Dadurch werden die Titel aus lokalen Ordnern und Archiven aus deiner Bibliothek entfernt. Titel aus Ordnern behalten ihren Verlauf und Lesefortschritt und kommen beim nächsten Scan nicht zurück. Importierte Titel werden mitsamt Verlauf und den Kopien ihrer Dateien in der App entfernt; Dateien in deinen Ordnern bleiben erhalten.';
 
   @override
   String get custom => 'Benutzerdefiniert';
@@ -6055,19 +6055,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get group_cleanup => 'Aufräumen';
 
   @override
-  String remove_entries_confirm(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other:
-          '$n Titel samt Verlauf entfernen? Das lässt sich nicht rückgängig machen.',
-      one:
-          '$n Titel samt Verlauf entfernen? Das lässt sich nicht rückgängig machen.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String remove_titles_confirm(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -6079,8 +6066,32 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String remove_from_library_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n Titel aus der Bibliothek entfernen?',
+      one: '$n Titel aus der Bibliothek entfernen?',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get removed_titles_note =>
       'Die Zeit, die du mit ihnen verbracht hast, bleibt in den Statistiken. Zurücksetzen bringt alles zurück, nur gelöschte Dateien nicht.';
+
+  @override
+  String opened_titles_go_too(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          'Auch $n Titel, die du nur geöffnet hattest, werden samt Verlauf entfernt.',
+      one:
+          'Auch $n Titel, den du nur geöffnet hattest, wird samt Verlauf entfernt.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String n_titles_removed(int n) {
@@ -7661,6 +7672,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get downloads_deleted => 'Downloads gelöscht';
+
+  @override
+  String get downloads_by_title => 'Nach Titel';
 
   @override
   String get local_folders_read => 'Lokale Ordner neu eingelesen';
@@ -10717,9 +10731,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get lock_file_gone => 'Die Datei ist nicht mehr da';
-
-  @override
-  String get lock_sound_taken => 'Eine andere App hat den Ton übernommen';
 
   @override
   String try_server(String server) {

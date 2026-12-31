@@ -45,7 +45,10 @@ class LibraryCleanupRows extends ConsumerWidget {
           onTap: () => _wipe(
             context,
             ref,
-            mangaRepository.getBySourceLocalOrArchive(),
+            [
+              for (final manga in mangaRepository.getBySourceLocalOrArchive())
+                if ((manga.favorite ?? false) || manga.isImported) manga,
+            ],
             message: l10n.clear_local_library_msg,
             offerFiles: false,
             keepFolderRecords: true,
@@ -76,11 +79,13 @@ Future<void> _clearLibrary(BuildContext context, WidgetRef ref) async {
     ],
   );
   if (types == null || types.isEmpty || !context.mounted) return;
+  final mangas = mangaRepository.getByItemTypeNames(types);
   await _wipe(
     context,
     ref,
-    mangaRepository.getByItemTypeNames(types),
+    mangas,
     safetyCopy: true,
+    openedOnly: mangas.where((manga) => !(manga.favorite ?? false)).length,
   );
 }
 
@@ -93,6 +98,7 @@ Future<void> _wipe(
   bool offerFiles = true,
   bool keepFolderRecords = false,
   bool hereOnly = false,
+  int openedOnly = 0,
 }) async {
   final l10n = context.l10n;
   if (mangas.isEmpty) {
@@ -107,14 +113,15 @@ Future<void> _wipe(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, setState) => ShioriDialog(
-        title: safetyCopy
-            ? l10n.remove_titles_confirm(mangas.length)
-            : l10n.remove_entries_confirm(mangas.length),
+        title: keepFolderRecords
+            ? l10n.remove_from_library_confirm(mangas.length)
+            : l10n.remove_titles_confirm(mangas.length - openedOnly),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: ShioriSpace.s8,
           children: [
+            if (openedOnly > 0) Text(l10n.opened_titles_go_too(openedOnly)),
             if (message ?? (safetyCopy ? l10n.removed_titles_note : null)
                 case final text?)
               Text(text),

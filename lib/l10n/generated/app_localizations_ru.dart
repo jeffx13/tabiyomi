@@ -1918,6 +1918,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get create_backup => 'Создать резервную копию';
 
   @override
+  String get backup_contents => 'Содержимое резервной копии';
+
+  @override
   String get backup_now_without_keys => 'Всё, кроме ключей и входов';
 
   @override
@@ -2502,9 +2505,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get storage_cache => 'Кэш';
-
-  @override
-  String get downloads_largest_first => 'По тайтлам, сначала самые большие';
 
   @override
   String get cache_cleared => 'Кэш очищен';
@@ -3481,7 +3481,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Тайтлы из локальных папок и архивов будут убраны из библиотеки. Прогресс чтения тайтлов из папок сохраняется, и следующее сканирование не добавит их снова. Импортированные тайтлы удаляются вместе с копиями их файлов, хранящимися в приложении; файлы в ваших папках останутся.';
+      'Тайтлы из локальных папок и архивов будут убраны из библиотеки. История и прогресс чтения тайтлов из папок сохраняются, и следующее сканирование не добавит их снова. Импортированные тайтлы удаляются вместе с историей и копиями их файлов, хранящимися в приложении; файлы в ваших папках останутся.';
 
   @override
   String get custom => 'Пользовательский';
@@ -6062,17 +6062,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get group_cleanup => 'Очистка';
 
   @override
-  String remove_entries_confirm(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'Убрать тайтлов: $n вместе с историей? Отменить это нельзя.',
-      one: 'Убрать тайтлов: $n вместе с историей? Отменить это нельзя.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String remove_titles_confirm(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -6084,8 +6073,32 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String remove_from_library_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Убрать тайтлов из библиотеки: $n?',
+      one: 'Убрать тайтлов из библиотеки: $n?',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get removed_titles_note =>
       'Потраченное на них время останется в статистике. Откат вернёт всё, кроме удалённых файлов.';
+
+  @override
+  String opened_titles_go_too(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          'Вместе с историей удалятся и тайтлы, которые вы только открывали: $n.',
+      one:
+          'Вместе с историей удалятся и тайтлы, которые вы только открывали: $n.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String n_titles_removed(int n) {
@@ -7682,6 +7695,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get downloads_deleted => 'Загрузки удалены';
+
+  @override
+  String get downloads_by_title => 'По тайтлам';
 
   @override
   String get local_folders_read => 'Локальные папки перечитаны';
@@ -10858,9 +10874,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get lock_file_gone => 'Файла больше нет';
-
-  @override
-  String get lock_sound_taken => 'Звук занят другим приложением';
 
   @override
   String try_server(String server) {

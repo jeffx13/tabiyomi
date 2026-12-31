@@ -25,6 +25,7 @@ import 'package:mangayomi/providers/tab_bar_style_provider.dart';
 import 'package:mangayomi/repositories/db.dart' as app;
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/sleep_timer.dart';
+import 'package:mangayomi/utils/plays_on.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
@@ -99,6 +100,29 @@ SpokenBook _book(
 }
 
 Future<void> settle() => Future<void>.delayed(Duration.zero);
+
+class _OtherBook extends ChangeNotifier implements PlaysOn {
+  _OtherBook(this.episode);
+
+  @override
+  final Chapter episode;
+  @override
+  String? get part => 'The harbor';
+  @override
+  double? get progress => 0.5;
+  @override
+  bool get playing => true;
+  @override
+  bool get loading => false;
+  @override
+  String? get notice => null;
+  @override
+  void toggle() {}
+  @override
+  void skipBack() {}
+  @override
+  void end({bool save = true}) => playsOn.value = null;
+}
 
 void main() {
   FlutterSecureStorage.setMockInitialValues({});
@@ -611,6 +635,39 @@ void main() {
     title.add(null);
     await tester.pumpAndSettle();
     expect(tts().state, TtsState.stopped);
+    expect(find.byType(InkWell), findsNothing);
+  });
+
+  testWidgets('Stop on the bar of a book leaves no voice it had paused', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) =>
+              const Scaffold(bottomNavigationBar: ListeningBar()),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: providers,
+        child: testRouterApp(router),
+      ),
+    );
+    unawaited(start(novel, 1));
+    await tester.pumpAndSettle();
+    voice().detach(reader);
+    unawaited(tts().pause());
+    playsOn.value = _OtherBook(novel.rows.first);
+    await tester.pumpAndSettle();
+    expect(find.text('The harbor'), findsOne);
+
+    await tester.tap(find.byTooltip('Stop'));
+    await tester.pumpAndSettle();
+    expect(playsOn.value, isNull);
     expect(find.byType(InkWell), findsNothing);
   });
 

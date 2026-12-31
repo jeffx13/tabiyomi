@@ -86,8 +86,11 @@ class UpdateErrorsNotifier extends Notifier<List<UpdateError>> {
     _persist();
   }
 
-  void clear() {
-    state = [];
+  void clear(Set<int> mangaIds) {
+    state = [
+      for (final e in state)
+        if (!mangaIds.contains(e.mangaId)) e,
+    ];
     _persist();
   }
 

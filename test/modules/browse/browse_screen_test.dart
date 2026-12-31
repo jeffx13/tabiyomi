@@ -1,5 +1,3 @@
-import 'package:mangayomi/modules/tracker_library/discover_view.dart';
-import 'package:mangayomi/modules/tracker_library/my_lists_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -149,13 +147,21 @@ void main() {
     );
 
     await tester.flingFrom(const Offset(50, 600), const Offset(250, 0), 900);
-    await waitFor(tester, find.byType(MyListsView).hitTestable());
+    await waitFor(tester, shown('Demo manga'));
     expect(container.read(currentKindProvider), ItemType.manga);
-    await tester.flingFrom(const Offset(50, 600), const Offset(250, 0), 900);
-    await waitFor(tester, find.byType(DiscoverView).hitTestable());
-    await tester.flingFrom(const Offset(50, 600), const Offset(250, 0), 900);
+    await tester.flingFrom(const Offset(340, 600), const Offset(-250, 0), 900);
     await waitFor(tester, listed);
     expect(container.read(currentKindProvider), ItemType.manga);
+
+    for (final (y, kind) in [
+      (field.dy, ItemType.anime),
+      (manga.dy, ItemType.novel),
+    ]) {
+      await tester.flingFrom(Offset(340, y), const Offset(-250, 0), 900);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(container.read(currentKindProvider), kind);
+      expect(find.byType(ExtensionScreen).hitTestable(), findsOneWidget);
+    }
   });
 
   onPage('the parts change by a tap and stay from kind to kind', (

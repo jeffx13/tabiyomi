@@ -407,7 +407,8 @@ class _SleepPanelState extends ConsumerState<SleepPanel> {
                   dark: c.ink3,
                   glow: on ? 0.3 : 0.12,
                 ),
-                overlayShape: SliderComponentShape.noOverlay,
+                overlayShape: const RoundSliderOverlayShape(),
+                overlayColor: Colors.transparent,
                 activeTrackColor: on
                     ? c.accent
                     : c.accent.withValues(alpha: 0.5),
@@ -431,6 +432,7 @@ class _SleepPanelState extends ConsumerState<SleepPanel> {
                   max: _stops.length - 1,
                   value: left,
                   secondaryTrackValue: set,
+                  allowedInteraction: shioriSliderInteraction,
                   onChanged: (at) => setState(() => _dragged = at.round()),
                   onChangeEnd: (at) {
                     setState(() => _dragged = null);
@@ -574,6 +576,23 @@ class _Box extends StatelessWidget {
 
 class _SleepTrack extends RoundedRectSliderTrackShape {
   const _SleepTrack();
+
+  @override
+  Rect getPreferredRect({
+    required RenderBox parentBox,
+    Offset offset = Offset.zero,
+    required SliderThemeData sliderTheme,
+    bool isEnabled = false,
+    bool isDiscrete = false,
+  }) => super.getPreferredRect(
+    parentBox: parentBox,
+    offset: offset,
+    sliderTheme: sliderTheme.copyWith(
+      overlayShape: SliderComponentShape.noOverlay,
+    ),
+    isEnabled: isEnabled,
+    isDiscrete: isDiscrete,
+  );
 
   @override
   void paint(

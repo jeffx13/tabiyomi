@@ -1883,6 +1883,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get create_backup => 'Create backup';
 
   @override
+  String get backup_contents => 'Backup contents';
+
+  @override
   String get backup_now_without_keys => 'Everything but keys and sign-ins';
 
   @override
@@ -2464,9 +2467,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storage_cache => 'Cache';
-
-  @override
-  String get downloads_largest_first => 'By title, the largest first';
 
   @override
   String get cache_cleared => 'Cache cleared';
@@ -3418,7 +3418,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'This removes the titles of local folders and archives from your library. Folder titles keep their reading progress and are not added back by the next scan. Imported titles are removed along with the app\'s copies of their files; files in your folders stay.';
+      'This removes the titles of local folders and archives from your library. Folder titles keep their history and reading progress and are not added back by the next scan. Imported titles are removed along with their history and the app\'s copies of their files; files in your folders stay.';
 
   @override
   String get custom => 'Custom';
@@ -6003,17 +6003,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get group_cleanup => 'Clean up';
 
   @override
-  String remove_entries_confirm(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'Remove $n titles and their history? This can\'t be undone.',
-      one: 'Remove 1 title and its history? This can\'t be undone.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String remove_titles_confirm(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -6025,8 +6014,30 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String remove_from_library_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Remove $n titles from the library?',
+      one: 'Remove 1 title from the library?',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get removed_titles_note =>
       'The time you spent on them stays in Statistics. Rolling back brings everything back except deleted files.';
+
+  @override
+  String opened_titles_go_too(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n titles you only opened before go too, with their history.',
+      one: '1 title you only opened before goes too, with its history.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String n_titles_removed(int n) {
@@ -7590,6 +7601,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get downloads_deleted => 'Downloads deleted';
+
+  @override
+  String get downloads_by_title => 'By title';
 
   @override
   String get local_folders_read => 'Local folders read again';
@@ -10629,9 +10643,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lock_file_gone => 'The file is gone';
-
-  @override
-  String get lock_sound_taken => 'Another app took the sound';
 
   @override
   String try_server(String server) {

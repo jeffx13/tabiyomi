@@ -56,6 +56,8 @@ object NowPlaying {
     private var playing = false
     private var video = false
 
+    private var remote = false
+
     private var speech = true
     private var artworkKey: String? = null
     private var artwork: Bitmap? = null
@@ -147,8 +149,9 @@ object NowPlaying {
         val duration = (args["duration"] as? Double)?.takeIf { it > 0 }
         val rate = args["rate"] as? Double ?: 0.0
         playing = rate > 0
+        remote = args["remote"] == true
         if (!playing) stopped = true
-        val cutOff = (!focused || lostForNow) && !stopped &&
+        val cutOff = !remote && (!focused || lostForNow) && !stopped &&
             SystemClock.uptimeMillis() - lostAt < STOP_MS
         val speech = !video || args["sound"] == true
         if (speech != this.speech) {
@@ -361,6 +364,7 @@ object NowPlaying {
     }
 
     private fun takeAudio() {
+        if (remote) return giveAudioBack()
         if (focused && !lostForNow) return
         lostForNow = false
         val answer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/utils/image_bytes.dart';
@@ -32,29 +34,33 @@ void showMangaCoverViewer(
         backgroundColor: Colors.transparent,
         body: Stack(
           children: [
-            GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: PhotoViewGallery.builder(
-                backgroundDecoration: const BoxDecoration(
-                  color: Colors.transparent,
+            _PullDownToClose(
+              builder: (zoom) => GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: PhotoViewGallery.builder(
+                  backgroundDecoration: const BoxDecoration(
+                    color: Colors.transparent,
+                  ),
+                  itemCount: 1,
+                  builder: (context, index) {
+                    return PhotoViewGalleryPageOptions(
+                      imageProvider: imageProvider,
+                      minScale: PhotoViewComputedScale.contained,
+                      maxScale: 2.0,
+                      scaleStateController: zoom,
+                    );
+                  },
+                  loadingBuilder: (context, event) {
+                    return const ShioriLoading();
+                  },
                 ),
-                itemCount: 1,
-                builder: (context, index) {
-                  return PhotoViewGalleryPageOptions(
-                    imageProvider: imageProvider,
-                    minScale: PhotoViewComputedScale.contained,
-                    maxScale: 2.0,
-                  );
-                },
-                loadingBuilder: (context, event) {
-                  return const ShioriLoading();
-                },
               ),
             ),
             Positioned(
               bottom: 0,
               right: 0,
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Flexible(
@@ -304,4 +310,103 @@ class _Bar extends StatelessWidget {
       child: child,
     ),
   );
+}
+
+class _PullDownToClose extends StatefulWidget {
+  const _PullDownToClose({required this.builder});
+
+  final Widget Function(PhotoViewScaleStateController zoom) builder;
+
+  @override
+  State<_PullDownToClose> createState() => _PullDownToCloseState();
+}
+
+class _PullDownToCloseState extends State<_PullDownToClose> {
+  static const _away = ShioriSpace.s48 + ShioriSpace.s24, _flick = 700.0;
+
+  final _zoom = PhotoViewScaleStateController();
+  Offset _pull = Offset.zero;
+
+  Offset? _from;
+
+  @override
+  void dispose() {
+    _zoom.dispose();
+    super.dispose();
+  }
+
+  void _letGo(double speed) {
+    if (speed > _flick || _pull.dy > _away && speed > -_flick) {
+      Navigator.pop(context);
+    } else {
+      setState(() => _pull = Offset.zero);
+    }
+    _from = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final height = MediaQuery.sizeOf(context).height;
+    final still = ShioriMotion.reducedOf(context);
+    return RawGestureDetector(
+      gestures: {
+        _PullDown: GestureRecognizerFactoryWithHandlers<_PullDown>(
+          _PullDown.new,
+          (pull) => pull
+            ..zoomed = (() => _zoom.scaleState != PhotoViewScaleState.initial)
+            ..pulling = (() => _from != null)
+            ..onStart = ((details) =>
+                setState(() => _from = details.globalPosition))
+            ..onUpdate = (details) {
+              final by = details.globalPosition - _from!;
+              setState(() => _pull = Offset(by.dx, math.max(0, by.dy)));
+            }
+            ..onEnd = ((details) => _letGo(details.velocity.pixelsPerSecond.dy))
+            ..onCancel = () {
+              if (_from != null) _letGo(0);
+            },
+        ),
+      },
+      child: TweenAnimationBuilder<Offset>(
+        tween: Tween(end: _pull),
+        duration: _from != null
+            ? Duration.zero
+            : ShioriMotion.of(context, ShioriMotion.standard),
+        curve: ShioriMotion.standardCurve,
+        builder: (context, pull, child) {
+          final far = (pull.dy / height).clamp(0.0, 1.0);
+          return Transform.translate(
+            offset: pull,
+            child: Transform.scale(
+              scale: still ? 1 : 1 - far / 2,
+              child: Opacity(opacity: 1 - far, child: child),
+            ),
+          );
+        },
+        child: widget.builder(_zoom),
+      ),
+    );
+  }
+}
+
+class _PullDown extends VerticalDragGestureRecognizer {
+  late bool Function() zoomed, pulling;
+  final _fingers = <int>{};
+
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      !zoomed() && !pulling() && super.isPointerAllowed(event);
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    _fingers.add(event.pointer);
+    if (_fingers.length > 1) resolve(GestureDisposition.rejected);
+  }
+
+  @override
+  void stopTrackingPointer(int pointer) {
+    _fingers.remove(pointer);
+    super.stopTrackingPointer(pointer);
+  }
 }

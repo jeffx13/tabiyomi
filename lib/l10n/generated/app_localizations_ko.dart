@@ -1796,6 +1796,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get create_backup => '백업 생성';
 
   @override
+  String get backup_contents => '백업 내용';
+
+  @override
   String get backup_now_without_keys => '키와 로그인 정보를 제외한 전체';
 
   @override
@@ -2364,9 +2367,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get storage_cache => '캐시';
-
-  @override
-  String get downloads_largest_first => '작품별로 큰 것부터';
 
   @override
   String get cache_cleared => '캐시 지워짐';
@@ -3242,7 +3242,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      '로컬 폴더와 압축 파일의 작품이 보관함에서 제거됩니다. 폴더의 작품은 읽기 진행 상황이 유지되며 다음 스캔에서 다시 추가되지 않습니다. 가져온 작품은 앱에 저장된 파일 사본과 함께 삭제됩니다. 폴더에 있는 파일은 그대로 남습니다.';
+      '로컬 폴더와 압축 파일의 작품이 보관함에서 제거됩니다. 폴더의 작품은 기록과 읽기 진행 상황이 유지되며 다음 스캔에서 다시 추가되지 않습니다. 가져온 작품은 기록과 앱에 저장된 파일 사본과 함께 삭제됩니다. 폴더에 있는 파일은 그대로 남습니다.';
 
   @override
   String get custom => '사용자 정의';
@@ -5568,18 +5568,23 @@ class AppLocalizationsKo extends AppLocalizations {
   String get group_cleanup => '정리';
 
   @override
-  String remove_entries_confirm(int n) {
-    return '작품 $n개와 그 기록을 삭제할까요? 되돌릴 수 없습니다.';
-  }
-
-  @override
   String remove_titles_confirm(int n) {
     return '작품 $n개와 그 기록을 삭제할까요?';
   }
 
   @override
+  String remove_from_library_confirm(int n) {
+    return '작품 $n개를 보관함에서 제거할까요?';
+  }
+
+  @override
   String get removed_titles_note =>
       '감상한 시간은 통계에 남습니다. 롤백하면 삭제한 파일을 제외하고 모두 되돌아옵니다.';
+
+  @override
+  String opened_titles_go_too(int n) {
+    return '열어 보기만 한 작품 $n개도 기록과 함께 삭제됩니다.';
+  }
 
   @override
   String n_titles_removed(int n) {
@@ -7092,6 +7097,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get downloads_deleted => '다운로드를 삭제했습니다';
+
+  @override
+  String get downloads_by_title => '작품별';
 
   @override
   String get local_folders_read => '로컬 폴더를 다시 읽었습니다';
@@ -9960,9 +9968,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get lock_file_gone => '파일이 없어졌습니다';
-
-  @override
-  String get lock_sound_taken => '다른 앱이 소리를 가져갔습니다';
 
   @override
   String try_server(String server) {

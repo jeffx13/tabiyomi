@@ -140,24 +140,17 @@ class SourceRepository {
       getAddedByItemType(itemType)
           .any((s) => !(s.isActive ?? true) && sourceRunsHere(s));
 
-  List<Source> getUsableByItemType(
-    ItemType itemType, {
-    bool pinnedOnly = false,
-  }) => getAddedByItemType(itemType)
-      .where(
-        (s) =>
-            (s.isActive ?? true) &&
-            (!pinnedOnly || (s.isPinned ?? false)) &&
-            sourceRunsHere(s),
-      )
-      .sortedBy(
-        (s) =>
-            '${s.isPinned ?? false
-                ? 0
-                : s.lastUsed ?? false
-                ? 1
-                : 2}${s.name?.toLowerCase()}',
-      );
+  List<Source> getUsableByItemType(ItemType itemType) =>
+      getAddedByItemType(itemType)
+          .where((s) => (s.isActive ?? true) && sourceRunsHere(s))
+          .sortedBy(
+            (s) =>
+                '${s.isPinned ?? false
+                    ? 0
+                    : s.lastUsed ?? false
+                    ? 1
+                    : 2}${s.name?.toLowerCase()}',
+          );
 
   List<Source> getAddedByItemType(ItemType itemType) =>
       isar.sources.where().itemTypeIsAddedEqualTo(itemType, true).findAllSync();

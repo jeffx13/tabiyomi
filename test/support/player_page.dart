@@ -18,6 +18,7 @@ import 'package:mangayomi/modules/player/anime_player_view.dart';
 import 'package:mangayomi/modules/player/utils/player_setup.dart';
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
+import 'package:mangayomi/modules/player/widgets/player_route.dart';
 import 'package:mangayomi/providers/danmaku_provider.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/router/router.dart';
@@ -315,7 +316,7 @@ class PlayerPage {
         ),
         GoRoute(
           path: '/animePlayerView',
-          pageBuilder: (_, state) => transitionPage(
+          pageBuilder: (_, state) => playerPage(
             key: state.pageKey,
             child: AnimePlayerView(
               key: ValueKey('animePlayer-${state.extra}'),

@@ -298,6 +298,7 @@ class _ChannelSlider extends StatelessWidget {
                 ),
                 child: Slider(
                   value: value,
+                  allowedInteraction: shioriSliderInteraction,
                   min: min,
                   max: max,
                   semanticFormatterCallback: spoken,

@@ -33,6 +33,14 @@ extension UIApplication {
       .flatMap(\.windows)
       .first(where: \.isKeyWindow)
   }
+
+  var foremostController: UIViewController? {
+    var front = foremostWindow?.rootViewController
+    while let shown = front?.presentedViewController, !shown.isBeingDismissed {
+      front = shown
+    }
+    return front
+  }
 }
 
 @main

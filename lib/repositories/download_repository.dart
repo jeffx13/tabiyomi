@@ -45,8 +45,8 @@ class DownloadRepository {
       .isDownloadEqualTo(true)
       .count();
 
-  Stream<List<Download>> watchDownloaded() =>
-      isar.downloads.where().isDownloadEqualTo(true).live();
+  Stream<List<Download>> watchDownloaded({Duration pace = Duration.zero}) =>
+      isar.downloads.where().isDownloadEqualTo(true).live(pace: pace);
 
   Stream<void> watchDownloadedChanges() => dbWriteQueue.heard(
     isar.downloads.where().isDownloadEqualTo(true).watchLazy(),

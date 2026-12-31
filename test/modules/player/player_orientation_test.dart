@@ -413,6 +413,30 @@ void main() {
     expectShown(phone, fullscreen: false);
   });
 
+  _journey('stood up by the pill, it stays so in the next episode until the '
+      'next turn', (tester) async {
+    final phone = await start(tester);
+    await phone.turn(sideways: true);
+    await tap(phone, 'pill');
+    expectShown(phone, fullscreen: false);
+    ReaderChapterNavigation.markNavigatingToChapter();
+    addTearDown(ReaderChapterNavigation.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          forceLandscapePlayerStateProvider.overrideWithBuild((_, _) => false),
+        ],
+        child: const MaterialApp(home: _Player(key: ValueKey('next'))),
+      ),
+    );
+    await phone.settle();
+    expectShown(phone, fullscreen: false);
+    await phone.turn(sideways: false);
+    await phone.turn(sideways: true);
+    expectShown(phone, fullscreen: true);
+    ReaderChapterNavigation.reset();
+  });
+
   _journey('fullscreen taken back after a turn ended it stays', (tester) async {
     final phone = await start(tester);
     await phone.turn(sideways: true);

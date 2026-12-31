@@ -445,6 +445,7 @@ class _FontSizeRow extends ConsumerWidget {
           Expanded(
             child: Slider(
               value: size.clamp(50, 300).toDouble(),
+              allowedInteraction: shioriSliderInteraction,
               min: 50,
               max: 300,
               semanticFormatterCallback: (v) => '${v.round()}%',

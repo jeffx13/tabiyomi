@@ -96,11 +96,7 @@ final class LocalDirectories: NSObject, UIDocumentPickerDelegate, UIAdaptivePres
     picker.delegate = self
     picker.presentationController?.delegate = self
     localDirectoryPickerController = picker
-    var presenter = UIApplication.shared.foremostWindow?.rootViewController
-    while let shown = presenter?.presentedViewController, !shown.isBeingDismissed {
-      presenter = shown
-    }
-    guard let presenter else {
+    guard let presenter = UIApplication.shared.foremostController else {
       localDirectoryPickerResult = nil
       localDirectoryPickerController = nil
       result(FlutterError(

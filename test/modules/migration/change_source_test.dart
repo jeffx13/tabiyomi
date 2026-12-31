@@ -10,6 +10,7 @@ import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/modules/migration/change_source_screen.dart';
@@ -146,6 +147,30 @@ void main() {
     final before = asked;
     await tester.tap(find.text(l10n.retry));
     await pumpUntil(tester, () => asked > before, what: 'the source again');
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('every source is asked, with only pinned ones searched too', (
+    tester,
+  ) async {
+    final manga = seed(['Unpinned']);
+    db.writeTxnSync(
+      () => db.settings.putSync(Settings()..onlyIncludePinnedSources = true),
+    );
+    var asked = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          searchProvider.overrideWith((ref, args) async {
+            asked++;
+            return MPages(list: []);
+          }),
+        ],
+        child: testApp(ChangeSourceScreen(manga: manga)),
+      ),
+    );
+    await pumpUntil(tester, () => asked > 0, what: 'the source to be asked');
     await unmountAndClose(tester, db);
   });
 

@@ -26,6 +26,8 @@ import '../../support/test_app.dart';
 void main() {
   late _Player player;
   late double brightness, volume;
+
+  Duration? bookDragged;
   late ValueNotifier<BoxFit> fit;
 
   Future<void> show(
@@ -35,6 +37,7 @@ void main() {
     Size screen = const Size(800, 400),
     PlatformPlayer? mpv,
     Widget over = const SizedBox.shrink(),
+    bool sound = false,
   }) async {
     useScreen(tester, screen);
     player = _Player()..platform = mpv;
@@ -88,6 +91,12 @@ void main() {
                   fit: fit,
                   isLocked: isLocked ?? ValueNotifier(false),
                   scrubPreview: scrubPreview,
+                  soundPage: sound
+                      ? (_, _, _, {locked = false, dragged}) {
+                          bookDragged = dragged;
+                          return const SizedBox();
+                        }
+                      : null,
                 ),
                 over,
               ],
@@ -446,6 +455,47 @@ void main() {
     expect(brightness, closeTo(0.35, 0.01));
     await swipe(tester, const Offset(600, 300), const Offset(0, -100));
     expect(volume, closeTo(0.25, 0.01));
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('a swipe over a book is said by its timeline alone', (
+    tester,
+  ) async {
+    await show(tester, sound: true, screen: const Size(393, 852));
+    player.state = player.state.copyWith(
+      position: const Duration(minutes: 10),
+      duration: const Duration(hours: 5),
+    );
+    Finder said(String words) => find.ancestor(
+      of: find.textContaining(words),
+      matching: find.byWidgetPredicate(
+        (w) => w is AnimatedOpacity && w.opacity == 1,
+      ),
+    );
+    final finger = await tester.startGesture(const Offset(100, 300));
+    for (var i = 0; i < 4; i++) {
+      await finger.moveBy(const Offset(50, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(bookDragged, greaterThan(const Duration(minutes: 10)));
+    expect(said('+'), findsNothing);
+    await finger.moveBy(const Offset(0, -100));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(bookDragged, isNull);
+    expect(said('Release to cancel'), findsOneWidget);
+    await finger.up();
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('beside the cover of a book only the volume is changed', (
+    tester,
+  ) async {
+    await show(tester, sound: true, screen: const Size(393, 852));
+    await swipe(tester, const Offset(100, 300), const Offset(0, -100));
+    await swipe(tester, const Offset(250, 300), const Offset(0, -100));
+    expect((brightness, volume), (0.5, 0.5));
+    await swipe(tester, const Offset(370, 300), const Offset(0, -100));
+    expect(volume, closeTo(0.65, 0.01));
     await tester.pump(const Duration(seconds: 4));
   });
 

@@ -268,6 +268,18 @@ void main() {
     expect(state.ended, 1);
     expect(player.seeks, hasLength(1));
     expect(over, const Duration(minutes: 23));
+    expect(state.skipUndo.value, isNull);
+
+    state
+      ..goesOn = false
+      ..undoSkip()
+      ..followSkips(const Duration(minutes: 22))
+      ..skipPosition.value = const Duration(minutes: 23);
+    await state.lookUpSkips();
+    state.skipPart(state.found.last, automatic: true);
+    expect(player.seeks.last, const Duration(minutes: 24));
+    state.undoSkip();
+    expect(player.seeks.last, const Duration(minutes: 23));
     await unmountAndClose(tester, isar);
   });
 }
@@ -287,6 +299,7 @@ class _HostState extends ConsumerState<_Host>
 
   List<SkipSpan> found = const [];
   int ended = 0;
+  bool goesOn = true;
 
   @override
   Future<List<SkipSpan>> skipTimes(int malId, int episode, Duration length) {
@@ -299,7 +312,10 @@ class _HostState extends ConsumerState<_Host>
   @override
   final skipTotal = ValueNotifier<Duration?>(null);
   @override
-  void endEpisode() => ended++;
+  bool endEpisode() {
+    if (goesOn) ended++;
+    return goesOn;
+  }
   @override
   bool get skipsNothing => false;
 

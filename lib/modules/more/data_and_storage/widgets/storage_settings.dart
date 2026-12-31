@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/modules/downloads/downloads_part.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/storage_usage.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/library_cleanup_rows.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -24,11 +25,11 @@ class StorageSettings extends ConsumerWidget {
         ShioriSettingRow(
           icon: Symbols.download_rounded,
           title: l10n.downloads,
-          subtitle: l10n.downloads_largest_first,
+          subtitle: l10n.downloads_by_title,
           value: usage?.downloads.formattedFileSize(),
           arrow: true,
           onTap: () async {
-            await context.push('/downloadQueue');
+            await context.push('/downloadQueue', extra: DownloadsPart.kept);
             measure();
           },
         ),

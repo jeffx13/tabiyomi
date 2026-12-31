@@ -3,11 +3,13 @@ import '../support/pump_until.dart';
 
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/modules/more/data_and_storage/downloads_by_title_screen.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/repositories/db.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
@@ -37,6 +39,47 @@ Download _record(int id, {bool done = true}) => Download(
 );
 
 void main() {
+  test('the list is read anew only while it is looked at, and not at every '
+      'finished download', () async {
+    final db = await openTestDb();
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    var reads = 0;
+    final list = container.listen(downloadsByTitleProvider, (_, next) {
+      if (next.titles != null) reads++;
+    });
+    void done(int id) => db.writeTxnSync(() {
+      final manga = _manga(1, 'Series');
+      db.mangas.putSync(manga);
+      final chapter = Chapter(id: id, mangaId: 1, name: '$id')
+        ..manga.value = manga;
+      db.chapters.putSync(chapter);
+      chapter.manga.saveSync();
+      db.downloads.putSync(_record(id));
+    });
+    Future<void> wait() =>
+        Future<void>.delayed(const Duration(milliseconds: 500));
+    int chapters() => [
+      for (final title in list.read().titles ?? <DownloadedTitle>[])
+        ...title.chapters,
+    ].length;
+
+    await waitUntil(() => reads > 0, what: 'the list');
+    done(1);
+    await wait();
+    done(2);
+    await wait();
+    expect(chapters(), lessThan(2));
+
+    list.pause();
+    done(3);
+    await Future<void>.delayed(const Duration(seconds: 4));
+    expect(chapters(), lessThan(3));
+    list.resume();
+    await waitUntil(() => chapters() == 3, what: 'the third download');
+    await db.close(deleteFromDisk: true);
+  });
+
   late Directory directory;
 
   setUp(() => directory = useTestFolders());

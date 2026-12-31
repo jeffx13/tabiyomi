@@ -1,15 +1,21 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:mangayomi/core/app_layers.dart';
 import 'package:mangayomi/l10n/generated/app_localizations_en.dart';
 import 'package:mangayomi/modules/settings/security/app_lock_screen.dart';
+import 'package:mangayomi/modules/settings/security/security_screen.dart';
 import 'package:mangayomi/providers/security_state_provider.dart';
+import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/pump_until.dart';
 import '../support/test_app.dart';
+import '../support/test_db.dart';
 
 class _Locked extends AppUnlockedState {
   @override
@@ -30,6 +36,7 @@ class _Prompt {
 
 void main() {
   _expectFailure();
+  _switchingOn();
   late _Prompt prompt;
   late ProviderContainer container;
 
@@ -129,6 +136,74 @@ void main() {
     expect(container.read(appUnlockedStateProvider), isFalse);
     expect(find.byType(AppLockScreen), findsOneWidget);
     expect(prompt.asked, 1);
+  });
+}
+
+void _deviceSaysYes(WidgetTester tester) {
+  const channel = MethodChannel('plugins.flutter.io/local_auth');
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(
+    channel,
+    (call) async => switch (call.method) {
+      'getAvailableBiometrics' => ['face'],
+      _ => true,
+    },
+  );
+  addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+}
+
+void _switchingOn() {
+  testWidgets('switching the lock on leaves the app open; leaving or starting '
+      'it again locks', (tester) async {
+    await tester.runAsync(openTestDb);
+    _deviceSaysYes(tester);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: testApp(
+          Scaffold(
+            body: Consumer(
+              builder: (context, ref, _) => Column(
+                children: [
+                  Text('locked: ${ref.watch(appLockedProvider)}'),
+                  const Expanded(child: SecurityScreen()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> flip({required bool to}) async {
+      await tester.tap(find.text('App lock'));
+      await pumpUntil(
+        tester,
+        () => settingsRepository.current.appLockEnabled == to,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (var i = 0; i < 2; i++) {
+      await flip(to: true);
+      expect(find.text('locked: false'), findsOneWidget);
+      container.read(appUnlockedStateProvider.notifier).lock();
+      await tester.pump();
+      expect(find.text('locked: true'), findsOneWidget);
+      container.read(appUnlockedStateProvider.notifier).unlock();
+      await tester.pump();
+
+      final started = ProviderContainer();
+      addTearDown(started.dispose);
+      expect(started.read(appLockedProvider), isTrue);
+
+      await flip(to: false);
+      expect(find.text('locked: false'), findsOneWidget);
+    }
+    await unmountAndClose(tester, isar);
   });
 }
 

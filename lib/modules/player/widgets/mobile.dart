@@ -120,7 +120,9 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
   Timer? _timer;
   late final PlayerLevels _levels = PlayerLevels(
     rememberVolume: ref.read(rememberPlayerVolumeStateProvider),
-    rememberBrightness: ref.read(rememberPlayerBrightnessStateProvider),
+    rememberBrightness:
+        widget.soundPage == null &&
+        ref.read(rememberPlayerBrightnessStateProvider),
   );
   late final _swipe = SwipeSeek(widget.videoController.player)
     ..addListener(_rebuild);
@@ -341,9 +343,12 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
 
   bool _shownTold = false;
 
+  bool get _swipeSaid =>
+      _swipe.shown && (widget.soundPage == null || _swipe.cancelling);
+
   Widget _primaryButtons(BuildContext context) => AnimatedOpacity(
     curve: Curves.easeInOut,
-    opacity: _swipe.shown ? 0.0 : 1.0,
+    opacity: _swipeSaid ? 0.0 : 1.0,
     duration: controlsTransitionDuration,
     child: Theme(
       data: Theme.of(context)
@@ -566,6 +571,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                                 ?.holdPicture
                                 ?.call(at) ??
                             false,
+                        pullsDown: widget.soundPage != null,
                         onPinch: widget.soundPage == null
                             ? widget.onPinch
                             : null,
@@ -586,6 +592,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
                               _primaryButtons(context),
                               widget.bottomButtonBarWidget,
                               locked: _locked,
+                              dragged: _swipe.cancelling ? null : _swipe.to,
                             ),
                           ),
                         ),
@@ -675,7 +682,7 @@ class _MobileControllerWidgetState extends ConsumerState<MobileControllerWidget>
               IgnorePointer(
                 child: AnimatedOpacity(
                   duration: controlsTransitionDuration,
-                  opacity: _swipe.shown ? 1 : 0,
+                  opacity: _swipeSaid ? 1 : 0,
                   child: seekIndicatorTextWidget(
                     _swipe.by,
                     _swipe.from,

@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
 import 'package:mangayomi/modules/main_view/notification_actions.dart';
 import 'package:mangayomi/providers/tracker_sync.dart';
-import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/background_work/away_pause.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
@@ -18,7 +17,6 @@ import 'package:mangayomi/services/download_manager/download_limits.dart';
 import 'package:mangayomi/services/library_updater.dart';
 import 'package:mangayomi/services/new_chapters/new_chapters.dart';
 import 'package:mangayomi/services/new_chapters/notification_channel.dart';
-import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 
 class AppBackgroundWork {
   AppBackgroundWork(this._container);
@@ -110,13 +108,7 @@ class AppBackgroundWork {
         case 'stop_library_update':
           _container.read(libraryUpdateProvider.notifier).stop();
         case 'cancel_downloads':
-          unawaited(
-            cancelDownloads(
-              chapterRepository.getAllByIds([
-                ...scheduledDownloads.value,
-              ]).nonNulls,
-            ),
-          );
+          unawaited(cancelQueue(_container));
       }
     };
   }

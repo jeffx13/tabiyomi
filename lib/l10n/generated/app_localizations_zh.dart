@@ -1778,6 +1778,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get create_backup => '创建备份';
 
   @override
+  String get backup_contents => '备份内容';
+
+  @override
   String get backup_now_without_keys => '全部内容，不含密钥和登录信息';
 
   @override
@@ -2343,9 +2346,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get storage_cache => '缓存';
-
-  @override
-  String get downloads_largest_first => '按作品列出，占用最大的在前';
 
   @override
   String get cache_cleared => '缓存已清除';
@@ -3209,7 +3209,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      '这将从书架中移除本地文件夹和压缩包中的作品。文件夹中的作品会保留阅读进度，下次扫描时不会重新添加。导入的作品会连同应用保存的文件副本一起删除；你文件夹里的文件不会删除。';
+      '这将从书架中移除本地文件夹和压缩包中的作品。文件夹中的作品会保留历史记录和阅读进度，下次扫描时不会重新添加。导入的作品会连同历史记录和应用保存的文件副本一起删除；你文件夹里的文件不会删除。';
 
   @override
   String get custom => '自定义';
@@ -5506,17 +5506,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get group_cleanup => '清理';
 
   @override
-  String remove_entries_confirm(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '要移除 $n 部作品及其历史记录吗？此操作无法撤销。',
-      one: '要移除 1 部作品及其历史记录吗？此操作无法撤销。',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String remove_titles_confirm(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -5528,7 +5517,29 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String remove_from_library_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '要从书架移除 $n 部作品吗？',
+      one: '要从书架移除 1 部作品吗？',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get removed_titles_note => '花在它们上的时间仍保留在统计中。回滚可恢复除已删除文件之外的所有内容。';
+
+  @override
+  String opened_titles_go_too(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '另有 $n 部你只打开过的作品也会连同历史记录一起移除。',
+      one: '另有 1 部你只打开过的作品也会连同历史记录一起移除。',
+    );
+    return '$_temp0';
+  }
 
   @override
   String n_titles_removed(int n) {
@@ -7020,6 +7031,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get downloads_deleted => '下载已删除';
+
+  @override
+  String get downloads_by_title => '按作品列出';
 
   @override
   String get local_folders_read => '已重新读取本地文件夹';
@@ -9883,9 +9897,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lock_file_gone => '文件已不存在';
-
-  @override
-  String get lock_sound_taken => '声音被其他应用占用';
 
   @override
   String try_server(String server) {

@@ -21,10 +21,12 @@ import 'package:mangayomi/modules/reader_common/word_place.dart';
 import 'package:mangayomi/providers/listening_memory.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/services/book_voice/book_voice.dart';
 import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/services/volume_keys.dart';
 import 'package:mangayomi/utils/plays_on.dart';
 import 'package:mangayomi/utils/sleep_timer.dart';
+import 'package:material_ui/material_ui.dart' show LinearProgressIndicator;
 
 import '../../support/lock_screen.dart';
 import '../../support/player_page.dart';
@@ -187,6 +189,95 @@ void main() {
     expect(find.byType(SoundPage), findsNothing);
     expect(page.mpv.state.playing, isTrue);
     expect(_inBar(find.text('Episode 1')), findsOneWidget);
+    await page.close();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets(
+    'pulled down it plays on as well, and let go early it goes up again',
+    (tester) async {
+      final page = await _book(tester);
+      double top() => tester.getTopLeft(find.byType(SoundPage)).dy;
+      Future<TestGesture> pull(Offset from, double by) async {
+        final finger = await tester.startGesture(from);
+        await finger.moveBy(const Offset(0, 30));
+        await finger.moveBy(Offset(0, by));
+        await tester.pump(const Duration(milliseconds: 500));
+        return finger;
+      }
+
+      Future<void> letGo(TestGesture finger) async {
+        await finger.up();
+        await page.settle();
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      final loud = await pull(const Offset(380, 300), 300);
+      expect(top(), 0);
+      await letGo(loud);
+      expect(find.byType(SoundPage), findsOneWidget);
+
+      final early = await pull(const Offset(180, 300), 150);
+      expect(top(), 150);
+      expect(tester.getTopLeft(find.text('Title page')), Offset.zero);
+      await letGo(early);
+      expect(top(), 0);
+      expect(find.text('Title page'), findsNothing);
+
+      await letGo(await pull(const Offset(180, 300), 300));
+      expect(find.byType(SoundPage), findsNothing);
+      expect(page.mpv.state.playing, isTrue);
+      expect(_inBar(find.text('Episode 1')), findsOneWidget);
+
+      await tester.tap(_inBar(find.text('Episode 1')));
+      await page.settle();
+      await tester.pump(const Duration(seconds: 1));
+      expect(top(), 0);
+      await tester.flingFrom(const Offset(180, 300), const Offset(0, 90), 1500);
+      await page.settle();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(SoundPage), findsNothing);
+      await page.close();
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
+  testWidgets('on its side a phone seeks from the edge, upright it goes back', (
+    tester,
+  ) async {
+    final page = await _book(tester, seed: _film);
+    page.router.pop();
+    await page.settle();
+    unawaited(page.router.push('/animePlayerView', extra: 11));
+    await page.until(() => page.players.length == 2);
+    page.mpv.has(videoTracks);
+    page.mpv.plays(const Duration(minutes: 1));
+    await page.settle();
+    await tester.pump(const Duration(seconds: 1));
+    Future<void> swipe() async {
+      final finger = await tester.startGesture(const Offset(5, 200));
+      for (var i = 0; i < 4; i++) {
+        await finger.moveBy(const Offset(80, 0));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await finger.up();
+      await page.settle();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    useScreen(tester, const Size(852, 393));
+    await page.settle();
+    page.mpv.seeks.clear();
+    await swipe();
+    expect(_player, findsOneWidget);
+    expect(page.mpv.seeks, isNotEmpty);
+
+    useScreen(tester, const Size(393, 852));
+    await page.settle();
+    await swipe();
+    expect(_player, findsNothing);
     await page.close();
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
@@ -546,6 +637,49 @@ void main() {
     arrive();
     await page.settle();
     expect(page.players, hasLength(1));
+    await page.close();
+  });
+
+  testWidgets('after the app was closed the bar says the chapter it was in, and '
+      'a tap opens it paused there', (tester) async {
+    BookVoice.instance.directory = null;
+    addTearDown(() => BookVoice.instance.directory = null);
+    final page = await _book(
+      tester,
+      seed: () =>
+          isar.mangas.putSync(isar.mangas.getSync(1)!..isLocalArchive = true),
+    );
+    await page.leave(paused: true);
+    final file = page.saved(2)
+      ..lastPageRead = '900000'
+      ..duration = '2400000';
+    await tester.runAsync(
+      () => isar.writeTxn(() => isar.chapters.put(file)),
+    );
+    BookVoice.instance.keepMarks({
+      file: [('One', 0), ('Two', 600000), ('Three', 1200000)],
+    });
+    ProviderScope.containerOf(
+          tester.element(find.byType(ListeningBar)),
+          listen: false,
+        )
+        .read(listeningMemoryProvider.notifier)
+        .keepLast((chapterId: 2, place: const {}));
+    await page.settle();
+    expect(_inBar(find.text('Two')), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            _inBar(find.byType(LinearProgressIndicator)),
+          )
+          .value,
+      0.5,
+    );
+
+    await tester.tap(_inBar(find.text('Two')));
+    await page.until(() => page.players.length == 2);
+    expect(page.mpv.starts, [const Duration(minutes: 15)]);
+    expect(page.mpv.state.playing, isFalse);
     await page.close();
   });
 

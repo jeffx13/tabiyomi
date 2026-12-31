@@ -12,7 +12,9 @@ import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/backup_password_storage.dart';
 
 class CreateBackup extends ConsumerStatefulWidget {
-  const CreateBackup({super.key});
+  const CreateBackup({super.key, this.choiceOnly = false});
+
+  final bool choiceOnly;
 
   @override
   ConsumerState<CreateBackup> createState() => _CreateBackupState();
@@ -56,7 +58,11 @@ class _CreateBackupState extends ConsumerState<CreateBackup> {
     final encrypted = ref.watch(backupEncryptionEnabledProvider);
     final signIns = ref.watch(backupSignInsProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.create_backup)),
+      appBar: AppBar(
+        title: Text(
+          widget.choiceOnly ? l10n.backup_contents : l10n.create_backup,
+        ),
+      ),
       body: ListView(
         padding: pageInsets(context),
         children: [
@@ -78,17 +84,19 @@ class _CreateBackupState extends ConsumerState<CreateBackup> {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(ShioriSpace.s16),
-          child: ShioriButton(
-            expand: true,
-            icon: Symbols.save_rounded,
-            label: l10n.create,
-            onPressed: _create,
-          ),
-        ),
-      ),
+      bottomNavigationBar: widget.choiceOnly
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(ShioriSpace.s16),
+                child: ShioriButton(
+                  expand: true,
+                  icon: Symbols.save_rounded,
+                  label: l10n.create,
+                  onPressed: _create,
+                ),
+              ),
+            ),
     );
   }
 }

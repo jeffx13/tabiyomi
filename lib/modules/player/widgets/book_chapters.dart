@@ -36,7 +36,7 @@ class BookChapters extends ConsumerStatefulWidget {
     required this.episode,
     required this.chapters,
     required this.player,
-    this.onSeek,
+    required this.onPlay,
     required this.onOpen,
     required this.onDone,
     this.sleep,
@@ -51,7 +51,7 @@ class BookChapters extends ConsumerStatefulWidget {
   final ChapterSteps chapters;
   final Player player;
 
-  final ValueChanged<Duration>? onSeek;
+  final ValueChanged<Duration> onPlay;
 
   final ValueChanged<Chapter> onOpen;
 
@@ -133,9 +133,7 @@ class _BookChaptersState extends ConsumerState<BookChapters> {
           widget.sleep!.at <= end,
       selected: i == current,
       onTap: () {
-        (widget.onSeek ?? widget.player.seek)(
-          Duration(milliseconds: marks[i].$2),
-        );
+        widget.onPlay(Duration(milliseconds: marks[i].$2));
         widget.onDone();
       },
     );

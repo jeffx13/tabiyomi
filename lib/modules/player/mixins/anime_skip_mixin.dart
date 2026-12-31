@@ -26,7 +26,7 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
   ValueNotifier<Duration> get skipPosition;
   ValueNotifier<Duration?> get skipTotal;
 
-  void endEpisode();
+  bool endEpisode();
 
   void skipSeek(Duration to) => unawaited(trackPlayer.seek(to));
 
@@ -218,8 +218,10 @@ mixin AnimeSkipMixin<T extends riv.ConsumerStatefulWidget>
       '[player] ${automatic ? 'skips' : 'skipped'} the ${span.part.name} '
       'at ${from.inSeconds} s, to ${span.end.inSeconds} s',
     );
-    if (runsToEnd(span, skipTotal.value ?? Duration.zero)) return endEpisode();
-    skipSeek(span.end);
+    final total = skipTotal.value ?? Duration.zero;
+    final ends = runsToEnd(span, total);
+    if (ends && endEpisode()) return;
+    skipSeek(ends ? total : span.end);
     if (automatic) skipUndo.value = (span: span, from: from);
   }
 

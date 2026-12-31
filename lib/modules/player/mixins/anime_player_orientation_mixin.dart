@@ -33,7 +33,7 @@ mixin AnimePlayerOrientationMixin<T extends riv.ConsumerStatefulWidget>
 
   DeviceOrientation? _sideAsked;
 
-  bool? _heldSideways;
+  static bool? _heldSideways;
   DateTime _turnedAt = DateTime(0);
 
   DateTime? _leftByTurn;
@@ -44,7 +44,7 @@ mixin AnimePlayerOrientationMixin<T extends riv.ConsumerStatefulWidget>
 
   bool? _sidewaysWhenLocked;
 
-  bool _holdingPortrait = false;
+  static bool _holdingPortrait = false;
 
   bool _sound = false;
 
@@ -142,7 +142,7 @@ mixin AnimePlayerOrientationMixin<T extends riv.ConsumerStatefulWidget>
   void stopOrientation() {
     if (onIpad) return;
     _settling?.cancel();
-    PhoneOrientation.cancel(this);
+    final last = PhoneOrientation.cancel(this);
     RotationLock.removeListener(_onScreenTurned);
     orientationLocked.removeListener(_pinOrientationWhileLocked);
     if (ReaderChapterNavigation.isNavigatingToChapter) return;
@@ -151,6 +151,9 @@ mixin AnimePlayerOrientationMixin<T extends riv.ConsumerStatefulWidget>
     } else {
       RotationLock.setOrientations(_anyOrientation);
     }
+    if (!last) return;
+    _holdingPortrait = false;
+    _heldSideways = null;
   }
 
   void toggleFullscreenOnPhone(bool isFullscreen) {

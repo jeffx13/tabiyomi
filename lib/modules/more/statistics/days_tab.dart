@@ -80,11 +80,10 @@ class _DaysTabState extends State<DaysTab> with AutomaticKeepAliveClientMixin {
     final weekSeconds = rows
         .where(inWeek)
         .fold(0, (sum, row) => sum + row.seconds);
-    final newWords = saved
-        .where((w) => w.createdAt >= week.first.millisecondsSinceEpoch)
-        .length;
-
     final bars = barsOf(_stretch, today, firstWeekday);
+    final newWords = saved
+        .where((w) => w.createdAt >= bars.first.millisecondsSinceEpoch)
+        .length;
     final chosen = bars.contains(_bar) ? _bar : null;
     final sums = byTitle(
       rows.where(

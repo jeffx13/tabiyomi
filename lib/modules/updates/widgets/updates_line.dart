@@ -110,7 +110,7 @@ class UpdatesLine extends ConsumerWidget {
             child: InkWell(
               onTap: () => Navigator.push(
                 context,
-                createRoute(page: const UpdateErrorsScreen()),
+                createRoute(page: UpdateErrorsScreen(kinds: kinds)),
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(

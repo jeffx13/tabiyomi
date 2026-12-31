@@ -14,10 +14,13 @@ import 'package:mangayomi/eval/model/m_pages.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/modules/browse/global_search/global_search_screen.dart';
+import 'package:mangayomi/modules/browse/global_search/no_sources_reason.dart';
 import 'package:mangayomi/modules/source/manga_home_screen.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/tracker_links.dart';
 import 'package:mangayomi/services/get_latest_updates.dart';
 import 'package:mangayomi/services/get_popular.dart';
@@ -503,6 +506,45 @@ void main() {
     await pumpUntil(tester, () => links.entries.isNotEmpty, what: 'the link');
     expect(links.entries.single.title, 'once');
     await handOverQueue(tester);
+  });
+
+  testWidgets('a global search notices the pinned switch and new sources', (
+    tester,
+  ) async {
+    db.writeTxnSync(
+      () => db.settings.putSync(Settings()..onlyIncludePinnedSources = true),
+    );
+    await show(
+      tester,
+      const GlobalSearchScreen(itemType: ItemType.manga, search: 'slime'),
+    );
+    expect(find.byType(NoSourcesState), findsOneWidget);
+    ProviderScope.containerOf(tester.element(find.byType(GlobalSearchScreen)))
+        .read(onlyIncludePinnedSourceStateProvider.notifier)
+        .set(false);
+    await pumpUntil(
+      tester,
+      () => find.text('Found slime').evaluate().length == 1,
+      what: 'the source to be asked',
+    );
+
+    db.writeTxnSync(
+      () => db.sources.putSync(
+        Source(id: 2, name: 'Extra', lang: 'en', isAdded: true),
+      ),
+    );
+    await pumpUntil(
+      tester,
+      () => find.text('Found slime').evaluate().length == 2,
+      what: 'the new source to be asked',
+    );
+    db.writeTxnSync(() => db.sources.deleteSync(2));
+    await pumpUntil(
+      tester,
+      () => find.text('Found slime').evaluate().length == 1,
+      what: 'the source that left',
+    );
+    await closeThen(tester, () => db.settings.putSync(Settings()));
   });
 
   testWidgets('a global search asks again for the same words', (tester) async {

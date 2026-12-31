@@ -40,12 +40,16 @@ class DownloadsByTitle extends Notifier<DownloadsShown> {
 
   static const _batch = 8;
 
+  static const _pace = Duration(seconds: 3);
+
   @override
   DownloadsShown build() {
-    final changes = downloadRepository.watchDownloaded().listen(
-      (_) => reload(),
-    );
+    final changes = downloadRepository
+        .watchDownloaded(pace: _pace)
+        .listen((_) => reload());
     ref.onDispose(changes.cancel);
+    ref.onCancel(changes.pause);
+    ref.onResume(changes.resume);
     return (titles: null, found: const {});
   }
 

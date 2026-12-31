@@ -98,6 +98,14 @@ mixin AnimePlayerSessionMixin on riv.ConsumerState<AnimeStreamPage> {
   static int? startsOver;
 
   static (int, Duration)? startsAt;
+
+  static int? opensPaused;
+  late final bool _paused = () {
+    final paused = opensPaused == widget.episode.id;
+    opensPaused = null;
+    return paused;
+  }();
+  bool get startsPlaying => lookedAt == null && !_paused;
   late final Duration? _handedPlace = () {
     final handed = tappedPlace ?? startsAt;
     tappedPlace = startsAt = null;

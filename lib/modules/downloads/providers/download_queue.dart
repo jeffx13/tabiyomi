@@ -458,9 +458,9 @@ Future<void> _takeBack(
       await chapter.deleteDownloadedFiles();
     }
   }
-  for (final chapter in old) {
-    await downloadRepository.save(before[chapter.id]!);
-  }
+  // Pass the chapters again, deleted records have lost their link
+  await downloadRepository.deleteAll([for (final c in old) c.id!]);
+  await downloadRepository.restore([for (final c in old) (before[c.id]!, c)]);
   restartQueue(container);
 }
 
@@ -578,6 +578,16 @@ void resumeDownloads(ProviderContainer container) {
   clearStartedDespitePause();
   settingsRepository.update((s) => s.downloadQueuePaused = false);
   restartQueue(container);
+}
+
+Future<void> cancelQueue(ProviderContainer container) async {
+  await cancelDownloads(
+    chapterRepository.getAllByIds([
+      ...scheduledDownloads.value,
+      for (final record in downloadRepository.getToTryAgain()) record.id!,
+    ]).nonNulls,
+  );
+  scheduleTries(container);
 }
 
 void restartQueue(ProviderContainer container) {

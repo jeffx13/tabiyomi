@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/player/anime_player_view.dart';
+import 'package:mangayomi/modules/player/mixins/anime_player_session_mixin.dart';
 import 'package:mangayomi/modules/player/providers/anime_player_controller_provider.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/modules/read_aloud/read_aloud.dart';
@@ -20,6 +22,8 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/router/push_router.dart';
+import 'package:mangayomi/services/book_voice/book_voice.dart';
+import 'package:mangayomi/utils/chapter_marks.dart';
 import 'package:mangayomi/utils/plays_on.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,7 +88,10 @@ class ListeningBar extends ConsumerWidget {
     final (:row, :manga, :book, :voice) = shown;
     final ofPlayer = manga.itemType == ItemType.anime;
     void stop() {
-      if (voice != null) return unawaited(voice.stop());
+      if (ref.read(readAloudProvider) != null) {
+        unawaited(NovelTtsService.instance.stop());
+      }
+      if (voice != null) return;
       book?.end();
       ref.read(listeningMemoryProvider.notifier).keepLast(null);
     }
@@ -97,15 +104,19 @@ class ListeningBar extends ConsumerWidget {
       builder: (context, _) {
         final file = book?.episode ?? row;
         final paragraphs = voice?.paragraphs.length ?? 0;
+        final left = ofPlayer && book == null ? _left(row, context.l10n) : null;
         return _Bar(
           manga: manga,
-          name: book?.part ?? nameOfChapter(file, manga, context.l10n),
+          name:
+              book?.part ??
+              left?.part ??
+              nameOfChapter(file, manga, context.l10n),
           below: book?.notice ?? manga.name ?? '',
           progress: switch ((book, voice)) {
             (final book?, _) => book.progress,
             (_, final voice?) when paragraphs > 0 =>
               (voice.currentIndex + 1) / paragraphs,
-            _ => ofPlayer ? _leftAt(row) : null,
+            _ => left?.progress,
           },
           playing: book?.playing ?? voice?.state == TtsState.playing,
           loading: book?.loading ?? false,
@@ -126,7 +137,10 @@ class ListeningBar extends ConsumerWidget {
               row,
               play: false,
             ),
-            _ => pushMangaReaderView(context: context, chapter: file),
+            _ => () {
+              AnimePlayerSessionMixin.opensPaused = file.id;
+              return pushMangaReaderView(context: context, chapter: file);
+            }(),
           }),
           onStop: stop,
         );
@@ -135,9 +149,21 @@ class ListeningBar extends ConsumerWidget {
   }
 }
 
-double? _leftAt(Chapter file) {
-  final length = int.tryParse(file.duration ?? '') ?? 0;
-  return length > 0 ? keptPlaceOf(file).inMilliseconds / length : null;
+({String? part, double? progress}) _left(Chapter file, AppLocalizations l10n) {
+  final at = keptPlaceOf(file);
+  final length = Duration(milliseconds: int.tryParse(file.duration ?? '') ?? 0);
+  final marks = BookVoice.instance.marks(file) ?? const [];
+  final index = marks.isEmpty ? null : chapterAt(marks, at);
+  final (start, end) = index == null
+      ? (Duration.zero, length)
+      : chapterSpan(marks, index, length);
+  return (
+    part: index == null ? null : chapterName(l10n, marks, index),
+    progress: end > start
+        ? ((at - start).inMilliseconds / (end - start).inMilliseconds)
+              .clamp(0, 1)
+        : null,
+  );
 }
 
 class _Bar extends ConsumerWidget {

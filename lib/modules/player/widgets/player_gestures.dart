@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:mangayomi/modules/player/utils/temporary_playback_speed.dart';
 import 'package:mangayomi/modules/player/widgets/player_levels.dart';
 import 'package:mangayomi/modules/player/widgets/player_overlay_surface.dart';
+import 'package:mangayomi/modules/player/widgets/player_route.dart';
+import 'package:mangayomi/utils/extensions/build_context_extensions.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
@@ -90,6 +92,7 @@ class PlayerGestures extends StatefulWidget {
     required this.onDoubleTap,
     required this.onSwipeStart,
     required this.onSwipeEnd,
+    this.pullsDown = false,
     this.onPinch,
     this.onHold,
   });
@@ -106,6 +109,8 @@ class PlayerGestures extends StatefulWidget {
   final VoidCallback onSwipeStart;
   final VoidCallback onSwipeEnd;
 
+  final bool pullsDown;
+
   final void Function({required bool fill})? onPinch;
 
   final bool Function(Offset at)? onHold;
@@ -117,6 +122,11 @@ class PlayerGestures extends StatefulWidget {
 class _PlayerGesturesState extends State<PlayerGestures> {
   static const double _inset = 16;
   static const _slideSensitivity = 500;
+
+  static const _volumeEdge = 1 / 4;
+
+  PlayerPull? _pull;
+  bool _pulls = false;
 
   Offset? _tapPosition;
 
@@ -160,8 +170,38 @@ class _PlayerGesturesState extends State<PlayerGestures> {
     widget.speed.start(details.localPosition.dy);
   }
 
-  bool _onRightHalf(Offset position) =>
-      position.dx > (MediaQuery.sizeOf(context).width - _inset * 2) / 2;
+  double get _left => isSideways(MediaQuery.sizeOf(context)) ? 0 : _inset;
+
+  bool _atRight(Offset position, {double share = 1 / 2}) =>
+      position.dx + _left > MediaQuery.sizeOf(context).width * (1 - share);
+
+  void _slideDown(DragDownDetails details) {
+    final at = details.localPosition;
+    _pulls = widget.pullsDown && !_atRight(at, share: _volumeEdge);
+    if (!_pulls) {
+      widget.levels.dragDown(onVolume: widget.pullsDown || _atRight(at));
+    }
+  }
+
+  void _slide(DragUpdateDetails details) {
+    if (widget.locked.value || _pinching) return;
+    if (_pulls) {
+      (_pull ??= PlayerPull.start(context))?.by(details.delta.dy);
+    } else {
+      widget.levels.drag(details.delta.dy / _slideSensitivity);
+    }
+  }
+
+  void _slideUp([double velocity = 0]) {
+    _pull?.end(velocity);
+    _pull = null;
+  }
+
+  @override
+  void dispose() {
+    _pull?.drop();
+    super.dispose();
+  }
 
   void _endSwipe({bool seek = true}) {
     widget.swipe.end(seek: seek);
@@ -214,7 +254,7 @@ class _PlayerGesturesState extends State<PlayerGestures> {
             ),
           ),
           Positioned.fill(
-            left: _inset,
+            left: _left,
             top: _inset,
             right: _inset,
             bottom: _inset,
@@ -223,7 +263,7 @@ class _PlayerGesturesState extends State<PlayerGestures> {
               onTap: widget.onTap,
               onDoubleTapDown: (d) => _tapPosition = d.localPosition,
               onDoubleTap: () => widget.onDoubleTap(
-                forward: _tapPosition != null && _onRightHalf(_tapPosition!),
+                forward: _tapPosition != null && _atRight(_tapPosition!),
               ),
               // Keep on top, or the slide gesture wins the long press
               onLongPressStart: _hold,
@@ -238,13 +278,10 @@ class _PlayerGesturesState extends State<PlayerGestures> {
               onHorizontalDragEnd: (_) =>
                   _endSwipe(seek: !widget.locked.value && !_pinching),
               onHorizontalDragCancel: () => _endSwipe(seek: false),
-              onVerticalDragDown: (d) => widget.levels.dragDown(
-                onVolume: _onRightHalf(d.localPosition),
-              ),
-              onVerticalDragUpdate: (d) {
-                if (widget.locked.value || _pinching) return;
-                widget.levels.drag(d.delta.dy / _slideSensitivity);
-              },
+              onVerticalDragDown: _slideDown,
+              onVerticalDragUpdate: _slide,
+              onVerticalDragEnd: (d) => _slideUp(d.velocity.pixelsPerSecond.dy),
+              onVerticalDragCancel: _slideUp,
               child: Listener(
                 // A call can cancel the pointer after the long press
                 behavior: HitTestBehavior.translucent,

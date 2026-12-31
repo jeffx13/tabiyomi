@@ -240,7 +240,7 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
             botToast(l10n.nothing_new_to_download);
             return;
           }
-          downloadFromSources(this.context, ref, next);
+          downloadFromSources(this.context, next);
         },
       ),
       titlePageAction(this.context, {
@@ -267,6 +267,7 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
     if (ref.watch(downloadedOnlyStateProvider)) {
       ref.watch(downloadedChapterIdsProvider);
     }
+    ref.watch(currentKindProvider);
     final filters = ref.watch(historyFiltersProvider);
     final feed = _current(filters);
     final sync = ref.watch(synchingProvider(syncId: 1));
@@ -346,7 +347,9 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
           ShioriEmptyState(
             mood: ShioriMood.searching,
             title: l10n.no_result,
-            actionLabel: l10n.creator_search_all,
+            actionLabel: widget.kinds.length > 1
+                ? l10n.search_all_kind_sources(_kind.localized(l10n))
+                : l10n.creator_search_all,
             onAction: () =>
                 context.push('/globalSearch', extra: (widget.query, _kind)),
           ),

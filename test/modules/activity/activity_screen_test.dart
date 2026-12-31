@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +16,7 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/sync_preference.dart';
 import 'package:mangayomi/models/update.dart';
+import 'package:mangayomi/modules/activity/activity_download.dart';
 import 'package:mangayomi/modules/activity/activity_part.dart';
 import 'package:mangayomi/modules/activity/activity_screen.dart';
 import 'package:mangayomi/modules/activity/activity_selection.dart';
@@ -27,6 +29,7 @@ import 'package:mangayomi/modules/main_view/current_kind.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/updates/providers/new_updates_provider.dart';
 import 'package:mangayomi/modules/updates/updates_tab.dart';
+import 'package:mangayomi/modules/updates/widgets/updates_line.dart';
 import 'package:mangayomi/providers/installed_sources_provider.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/providers/show_updates_badge_state_provider.dart';
@@ -36,6 +39,7 @@ import 'package:mangayomi/services/sync_server.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../support/connectivity.dart';
 import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
@@ -982,6 +986,252 @@ void main() {
     await pumpUntil(tester, () => server.syncs > 0, what: 'a sync');
     await _rest(tester);
     expect(server.syncs, 1);
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('failures under one kind open and retry as that kind', (
+    tester,
+  ) async {
+    db.writeTxnSync(() {
+      db.settings.putSync(
+        Settings()
+          ..updateErrorsList = [
+            UpdateError(mangaId: 1, name: 'Comic', error: 'HTTP 503'),
+            UpdateError(mangaId: 2, name: 'Show', error: 'HTTP 503'),
+          ],
+      );
+      db.mangas.putAllSync([
+        testManga(id: 1, name: 'Comic'),
+        testManga(id: 2, name: 'Show', itemType: ItemType.anime),
+      ]);
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        child: testApp(
+          Scaffold(
+            body: UpdatesLine(kinds: const [ItemType.anime], onCheck: () {}),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('1 failed'));
+    await _rest(tester);
+    expect(find.text('Show'), findsOneWidget);
+    expect(find.text('Comic'), findsNothing);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(ShioriMenuButton),
+      ),
+    );
+    await _rest(tester);
+    await tester.tap(find.text('Clear all'));
+    await _rest(tester);
+    expect(
+      [for (final e in db.settings.getSync(227)!.updateErrorsList!) e.mangaId],
+      [1],
+    );
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('Check now looks at every kind, whatever the chip says', (
+    tester,
+  ) async {
+    mockConnectivity(tester.binding.defaultBinaryMessenger);
+    db.writeTxnSync(() {
+      db.mangas.putAllSync([
+        testManga(id: 1, name: 'Comic'),
+        testManga(id: 2, name: 'Show', itemType: ItemType.anime),
+      ]);
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        child: testApp(
+          const ActivityScreen(part: ActivityPart.updates, pushed: true),
+        ),
+      ),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ActivityScreen)),
+    );
+    container.read(activityKindProvider.notifier).show(ItemType.anime);
+    await pumpUntil(
+      tester,
+      () => find.text('Check now').evaluate().isNotEmpty,
+      what: 'the line',
+    );
+    List<int> checked() => db.settings.getSync(227)?.libraryCheckedAt ?? [];
+    await tester.tap(find.text('Check now'));
+    await pumpUntil(tester, () => checked().isNotEmpty, what: 'the check');
+    expect([for (final at in checked()) at > 0], [true, true, true]);
+    BotToast.cleanAll();
+    await tester.pump(const Duration(seconds: 15));
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('an empty search under several kinds names the one it searches', (
+    tester,
+  ) async {
+    useScreen(tester, const Size(400, 900));
+    Widget lists(List<ItemType> kinds) => ProviderScope(
+      child: testApp(
+        Scaffold(
+          body: Column(
+            children: [
+              Expanded(
+                child: HistoryTab(kinds: kinds, query: 'zzz'),
+              ),
+              Expanded(
+                child: UpdateTab(kinds: kinds, query: 'zzz', onRefresh: () {}),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(lists(const [ItemType.manga, ItemType.anime]));
+    final named = find.text('Search all sources · Manga');
+    await pumpUntil(tester, () => named.evaluate().length == 2, what: 'names');
+    await tester.pumpWidget(lists(const [ItemType.manga]));
+    final plain = find.text('Search all sources');
+    await pumpUntil(tester, () => plain.evaluate().length == 2, what: 'one');
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('Download for a title whose source is gone says so', (
+    tester,
+  ) async {
+    db.writeTxnSync(() {
+      final manga = testManga(id: 1, name: 'Series');
+      db.mangas.putSync(manga);
+      _chapters(db, manga, 1, 1, unread: 1);
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        child: testApp(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  downloadFromSources(context, [db.chapters.getSync(1001)!]),
+              child: const Text('Go'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Go'));
+    await _rest(tester);
+    expect(find.text("Demo isn't installed"), findsOneWidget);
+    expect(db.downloads.countSync(), 0);
+    BotToast.cleanAll();
+    await tester.pump(const Duration(seconds: 15));
+    await unmountAndClose(tester, db);
+  });
+
+  void update(int title, int chapter, int ago) => db.updates.putSync(
+    Update(mangaId: title, chapterName: '$chapter', date: '${_now - ago}')
+      ..chapter.value = db.chapters.getSync(title * 1000 + chapter),
+  );
+
+  Widget updates() => ProviderScope(
+    child: testApp(
+      Scaffold(
+        body: UpdateTab(
+          kinds: const [ItemType.manga],
+          query: '',
+          onRefresh: () {},
+        ),
+      ),
+    ),
+  );
+
+  testWidgets('a title listed under two days is worked out once for each', (
+    tester,
+  ) async {
+    db.writeTxnSync(() {
+      db.settings.putSync(Settings()..updatesLastSeenAt = _now + 60000);
+      for (final id in [1, 2]) {
+        final manga = testManga(id: id, name: 'Series $id');
+        db.mangas.putSync(manga);
+        _chapters(db, manga, 1, 2, unread: 1);
+      }
+      update(1, 2, 0);
+      update(1, 1, 48 * 3600000);
+    });
+    useScreen(tester, const Size(400, 860));
+    await tester.pumpWidget(updates());
+    final rows = find.text('Series 1');
+    await pumpUntil(tester, () => rows.evaluate().length == 2, what: 'days');
+    final tab = tester.state<UpdateTabState>(find.byType(UpdateTab));
+    final before = tab.lookups;
+    db.writeTxnSync(() => update(2, 1, 1000));
+    await pumpUntil(
+      tester,
+      () => find.text('Series 2').evaluate().isNotEmpty,
+      what: 'the new row',
+    );
+    expect(tab.lookups, before + 1);
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('unfolded, New works out only the lines in sight', (
+    tester,
+  ) async {
+    db.writeTxnSync(() {
+      db.settings.putSync(Settings()..updatesLastSeenAt = 1);
+      for (var id = 1; id <= 40; id++) {
+        final manga = testManga(id: id, name: 'Series $id');
+        db.mangas.putSync(manga);
+        _chapters(db, manga, 1, 1);
+        update(id, 1, id * 1000);
+      }
+    });
+    useScreen(tester, const Size(400, 860));
+    await tester.pumpWidget(updates());
+    final more = find.byType(MoreTitles);
+    await pumpUntil(tester, () => more.evaluate().isNotEmpty, what: 'New');
+    await tester.tap(more);
+    await _rest(tester);
+    final tab = tester.state<UpdateTabState>(find.byType(UpdateTab));
+    expect(tab.lookups, lessThan(25));
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('what was removed stays away from a list built anew', (
+    tester,
+  ) async {
+    db.writeTxnSync(() {
+      final manga = testManga(id: 1, name: 'Series');
+      db.mangas.putSync(manga);
+      _chapters(db, manga, 1, 1);
+      update(1, 1, 0);
+    });
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(removedUpdatesProvider.notifier).add([
+      db.updates.where().findFirstSync()!.id!,
+    ]);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: testApp(
+          Scaffold(
+            body: UpdateTab(
+              kinds: const [ItemType.manga],
+              query: '',
+              onRefresh: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await pumpUntil(
+      tester,
+      () => find.text('No recent updates').evaluate().isNotEmpty,
+      what: 'an empty list',
+    );
+    expect(find.text('Series'), findsNothing);
     await unmountAndClose(tester, db);
   });
 }

@@ -16,6 +16,23 @@ class ShioriPageTransitionsBuilder extends PageTransitionsBuilder {
   Duration get reverseTransitionDuration => ShioriPageTransition.duration;
 
   @override
+  DelegatedTransitionBuilder get delegatedTransition => _below;
+
+  static Widget? _below(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    bool allowSnapshotting,
+    Widget? child,
+  ) => ShioriMotion.reducedOf(context)
+      ? null
+      : ShioriPageTransition(
+          animation: kAlwaysCompleteAnimation,
+          secondaryAnimation: secondaryAnimation,
+          child: child ?? const SizedBox.shrink(),
+        );
+
+  @override
   Widget buildTransitions<T>(
     PageRoute<T> route,
     BuildContext context,

@@ -3226,6 +3226,12 @@ abstract class AppLocalizations {
   /// **'Create backup'**
   String get create_backup;
 
+  /// No description provided for @backup_contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup contents'**
+  String get backup_contents;
+
   /// No description provided for @backup_now_without_keys.
   ///
   /// In en, this message translates to:
@@ -4299,12 +4305,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cache'**
   String get storage_cache;
-
-  /// No description provided for @downloads_largest_first.
-  ///
-  /// In en, this message translates to:
-  /// **'By title, the largest first'**
-  String get downloads_largest_first;
 
   /// No description provided for @cache_cleared.
   ///
@@ -5790,7 +5790,7 @@ abstract class AppLocalizations {
   /// No description provided for @clear_local_library_msg.
   ///
   /// In en, this message translates to:
-  /// **'This removes the titles of local folders and archives from your library. Folder titles keep their reading progress and are not added back by the next scan. Imported titles are removed along with the app\'s copies of their files; files in your folders stay.'**
+  /// **'This removes the titles of local folders and archives from your library. Folder titles keep their history and reading progress and are not added back by the next scan. Imported titles are removed along with their history and the app\'s copies of their files; files in your folders stay.'**
   String get clear_local_library_msg;
 
   /// No description provided for @custom.
@@ -9759,23 +9759,29 @@ abstract class AppLocalizations {
   /// **'Clean up'**
   String get group_cleanup;
 
-  /// No description provided for @remove_entries_confirm.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, =1{Remove 1 title and its history? This can\'t be undone.} other{Remove {n} titles and their history? This can\'t be undone.}}'**
-  String remove_entries_confirm(int n);
-
   /// No description provided for @remove_titles_confirm.
   ///
   /// In en, this message translates to:
   /// **'{n, plural, =1{Remove 1 title and its history?} other{Remove {n} titles and their history?}}'**
   String remove_titles_confirm(int n);
 
+  /// No description provided for @remove_from_library_confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Remove 1 title from the library?} other{Remove {n} titles from the library?}}'**
+  String remove_from_library_confirm(int n);
+
   /// No description provided for @removed_titles_note.
   ///
   /// In en, this message translates to:
   /// **'The time you spent on them stays in Statistics. Rolling back brings everything back except deleted files.'**
   String get removed_titles_note;
+
+  /// No description provided for @opened_titles_go_too.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 title you only opened before goes too, with its history.} other{{n} titles you only opened before go too, with their history.}}'**
+  String opened_titles_go_too(int n);
 
   /// No description provided for @n_titles_removed.
   ///
@@ -12277,6 +12283,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Downloads deleted'**
   String get downloads_deleted;
+
+  /// No description provided for @downloads_by_title.
+  ///
+  /// In en, this message translates to:
+  /// **'By title'**
+  String get downloads_by_title;
 
   /// No description provided for @local_folders_read.
   ///
@@ -16697,12 +16709,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The file is gone'**
   String get lock_file_gone;
-
-  /// No description provided for @lock_sound_taken.
-  ///
-  /// In en, this message translates to:
-  /// **'Another app took the sound'**
-  String get lock_sound_taken;
 
   /// No description provided for @try_server.
   ///

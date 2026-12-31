@@ -224,6 +224,45 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a video heard with the app away goes on after another app, '
+      'with its name on the lock screen all along', (tester) async {
+    await play(tester, Settings());
+    final title = shown['title'];
+    await lockPhone(tester);
+    await press(tester, 'interrupted');
+    expect((player.state.playing, shown['title']), (false, title));
+    await press(tester, 'resume');
+    expect((player.state.playing, picture()), (true, false));
+    await comeBack(tester);
+    expect((player.state.playing, picture()), (true, true));
+    await close(tester);
+  });
+
+  testWidgets('a video not to be heard with the app away waits for its viewer '
+      'after another app too', (tester) async {
+    await play(tester, Settings(keepAudioInBackground: false));
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await press(tester, 'interrupted');
+    await tester.pump(const Duration(seconds: 2));
+    await press(tester, 'resume');
+    expect(player.state.playing, isFalse);
+    await comeBack(tester);
+    expect(player.state.playing, isTrue);
+
+    await lockPhone(tester);
+    await press(tester, 'play');
+    await press(tester, 'interrupted');
+    await press(tester, 'resume');
+    expect((player.state.playing, picture()), (true, false));
+    await close(tester);
+  });
+
   testWidgets('the lock screen says why it stopped, until it plays again', (
     tester,
   ) async {
@@ -231,11 +270,6 @@ void main() {
     final page = tester.state<_PageState>(find.byType(_Page));
     final title = shown['title'];
     await lockPhone(tester);
-
-    await press(tester, 'interrupted');
-    expect(shown['title'], 'Another app took the sound');
-    await press(tester, 'resume');
-    expect(shown['title'], title);
 
     page.trouble.value = 'No internet';
     await tester.pump();

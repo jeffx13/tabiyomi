@@ -1878,6 +1878,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get create_backup => 'Buat cadangan';
 
   @override
+  String get backup_contents => 'Isi cadangan';
+
+  @override
   String get backup_now_without_keys => 'Semua kecuali kunci dan info masuk';
 
   @override
@@ -2461,9 +2464,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get storage_cache => 'Cache';
-
-  @override
-  String get downloads_largest_first => 'Per judul, yang terbesar dulu';
 
   @override
   String get cache_cleared => 'Cache dihapus';
@@ -3386,7 +3386,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Ini mengeluarkan judul dari folder dan arsip lokal dari perpustakaan Anda. Judul folder tetap menyimpan progres membacanya dan tidak ditambahkan lagi oleh pemindaian berikutnya. Judul yang diimpor dihapus beserta salinan file yang disimpan aplikasi; file di folder Anda tetap ada.';
+      'Ini mengeluarkan judul dari folder dan arsip lokal dari perpustakaan Anda. Judul folder tetap menyimpan riwayat dan progres membacanya dan tidak ditambahkan lagi oleh pemindaian berikutnya. Judul yang diimpor dihapus beserta riwayatnya dan salinan file yang disimpan aplikasi; file di folder Anda tetap ada.';
 
   @override
   String get custom => 'Kustom';
@@ -5970,17 +5970,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get group_cleanup => 'Pembersihan';
 
   @override
-  String remove_entries_confirm(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'Hapus $n judul beserta riwayatnya? Tidak bisa dibatalkan.',
-      one: 'Hapus $n judul beserta riwayatnya? Tidak bisa dibatalkan.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String remove_titles_confirm(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -5992,8 +5981,32 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String remove_from_library_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Keluarkan $n judul dari perpustakaan?',
+      one: 'Keluarkan $n judul dari perpustakaan?',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get removed_titles_note =>
       'Waktu yang Anda habiskan untuk judul-judul itu tetap ada di Statistik. Mengembalikan perubahan ini memulihkan semuanya kecuali file yang dihapus.';
+
+  @override
+  String opened_titles_go_too(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$n judul yang hanya pernah Anda buka juga dihapus beserta riwayatnya.',
+      one:
+          '$n judul yang hanya pernah Anda buka juga dihapus beserta riwayatnya.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String n_titles_removed(int n) {
@@ -7552,6 +7565,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get downloads_deleted => 'Unduhan dihapus';
+
+  @override
+  String get downloads_by_title => 'Per judul';
 
   @override
   String get local_folders_read => 'Folder lokal dibaca ulang';
@@ -10584,9 +10600,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get lock_file_gone => 'Berkasnya sudah tidak ada';
-
-  @override
-  String get lock_sound_taken => 'Aplikasi lain mengambil suara';
 
   @override
   String try_server(String server) {

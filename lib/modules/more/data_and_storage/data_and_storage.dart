@@ -107,7 +107,8 @@ class BackupSettings extends ConsumerWidget {
                       ),
                       ShioriButton.quiet(
                         label: l10n.change,
-                        onPressed: () => context.push('/createBackup'),
+                        onPressed: () =>
+                            context.push('/createBackup', extra: true),
                       ),
                     ],
                   ),

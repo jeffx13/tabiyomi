@@ -9,7 +9,7 @@ import os
 enum AppleTranslation {
   @discardableResult
   static func host<V: View>(_ view: (@escaping () -> Void) -> V) -> (() -> Void)? {
-    guard let top = Lookup.top() else { return nil }
+    guard let top = UIApplication.shared.foremostController else { return nil }
     var hosting: UIViewController?
     let remove = {
       DispatchQueue.main.async {
@@ -116,7 +116,7 @@ enum AppleTranslation {
 
   @available(iOS 18.0, *)
   static func download(source: String, target: String, title: String, result: @escaping FlutterResult) {
-    guard let top = Lookup.top() else { return result(false) }
+    guard let top = UIApplication.shared.foremostController else { return result(false) }
     let answer = Once(result)
     weak var controller: UIViewController?
     let sheet = DownloadSheet(

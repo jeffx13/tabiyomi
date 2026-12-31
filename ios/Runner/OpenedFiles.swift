@@ -40,11 +40,7 @@ enum OpenedFiles {
   }
 
   private static func pick(extensions: [String], inPlace: [String], result: @escaping FlutterResult) {
-    var presenter = UIApplication.shared.foremostWindow?.rootViewController
-    while let shown = presenter?.presentedViewController, !shown.isBeingDismissed {
-      presenter = shown
-    }
-    guard let presenter else {
+    guard let presenter = UIApplication.shared.foremostController else {
       result([])
       return
     }

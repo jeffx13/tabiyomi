@@ -1873,6 +1873,9 @@ class AppLocalizationsAs extends AppLocalizations {
   String get create_backup => 'বেকআপ সৃষ্টি কৰক';
 
   @override
+  String get backup_contents => 'বেকআপৰ বিষয়বস্তু';
+
+  @override
   String get backup_now_without_keys => 'চাবি আৰু ছাইন-ইনৰ বাহিৰে সকলো';
 
   @override
@@ -2453,9 +2456,6 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get storage_cache => 'কেশ্ব';
-
-  @override
-  String get downloads_largest_first => 'শিৰোনাম অনুসৰি, আটাইতকৈ ডাঙৰটো প্ৰথমে';
 
   @override
   String get cache_cleared => 'কেচ পৰিষ্কাৰ হ\'ল';
@@ -3371,7 +3371,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'ই স্থানীয় ফ\'ল্ডাৰ আৰু আৰ্কাইভৰ শিৰোনামবোৰ আপোনাৰ পুথিভঁৰালৰ পৰা আঁতৰায়। ফ\'ল্ডাৰৰ শিৰোনামবোৰে পঢ়াৰ অগ্ৰগতি ৰাখে আৰু পৰৱৰ্তী স্কেনে সেইবোৰ পুনৰ যোগ নকৰে। ইমপৰ্ট কৰা শিৰোনামবোৰ এপে ৰখা ফাইলৰ কপিৰ সৈতে আঁতৰে; আপোনাৰ ফ\'ল্ডাৰৰ ফাইলবোৰ থাকি যায়।';
+      'ই স্থানীয় ফ\'ল্ডাৰ আৰু আৰ্কাইভৰ শিৰোনামবোৰ আপোনাৰ পুথিভঁৰালৰ পৰা আঁতৰায়। ফ\'ল্ডাৰৰ শিৰোনামবোৰে ইতিহাস আৰু পঢ়াৰ অগ্ৰগতি ৰাখে আৰু পৰৱৰ্তী স্কেনে সেইবোৰ পুনৰ যোগ নকৰে। ইমপৰ্ট কৰা শিৰোনামবোৰ ইতিহাস আৰু এপে ৰখা ফাইলৰ কপিৰ সৈতে আঁতৰে; আপোনাৰ ফ\'ল্ডাৰৰ ফাইলবোৰ থাকি যায়।';
 
   @override
   String get custom => 'স্বনিৰ্বাচিত';
@@ -5945,17 +5945,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get group_cleanup => 'চাফাই';
 
   @override
-  String remove_entries_confirm(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$nটা শিৰোনাম আৰু ইতিহাস আঁতৰাবনে? ইয়াক ওভতাব নোৱাৰি।',
-      one: '$nটা শিৰোনাম আৰু ইতিহাস আঁতৰাবনে? ইয়াক ওভতাব নোৱাৰি।',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String remove_titles_confirm(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -5967,8 +5956,30 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
+  String remove_from_library_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nটা শিৰোনাম পুথিভঁৰালৰ পৰা আঁতৰাবনে?',
+      one: '$nটা শিৰোনাম পুথিভঁৰালৰ পৰা আঁতৰাবনে?',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get removed_titles_note =>
       'সেইবোৰত কটোৱা সময় পৰিসংখ্যাত থাকি যায়। ৰ\'ল বেক কৰিলে মচা ফাইলৰ বাহিৰে সকলো ঘূৰি আহে।';
+
+  @override
+  String opened_titles_go_too(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'কেৱল খুলি চোৱা $nটা শিৰোনামো ইতিহাসৰ সৈতে আঁতৰিব।',
+      one: 'কেৱল খুলি চোৱা $nটা শিৰোনামো ইতিহাসৰ সৈতে আঁতৰিব।',
+    );
+    return '$_temp0';
+  }
 
   @override
   String n_titles_removed(int n) {
@@ -7524,6 +7535,9 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get downloads_deleted => 'ডাউনলোড মচা হ\'ল';
+
+  @override
+  String get downloads_by_title => 'শিৰোনাম অনুসৰি';
 
   @override
   String get local_folders_read => 'স্থানীয় ফ\'ল্ডাৰ পুনৰ পঢ়া হ\'ল';
@@ -10558,9 +10572,6 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get lock_file_gone => 'ফাইলটো আৰু নাই';
-
-  @override
-  String get lock_sound_taken => 'আন এটা এপে ধ্বনি লৈ ললে';
 
   @override
   String try_server(String server) {

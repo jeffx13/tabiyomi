@@ -42,6 +42,7 @@ import 'package:mangayomi/modules/more/vocabulary/review_screen.dart';
 import 'package:mangayomi/modules/more/vocabulary/vocabulary_screen.dart';
 import 'package:mangayomi/modules/novel_reader/novel_reader_view.dart';
 import 'package:mangayomi/modules/player/anime_player_view.dart';
+import 'package:mangayomi/modules/player/widgets/player_route.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
 import 'package:mangayomi/modules/reader_common/widgets/btn_chapter_list_dialog.dart';
 import 'package:mangayomi/modules/reader_common/widgets/noted_reader.dart';
@@ -71,6 +72,7 @@ import 'package:mangayomi/modules/widgets/clear_of_cutout.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/providers/tracker_links.dart';
 import 'package:mangayomi/router/missing_extra_page.dart';
+import 'package:mangayomi/modules/main_view/current_kind.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/discovery/search_target.dart';
 import 'package:mangayomi/services/local_books/local_titles.dart'
@@ -92,7 +94,7 @@ GoRouter appRouter(Ref ref) {
   };
 
   final router = RouterNotifier();
-  final initLocation = homeLocation(
+  final initLocation = startLocation(
     ref.read(navigationOrderStateProvider),
     ref.read(hideItemsStateProvider),
   );
@@ -165,12 +167,19 @@ class RouterNotifier extends ChangeNotifier {
       ),
       reader: true,
     ),
-    _genericRoute<int>(
-      name: "animePlayerView",
-      fullWidth: true,
-      pills: false,
-      builder: (id) =>
-          AnimePlayerView(key: ValueKey('animePlayer-$id'), episodeId: id),
+    GoRoute(
+      path: '/animePlayerView',
+      name: 'animePlayerView',
+      pageBuilder: (_, state) => playerPage(
+        key: state.pageKey,
+        name: 'animePlayerView',
+        child: routeChild<int>(
+          route: 'animePlayerView',
+          extra: state.extra,
+          builder: (id) =>
+              AnimePlayerView(key: ValueKey('animePlayer-$id'), episodeId: id),
+        ),
+      ),
     ),
     _genericRoute<int>(
       name: "novelReaderView",
@@ -284,7 +293,10 @@ class RouterNotifier extends ChangeNotifier {
       name: "createExtension",
       builder: (source) => CreateExtension(editSource: source),
     ),
-    _genericRoute(name: "createBackup", child: const CreateBackup()),
+    _genericRoute<bool?>(
+      name: "createBackup",
+      builder: (choiceOnly) => CreateBackup(choiceOnly: choiceOnly ?? false),
+    ),
     _settingsSubpage(
       "customNavigationSettings",
       const CustomNavigationSettings(),
@@ -366,7 +378,6 @@ class RouterNotifier extends ChangeNotifier {
     Widget? child,
     bool reader = false,
     bool fullWidth = false,
-    bool pills = true,
   }) {
     return GoRoute(
       path: path ?? (name != null ? "/$name" : "/"),
@@ -385,7 +396,6 @@ class RouterNotifier extends ChangeNotifier {
                 key: state.pageKey,
                 name: name,
                 child: fullWidth ? page : ClearOfCutout(child: page),
-                pills: pills,
               );
       },
     );

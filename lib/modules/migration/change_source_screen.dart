@@ -62,15 +62,12 @@ class _ChangeSourceScreenState extends ConsumerState<ChangeSourceScreen> {
   );
   late final _field = TextEditingController(text: _title);
 
-  late final bool _pinnedOnly = ref.read(onlyIncludePinnedSourceStateProvider);
   late final List<Source> _installed = sourceRepository.getUsableByItemType(
     widget.manga.itemType,
   );
   late final List<Source> _sources = [
     for (final source in _installed)
-      if ((!_pinnedOnly || (source.isPinned ?? false)) &&
-          (!(source.isNsfw ?? false) || ref.read(showNSFWStateProvider)))
-        source,
+      if (!(source.isNsfw ?? false) || ref.read(showNSFWStateProvider)) source,
   ];
 
   late final ChapterPlace? _place = widget.trackSearch == null
@@ -139,7 +136,7 @@ class _ChangeSourceScreenState extends ConsumerState<ChangeSourceScreen> {
           ? NoSourcesState(
               itemType: widget.manga.itemType,
               installed: _installed.length,
-              pinnedOnly: _pinnedOnly,
+              pinnedOnly: false,
             )
           : Listener(
               onPointerDown: (_) => _touched = true,

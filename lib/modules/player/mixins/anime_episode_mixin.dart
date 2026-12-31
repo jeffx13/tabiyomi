@@ -182,8 +182,9 @@ mixin AnimeEpisodeMixin
         at - _start >= const Duration(seconds: 1)) {
       notePlayed(at);
     }
-    endsIn.value = left > Duration.zero && left <= upNextWindow
-        ? (left.inMilliseconds / 1000).ceil()
+    final wait = left * (1 / player.state.rate);
+    endsIn.value = wait > Duration.zero && wait <= upNextWindow
+        ? (wait.inMilliseconds / 1000).ceil()
         : null;
     _askAhead(left);
   }
@@ -207,15 +208,12 @@ mixin AnimeEpisodeMixin
   }
 
   @override
-  void endEpisode() {
-    final length = total.value ?? Duration.zero;
-    if (hasNextEpisode && goesOn) {
-      _overFrom = position.value;
-      position.value = length;
-      unawaited(onCompleted(true));
-    } else {
-      skipSeek(length);
-    }
+  bool endEpisode() {
+    if (!hasNextEpisode || !goesOn) return false;
+    _overFrom = position.value;
+    position.value = total.value ?? Duration.zero;
+    unawaited(onCompleted(true));
+    return true;
   }
 
   @override
@@ -284,8 +282,8 @@ mixin AnimeEpisodeMixin
         }
         return;
       case EpisodeEnd.next:
-        if (_asking == 0) return playOn();
         _ended = true;
+        if (_asking == 0) playOn();
         return;
       case EpisodeEnd.seriesOver || EpisodeEnd.stays:
         _ended = true;
@@ -325,7 +323,7 @@ mixin AnimeEpisodeMixin
 
   bool playOnFromEnd() {
     if (!player.state.completed) return false;
-    if (fetchingFile.value) return true;
+    if (fetchingFile.value || _asking > 0) return true;
     if (!_ended || !backgroundHasNext) return false;
     _ended = false;
     playOn();

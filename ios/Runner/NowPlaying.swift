@@ -52,7 +52,11 @@ final class NowPlaying {
     AudioSession.shared.soundOn = args["sound"] as? Bool ?? false
     AudioSession.shared.playing = plays
     AudioSession.shared.keepPlayerMode()
-    OtherSound.shared.updated(plays: plays)
+    if args["remote"] as? Bool ?? false {
+      AudioSession.shared.showCast()
+    } else {
+      OtherSound.shared.updated(plays: plays)
+    }
     var info: [String: Any] = [
       MPMediaItemPropertyTitle: args["title"] as? String ?? "",
       MPNowPlayingInfoPropertyElapsedPlaybackTime: args["position"] as? Double ?? 0,

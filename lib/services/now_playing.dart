@@ -76,6 +76,7 @@ abstract final class NowPlaying {
     Object owner, {
     required String title,
     String? notice,
+    bool remote = false,
     String? artist,
     Duration? duration,
     required Duration position,
@@ -110,6 +111,7 @@ abstract final class NowPlaying {
       'skip': skip.inSeconds.toDouble(),
       'video': _video,
       'sound': sound,
+      'remote': remote,
       if (!isApple) 'labels': _labels(skip.inSeconds, sound: sound),
     }).ignore();
   }

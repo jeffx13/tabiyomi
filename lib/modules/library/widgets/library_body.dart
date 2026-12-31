@@ -49,6 +49,7 @@ class LibraryBody extends ConsumerWidget {
       ColoredBox(
         color: context.shiori.color.ink0,
         child: CustomScrollView(
+          key: PageStorageKey(page),
           primary: true,
           physics: const AlwaysScrollableScrollPhysics(),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,

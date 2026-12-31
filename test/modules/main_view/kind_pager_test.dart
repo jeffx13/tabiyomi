@@ -60,12 +60,18 @@ class _HostState extends State<_Host> {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      KindTitles<ItemType>(
-        kinds: _kinds,
-        nameOf: _name,
-        selected: shown.kind,
+      TurnsKinds(
         position: position,
-        onSelected: open,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: KindTitles<ItemType>(
+            kinds: _kinds,
+            nameOf: _name,
+            selected: shown.kind,
+            position: position,
+            onSelected: open,
+          ),
+        ),
       ),
       Expanded(
         child: KindPager(
@@ -77,7 +83,20 @@ class _HostState extends State<_Host> {
           turning: widget.turning,
           ahead: (_) => true,
           above: widget.above
-              ? (kind) => SizedBox(height: 100, child: Text('over $kind'))
+              ? (kind) => SizedBox(
+                  height: 100,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(height: 50, child: Text('over $kind')),
+                      SingleChildScrollView(
+                        key: ValueKey('cards $kind'),
+                        scrollDirection: Axis.horizontal,
+                        child: const SizedBox(width: 600, height: 50),
+                      ),
+                    ],
+                  ),
+                )
               : null,
           words: (kind) => tabs[kind]!.length < 2
               ? null
@@ -275,18 +294,43 @@ void main() {
     );
   });
 
-  testWidgets('one finger goes through the tabs, on into the next kind and '
-      'round to the start', (tester) async {
+  testWidgets('one finger goes through the tabs and round the kinds, each at '
+      'the tab it was left on', (tester) async {
     await pump(tester);
-    for (final next in [2, 3, 4, 5, 1]) {
+    for (final next in [2, 4, 5, 2]) {
       await swipe(tester, -250);
       expect(shown(), next);
       expect(page(next), findsOneWidget);
     }
-    for (final before in [5, 4, 3, 2, 1]) {
+    for (final before in [1, 5, 4, 3, 1]) {
       await swipe(tester, 250);
       expect(shown(), before);
     }
+  });
+
+  testWidgets('above the row of tabs one finger turns a whole kind, and the '
+      'cards there move first', (tester) async {
+    await pump(tester, above: true);
+    await rest(tester);
+    final words = tester.getCenter(find.text('Anime')).dy;
+    double yOf(Finder what) => tester.getCenter(what).dy;
+    await swipe(tester, -250, y: words);
+    expect(host.currentState!.shown, (kind: ItemType.anime, tab: 4));
+    await swipe(tester, -250, y: yOf(find.text('over ItemType.anime')));
+    expect(shown(), 5);
+    await swipe(tester, 250, y: words);
+    expect(shown(), 4);
+
+    final cards = find.byKey(const ValueKey('cards ItemType.anime'));
+    await swipe(tester, -250, y: yOf(cards));
+    expect(shown(), 4);
+    await swipe(tester, -250, y: yOf(cards));
+    expect(shown(), 5, reason: 'at their end');
+
+    host.currentState!.open(ItemType.manga, 1);
+    await tester.pumpAndSettle();
+    await swipe(tester, -250, y: yOf(find.text('tab 1')));
+    expect(shown(), 2, reason: 'the row is of its tabs');
   });
 
   testWidgets('the line goes along with its tab as the tabs are ordered anew', (
@@ -378,10 +422,10 @@ void main() {
     }
     expect(shown(), 2, reason: 'still in the hand');
     expect(find.text('page 2'), findsOneWidget);
-    expect(find.text('page 3'), findsOneWidget);
+    expect(find.text('page 4'), findsOneWidget);
     await finger.up();
     await tester.pump();
-    expect(shown(), 3);
+    expect(shown(), 4);
     await tester.pumpAndSettle();
     expect(find.text('page 2'), findsNothing);
   });
@@ -495,7 +539,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(widths, {1: 700, 2: 700, 3: 700, 4: 393, 5: 700});
 
-    await swipe(tester, -400);
     await swipe(tester, -400);
     expect(shown(), 3);
     await rest(tester);

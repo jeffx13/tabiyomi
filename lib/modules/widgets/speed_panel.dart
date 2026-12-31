@@ -130,6 +130,7 @@ class _SpeedPanelState extends ConsumerState<SpeedPanel> {
                     min: scale.slowest,
                     max: scale.fastest,
                     value: speed.clamp(scale.slowest, scale.fastest),
+                    allowedInteraction: shioriSliderInteraction,
                     onChanged: (v) {
                       final to = scale.nearest(v);
                       if (to == speed) return;

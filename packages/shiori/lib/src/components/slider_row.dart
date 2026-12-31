@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +9,13 @@ import 'package:material_ui/material_ui.dart';
 import '../alphas.dart';
 import '../tokens.dart';
 import 'setting_changes.dart';
+
+SliderInteraction get shioriSliderInteraction =>
+    switch (defaultTargetPlatform) {
+      TargetPlatform.android ||
+      TargetPlatform.iOS => SliderInteraction.slideThumb,
+      _ => SliderInteraction.tapAndSlide,
+    };
 
 class ShioriSliderRow extends StatelessWidget {
   const ShioriSliderRow({
@@ -142,6 +151,7 @@ class ShioriSliderRow extends StatelessWidget {
             label: label.isEmpty ? null : label,
             onChanged: onChanged,
             onChangeEnd: end,
+            allowedInteraction: shioriSliderInteraction,
           ),
         ),
       ),

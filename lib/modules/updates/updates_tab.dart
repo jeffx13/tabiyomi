@@ -152,7 +152,6 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
   @override
   ValueChanged<int>? get onSelectionChanged => widget.onSelectionChanged;
 
-  final _removed = <int>{};
   final _waiting = <int>{};
   void Function()? _keep;
 
@@ -169,9 +168,12 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
   var _shown = _page;
   static const _page = 500;
 
-  final _toRead = <int, (String, Chapter)>{};
+  final _toRead = <(int, String), (String, Chapter)>{};
   var _stale = false;
   var _visible = true;
+
+  @visibleForTesting
+  var lookups = 0;
 
   late final List<StreamSubscription<void>> _changes;
 
@@ -199,17 +201,18 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
     super.dispose();
   }
 
-  Chapter _next(Manga manga, List<Chapter> found, String asked) {
+  Chapter _next(Manga manga, List<Chapter> found, String day, String asked) {
     final from =
         '$asked ${[for (final c in found) '${c.id}${c.isRead}'].join(' ')}';
-    final known = _toRead[manga.id!];
+    final known = _toRead[(manga.id!, day)];
     if (known != null && known.$1 == from) return known.$2;
+    lookups++;
     final next = chapterToRead(
       manga,
       found,
       incognito: ref.read(incognitoModeStateProvider),
     );
-    _toRead[manga.id!] = (from, next);
+    _toRead[(manga.id!, day)] = (from, next);
     return next;
   }
 
@@ -318,7 +321,7 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
         label: l10n.download,
         onPressed: () {
           done();
-          downloadFromSources(this.context, ref, chapters);
+          downloadFromSources(this.context, chapters);
         },
       ),
       ShioriBarAction(
@@ -360,7 +363,6 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
   void _remove(AppLocalizations l10n, List<int> ids) {
     if (ids.isEmpty) return;
     _keep?.call();
-    setState(() => _removed.addAll(ids));
     _waiting.addAll(ids);
     final gone = ProviderScope.containerOf(
       context,
@@ -374,7 +376,6 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
         final back = {..._waiting};
         _waiting.clear();
         gone.remove(back);
-        if (mounted) setState(() => _removed.removeAll(back));
       },
     );
   }
@@ -416,6 +417,8 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
         '${ref.watch(chapterFiltersProvider)}';
     final filters = ref.watch(updatesFiltersProvider);
     final mixed = widget.kinds.length > 1;
+    ref.watch(currentKindProvider);
+    final removed = ref.watch(removedUpdatesProvider);
     List<Widget> head({bool news = false}) => [
       SliverToBoxAdapter(
         child: OffWhileSelecting(
@@ -426,7 +429,8 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
               UpdatesLine(
                 kinds: widget.kinds,
                 onlyTrouble: news,
-                onCheck: widget.onRefresh,
+                onCheck: () =>
+                    updateKinds(context, ref.read(visibleKindsProvider)),
               ),
             ],
           ),
@@ -451,11 +455,11 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
     if (updates.every((list) => list.hasValue)) {
       final every = _merged([for (final list in updates) list.requireValue]);
       final all = filterUpdates(
-        _removed.isEmpty
+        removed.isEmpty
             ? every
             : [
                 for (final u in every)
-                  if (!_removed.contains(u.id)) u,
+                  if (!removed.contains(u.id)) u,
               ],
         filters,
       );
@@ -513,7 +517,7 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
         final chapters = [
           for (final u in element.updates) chapterByUpdateId[u.id]!,
         ];
-        final next = _next(manga, chapters, '$asked ${element.day}');
+        final next = _next(manga, chapters, element.day, asked);
         final picks = isTv ? null : UpdatePicks(selected, toggle);
         return chapters.length == 1
             ? UpdateChapterListTileWidget(
@@ -535,6 +539,7 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
       }
 
       final folds = !_newOpen && news.length > _newFolded + 1;
+      final newShown = folds ? _newFolded : news.length;
       if (resolved.isNotEmpty) {
         return RefreshIndicator(
           onRefresh: () async => widget.onRefresh(),
@@ -544,25 +549,34 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
             slivers: [
               ...head(news: news.isNotEmpty),
               if (news.isNotEmpty)
-                SliverList.list(
-                  children: [
-                    OffWhileSelecting(
-                      selecting: selected.isNotEmpty,
-                      child: ShioriSectionHeader(
-                        overline: true,
-                        title: l10n.new_updates,
-                        actionLabel: l10n.clear_new,
-                        onAction: () => _clearNew(l10n),
-                      ),
-                    ),
-                    for (final title in folds ? news.take(_newFolded) : news)
-                      tile(title, isNew: true),
-                    if (folds)
-                      MoreTitles(
-                        news.length - _newFolded,
-                        onOpen: () => setState(() => _newOpen = true),
-                      ),
-                  ],
+                SliverList.builder(
+                  itemCount: 1 + newShown + (folds ? 1 : 0),
+                  findChildIndexCallback: (key) {
+                    final at = news.indexWhere(
+                      (t) => key == ValueKey('${t.mangaId}-${t.day}'),
+                    );
+                    return at < 0 || at >= newShown ? null : at + 1;
+                  },
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      return OffWhileSelecting(
+                        selecting: selected.isNotEmpty,
+                        child: ShioriSectionHeader(
+                          overline: true,
+                          title: l10n.new_updates,
+                          actionLabel: l10n.clear_new,
+                          onAction: () => _clearNew(l10n),
+                        ),
+                      );
+                    }
+                    if (index <= newShown) {
+                      return tile(news[index - 1], isNew: true);
+                    }
+                    return MoreTitles(
+                      news.length - _newFolded,
+                      onOpen: () => setState(() => _newOpen = true),
+                    );
+                  },
                 ),
               CustomSliverGroupedListView<SeriesDayUpdates, String>(
                 elements: groups,
@@ -615,7 +629,6 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
                         onAction: canDownload
                             ? () => downloadFromSources(
                                 this.context,
-                                ref,
                                 _unreadOf(all, groupByValue, newIds),
                               )
                             : null,
@@ -688,7 +701,11 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
                     ? ShioriEmptyState(
                         mood: ShioriMood.searching,
                         title: l10n.no_result,
-                        actionLabel: l10n.creator_search_all,
+                        actionLabel: mixed
+                            ? l10n.search_all_kind_sources(
+                                _kind.localized(l10n),
+                              )
+                            : l10n.creator_search_all,
                         onAction: () => context.push(
                           '/globalSearch',
                           extra: (widget.query, _kind),

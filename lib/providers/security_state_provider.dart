@@ -29,7 +29,10 @@ class AppUnlockedState extends _$AppUnlockedState {
     return !lockEnabled;
   }
 
-  void unlock() => state = true;
+  void unlock() {
+    ref.keepAlive();
+    state = true;
+  }
 
   void lock() => state = false;
 }

@@ -64,8 +64,9 @@ class MoreScreenState extends ConsumerState<MoreScreen> {
       ref.watch(vocabularyProvider).value ?? const [],
       DateTime.now(),
     ).waiting.length;
+    final accounts = ref.watch(_accountsProvider).value;
     final linked = [
-      for (final account in ref.watch(_accountsProvider).value ?? const [])
+      for (final account in accounts ?? const [])
         if (account != TrackerProviders.local.syncId)
           account == TrackerProviders.myAnimeList.syncId
               ? 'MAL'
@@ -112,12 +113,16 @@ class MoreScreenState extends ConsumerState<MoreScreen> {
             _Row(
               icon: Symbols.account_tree_rounded,
               name: l10n.tracking,
-              value: !ref.watch(_accountsProvider).hasValue
+              value: accounts == null
                   ? null
-                  : linked.isEmpty
-                  ? l10n.not_set_up
-                  : linked.join(', '),
-              onTap: () => context.push('/manageTrackers'),
+                  : linked.isNotEmpty
+                  ? linked.join(', ')
+                  : accounts.isNotEmpty
+                  ? l10n.local_tracking
+                  : l10n.not_set_up,
+              onTap: () => context.push(
+                accounts?.isEmpty ?? false ? '/track' : '/manageTrackers',
+              ),
             ),
             const _SyncRow(),
             _Row(

@@ -756,908 +756,913 @@ const SettingsSchema = CollectionSchema(
       name: r'lastAutoLibraryUpdate',
       type: IsarType.long,
     ),
-    r'lastTrackerLibraryLocation': PropertySchema(
+    r'lastKind': PropertySchema(
       id: 142,
+      name: r'lastKind',
+      type: IsarType.long,
+    ),
+    r'lastTrackerLibraryLocation': PropertySchema(
+      id: 143,
       name: r'lastTrackerLibraryLocation',
       type: IsarType.string,
     ),
     r'learningOptions': PropertySchema(
-      id: 143,
+      id: 144,
       name: r'learningOptions',
       type: IsarType.string,
     ),
     r'libraryCheckedAt': PropertySchema(
-      id: 144,
+      id: 145,
       name: r'libraryCheckedAt',
       type: IsarType.longList,
     ),
     r'libraryDownloadedChapters': PropertySchema(
-      id: 145,
+      id: 146,
       name: r'libraryDownloadedChapters',
       type: IsarType.bool,
     ),
     r'libraryFilterAnimeBookMarkedType': PropertySchema(
-      id: 146,
+      id: 147,
       name: r'libraryFilterAnimeBookMarkedType',
       type: IsarType.long,
     ),
     r'libraryFilterAnimeCompletedType': PropertySchema(
-      id: 147,
+      id: 148,
       name: r'libraryFilterAnimeCompletedType',
       type: IsarType.long,
     ),
     r'libraryFilterAnimeDownloadType': PropertySchema(
-      id: 148,
+      id: 149,
       name: r'libraryFilterAnimeDownloadType',
       type: IsarType.long,
     ),
     r'libraryFilterAnimeSourceIds': PropertySchema(
-      id: 149,
+      id: 150,
       name: r'libraryFilterAnimeSourceIds',
       type: IsarType.stringList,
     ),
     r'libraryFilterAnimeStartedType': PropertySchema(
-      id: 150,
+      id: 151,
       name: r'libraryFilterAnimeStartedType',
       type: IsarType.long,
     ),
     r'libraryFilterAnimeTrackingType': PropertySchema(
-      id: 151,
+      id: 152,
       name: r'libraryFilterAnimeTrackingType',
       type: IsarType.long,
     ),
     r'libraryFilterAnimeUnreadType': PropertySchema(
-      id: 152,
+      id: 153,
       name: r'libraryFilterAnimeUnreadType',
       type: IsarType.long,
     ),
     r'libraryFilterMangasBookMarkedType': PropertySchema(
-      id: 153,
+      id: 154,
       name: r'libraryFilterMangasBookMarkedType',
       type: IsarType.long,
     ),
     r'libraryFilterMangasCompletedType': PropertySchema(
-      id: 154,
+      id: 155,
       name: r'libraryFilterMangasCompletedType',
       type: IsarType.long,
     ),
     r'libraryFilterMangasDownloadType': PropertySchema(
-      id: 155,
+      id: 156,
       name: r'libraryFilterMangasDownloadType',
       type: IsarType.long,
     ),
     r'libraryFilterMangasSourceIds': PropertySchema(
-      id: 156,
+      id: 157,
       name: r'libraryFilterMangasSourceIds',
       type: IsarType.stringList,
     ),
     r'libraryFilterMangasStartedType': PropertySchema(
-      id: 157,
+      id: 158,
       name: r'libraryFilterMangasStartedType',
       type: IsarType.long,
     ),
     r'libraryFilterMangasTrackingType': PropertySchema(
-      id: 158,
+      id: 159,
       name: r'libraryFilterMangasTrackingType',
       type: IsarType.long,
     ),
     r'libraryFilterMangasUnreadType': PropertySchema(
-      id: 159,
+      id: 160,
       name: r'libraryFilterMangasUnreadType',
       type: IsarType.long,
     ),
     r'libraryFilterNovelBookMarkedType': PropertySchema(
-      id: 160,
+      id: 161,
       name: r'libraryFilterNovelBookMarkedType',
       type: IsarType.long,
     ),
     r'libraryFilterNovelCompletedType': PropertySchema(
-      id: 161,
+      id: 162,
       name: r'libraryFilterNovelCompletedType',
       type: IsarType.long,
     ),
     r'libraryFilterNovelDownloadType': PropertySchema(
-      id: 162,
+      id: 163,
       name: r'libraryFilterNovelDownloadType',
       type: IsarType.long,
     ),
     r'libraryFilterNovelFinishedType': PropertySchema(
-      id: 163,
+      id: 164,
       name: r'libraryFilterNovelFinishedType',
       type: IsarType.long,
     ),
     r'libraryFilterNovelSourceIds': PropertySchema(
-      id: 164,
+      id: 165,
       name: r'libraryFilterNovelSourceIds',
       type: IsarType.stringList,
     ),
     r'libraryFilterNovelStartedType': PropertySchema(
-      id: 165,
+      id: 166,
       name: r'libraryFilterNovelStartedType',
       type: IsarType.long,
     ),
     r'libraryFilterNovelTrackingType': PropertySchema(
-      id: 166,
+      id: 167,
       name: r'libraryFilterNovelTrackingType',
       type: IsarType.long,
     ),
     r'libraryFilterNovelUnreadType': PropertySchema(
-      id: 167,
+      id: 168,
       name: r'libraryFilterNovelUnreadType',
       type: IsarType.long,
     ),
     r'libraryLastCategoryIdAnime': PropertySchema(
-      id: 168,
+      id: 169,
       name: r'libraryLastCategoryIdAnime',
       type: IsarType.long,
     ),
     r'libraryLastCategoryIdMangas': PropertySchema(
-      id: 169,
+      id: 170,
       name: r'libraryLastCategoryIdMangas',
       type: IsarType.long,
     ),
     r'libraryLastCategoryIdNovel': PropertySchema(
-      id: 170,
+      id: 171,
       name: r'libraryLastCategoryIdNovel',
       type: IsarType.long,
     ),
     r'libraryLocalSource': PropertySchema(
-      id: 171,
+      id: 172,
       name: r'libraryLocalSource',
       type: IsarType.bool,
     ),
     r'libraryShowCategoryTabs': PropertySchema(
-      id: 172,
+      id: 173,
       name: r'libraryShowCategoryTabs',
       type: IsarType.bool,
     ),
     r'libraryShowContinueReadingButton': PropertySchema(
-      id: 173,
+      id: 174,
       name: r'libraryShowContinueReadingButton',
       type: IsarType.bool,
     ),
     r'libraryShowLanguage': PropertySchema(
-      id: 174,
+      id: 175,
       name: r'libraryShowLanguage',
       type: IsarType.bool,
     ),
     r'libraryShowNumbersOfItems': PropertySchema(
-      id: 175,
+      id: 176,
       name: r'libraryShowNumbersOfItems',
       type: IsarType.bool,
     ),
     r'libraryUpdateSkipEnded': PropertySchema(
-      id: 176,
+      id: 177,
       name: r'libraryUpdateSkipEnded',
       type: IsarType.bool,
     ),
     r'libraryUpdateSkipNotStarted': PropertySchema(
-      id: 177,
+      id: 178,
       name: r'libraryUpdateSkipNotStarted',
       type: IsarType.bool,
     ),
     r'libraryUpdateSkipUnread': PropertySchema(
-      id: 178,
+      id: 179,
       name: r'libraryUpdateSkipUnread',
       type: IsarType.bool,
     ),
     r'locale': PropertySchema(
-      id: 179,
+      id: 180,
       name: r'locale',
       type: IsarType.object,
 
       target: r'L10nLocale',
     ),
     r'longStripTitles': PropertySchema(
-      id: 180,
+      id: 181,
       name: r'longStripTitles',
       type: IsarType.longList,
     ),
     r'lookupOptions': PropertySchema(
-      id: 181,
+      id: 182,
       name: r'lookupOptions',
       type: IsarType.string,
     ),
     r'mangaExtensionsRepo': PropertySchema(
-      id: 182,
+      id: 183,
       name: r'mangaExtensionsRepo',
       type: IsarType.objectList,
 
       target: r'Repo',
     ),
     r'mangaGridSize': PropertySchema(
-      id: 183,
+      id: 184,
       name: r'mangaGridSize',
       type: IsarType.long,
     ),
     r'mangaHomeDisplayType': PropertySchema(
-      id: 184,
+      id: 185,
       name: r'mangaHomeDisplayType',
       type: IsarType.byte,
       enumMap: _SettingsmangaHomeDisplayTypeEnumValueMap,
     ),
     r'markCopiesRead': PropertySchema(
-      id: 185,
+      id: 186,
       name: r'markCopiesRead',
       type: IsarType.bool,
     ),
     r'markEpisodeAsSeenType': PropertySchema(
-      id: 186,
+      id: 187,
       name: r'markEpisodeAsSeenType',
       type: IsarType.long,
     ),
     r'missingSourcesPutOff': PropertySchema(
-      id: 187,
+      id: 188,
       name: r'missingSourcesPutOff',
       type: IsarType.bool,
     ),
     r'mobileDataHeight': PropertySchema(
-      id: 188,
+      id: 189,
       name: r'mobileDataHeight',
       type: IsarType.long,
     ),
     r'mutedNotificationTitles': PropertySchema(
-      id: 189,
+      id: 190,
       name: r'mutedNotificationTitles',
       type: IsarType.longList,
     ),
     r'namedLocalFolders': PropertySchema(
-      id: 190,
+      id: 191,
       name: r'namedLocalFolders',
       type: IsarType.objectList,
 
       target: r'LocalFolder',
     ),
     r'navigateToPan': PropertySchema(
-      id: 191,
+      id: 192,
       name: r'navigateToPan',
       type: IsarType.bool,
     ),
     r'navigationOrder': PropertySchema(
-      id: 192,
+      id: 193,
       name: r'navigationOrder',
       type: IsarType.stringList,
     ),
     r'newChapterNotificationsOffered': PropertySchema(
-      id: 193,
+      id: 194,
       name: r'newChapterNotificationsOffered',
       type: IsarType.bool,
     ),
     r'notifyNewChapters': PropertySchema(
-      id: 194,
+      id: 195,
       name: r'notifyNewChapters',
       type: IsarType.bool,
     ),
     r'novelDisplayChosen': PropertySchema(
-      id: 195,
+      id: 196,
       name: r'novelDisplayChosen',
       type: IsarType.bool,
     ),
     r'novelDisplayType': PropertySchema(
-      id: 196,
+      id: 197,
       name: r'novelDisplayType',
       type: IsarType.byte,
       enumMap: _SettingsnovelDisplayTypeEnumValueMap,
     ),
     r'novelDoublePageAuto': PropertySchema(
-      id: 197,
+      id: 198,
       name: r'novelDoublePageAuto',
       type: IsarType.bool,
     ),
     r'novelExtensionsRepo': PropertySchema(
-      id: 198,
+      id: 199,
       name: r'novelExtensionsRepo',
       type: IsarType.objectList,
 
       target: r'Repo',
     ),
     r'novelFontFamily': PropertySchema(
-      id: 199,
+      id: 200,
       name: r'novelFontFamily',
       type: IsarType.string,
     ),
     r'novelFontSize': PropertySchema(
-      id: 200,
+      id: 201,
       name: r'novelFontSize',
       type: IsarType.long,
     ),
     r'novelGridSize': PropertySchema(
-      id: 201,
+      id: 202,
       name: r'novelGridSize',
       type: IsarType.long,
     ),
     r'novelLibraryDownloadedChapters': PropertySchema(
-      id: 202,
+      id: 203,
       name: r'novelLibraryDownloadedChapters',
       type: IsarType.bool,
     ),
     r'novelLibraryLocalSource': PropertySchema(
-      id: 203,
+      id: 204,
       name: r'novelLibraryLocalSource',
       type: IsarType.bool,
     ),
     r'novelLibraryShowCategoryTabs': PropertySchema(
-      id: 204,
+      id: 205,
       name: r'novelLibraryShowCategoryTabs',
       type: IsarType.bool,
     ),
     r'novelLibraryShowContinueReadingButton': PropertySchema(
-      id: 205,
+      id: 206,
       name: r'novelLibraryShowContinueReadingButton',
       type: IsarType.bool,
     ),
     r'novelLibraryShowLanguage': PropertySchema(
-      id: 206,
+      id: 207,
       name: r'novelLibraryShowLanguage',
       type: IsarType.bool,
     ),
     r'novelLibraryShowNumbersOfItems': PropertySchema(
-      id: 207,
+      id: 208,
       name: r'novelLibraryShowNumbersOfItems',
       type: IsarType.bool,
     ),
     r'novelPagedByDefault': PropertySchema(
-      id: 208,
+      id: 209,
       name: r'novelPagedByDefault',
       type: IsarType.bool,
     ),
     r'novelReaderLineHeight': PropertySchema(
-      id: 209,
+      id: 210,
       name: r'novelReaderLineHeight',
       type: IsarType.double,
     ),
     r'novelReaderPadding': PropertySchema(
-      id: 210,
+      id: 211,
       name: r'novelReaderPadding',
       type: IsarType.long,
     ),
     r'novelReaderTextColor': PropertySchema(
-      id: 211,
+      id: 212,
       name: r'novelReaderTextColor',
       type: IsarType.string,
     ),
     r'novelReaderTheme': PropertySchema(
-      id: 212,
+      id: 213,
       name: r'novelReaderTheme',
       type: IsarType.string,
     ),
     r'novelRemoveExtraParagraphSpacing': PropertySchema(
-      id: 213,
+      id: 214,
       name: r'novelRemoveExtraParagraphSpacing',
       type: IsarType.bool,
     ),
     r'novelShowScrollPercentage': PropertySchema(
-      id: 214,
+      id: 215,
       name: r'novelShowScrollPercentage',
       type: IsarType.bool,
     ),
     r'novelTapToScroll': PropertySchema(
-      id: 215,
+      id: 216,
       name: r'novelTapToScroll',
       type: IsarType.bool,
     ),
     r'novelTextAlign': PropertySchema(
-      id: 216,
+      id: 217,
       name: r'novelTextAlign',
       type: IsarType.byte,
       enumMap: _SettingsnovelTextAlignEnumValueMap,
     ),
     r'onboardingCompleted': PropertySchema(
-      id: 217,
+      id: 218,
       name: r'onboardingCompleted',
       type: IsarType.bool,
     ),
     r'onlyIncludePinnedSources': PropertySchema(
-      id: 218,
+      id: 219,
       name: r'onlyIncludePinnedSources',
       type: IsarType.bool,
     ),
     r'pagePreloadAmount': PropertySchema(
-      id: 219,
+      id: 220,
       name: r'pagePreloadAmount',
       type: IsarType.long,
     ),
     r'personalPageModeList': PropertySchema(
-      id: 220,
+      id: 221,
       name: r'personalPageModeList',
       type: IsarType.objectList,
 
       target: r'PersonalPageMode',
     ),
     r'personalReaderModeList': PropertySchema(
-      id: 221,
+      id: 222,
       name: r'personalReaderModeList',
       type: IsarType.objectList,
 
       target: r'PersonalReaderMode',
     ),
     r'pipOnLeave': PropertySchema(
-      id: 222,
+      id: 223,
       name: r'pipOnLeave',
       type: IsarType.bool,
     ),
     r'playerBrightness': PropertySchema(
-      id: 223,
+      id: 224,
       name: r'playerBrightness',
       type: IsarType.double,
     ),
     r'playerGestureHintSeen': PropertySchema(
-      id: 224,
+      id: 225,
       name: r'playerGestureHintSeen',
       type: IsarType.bool,
     ),
     r'playerSubtitleSettings': PropertySchema(
-      id: 225,
+      id: 226,
       name: r'playerSubtitleSettings',
       type: IsarType.object,
 
       target: r'PlayerSubtitleSettings',
     ),
     r'playerVideoFilters': PropertySchema(
-      id: 226,
+      id: 227,
       name: r'playerVideoFilters',
       type: IsarType.longList,
     ),
     r'playerVideoFit': PropertySchema(
-      id: 227,
+      id: 228,
       name: r'playerVideoFit',
       type: IsarType.string,
     ),
     r'playerVolume': PropertySchema(
-      id: 228,
+      id: 229,
       name: r'playerVolume',
       type: IsarType.double,
     ),
     r'pureBlackDarkMode': PropertySchema(
-      id: 229,
+      id: 230,
       name: r'pureBlackDarkMode',
       type: IsarType.bool,
     ),
     r'readerBrightness': PropertySchema(
-      id: 230,
+      id: 231,
       name: r'readerBrightness',
       type: IsarType.double,
     ),
     r'readerContrast': PropertySchema(
-      id: 231,
+      id: 232,
       name: r'readerContrast',
       type: IsarType.double,
     ),
     r'readerHideThreshold': PropertySchema(
-      id: 232,
+      id: 233,
       name: r'readerHideThreshold',
       type: IsarType.long,
     ),
     r'readerLockExplained': PropertySchema(
-      id: 233,
+      id: 234,
       name: r'readerLockExplained',
       type: IsarType.bool,
     ),
     r'readerNavigationLayout': PropertySchema(
-      id: 234,
+      id: 235,
       name: r'readerNavigationLayout',
       type: IsarType.long,
     ),
     r'readerOrientation': PropertySchema(
-      id: 235,
+      id: 236,
       name: r'readerOrientation',
       type: IsarType.long,
     ),
     r'readerSaturation': PropertySchema(
-      id: 236,
+      id: 237,
       name: r'readerSaturation',
       type: IsarType.double,
     ),
     r'readerScreenBrightness': PropertySchema(
-      id: 237,
+      id: 238,
       name: r'readerScreenBrightness',
       type: IsarType.long,
     ),
     r'relativeTimesTamps': PropertySchema(
-      id: 238,
+      id: 239,
       name: r'relativeTimesTamps',
       type: IsarType.long,
     ),
     r'rememberPlayerBrightness': PropertySchema(
-      id: 239,
+      id: 240,
       name: r'rememberPlayerBrightness',
       type: IsarType.bool,
     ),
     r'rememberPlayerVolume': PropertySchema(
-      id: 240,
+      id: 241,
       name: r'rememberPlayerVolume',
       type: IsarType.bool,
     ),
     r'removedLocalFolders': PropertySchema(
-      id: 241,
+      id: 242,
       name: r'removedLocalFolders',
       type: IsarType.stringList,
     ),
     r'rpcShowCoverImage': PropertySchema(
-      id: 242,
+      id: 243,
       name: r'rpcShowCoverImage',
       type: IsarType.bool,
     ),
     r'rpcShowReadingWatchingProgress': PropertySchema(
-      id: 243,
+      id: 244,
       name: r'rpcShowReadingWatchingProgress',
       type: IsarType.bool,
     ),
     r'rpcShowTitle': PropertySchema(
-      id: 244,
+      id: 245,
       name: r'rpcShowTitle',
       type: IsarType.bool,
     ),
     r'saveAsCBZArchive': PropertySchema(
-      id: 245,
+      id: 246,
       name: r'saveAsCBZArchive',
       type: IsarType.bool,
     ),
     r'savedSearchesList': PropertySchema(
-      id: 246,
+      id: 247,
       name: r'savedSearchesList',
       type: IsarType.objectList,
 
       target: r'SavedSearch',
     ),
     r'scaleType': PropertySchema(
-      id: 247,
+      id: 248,
       name: r'scaleType',
       type: IsarType.byte,
       enumMap: _SettingsscaleTypeEnumValueMap,
     ),
     r'scrubPictures': PropertySchema(
-      id: 248,
+      id: 249,
       name: r'scrubPictures',
       type: IsarType.bool,
     ),
     r'secureScreen': PropertySchema(
-      id: 249,
+      id: 250,
       name: r'secureScreen',
       type: IsarType.long,
     ),
     r'sharpenPages': PropertySchema(
-      id: 250,
+      id: 251,
       name: r'sharpenPages',
       type: IsarType.long,
     ),
     r'sheetTabs': PropertySchema(
-      id: 251,
+      id: 252,
       name: r'sheetTabs',
       type: IsarType.longList,
     ),
     r'showActiveFilterChips': PropertySchema(
-      id: 252,
+      id: 253,
       name: r'showActiveFilterChips',
       type: IsarType.bool,
     ),
     r'showContinueShelf': PropertySchema(
-      id: 253,
+      id: 254,
       name: r'showContinueShelf',
       type: IsarType.bool,
     ),
     r'showNSFW': PropertySchema(
-      id: 254,
+      id: 255,
       name: r'showNSFW',
       type: IsarType.bool,
     ),
     r'showNavDoubleTapTooltip': PropertySchema(
-      id: 255,
+      id: 256,
       name: r'showNavDoubleTapTooltip',
       type: IsarType.bool,
     ),
     r'showNavigationOverlayOnStart': PropertySchema(
-      id: 256,
+      id: 257,
       name: r'showNavigationOverlayOnStart',
       type: IsarType.bool,
     ),
     r'showPageGaps': PropertySchema(
-      id: 257,
+      id: 258,
       name: r'showPageGaps',
       type: IsarType.bool,
     ),
     r'showPagesNumber': PropertySchema(
-      id: 258,
+      id: 259,
       name: r'showPagesNumber',
       type: IsarType.bool,
     ),
     r'showSourceBadge': PropertySchema(
-      id: 259,
+      id: 260,
       name: r'showSourceBadge',
       type: IsarType.bool,
     ),
     r'showUpdatesBadge': PropertySchema(
-      id: 260,
+      id: 261,
       name: r'showUpdatesBadge',
       type: IsarType.bool,
     ),
     r'skipDuplicateChapters': PropertySchema(
-      id: 261,
+      id: 262,
       name: r'skipDuplicateChapters',
       type: IsarType.bool,
     ),
     r'skipFilteredChapters': PropertySchema(
-      id: 262,
+      id: 263,
       name: r'skipFilteredChapters',
       type: IsarType.bool,
     ),
     r'skipReadChapters': PropertySchema(
-      id: 263,
+      id: 264,
       name: r'skipReadChapters',
       type: IsarType.bool,
     ),
     r'skipStreamAds': PropertySchema(
-      id: 264,
+      id: 265,
       name: r'skipStreamAds',
       type: IsarType.bool,
     ),
     r'skippedAppVersion': PropertySchema(
-      id: 265,
+      id: 266,
       name: r'skippedAppVersion',
       type: IsarType.string,
     ),
     r'skippedAppVersionAt': PropertySchema(
-      id: 266,
+      id: 267,
       name: r'skippedAppVersionAt',
       type: IsarType.long,
     ),
     r'sleepChapters': PropertySchema(
-      id: 267,
+      id: 268,
       name: r'sleepChapters',
       type: IsarType.long,
     ),
     r'sleepMinutes': PropertySchema(
-      id: 268,
+      id: 269,
       name: r'sleepMinutes',
       type: IsarType.long,
     ),
     r'sortChapterList': PropertySchema(
-      id: 269,
+      id: 270,
       name: r'sortChapterList',
       type: IsarType.objectList,
 
       target: r'SortChapter',
     ),
     r'sortLibraryAnime': PropertySchema(
-      id: 270,
+      id: 271,
       name: r'sortLibraryAnime',
       type: IsarType.object,
 
       target: r'SortLibraryManga',
     ),
     r'sortLibraryManga': PropertySchema(
-      id: 271,
+      id: 272,
       name: r'sortLibraryManga',
       type: IsarType.object,
 
       target: r'SortLibraryManga',
     ),
     r'sortLibraryNovel': PropertySchema(
-      id: 272,
+      id: 273,
       name: r'sortLibraryNovel',
       type: IsarType.object,
 
       target: r'SortLibraryManga',
     ),
     r'sourceCheckReport': PropertySchema(
-      id: 273,
+      id: 274,
       name: r'sourceCheckReport',
       type: IsarType.string,
     ),
     r'speedFastest': PropertySchema(
-      id: 274,
+      id: 275,
       name: r'speedFastest',
       type: IsarType.double,
     ),
     r'speedSlowest': PropertySchema(
-      id: 275,
+      id: 276,
       name: r'speedSlowest',
       type: IsarType.double,
     ),
     r'speedStep': PropertySchema(
-      id: 276,
+      id: 277,
       name: r'speedStep',
       type: IsarType.double,
     ),
     r'splitWidePages': PropertySchema(
-      id: 277,
+      id: 278,
       name: r'splitWidePages',
       type: IsarType.bool,
     ),
     r'startDatebackup': PropertySchema(
-      id: 278,
+      id: 279,
       name: r'startDatebackup',
       type: IsarType.long,
     ),
     r'streamStats': PropertySchema(
-      id: 279,
+      id: 280,
       name: r'streamStats',
       type: IsarType.bool,
     ),
     r'subtitleSearch': PropertySchema(
-      id: 280,
+      id: 281,
       name: r'subtitleSearch',
       type: IsarType.string,
     ),
     r'subtitlesOnByDefault': PropertySchema(
-      id: 281,
+      id: 282,
       name: r'subtitlesOnByDefault',
       type: IsarType.bool,
     ),
     r'tabBarStyle': PropertySchema(
-      id: 282,
+      id: 283,
       name: r'tabBarStyle',
       type: IsarType.string,
     ),
     r'tappingInversion': PropertySchema(
-      id: 283,
+      id: 284,
       name: r'tappingInversion',
       type: IsarType.long,
     ),
     r'themeIsDark': PropertySchema(
-      id: 284,
+      id: 285,
       name: r'themeIsDark',
       type: IsarType.bool,
     ),
     r'themeSeedColor': PropertySchema(
-      id: 285,
+      id: 286,
       name: r'themeSeedColor',
       type: IsarType.long,
     ),
     r'tintSurfacesWithPalette': PropertySchema(
-      id: 286,
+      id: 287,
       name: r'tintSurfacesWithPalette',
       type: IsarType.bool,
     ),
     r'titleDownloadsOpen': PropertySchema(
-      id: 287,
+      id: 288,
       name: r'titleDownloadsOpen',
       type: IsarType.bool,
     ),
     r'ttsLanguage': PropertySchema(
-      id: 288,
+      id: 289,
       name: r'ttsLanguage',
       type: IsarType.string,
     ),
     r'ttsPitch': PropertySchema(
-      id: 289,
+      id: 290,
       name: r'ttsPitch',
       type: IsarType.double,
     ),
     r'ttsReadOn': PropertySchema(
-      id: 290,
+      id: 291,
       name: r'ttsReadOn',
       type: IsarType.bool,
     ),
     r'ttsSpeechRate': PropertySchema(
-      id: 291,
+      id: 292,
       name: r'ttsSpeechRate',
       type: IsarType.double,
     ),
     r'tvAnimeOnlyOverride': PropertySchema(
-      id: 292,
+      id: 293,
       name: r'tvAnimeOnlyOverride',
       type: IsarType.bool,
     ),
     r'tvHomeGenreRows': PropertySchema(
-      id: 293,
+      id: 294,
       name: r'tvHomeGenreRows',
       type: IsarType.bool,
     ),
     r'tvHomeStyle': PropertySchema(
-      id: 294,
+      id: 295,
       name: r'tvHomeStyle',
       type: IsarType.bool,
     ),
     r'tvPlayerStyle': PropertySchema(
-      id: 295,
+      id: 296,
       name: r'tvPlayerStyle',
       type: IsarType.bool,
     ),
     r'updateErrorsList': PropertySchema(
-      id: 296,
+      id: 297,
       name: r'updateErrorsList',
       type: IsarType.objectList,
 
       target: r'UpdateError',
     ),
     r'updateProgressAfterReading': PropertySchema(
-      id: 297,
+      id: 298,
       name: r'updateProgressAfterReading',
       type: IsarType.bool,
     ),
     r'updatedAt': PropertySchema(
-      id: 298,
+      id: 299,
       name: r'updatedAt',
       type: IsarType.long,
     ),
     r'updatesFilters': PropertySchema(
-      id: 299,
+      id: 300,
       name: r'updatesFilters',
       type: IsarType.string,
     ),
     r'updatesLastSeenAt': PropertySchema(
-      id: 300,
+      id: 301,
       name: r'updatesLastSeenAt',
       type: IsarType.long,
     ),
     r'useFloatingNavigationBar': PropertySchema(
-      id: 301,
+      id: 302,
       name: r'useFloatingNavigationBar',
       type: IsarType.bool,
     ),
     r'useLibass': PropertySchema(
-      id: 302,
+      id: 303,
       name: r'useLibass',
       type: IsarType.bool,
     ),
     r'useMpvConfig': PropertySchema(
-      id: 303,
+      id: 304,
       name: r'useMpvConfig',
       type: IsarType.bool,
     ),
     r'usePageTapZones': PropertySchema(
-      id: 304,
+      id: 305,
       name: r'usePageTapZones',
       type: IsarType.bool,
     ),
     r'useThemeSeedColor': PropertySchema(
-      id: 305,
+      id: 306,
       name: r'useThemeSeedColor',
       type: IsarType.bool,
     ),
     r'useYUV420P': PropertySchema(
-      id: 306,
+      id: 307,
       name: r'useYUV420P',
       type: IsarType.bool,
     ),
     r'userAgent': PropertySchema(
-      id: 307,
+      id: 308,
       name: r'userAgent',
       type: IsarType.string,
     ),
     r'volumeBoostCap': PropertySchema(
-      id: 308,
+      id: 309,
       name: r'volumeBoostCap',
       type: IsarType.long,
     ),
     r'volumeKeysInverted': PropertySchema(
-      id: 309,
+      id: 310,
       name: r'volumeKeysInverted',
       type: IsarType.bool,
     ),
     r'volumeKeysPaging': PropertySchema(
-      id: 310,
+      id: 311,
       name: r'volumeKeysPaging',
       type: IsarType.bool,
     ),
     r'warnMissingChapters': PropertySchema(
-      id: 311,
+      id: 312,
       name: r'warnMissingChapters',
       type: IsarType.bool,
     ),
     r'webEpisodeInfo': PropertySchema(
-      id: 312,
+      id: 313,
       name: r'webEpisodeInfo',
       type: IsarType.bool,
     ),
     r'webtoonDisableZoomOut': PropertySchema(
-      id: 313,
+      id: 314,
       name: r'webtoonDisableZoomOut',
       type: IsarType.bool,
     ),
     r'webtoonDoubleTapZoomEnabled': PropertySchema(
-      id: 314,
+      id: 315,
       name: r'webtoonDoubleTapZoomEnabled',
       type: IsarType.bool,
     ),
     r'webtoonSidePadding': PropertySchema(
-      id: 315,
+      id: 316,
       name: r'webtoonSidePadding',
       type: IsarType.long,
     ),
     r'zoomStartPosition': PropertySchema(
-      id: 316,
+      id: 317,
       name: r'zoomStartPosition',
       type: IsarType.long,
     ),
@@ -2623,246 +2628,247 @@ void _settingsSerialize(
   writer.writeStringList(offsets[139], object.keyboardShortcuts);
   writer.writeBool(offsets[140], object.landscapeZoom);
   writer.writeLong(offsets[141], object.lastAutoLibraryUpdate);
-  writer.writeString(offsets[142], object.lastTrackerLibraryLocation);
-  writer.writeString(offsets[143], object.learningOptions);
-  writer.writeLongList(offsets[144], object.libraryCheckedAt);
-  writer.writeBool(offsets[145], object.libraryDownloadedChapters);
-  writer.writeLong(offsets[146], object.libraryFilterAnimeBookMarkedType);
-  writer.writeLong(offsets[147], object.libraryFilterAnimeCompletedType);
-  writer.writeLong(offsets[148], object.libraryFilterAnimeDownloadType);
-  writer.writeStringList(offsets[149], object.libraryFilterAnimeSourceIds);
-  writer.writeLong(offsets[150], object.libraryFilterAnimeStartedType);
-  writer.writeLong(offsets[151], object.libraryFilterAnimeTrackingType);
-  writer.writeLong(offsets[152], object.libraryFilterAnimeUnreadType);
-  writer.writeLong(offsets[153], object.libraryFilterMangasBookMarkedType);
-  writer.writeLong(offsets[154], object.libraryFilterMangasCompletedType);
-  writer.writeLong(offsets[155], object.libraryFilterMangasDownloadType);
-  writer.writeStringList(offsets[156], object.libraryFilterMangasSourceIds);
-  writer.writeLong(offsets[157], object.libraryFilterMangasStartedType);
-  writer.writeLong(offsets[158], object.libraryFilterMangasTrackingType);
-  writer.writeLong(offsets[159], object.libraryFilterMangasUnreadType);
-  writer.writeLong(offsets[160], object.libraryFilterNovelBookMarkedType);
-  writer.writeLong(offsets[161], object.libraryFilterNovelCompletedType);
-  writer.writeLong(offsets[162], object.libraryFilterNovelDownloadType);
-  writer.writeLong(offsets[163], object.libraryFilterNovelFinishedType);
-  writer.writeStringList(offsets[164], object.libraryFilterNovelSourceIds);
-  writer.writeLong(offsets[165], object.libraryFilterNovelStartedType);
-  writer.writeLong(offsets[166], object.libraryFilterNovelTrackingType);
-  writer.writeLong(offsets[167], object.libraryFilterNovelUnreadType);
-  writer.writeLong(offsets[168], object.libraryLastCategoryIdAnime);
-  writer.writeLong(offsets[169], object.libraryLastCategoryIdMangas);
-  writer.writeLong(offsets[170], object.libraryLastCategoryIdNovel);
-  writer.writeBool(offsets[171], object.libraryLocalSource);
-  writer.writeBool(offsets[172], object.libraryShowCategoryTabs);
-  writer.writeBool(offsets[173], object.libraryShowContinueReadingButton);
-  writer.writeBool(offsets[174], object.libraryShowLanguage);
-  writer.writeBool(offsets[175], object.libraryShowNumbersOfItems);
-  writer.writeBool(offsets[176], object.libraryUpdateSkipEnded);
-  writer.writeBool(offsets[177], object.libraryUpdateSkipNotStarted);
-  writer.writeBool(offsets[178], object.libraryUpdateSkipUnread);
+  writer.writeLong(offsets[142], object.lastKind);
+  writer.writeString(offsets[143], object.lastTrackerLibraryLocation);
+  writer.writeString(offsets[144], object.learningOptions);
+  writer.writeLongList(offsets[145], object.libraryCheckedAt);
+  writer.writeBool(offsets[146], object.libraryDownloadedChapters);
+  writer.writeLong(offsets[147], object.libraryFilterAnimeBookMarkedType);
+  writer.writeLong(offsets[148], object.libraryFilterAnimeCompletedType);
+  writer.writeLong(offsets[149], object.libraryFilterAnimeDownloadType);
+  writer.writeStringList(offsets[150], object.libraryFilterAnimeSourceIds);
+  writer.writeLong(offsets[151], object.libraryFilterAnimeStartedType);
+  writer.writeLong(offsets[152], object.libraryFilterAnimeTrackingType);
+  writer.writeLong(offsets[153], object.libraryFilterAnimeUnreadType);
+  writer.writeLong(offsets[154], object.libraryFilterMangasBookMarkedType);
+  writer.writeLong(offsets[155], object.libraryFilterMangasCompletedType);
+  writer.writeLong(offsets[156], object.libraryFilterMangasDownloadType);
+  writer.writeStringList(offsets[157], object.libraryFilterMangasSourceIds);
+  writer.writeLong(offsets[158], object.libraryFilterMangasStartedType);
+  writer.writeLong(offsets[159], object.libraryFilterMangasTrackingType);
+  writer.writeLong(offsets[160], object.libraryFilterMangasUnreadType);
+  writer.writeLong(offsets[161], object.libraryFilterNovelBookMarkedType);
+  writer.writeLong(offsets[162], object.libraryFilterNovelCompletedType);
+  writer.writeLong(offsets[163], object.libraryFilterNovelDownloadType);
+  writer.writeLong(offsets[164], object.libraryFilterNovelFinishedType);
+  writer.writeStringList(offsets[165], object.libraryFilterNovelSourceIds);
+  writer.writeLong(offsets[166], object.libraryFilterNovelStartedType);
+  writer.writeLong(offsets[167], object.libraryFilterNovelTrackingType);
+  writer.writeLong(offsets[168], object.libraryFilterNovelUnreadType);
+  writer.writeLong(offsets[169], object.libraryLastCategoryIdAnime);
+  writer.writeLong(offsets[170], object.libraryLastCategoryIdMangas);
+  writer.writeLong(offsets[171], object.libraryLastCategoryIdNovel);
+  writer.writeBool(offsets[172], object.libraryLocalSource);
+  writer.writeBool(offsets[173], object.libraryShowCategoryTabs);
+  writer.writeBool(offsets[174], object.libraryShowContinueReadingButton);
+  writer.writeBool(offsets[175], object.libraryShowLanguage);
+  writer.writeBool(offsets[176], object.libraryShowNumbersOfItems);
+  writer.writeBool(offsets[177], object.libraryUpdateSkipEnded);
+  writer.writeBool(offsets[178], object.libraryUpdateSkipNotStarted);
+  writer.writeBool(offsets[179], object.libraryUpdateSkipUnread);
   writer.writeObject<L10nLocale>(
-    offsets[179],
+    offsets[180],
     allOffsets,
     L10nLocaleSchema.serialize,
     object.locale,
   );
-  writer.writeLongList(offsets[180], object.longStripTitles);
-  writer.writeString(offsets[181], object.lookupOptions);
+  writer.writeLongList(offsets[181], object.longStripTitles);
+  writer.writeString(offsets[182], object.lookupOptions);
   writer.writeObjectList<Repo>(
-    offsets[182],
+    offsets[183],
     allOffsets,
     RepoSchema.serialize,
     object.mangaExtensionsRepo,
   );
-  writer.writeLong(offsets[183], object.mangaGridSize);
-  writer.writeByte(offsets[184], object.mangaHomeDisplayType.index);
-  writer.writeBool(offsets[185], object.markCopiesRead);
-  writer.writeLong(offsets[186], object.markEpisodeAsSeenType);
-  writer.writeBool(offsets[187], object.missingSourcesPutOff);
-  writer.writeLong(offsets[188], object.mobileDataHeight);
-  writer.writeLongList(offsets[189], object.mutedNotificationTitles);
+  writer.writeLong(offsets[184], object.mangaGridSize);
+  writer.writeByte(offsets[185], object.mangaHomeDisplayType.index);
+  writer.writeBool(offsets[186], object.markCopiesRead);
+  writer.writeLong(offsets[187], object.markEpisodeAsSeenType);
+  writer.writeBool(offsets[188], object.missingSourcesPutOff);
+  writer.writeLong(offsets[189], object.mobileDataHeight);
+  writer.writeLongList(offsets[190], object.mutedNotificationTitles);
   writer.writeObjectList<LocalFolder>(
-    offsets[190],
+    offsets[191],
     allOffsets,
     LocalFolderSchema.serialize,
     object.namedLocalFolders,
   );
-  writer.writeBool(offsets[191], object.navigateToPan);
-  writer.writeStringList(offsets[192], object.navigationOrder);
-  writer.writeBool(offsets[193], object.newChapterNotificationsOffered);
-  writer.writeBool(offsets[194], object.notifyNewChapters);
-  writer.writeBool(offsets[195], object.novelDisplayChosen);
-  writer.writeByte(offsets[196], object.novelDisplayType.index);
-  writer.writeBool(offsets[197], object.novelDoublePageAuto);
+  writer.writeBool(offsets[192], object.navigateToPan);
+  writer.writeStringList(offsets[193], object.navigationOrder);
+  writer.writeBool(offsets[194], object.newChapterNotificationsOffered);
+  writer.writeBool(offsets[195], object.notifyNewChapters);
+  writer.writeBool(offsets[196], object.novelDisplayChosen);
+  writer.writeByte(offsets[197], object.novelDisplayType.index);
+  writer.writeBool(offsets[198], object.novelDoublePageAuto);
   writer.writeObjectList<Repo>(
-    offsets[198],
+    offsets[199],
     allOffsets,
     RepoSchema.serialize,
     object.novelExtensionsRepo,
   );
-  writer.writeString(offsets[199], object.novelFontFamily);
-  writer.writeLong(offsets[200], object.novelFontSize);
-  writer.writeLong(offsets[201], object.novelGridSize);
-  writer.writeBool(offsets[202], object.novelLibraryDownloadedChapters);
-  writer.writeBool(offsets[203], object.novelLibraryLocalSource);
-  writer.writeBool(offsets[204], object.novelLibraryShowCategoryTabs);
-  writer.writeBool(offsets[205], object.novelLibraryShowContinueReadingButton);
-  writer.writeBool(offsets[206], object.novelLibraryShowLanguage);
-  writer.writeBool(offsets[207], object.novelLibraryShowNumbersOfItems);
-  writer.writeBool(offsets[208], object.novelPagedByDefault);
-  writer.writeDouble(offsets[209], object.novelReaderLineHeight);
-  writer.writeLong(offsets[210], object.novelReaderPadding);
-  writer.writeString(offsets[211], object.novelReaderTextColor);
-  writer.writeString(offsets[212], object.novelReaderTheme);
-  writer.writeBool(offsets[213], object.novelRemoveExtraParagraphSpacing);
-  writer.writeBool(offsets[214], object.novelShowScrollPercentage);
-  writer.writeBool(offsets[215], object.novelTapToScroll);
-  writer.writeByte(offsets[216], object.novelTextAlign.index);
-  writer.writeBool(offsets[217], object.onboardingCompleted);
-  writer.writeBool(offsets[218], object.onlyIncludePinnedSources);
-  writer.writeLong(offsets[219], object.pagePreloadAmount);
+  writer.writeString(offsets[200], object.novelFontFamily);
+  writer.writeLong(offsets[201], object.novelFontSize);
+  writer.writeLong(offsets[202], object.novelGridSize);
+  writer.writeBool(offsets[203], object.novelLibraryDownloadedChapters);
+  writer.writeBool(offsets[204], object.novelLibraryLocalSource);
+  writer.writeBool(offsets[205], object.novelLibraryShowCategoryTabs);
+  writer.writeBool(offsets[206], object.novelLibraryShowContinueReadingButton);
+  writer.writeBool(offsets[207], object.novelLibraryShowLanguage);
+  writer.writeBool(offsets[208], object.novelLibraryShowNumbersOfItems);
+  writer.writeBool(offsets[209], object.novelPagedByDefault);
+  writer.writeDouble(offsets[210], object.novelReaderLineHeight);
+  writer.writeLong(offsets[211], object.novelReaderPadding);
+  writer.writeString(offsets[212], object.novelReaderTextColor);
+  writer.writeString(offsets[213], object.novelReaderTheme);
+  writer.writeBool(offsets[214], object.novelRemoveExtraParagraphSpacing);
+  writer.writeBool(offsets[215], object.novelShowScrollPercentage);
+  writer.writeBool(offsets[216], object.novelTapToScroll);
+  writer.writeByte(offsets[217], object.novelTextAlign.index);
+  writer.writeBool(offsets[218], object.onboardingCompleted);
+  writer.writeBool(offsets[219], object.onlyIncludePinnedSources);
+  writer.writeLong(offsets[220], object.pagePreloadAmount);
   writer.writeObjectList<PersonalPageMode>(
-    offsets[220],
+    offsets[221],
     allOffsets,
     PersonalPageModeSchema.serialize,
     object.personalPageModeList,
   );
   writer.writeObjectList<PersonalReaderMode>(
-    offsets[221],
+    offsets[222],
     allOffsets,
     PersonalReaderModeSchema.serialize,
     object.personalReaderModeList,
   );
-  writer.writeBool(offsets[222], object.pipOnLeave);
-  writer.writeDouble(offsets[223], object.playerBrightness);
-  writer.writeBool(offsets[224], object.playerGestureHintSeen);
+  writer.writeBool(offsets[223], object.pipOnLeave);
+  writer.writeDouble(offsets[224], object.playerBrightness);
+  writer.writeBool(offsets[225], object.playerGestureHintSeen);
   writer.writeObject<PlayerSubtitleSettings>(
-    offsets[225],
+    offsets[226],
     allOffsets,
     PlayerSubtitleSettingsSchema.serialize,
     object.playerSubtitleSettings,
   );
-  writer.writeLongList(offsets[226], object.playerVideoFilters);
-  writer.writeString(offsets[227], object.playerVideoFit);
-  writer.writeDouble(offsets[228], object.playerVolume);
-  writer.writeBool(offsets[229], object.pureBlackDarkMode);
-  writer.writeDouble(offsets[230], object.readerBrightness);
-  writer.writeDouble(offsets[231], object.readerContrast);
-  writer.writeLong(offsets[232], object.readerHideThreshold);
-  writer.writeBool(offsets[233], object.readerLockExplained);
-  writer.writeLong(offsets[234], object.readerNavigationLayout);
-  writer.writeLong(offsets[235], object.readerOrientation);
-  writer.writeDouble(offsets[236], object.readerSaturation);
-  writer.writeLong(offsets[237], object.readerScreenBrightness);
-  writer.writeLong(offsets[238], object.relativeTimesTamps);
-  writer.writeBool(offsets[239], object.rememberPlayerBrightness);
-  writer.writeBool(offsets[240], object.rememberPlayerVolume);
-  writer.writeStringList(offsets[241], object.removedLocalFolders);
-  writer.writeBool(offsets[242], object.rpcShowCoverImage);
-  writer.writeBool(offsets[243], object.rpcShowReadingWatchingProgress);
-  writer.writeBool(offsets[244], object.rpcShowTitle);
-  writer.writeBool(offsets[245], object.saveAsCBZArchive);
+  writer.writeLongList(offsets[227], object.playerVideoFilters);
+  writer.writeString(offsets[228], object.playerVideoFit);
+  writer.writeDouble(offsets[229], object.playerVolume);
+  writer.writeBool(offsets[230], object.pureBlackDarkMode);
+  writer.writeDouble(offsets[231], object.readerBrightness);
+  writer.writeDouble(offsets[232], object.readerContrast);
+  writer.writeLong(offsets[233], object.readerHideThreshold);
+  writer.writeBool(offsets[234], object.readerLockExplained);
+  writer.writeLong(offsets[235], object.readerNavigationLayout);
+  writer.writeLong(offsets[236], object.readerOrientation);
+  writer.writeDouble(offsets[237], object.readerSaturation);
+  writer.writeLong(offsets[238], object.readerScreenBrightness);
+  writer.writeLong(offsets[239], object.relativeTimesTamps);
+  writer.writeBool(offsets[240], object.rememberPlayerBrightness);
+  writer.writeBool(offsets[241], object.rememberPlayerVolume);
+  writer.writeStringList(offsets[242], object.removedLocalFolders);
+  writer.writeBool(offsets[243], object.rpcShowCoverImage);
+  writer.writeBool(offsets[244], object.rpcShowReadingWatchingProgress);
+  writer.writeBool(offsets[245], object.rpcShowTitle);
+  writer.writeBool(offsets[246], object.saveAsCBZArchive);
   writer.writeObjectList<SavedSearch>(
-    offsets[246],
+    offsets[247],
     allOffsets,
     SavedSearchSchema.serialize,
     object.savedSearchesList,
   );
-  writer.writeByte(offsets[247], object.scaleType.index);
-  writer.writeBool(offsets[248], object.scrubPictures);
-  writer.writeLong(offsets[249], object.secureScreen);
-  writer.writeLong(offsets[250], object.sharpenPages);
-  writer.writeLongList(offsets[251], object.sheetTabs);
-  writer.writeBool(offsets[252], object.showActiveFilterChips);
-  writer.writeBool(offsets[253], object.showContinueShelf);
-  writer.writeBool(offsets[254], object.showNSFW);
-  writer.writeBool(offsets[255], object.showNavDoubleTapTooltip);
-  writer.writeBool(offsets[256], object.showNavigationOverlayOnStart);
-  writer.writeBool(offsets[257], object.showPageGaps);
-  writer.writeBool(offsets[258], object.showPagesNumber);
-  writer.writeBool(offsets[259], object.showSourceBadge);
-  writer.writeBool(offsets[260], object.showUpdatesBadge);
-  writer.writeBool(offsets[261], object.skipDuplicateChapters);
-  writer.writeBool(offsets[262], object.skipFilteredChapters);
-  writer.writeBool(offsets[263], object.skipReadChapters);
-  writer.writeBool(offsets[264], object.skipStreamAds);
-  writer.writeString(offsets[265], object.skippedAppVersion);
-  writer.writeLong(offsets[266], object.skippedAppVersionAt);
-  writer.writeLong(offsets[267], object.sleepChapters);
-  writer.writeLong(offsets[268], object.sleepMinutes);
+  writer.writeByte(offsets[248], object.scaleType.index);
+  writer.writeBool(offsets[249], object.scrubPictures);
+  writer.writeLong(offsets[250], object.secureScreen);
+  writer.writeLong(offsets[251], object.sharpenPages);
+  writer.writeLongList(offsets[252], object.sheetTabs);
+  writer.writeBool(offsets[253], object.showActiveFilterChips);
+  writer.writeBool(offsets[254], object.showContinueShelf);
+  writer.writeBool(offsets[255], object.showNSFW);
+  writer.writeBool(offsets[256], object.showNavDoubleTapTooltip);
+  writer.writeBool(offsets[257], object.showNavigationOverlayOnStart);
+  writer.writeBool(offsets[258], object.showPageGaps);
+  writer.writeBool(offsets[259], object.showPagesNumber);
+  writer.writeBool(offsets[260], object.showSourceBadge);
+  writer.writeBool(offsets[261], object.showUpdatesBadge);
+  writer.writeBool(offsets[262], object.skipDuplicateChapters);
+  writer.writeBool(offsets[263], object.skipFilteredChapters);
+  writer.writeBool(offsets[264], object.skipReadChapters);
+  writer.writeBool(offsets[265], object.skipStreamAds);
+  writer.writeString(offsets[266], object.skippedAppVersion);
+  writer.writeLong(offsets[267], object.skippedAppVersionAt);
+  writer.writeLong(offsets[268], object.sleepChapters);
+  writer.writeLong(offsets[269], object.sleepMinutes);
   writer.writeObjectList<SortChapter>(
-    offsets[269],
+    offsets[270],
     allOffsets,
     SortChapterSchema.serialize,
     object.sortChapterList,
   );
   writer.writeObject<SortLibraryManga>(
-    offsets[270],
+    offsets[271],
     allOffsets,
     SortLibraryMangaSchema.serialize,
     object.sortLibraryAnime,
   );
   writer.writeObject<SortLibraryManga>(
-    offsets[271],
+    offsets[272],
     allOffsets,
     SortLibraryMangaSchema.serialize,
     object.sortLibraryManga,
   );
   writer.writeObject<SortLibraryManga>(
-    offsets[272],
+    offsets[273],
     allOffsets,
     SortLibraryMangaSchema.serialize,
     object.sortLibraryNovel,
   );
-  writer.writeString(offsets[273], object.sourceCheckReport);
-  writer.writeDouble(offsets[274], object.speedFastest);
-  writer.writeDouble(offsets[275], object.speedSlowest);
-  writer.writeDouble(offsets[276], object.speedStep);
-  writer.writeBool(offsets[277], object.splitWidePages);
-  writer.writeLong(offsets[278], object.startDatebackup);
-  writer.writeBool(offsets[279], object.streamStats);
-  writer.writeString(offsets[280], object.subtitleSearch);
-  writer.writeBool(offsets[281], object.subtitlesOnByDefault);
-  writer.writeString(offsets[282], object.tabBarStyle);
-  writer.writeLong(offsets[283], object.tappingInversion);
-  writer.writeBool(offsets[284], object.themeIsDark);
-  writer.writeLong(offsets[285], object.themeSeedColor);
-  writer.writeBool(offsets[286], object.tintSurfacesWithPalette);
-  writer.writeBool(offsets[287], object.titleDownloadsOpen);
-  writer.writeString(offsets[288], object.ttsLanguage);
-  writer.writeDouble(offsets[289], object.ttsPitch);
-  writer.writeBool(offsets[290], object.ttsReadOn);
-  writer.writeDouble(offsets[291], object.ttsSpeechRate);
-  writer.writeBool(offsets[292], object.tvAnimeOnlyOverride);
-  writer.writeBool(offsets[293], object.tvHomeGenreRows);
-  writer.writeBool(offsets[294], object.tvHomeStyle);
-  writer.writeBool(offsets[295], object.tvPlayerStyle);
+  writer.writeString(offsets[274], object.sourceCheckReport);
+  writer.writeDouble(offsets[275], object.speedFastest);
+  writer.writeDouble(offsets[276], object.speedSlowest);
+  writer.writeDouble(offsets[277], object.speedStep);
+  writer.writeBool(offsets[278], object.splitWidePages);
+  writer.writeLong(offsets[279], object.startDatebackup);
+  writer.writeBool(offsets[280], object.streamStats);
+  writer.writeString(offsets[281], object.subtitleSearch);
+  writer.writeBool(offsets[282], object.subtitlesOnByDefault);
+  writer.writeString(offsets[283], object.tabBarStyle);
+  writer.writeLong(offsets[284], object.tappingInversion);
+  writer.writeBool(offsets[285], object.themeIsDark);
+  writer.writeLong(offsets[286], object.themeSeedColor);
+  writer.writeBool(offsets[287], object.tintSurfacesWithPalette);
+  writer.writeBool(offsets[288], object.titleDownloadsOpen);
+  writer.writeString(offsets[289], object.ttsLanguage);
+  writer.writeDouble(offsets[290], object.ttsPitch);
+  writer.writeBool(offsets[291], object.ttsReadOn);
+  writer.writeDouble(offsets[292], object.ttsSpeechRate);
+  writer.writeBool(offsets[293], object.tvAnimeOnlyOverride);
+  writer.writeBool(offsets[294], object.tvHomeGenreRows);
+  writer.writeBool(offsets[295], object.tvHomeStyle);
+  writer.writeBool(offsets[296], object.tvPlayerStyle);
   writer.writeObjectList<UpdateError>(
-    offsets[296],
+    offsets[297],
     allOffsets,
     UpdateErrorSchema.serialize,
     object.updateErrorsList,
   );
-  writer.writeBool(offsets[297], object.updateProgressAfterReading);
-  writer.writeLong(offsets[298], object.updatedAt);
-  writer.writeString(offsets[299], object.updatesFilters);
-  writer.writeLong(offsets[300], object.updatesLastSeenAt);
-  writer.writeBool(offsets[301], object.useFloatingNavigationBar);
-  writer.writeBool(offsets[302], object.useLibass);
-  writer.writeBool(offsets[303], object.useMpvConfig);
-  writer.writeBool(offsets[304], object.usePageTapZones);
-  writer.writeBool(offsets[305], object.useThemeSeedColor);
-  writer.writeBool(offsets[306], object.useYUV420P);
-  writer.writeString(offsets[307], object.userAgent);
-  writer.writeLong(offsets[308], object.volumeBoostCap);
-  writer.writeBool(offsets[309], object.volumeKeysInverted);
-  writer.writeBool(offsets[310], object.volumeKeysPaging);
-  writer.writeBool(offsets[311], object.warnMissingChapters);
-  writer.writeBool(offsets[312], object.webEpisodeInfo);
-  writer.writeBool(offsets[313], object.webtoonDisableZoomOut);
-  writer.writeBool(offsets[314], object.webtoonDoubleTapZoomEnabled);
-  writer.writeLong(offsets[315], object.webtoonSidePadding);
-  writer.writeLong(offsets[316], object.zoomStartPosition);
+  writer.writeBool(offsets[298], object.updateProgressAfterReading);
+  writer.writeLong(offsets[299], object.updatedAt);
+  writer.writeString(offsets[300], object.updatesFilters);
+  writer.writeLong(offsets[301], object.updatesLastSeenAt);
+  writer.writeBool(offsets[302], object.useFloatingNavigationBar);
+  writer.writeBool(offsets[303], object.useLibass);
+  writer.writeBool(offsets[304], object.useMpvConfig);
+  writer.writeBool(offsets[305], object.usePageTapZones);
+  writer.writeBool(offsets[306], object.useThemeSeedColor);
+  writer.writeBool(offsets[307], object.useYUV420P);
+  writer.writeString(offsets[308], object.userAgent);
+  writer.writeLong(offsets[309], object.volumeBoostCap);
+  writer.writeBool(offsets[310], object.volumeKeysInverted);
+  writer.writeBool(offsets[311], object.volumeKeysPaging);
+  writer.writeBool(offsets[312], object.warnMissingChapters);
+  writer.writeBool(offsets[313], object.webEpisodeInfo);
+  writer.writeBool(offsets[314], object.webtoonDisableZoomOut);
+  writer.writeBool(offsets[315], object.webtoonDoubleTapZoomEnabled);
+  writer.writeLong(offsets[316], object.webtoonSidePadding);
+  writer.writeLong(offsets[317], object.zoomStartPosition);
 }
 
 Settings _settingsDeserialize(
@@ -3072,244 +3078,245 @@ Settings _settingsDeserialize(
     keyboardShortcuts: reader.readStringList(offsets[139]),
     landscapeZoom: reader.readBoolOrNull(offsets[140]),
     lastAutoLibraryUpdate: reader.readLongOrNull(offsets[141]),
-    lastTrackerLibraryLocation: reader.readStringOrNull(offsets[142]),
-    libraryCheckedAt: reader.readLongList(offsets[144]),
-    libraryDownloadedChapters: reader.readBoolOrNull(offsets[145]),
-    libraryFilterAnimeBookMarkedType: reader.readLongOrNull(offsets[146]),
-    libraryFilterAnimeCompletedType: reader.readLongOrNull(offsets[147]),
-    libraryFilterAnimeDownloadType: reader.readLongOrNull(offsets[148]),
-    libraryFilterAnimeSourceIds: reader.readStringList(offsets[149]),
-    libraryFilterAnimeStartedType: reader.readLongOrNull(offsets[150]),
-    libraryFilterAnimeTrackingType: reader.readLongOrNull(offsets[151]),
-    libraryFilterAnimeUnreadType: reader.readLongOrNull(offsets[152]),
-    libraryFilterMangasBookMarkedType: reader.readLongOrNull(offsets[153]),
-    libraryFilterMangasCompletedType: reader.readLongOrNull(offsets[154]),
-    libraryFilterMangasDownloadType: reader.readLongOrNull(offsets[155]),
-    libraryFilterMangasSourceIds: reader.readStringList(offsets[156]),
-    libraryFilterMangasStartedType: reader.readLongOrNull(offsets[157]),
-    libraryFilterMangasTrackingType: reader.readLongOrNull(offsets[158]),
-    libraryFilterMangasUnreadType: reader.readLongOrNull(offsets[159]),
-    libraryFilterNovelBookMarkedType: reader.readLongOrNull(offsets[160]),
-    libraryFilterNovelCompletedType: reader.readLongOrNull(offsets[161]),
-    libraryFilterNovelDownloadType: reader.readLongOrNull(offsets[162]),
-    libraryFilterNovelFinishedType: reader.readLongOrNull(offsets[163]),
-    libraryFilterNovelSourceIds: reader.readStringList(offsets[164]),
-    libraryFilterNovelStartedType: reader.readLongOrNull(offsets[165]),
-    libraryFilterNovelTrackingType: reader.readLongOrNull(offsets[166]),
-    libraryFilterNovelUnreadType: reader.readLongOrNull(offsets[167]),
-    libraryLastCategoryIdAnime: reader.readLongOrNull(offsets[168]),
-    libraryLastCategoryIdMangas: reader.readLongOrNull(offsets[169]),
-    libraryLastCategoryIdNovel: reader.readLongOrNull(offsets[170]),
-    libraryLocalSource: reader.readBoolOrNull(offsets[171]),
-    libraryShowCategoryTabs: reader.readBoolOrNull(offsets[172]),
-    libraryShowContinueReadingButton: reader.readBoolOrNull(offsets[173]),
-    libraryShowLanguage: reader.readBoolOrNull(offsets[174]),
-    libraryShowNumbersOfItems: reader.readBoolOrNull(offsets[175]),
-    libraryUpdateSkipEnded: reader.readBoolOrNull(offsets[176]),
-    libraryUpdateSkipNotStarted: reader.readBoolOrNull(offsets[177]),
-    libraryUpdateSkipUnread: reader.readBoolOrNull(offsets[178]),
-    longStripTitles: reader.readLongList(offsets[180]),
+    lastKind: reader.readLongOrNull(offsets[142]),
+    lastTrackerLibraryLocation: reader.readStringOrNull(offsets[143]),
+    libraryCheckedAt: reader.readLongList(offsets[145]),
+    libraryDownloadedChapters: reader.readBoolOrNull(offsets[146]),
+    libraryFilterAnimeBookMarkedType: reader.readLongOrNull(offsets[147]),
+    libraryFilterAnimeCompletedType: reader.readLongOrNull(offsets[148]),
+    libraryFilterAnimeDownloadType: reader.readLongOrNull(offsets[149]),
+    libraryFilterAnimeSourceIds: reader.readStringList(offsets[150]),
+    libraryFilterAnimeStartedType: reader.readLongOrNull(offsets[151]),
+    libraryFilterAnimeTrackingType: reader.readLongOrNull(offsets[152]),
+    libraryFilterAnimeUnreadType: reader.readLongOrNull(offsets[153]),
+    libraryFilterMangasBookMarkedType: reader.readLongOrNull(offsets[154]),
+    libraryFilterMangasCompletedType: reader.readLongOrNull(offsets[155]),
+    libraryFilterMangasDownloadType: reader.readLongOrNull(offsets[156]),
+    libraryFilterMangasSourceIds: reader.readStringList(offsets[157]),
+    libraryFilterMangasStartedType: reader.readLongOrNull(offsets[158]),
+    libraryFilterMangasTrackingType: reader.readLongOrNull(offsets[159]),
+    libraryFilterMangasUnreadType: reader.readLongOrNull(offsets[160]),
+    libraryFilterNovelBookMarkedType: reader.readLongOrNull(offsets[161]),
+    libraryFilterNovelCompletedType: reader.readLongOrNull(offsets[162]),
+    libraryFilterNovelDownloadType: reader.readLongOrNull(offsets[163]),
+    libraryFilterNovelFinishedType: reader.readLongOrNull(offsets[164]),
+    libraryFilterNovelSourceIds: reader.readStringList(offsets[165]),
+    libraryFilterNovelStartedType: reader.readLongOrNull(offsets[166]),
+    libraryFilterNovelTrackingType: reader.readLongOrNull(offsets[167]),
+    libraryFilterNovelUnreadType: reader.readLongOrNull(offsets[168]),
+    libraryLastCategoryIdAnime: reader.readLongOrNull(offsets[169]),
+    libraryLastCategoryIdMangas: reader.readLongOrNull(offsets[170]),
+    libraryLastCategoryIdNovel: reader.readLongOrNull(offsets[171]),
+    libraryLocalSource: reader.readBoolOrNull(offsets[172]),
+    libraryShowCategoryTabs: reader.readBoolOrNull(offsets[173]),
+    libraryShowContinueReadingButton: reader.readBoolOrNull(offsets[174]),
+    libraryShowLanguage: reader.readBoolOrNull(offsets[175]),
+    libraryShowNumbersOfItems: reader.readBoolOrNull(offsets[176]),
+    libraryUpdateSkipEnded: reader.readBoolOrNull(offsets[177]),
+    libraryUpdateSkipNotStarted: reader.readBoolOrNull(offsets[178]),
+    libraryUpdateSkipUnread: reader.readBoolOrNull(offsets[179]),
+    longStripTitles: reader.readLongList(offsets[181]),
     mangaExtensionsRepo: reader.readObjectList<Repo>(
-      offsets[182],
+      offsets[183],
       RepoSchema.deserialize,
       allOffsets,
       Repo(),
     ),
-    mangaGridSize: reader.readLongOrNull(offsets[183]),
+    mangaGridSize: reader.readLongOrNull(offsets[184]),
     mangaHomeDisplayType:
         _SettingsmangaHomeDisplayTypeValueEnumMap[reader.readByteOrNull(
-          offsets[184],
+          offsets[185],
         )] ??
         DisplayType.comfortableGrid,
-    markEpisodeAsSeenType: reader.readLongOrNull(offsets[186]),
-    missingSourcesPutOff: reader.readBoolOrNull(offsets[187]),
-    mobileDataHeight: reader.readLongOrNull(offsets[188]),
-    mutedNotificationTitles: reader.readLongList(offsets[189]),
+    markEpisodeAsSeenType: reader.readLongOrNull(offsets[187]),
+    missingSourcesPutOff: reader.readBoolOrNull(offsets[188]),
+    mobileDataHeight: reader.readLongOrNull(offsets[189]),
+    mutedNotificationTitles: reader.readLongList(offsets[190]),
     namedLocalFolders: reader.readObjectList<LocalFolder>(
-      offsets[190],
+      offsets[191],
       LocalFolderSchema.deserialize,
       allOffsets,
       LocalFolder(),
     ),
-    navigateToPan: reader.readBoolOrNull(offsets[191]),
-    navigationOrder: reader.readStringList(offsets[192]),
-    newChapterNotificationsOffered: reader.readBoolOrNull(offsets[193]),
-    notifyNewChapters: reader.readBoolOrNull(offsets[194]),
-    novelDisplayChosen: reader.readBoolOrNull(offsets[195]),
+    navigateToPan: reader.readBoolOrNull(offsets[192]),
+    navigationOrder: reader.readStringList(offsets[193]),
+    newChapterNotificationsOffered: reader.readBoolOrNull(offsets[194]),
+    notifyNewChapters: reader.readBoolOrNull(offsets[195]),
+    novelDisplayChosen: reader.readBoolOrNull(offsets[196]),
     novelDisplayType:
         _SettingsnovelDisplayTypeValueEnumMap[reader.readByteOrNull(
-          offsets[196],
+          offsets[197],
         )] ??
         DisplayType.compactGrid,
-    novelDoublePageAuto: reader.readBoolOrNull(offsets[197]),
+    novelDoublePageAuto: reader.readBoolOrNull(offsets[198]),
     novelExtensionsRepo: reader.readObjectList<Repo>(
-      offsets[198],
+      offsets[199],
       RepoSchema.deserialize,
       allOffsets,
       Repo(),
     ),
-    novelFontFamily: reader.readStringOrNull(offsets[199]),
-    novelFontSize: reader.readLongOrNull(offsets[200]),
-    novelGridSize: reader.readLongOrNull(offsets[201]),
-    novelLibraryDownloadedChapters: reader.readBoolOrNull(offsets[202]),
-    novelLibraryLocalSource: reader.readBoolOrNull(offsets[203]),
-    novelLibraryShowCategoryTabs: reader.readBoolOrNull(offsets[204]),
-    novelLibraryShowContinueReadingButton: reader.readBoolOrNull(offsets[205]),
-    novelLibraryShowLanguage: reader.readBoolOrNull(offsets[206]),
-    novelLibraryShowNumbersOfItems: reader.readBoolOrNull(offsets[207]),
-    novelPagedByDefault: reader.readBoolOrNull(offsets[208]),
-    novelReaderLineHeight: reader.readDoubleOrNull(offsets[209]),
-    novelReaderPadding: reader.readLongOrNull(offsets[210]),
-    novelReaderTextColor: reader.readStringOrNull(offsets[211]),
-    novelReaderTheme: reader.readStringOrNull(offsets[212]),
-    novelRemoveExtraParagraphSpacing: reader.readBoolOrNull(offsets[213]),
-    novelShowScrollPercentage: reader.readBoolOrNull(offsets[214]),
-    novelTapToScroll: reader.readBoolOrNull(offsets[215]),
+    novelFontFamily: reader.readStringOrNull(offsets[200]),
+    novelFontSize: reader.readLongOrNull(offsets[201]),
+    novelGridSize: reader.readLongOrNull(offsets[202]),
+    novelLibraryDownloadedChapters: reader.readBoolOrNull(offsets[203]),
+    novelLibraryLocalSource: reader.readBoolOrNull(offsets[204]),
+    novelLibraryShowCategoryTabs: reader.readBoolOrNull(offsets[205]),
+    novelLibraryShowContinueReadingButton: reader.readBoolOrNull(offsets[206]),
+    novelLibraryShowLanguage: reader.readBoolOrNull(offsets[207]),
+    novelLibraryShowNumbersOfItems: reader.readBoolOrNull(offsets[208]),
+    novelPagedByDefault: reader.readBoolOrNull(offsets[209]),
+    novelReaderLineHeight: reader.readDoubleOrNull(offsets[210]),
+    novelReaderPadding: reader.readLongOrNull(offsets[211]),
+    novelReaderTextColor: reader.readStringOrNull(offsets[212]),
+    novelReaderTheme: reader.readStringOrNull(offsets[213]),
+    novelRemoveExtraParagraphSpacing: reader.readBoolOrNull(offsets[214]),
+    novelShowScrollPercentage: reader.readBoolOrNull(offsets[215]),
+    novelTapToScroll: reader.readBoolOrNull(offsets[216]),
     novelTextAlign:
         _SettingsnovelTextAlignValueEnumMap[reader.readByteOrNull(
-          offsets[216],
+          offsets[217],
         )] ??
         NovelTextAlign.left,
-    onboardingCompleted: reader.readBoolOrNull(offsets[217]),
-    onlyIncludePinnedSources: reader.readBoolOrNull(offsets[218]),
-    pagePreloadAmount: reader.readLongOrNull(offsets[219]),
+    onboardingCompleted: reader.readBoolOrNull(offsets[218]),
+    onlyIncludePinnedSources: reader.readBoolOrNull(offsets[219]),
+    pagePreloadAmount: reader.readLongOrNull(offsets[220]),
     personalPageModeList: reader.readObjectList<PersonalPageMode>(
-      offsets[220],
+      offsets[221],
       PersonalPageModeSchema.deserialize,
       allOffsets,
       PersonalPageMode(),
     ),
     personalReaderModeList: reader.readObjectList<PersonalReaderMode>(
-      offsets[221],
+      offsets[222],
       PersonalReaderModeSchema.deserialize,
       allOffsets,
       PersonalReaderMode(),
     ),
-    pipOnLeave: reader.readBoolOrNull(offsets[222]),
-    playerBrightness: reader.readDoubleOrNull(offsets[223]),
-    playerGestureHintSeen: reader.readBoolOrNull(offsets[224]),
+    pipOnLeave: reader.readBoolOrNull(offsets[223]),
+    playerBrightness: reader.readDoubleOrNull(offsets[224]),
+    playerGestureHintSeen: reader.readBoolOrNull(offsets[225]),
     playerSubtitleSettings: reader.readObjectOrNull<PlayerSubtitleSettings>(
-      offsets[225],
+      offsets[226],
       PlayerSubtitleSettingsSchema.deserialize,
       allOffsets,
     ),
-    playerVideoFilters: reader.readLongList(offsets[226]),
-    playerVideoFit: reader.readStringOrNull(offsets[227]),
-    playerVolume: reader.readDoubleOrNull(offsets[228]),
-    pureBlackDarkMode: reader.readBoolOrNull(offsets[229]),
-    readerBrightness: reader.readDoubleOrNull(offsets[230]),
-    readerContrast: reader.readDoubleOrNull(offsets[231]),
-    readerHideThreshold: reader.readLongOrNull(offsets[232]),
-    readerLockExplained: reader.readBoolOrNull(offsets[233]),
-    readerNavigationLayout: reader.readLongOrNull(offsets[234]),
-    readerOrientation: reader.readLongOrNull(offsets[235]),
-    readerSaturation: reader.readDoubleOrNull(offsets[236]),
-    readerScreenBrightness: reader.readLongOrNull(offsets[237]),
-    relativeTimesTamps: reader.readLongOrNull(offsets[238]),
-    rememberPlayerBrightness: reader.readBoolOrNull(offsets[239]),
-    rememberPlayerVolume: reader.readBoolOrNull(offsets[240]),
-    removedLocalFolders: reader.readStringList(offsets[241]),
-    rpcShowCoverImage: reader.readBoolOrNull(offsets[242]),
-    rpcShowReadingWatchingProgress: reader.readBoolOrNull(offsets[243]),
-    rpcShowTitle: reader.readBoolOrNull(offsets[244]),
-    saveAsCBZArchive: reader.readBoolOrNull(offsets[245]),
+    playerVideoFilters: reader.readLongList(offsets[227]),
+    playerVideoFit: reader.readStringOrNull(offsets[228]),
+    playerVolume: reader.readDoubleOrNull(offsets[229]),
+    pureBlackDarkMode: reader.readBoolOrNull(offsets[230]),
+    readerBrightness: reader.readDoubleOrNull(offsets[231]),
+    readerContrast: reader.readDoubleOrNull(offsets[232]),
+    readerHideThreshold: reader.readLongOrNull(offsets[233]),
+    readerLockExplained: reader.readBoolOrNull(offsets[234]),
+    readerNavigationLayout: reader.readLongOrNull(offsets[235]),
+    readerOrientation: reader.readLongOrNull(offsets[236]),
+    readerSaturation: reader.readDoubleOrNull(offsets[237]),
+    readerScreenBrightness: reader.readLongOrNull(offsets[238]),
+    relativeTimesTamps: reader.readLongOrNull(offsets[239]),
+    rememberPlayerBrightness: reader.readBoolOrNull(offsets[240]),
+    rememberPlayerVolume: reader.readBoolOrNull(offsets[241]),
+    removedLocalFolders: reader.readStringList(offsets[242]),
+    rpcShowCoverImage: reader.readBoolOrNull(offsets[243]),
+    rpcShowReadingWatchingProgress: reader.readBoolOrNull(offsets[244]),
+    rpcShowTitle: reader.readBoolOrNull(offsets[245]),
+    saveAsCBZArchive: reader.readBoolOrNull(offsets[246]),
     savedSearchesList: reader.readObjectList<SavedSearch>(
-      offsets[246],
+      offsets[247],
       SavedSearchSchema.deserialize,
       allOffsets,
       SavedSearch(),
     ),
     scaleType:
-        _SettingsscaleTypeValueEnumMap[reader.readByteOrNull(offsets[247])] ??
+        _SettingsscaleTypeValueEnumMap[reader.readByteOrNull(offsets[248])] ??
         ScaleType.fitScreen,
-    scrubPictures: reader.readBoolOrNull(offsets[248]),
-    secureScreen: reader.readLongOrNull(offsets[249]),
-    sheetTabs: reader.readLongList(offsets[251]),
-    showActiveFilterChips: reader.readBoolOrNull(offsets[252]),
-    showContinueShelf: reader.readBoolOrNull(offsets[253]),
-    showNSFW: reader.readBoolOrNull(offsets[254]),
-    showNavDoubleTapTooltip: reader.readBoolOrNull(offsets[255]),
-    showNavigationOverlayOnStart: reader.readBoolOrNull(offsets[256]),
-    showPageGaps: reader.readBoolOrNull(offsets[257]),
-    showPagesNumber: reader.readBoolOrNull(offsets[258]),
-    showSourceBadge: reader.readBoolOrNull(offsets[259]),
-    showUpdatesBadge: reader.readBoolOrNull(offsets[260]),
-    skipDuplicateChapters: reader.readBoolOrNull(offsets[261]),
-    skipFilteredChapters: reader.readBoolOrNull(offsets[262]),
-    skipReadChapters: reader.readBoolOrNull(offsets[263]),
-    skipStreamAds: reader.readBoolOrNull(offsets[264]),
-    sleepChapters: reader.readLongOrNull(offsets[267]),
-    sleepMinutes: reader.readLongOrNull(offsets[268]),
+    scrubPictures: reader.readBoolOrNull(offsets[249]),
+    secureScreen: reader.readLongOrNull(offsets[250]),
+    sheetTabs: reader.readLongList(offsets[252]),
+    showActiveFilterChips: reader.readBoolOrNull(offsets[253]),
+    showContinueShelf: reader.readBoolOrNull(offsets[254]),
+    showNSFW: reader.readBoolOrNull(offsets[255]),
+    showNavDoubleTapTooltip: reader.readBoolOrNull(offsets[256]),
+    showNavigationOverlayOnStart: reader.readBoolOrNull(offsets[257]),
+    showPageGaps: reader.readBoolOrNull(offsets[258]),
+    showPagesNumber: reader.readBoolOrNull(offsets[259]),
+    showSourceBadge: reader.readBoolOrNull(offsets[260]),
+    showUpdatesBadge: reader.readBoolOrNull(offsets[261]),
+    skipDuplicateChapters: reader.readBoolOrNull(offsets[262]),
+    skipFilteredChapters: reader.readBoolOrNull(offsets[263]),
+    skipReadChapters: reader.readBoolOrNull(offsets[264]),
+    skipStreamAds: reader.readBoolOrNull(offsets[265]),
+    sleepChapters: reader.readLongOrNull(offsets[268]),
+    sleepMinutes: reader.readLongOrNull(offsets[269]),
     sortChapterList: reader.readObjectList<SortChapter>(
-      offsets[269],
+      offsets[270],
       SortChapterSchema.deserialize,
       allOffsets,
       SortChapter(),
     ),
     sortLibraryAnime: reader.readObjectOrNull<SortLibraryManga>(
-      offsets[270],
-      SortLibraryMangaSchema.deserialize,
-      allOffsets,
-    ),
-    sortLibraryManga: reader.readObjectOrNull<SortLibraryManga>(
       offsets[271],
       SortLibraryMangaSchema.deserialize,
       allOffsets,
     ),
-    sortLibraryNovel: reader.readObjectOrNull<SortLibraryManga>(
+    sortLibraryManga: reader.readObjectOrNull<SortLibraryManga>(
       offsets[272],
       SortLibraryMangaSchema.deserialize,
       allOffsets,
     ),
-    sourceCheckReport: reader.readStringOrNull(offsets[273]),
-    speedFastest: reader.readDoubleOrNull(offsets[274]),
-    speedSlowest: reader.readDoubleOrNull(offsets[275]),
-    speedStep: reader.readDoubleOrNull(offsets[276]),
-    splitWidePages: reader.readBoolOrNull(offsets[277]),
-    startDatebackup: reader.readLongOrNull(offsets[278]),
-    streamStats: reader.readBoolOrNull(offsets[279]),
-    subtitleSearch: reader.readStringOrNull(offsets[280]),
-    subtitlesOnByDefault: reader.readBoolOrNull(offsets[281]),
-    tabBarStyle: reader.readStringOrNull(offsets[282]),
-    tappingInversion: reader.readLongOrNull(offsets[283]),
-    themeIsDark: reader.readBoolOrNull(offsets[284]),
-    themeSeedColor: reader.readLongOrNull(offsets[285]),
-    tintSurfacesWithPalette: reader.readBoolOrNull(offsets[286]),
-    titleDownloadsOpen: reader.readBoolOrNull(offsets[287]),
-    ttsLanguage: reader.readStringOrNull(offsets[288]),
-    ttsPitch: reader.readDoubleOrNull(offsets[289]),
-    ttsReadOn: reader.readBoolOrNull(offsets[290]),
-    ttsSpeechRate: reader.readDoubleOrNull(offsets[291]),
-    tvAnimeOnlyOverride: reader.readBoolOrNull(offsets[292]),
-    tvHomeGenreRows: reader.readBoolOrNull(offsets[293]),
-    tvHomeStyle: reader.readBoolOrNull(offsets[294]),
-    tvPlayerStyle: reader.readBoolOrNull(offsets[295]),
+    sortLibraryNovel: reader.readObjectOrNull<SortLibraryManga>(
+      offsets[273],
+      SortLibraryMangaSchema.deserialize,
+      allOffsets,
+    ),
+    sourceCheckReport: reader.readStringOrNull(offsets[274]),
+    speedFastest: reader.readDoubleOrNull(offsets[275]),
+    speedSlowest: reader.readDoubleOrNull(offsets[276]),
+    speedStep: reader.readDoubleOrNull(offsets[277]),
+    splitWidePages: reader.readBoolOrNull(offsets[278]),
+    startDatebackup: reader.readLongOrNull(offsets[279]),
+    streamStats: reader.readBoolOrNull(offsets[280]),
+    subtitleSearch: reader.readStringOrNull(offsets[281]),
+    subtitlesOnByDefault: reader.readBoolOrNull(offsets[282]),
+    tabBarStyle: reader.readStringOrNull(offsets[283]),
+    tappingInversion: reader.readLongOrNull(offsets[284]),
+    themeIsDark: reader.readBoolOrNull(offsets[285]),
+    themeSeedColor: reader.readLongOrNull(offsets[286]),
+    tintSurfacesWithPalette: reader.readBoolOrNull(offsets[287]),
+    titleDownloadsOpen: reader.readBoolOrNull(offsets[288]),
+    ttsLanguage: reader.readStringOrNull(offsets[289]),
+    ttsPitch: reader.readDoubleOrNull(offsets[290]),
+    ttsReadOn: reader.readBoolOrNull(offsets[291]),
+    ttsSpeechRate: reader.readDoubleOrNull(offsets[292]),
+    tvAnimeOnlyOverride: reader.readBoolOrNull(offsets[293]),
+    tvHomeGenreRows: reader.readBoolOrNull(offsets[294]),
+    tvHomeStyle: reader.readBoolOrNull(offsets[295]),
+    tvPlayerStyle: reader.readBoolOrNull(offsets[296]),
     updateErrorsList: reader.readObjectList<UpdateError>(
-      offsets[296],
+      offsets[297],
       UpdateErrorSchema.deserialize,
       allOffsets,
       UpdateError(),
     ),
-    updateProgressAfterReading: reader.readBoolOrNull(offsets[297]),
-    updatedAt: reader.readLongOrNull(offsets[298]),
-    updatesFilters: reader.readStringOrNull(offsets[299]),
-    updatesLastSeenAt: reader.readLongOrNull(offsets[300]),
-    useFloatingNavigationBar: reader.readBoolOrNull(offsets[301]),
-    useLibass: reader.readBoolOrNull(offsets[302]),
-    useMpvConfig: reader.readBoolOrNull(offsets[303]),
-    usePageTapZones: reader.readBoolOrNull(offsets[304]),
-    useThemeSeedColor: reader.readBoolOrNull(offsets[305]),
-    useYUV420P: reader.readBoolOrNull(offsets[306]),
-    userAgent: reader.readStringOrNull(offsets[307]),
-    volumeBoostCap: reader.readLongOrNull(offsets[308]),
-    volumeKeysInverted: reader.readBoolOrNull(offsets[309]),
-    volumeKeysPaging: reader.readBoolOrNull(offsets[310]),
-    warnMissingChapters: reader.readBoolOrNull(offsets[311]),
-    webEpisodeInfo: reader.readBoolOrNull(offsets[312]),
-    webtoonDisableZoomOut: reader.readBoolOrNull(offsets[313]),
-    webtoonDoubleTapZoomEnabled: reader.readBoolOrNull(offsets[314]),
-    webtoonSidePadding: reader.readLongOrNull(offsets[315]),
-    zoomStartPosition: reader.readLongOrNull(offsets[316]),
+    updateProgressAfterReading: reader.readBoolOrNull(offsets[298]),
+    updatedAt: reader.readLongOrNull(offsets[299]),
+    updatesFilters: reader.readStringOrNull(offsets[300]),
+    updatesLastSeenAt: reader.readLongOrNull(offsets[301]),
+    useFloatingNavigationBar: reader.readBoolOrNull(offsets[302]),
+    useLibass: reader.readBoolOrNull(offsets[303]),
+    useMpvConfig: reader.readBoolOrNull(offsets[304]),
+    usePageTapZones: reader.readBoolOrNull(offsets[305]),
+    useThemeSeedColor: reader.readBoolOrNull(offsets[306]),
+    useYUV420P: reader.readBoolOrNull(offsets[307]),
+    userAgent: reader.readStringOrNull(offsets[308]),
+    volumeBoostCap: reader.readLongOrNull(offsets[309]),
+    volumeKeysInverted: reader.readBoolOrNull(offsets[310]),
+    volumeKeysPaging: reader.readBoolOrNull(offsets[311]),
+    warnMissingChapters: reader.readBoolOrNull(offsets[312]),
+    webEpisodeInfo: reader.readBoolOrNull(offsets[313]),
+    webtoonDisableZoomOut: reader.readBoolOrNull(offsets[314]),
+    webtoonDoubleTapZoomEnabled: reader.readBoolOrNull(offsets[315]),
+    webtoonSidePadding: reader.readLongOrNull(offsets[316]),
+    zoomStartPosition: reader.readLongOrNull(offsets[317]),
   );
   object.barButtons = reader.readStringOrNull(offsets[36]);
   object.barNames = reader.readBoolOrNull(offsets[37]);
@@ -3342,17 +3349,17 @@ Settings _settingsDeserialize(
     allOffsets,
     FilterScanlator(),
   );
-  object.learningOptions = reader.readStringOrNull(offsets[143]);
+  object.learningOptions = reader.readStringOrNull(offsets[144]);
   object.locale = reader.readObjectOrNull<L10nLocale>(
-    offsets[179],
+    offsets[180],
     L10nLocaleSchema.deserialize,
     allOffsets,
   );
-  object.lookupOptions = reader.readStringOrNull(offsets[181]);
-  object.markCopiesRead = reader.readBoolOrNull(offsets[185]);
-  object.sharpenPages = reader.readLongOrNull(offsets[250]);
-  object.skippedAppVersion = reader.readStringOrNull(offsets[265]);
-  object.skippedAppVersionAt = reader.readLongOrNull(offsets[266]);
+  object.lookupOptions = reader.readStringOrNull(offsets[182]);
+  object.markCopiesRead = reader.readBoolOrNull(offsets[186]);
+  object.sharpenPages = reader.readLongOrNull(offsets[251]);
+  object.skippedAppVersion = reader.readStringOrNull(offsets[266]);
+  object.skippedAppVersionAt = reader.readLongOrNull(offsets[267]);
   return object;
 }
 
@@ -3735,23 +3742,23 @@ P _settingsDeserializeProp<P>(
     case 141:
       return (reader.readLongOrNull(offset)) as P;
     case 142:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 143:
       return (reader.readStringOrNull(offset)) as P;
     case 144:
-      return (reader.readLongList(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 145:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongList(offset)) as P;
     case 146:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 147:
       return (reader.readLongOrNull(offset)) as P;
     case 148:
       return (reader.readLongOrNull(offset)) as P;
     case 149:
-      return (reader.readStringList(offset)) as P;
-    case 150:
       return (reader.readLongOrNull(offset)) as P;
+    case 150:
+      return (reader.readStringList(offset)) as P;
     case 151:
       return (reader.readLongOrNull(offset)) as P;
     case 152:
@@ -3763,9 +3770,9 @@ P _settingsDeserializeProp<P>(
     case 155:
       return (reader.readLongOrNull(offset)) as P;
     case 156:
-      return (reader.readStringList(offset)) as P;
-    case 157:
       return (reader.readLongOrNull(offset)) as P;
+    case 157:
+      return (reader.readStringList(offset)) as P;
     case 158:
       return (reader.readLongOrNull(offset)) as P;
     case 159:
@@ -3779,9 +3786,9 @@ P _settingsDeserializeProp<P>(
     case 163:
       return (reader.readLongOrNull(offset)) as P;
     case 164:
-      return (reader.readStringList(offset)) as P;
-    case 165:
       return (reader.readLongOrNull(offset)) as P;
+    case 165:
+      return (reader.readStringList(offset)) as P;
     case 166:
       return (reader.readLongOrNull(offset)) as P;
     case 167:
@@ -3793,7 +3800,7 @@ P _settingsDeserializeProp<P>(
     case 170:
       return (reader.readLongOrNull(offset)) as P;
     case 171:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 172:
       return (reader.readBoolOrNull(offset)) as P;
     case 173:
@@ -3809,80 +3816,80 @@ P _settingsDeserializeProp<P>(
     case 178:
       return (reader.readBoolOrNull(offset)) as P;
     case 179:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 180:
       return (reader.readObjectOrNull<L10nLocale>(
         offset,
         L10nLocaleSchema.deserialize,
         allOffsets,
       )) as P;
-    case 180:
-      return (reader.readLongList(offset)) as P;
     case 181:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLongList(offset)) as P;
     case 182:
+      return (reader.readStringOrNull(offset)) as P;
+    case 183:
       return (reader.readObjectList<Repo>(
         offset,
         RepoSchema.deserialize,
         allOffsets,
         Repo(),
       )) as P;
-    case 183:
-      return (reader.readLongOrNull(offset)) as P;
     case 184:
+      return (reader.readLongOrNull(offset)) as P;
+    case 185:
       return (_SettingsmangaHomeDisplayTypeValueEnumMap[reader.readByteOrNull(
                 offset,
               )] ??
               DisplayType.comfortableGrid)
           as P;
-    case 185:
-      return (reader.readBoolOrNull(offset)) as P;
     case 186:
-      return (reader.readLongOrNull(offset)) as P;
-    case 187:
       return (reader.readBoolOrNull(offset)) as P;
-    case 188:
+    case 187:
       return (reader.readLongOrNull(offset)) as P;
+    case 188:
+      return (reader.readBoolOrNull(offset)) as P;
     case 189:
-      return (reader.readLongList(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 190:
+      return (reader.readLongList(offset)) as P;
+    case 191:
       return (reader.readObjectList<LocalFolder>(
         offset,
         LocalFolderSchema.deserialize,
         allOffsets,
         LocalFolder(),
       )) as P;
-    case 191:
-      return (reader.readBoolOrNull(offset)) as P;
     case 192:
-      return (reader.readStringList(offset)) as P;
-    case 193:
       return (reader.readBoolOrNull(offset)) as P;
+    case 193:
+      return (reader.readStringList(offset)) as P;
     case 194:
       return (reader.readBoolOrNull(offset)) as P;
     case 195:
       return (reader.readBoolOrNull(offset)) as P;
     case 196:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 197:
       return (_SettingsnovelDisplayTypeValueEnumMap[reader.readByteOrNull(
                 offset,
               )] ??
               DisplayType.compactGrid)
           as P;
-    case 197:
-      return (reader.readBoolOrNull(offset)) as P;
     case 198:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 199:
       return (reader.readObjectList<Repo>(
         offset,
         RepoSchema.deserialize,
         allOffsets,
         Repo(),
       )) as P;
-    case 199:
-      return (reader.readStringOrNull(offset)) as P;
     case 200:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 201:
       return (reader.readLongOrNull(offset)) as P;
     case 202:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 203:
       return (reader.readBoolOrNull(offset)) as P;
     case 204:
@@ -3896,91 +3903,91 @@ P _settingsDeserializeProp<P>(
     case 208:
       return (reader.readBoolOrNull(offset)) as P;
     case 209:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 210:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 211:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 212:
       return (reader.readStringOrNull(offset)) as P;
     case 213:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 214:
       return (reader.readBoolOrNull(offset)) as P;
     case 215:
       return (reader.readBoolOrNull(offset)) as P;
     case 216:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 217:
       return (_SettingsnovelTextAlignValueEnumMap[reader.readByteOrNull(
                 offset,
               )] ??
               NovelTextAlign.left)
           as P;
-    case 217:
-      return (reader.readBoolOrNull(offset)) as P;
     case 218:
       return (reader.readBoolOrNull(offset)) as P;
     case 219:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 220:
+      return (reader.readLongOrNull(offset)) as P;
+    case 221:
       return (reader.readObjectList<PersonalPageMode>(
         offset,
         PersonalPageModeSchema.deserialize,
         allOffsets,
         PersonalPageMode(),
       )) as P;
-    case 221:
+    case 222:
       return (reader.readObjectList<PersonalReaderMode>(
         offset,
         PersonalReaderModeSchema.deserialize,
         allOffsets,
         PersonalReaderMode(),
       )) as P;
-    case 222:
-      return (reader.readBoolOrNull(offset)) as P;
     case 223:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 224:
       return (reader.readBoolOrNull(offset)) as P;
+    case 224:
+      return (reader.readDoubleOrNull(offset)) as P;
     case 225:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 226:
       return (reader.readObjectOrNull<PlayerSubtitleSettings>(
         offset,
         PlayerSubtitleSettingsSchema.deserialize,
         allOffsets,
       )) as P;
-    case 226:
-      return (reader.readLongList(offset)) as P;
     case 227:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLongList(offset)) as P;
     case 228:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 229:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 230:
       return (reader.readDoubleOrNull(offset)) as P;
+    case 230:
+      return (reader.readBoolOrNull(offset)) as P;
     case 231:
       return (reader.readDoubleOrNull(offset)) as P;
     case 232:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 233:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 234:
       return (reader.readLongOrNull(offset)) as P;
+    case 234:
+      return (reader.readBoolOrNull(offset)) as P;
     case 235:
       return (reader.readLongOrNull(offset)) as P;
     case 236:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 237:
       return (reader.readLongOrNull(offset)) as P;
+    case 237:
+      return (reader.readDoubleOrNull(offset)) as P;
     case 238:
       return (reader.readLongOrNull(offset)) as P;
     case 239:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 240:
       return (reader.readBoolOrNull(offset)) as P;
     case 241:
-      return (reader.readStringList(offset)) as P;
-    case 242:
       return (reader.readBoolOrNull(offset)) as P;
+    case 242:
+      return (reader.readStringList(offset)) as P;
     case 243:
       return (reader.readBoolOrNull(offset)) as P;
     case 244:
@@ -3988,26 +3995,26 @@ P _settingsDeserializeProp<P>(
     case 245:
       return (reader.readBoolOrNull(offset)) as P;
     case 246:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 247:
       return (reader.readObjectList<SavedSearch>(
         offset,
         SavedSearchSchema.deserialize,
         allOffsets,
         SavedSearch(),
       )) as P;
-    case 247:
+    case 248:
       return (_SettingsscaleTypeValueEnumMap[reader.readByteOrNull(offset)] ??
               ScaleType.fitScreen)
           as P;
-    case 248:
-      return (reader.readBoolOrNull(offset)) as P;
     case 249:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 250:
       return (reader.readLongOrNull(offset)) as P;
     case 251:
-      return (reader.readLongList(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 252:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongList(offset)) as P;
     case 253:
       return (reader.readBoolOrNull(offset)) as P;
     case 254:
@@ -4033,25 +4040,21 @@ P _settingsDeserializeProp<P>(
     case 264:
       return (reader.readBoolOrNull(offset)) as P;
     case 265:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 266:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 267:
       return (reader.readLongOrNull(offset)) as P;
     case 268:
       return (reader.readLongOrNull(offset)) as P;
     case 269:
+      return (reader.readLongOrNull(offset)) as P;
+    case 270:
       return (reader.readObjectList<SortChapter>(
         offset,
         SortChapterSchema.deserialize,
         allOffsets,
         SortChapter(),
-      )) as P;
-    case 270:
-      return (reader.readObjectOrNull<SortLibraryManga>(
-        offset,
-        SortLibraryMangaSchema.deserialize,
-        allOffsets,
       )) as P;
     case 271:
       return (reader.readObjectOrNull<SortLibraryManga>(
@@ -4066,45 +4069,49 @@ P _settingsDeserializeProp<P>(
         allOffsets,
       )) as P;
     case 273:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readObjectOrNull<SortLibraryManga>(
+        offset,
+        SortLibraryMangaSchema.deserialize,
+        allOffsets,
+      )) as P;
     case 274:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 275:
       return (reader.readDoubleOrNull(offset)) as P;
     case 276:
       return (reader.readDoubleOrNull(offset)) as P;
     case 277:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 278:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 279:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 280:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 281:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 282:
       return (reader.readStringOrNull(offset)) as P;
+    case 282:
+      return (reader.readBoolOrNull(offset)) as P;
     case 283:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 284:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 285:
       return (reader.readLongOrNull(offset)) as P;
-    case 286:
+    case 285:
       return (reader.readBoolOrNull(offset)) as P;
+    case 286:
+      return (reader.readLongOrNull(offset)) as P;
     case 287:
       return (reader.readBoolOrNull(offset)) as P;
     case 288:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 289:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 290:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 291:
       return (reader.readDoubleOrNull(offset)) as P;
-    case 292:
+    case 291:
       return (reader.readBoolOrNull(offset)) as P;
+    case 292:
+      return (reader.readDoubleOrNull(offset)) as P;
     case 293:
       return (reader.readBoolOrNull(offset)) as P;
     case 294:
@@ -4112,22 +4119,22 @@ P _settingsDeserializeProp<P>(
     case 295:
       return (reader.readBoolOrNull(offset)) as P;
     case 296:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 297:
       return (reader.readObjectList<UpdateError>(
         offset,
         UpdateErrorSchema.deserialize,
         allOffsets,
         UpdateError(),
       )) as P;
-    case 297:
-      return (reader.readBoolOrNull(offset)) as P;
     case 298:
-      return (reader.readLongOrNull(offset)) as P;
-    case 299:
-      return (reader.readStringOrNull(offset)) as P;
-    case 300:
-      return (reader.readLongOrNull(offset)) as P;
-    case 301:
       return (reader.readBoolOrNull(offset)) as P;
+    case 299:
+      return (reader.readLongOrNull(offset)) as P;
+    case 300:
+      return (reader.readStringOrNull(offset)) as P;
+    case 301:
+      return (reader.readLongOrNull(offset)) as P;
     case 302:
       return (reader.readBoolOrNull(offset)) as P;
     case 303:
@@ -4139,11 +4146,11 @@ P _settingsDeserializeProp<P>(
     case 306:
       return (reader.readBoolOrNull(offset)) as P;
     case 307:
-      return (reader.readStringOrNull(offset)) as P;
-    case 308:
-      return (reader.readLongOrNull(offset)) as P;
-    case 309:
       return (reader.readBoolOrNull(offset)) as P;
+    case 308:
+      return (reader.readStringOrNull(offset)) as P;
+    case 309:
+      return (reader.readLongOrNull(offset)) as P;
     case 310:
       return (reader.readBoolOrNull(offset)) as P;
     case 311:
@@ -4155,8 +4162,10 @@ P _settingsDeserializeProp<P>(
     case 314:
       return (reader.readBoolOrNull(offset)) as P;
     case 315:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 316:
+      return (reader.readLongOrNull(offset)) as P;
+    case 317:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -14534,6 +14543,81 @@ extension SettingsQueryFilter
       return query.addFilterCondition(
         FilterCondition.between(
           property: r'lastAutoLibraryUpdate',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> lastKindIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'lastKind'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> lastKindIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'lastKind'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> lastKindEqualTo(
+    int? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'lastKind', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> lastKindGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'lastKind',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> lastKindLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'lastKind',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> lastKindBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'lastKind',
           lower: lower,
           includeLower: includeLower,
           upper: upper,
@@ -28349,6 +28433,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByLastKind() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastKind', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByLastKindDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastKind', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy>
   sortByLastTrackerLibraryLocation() {
     return QueryBuilder.apply(this, (query) {
@@ -31893,6 +31989,18 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByLastKind() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastKind', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByLastKindDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastKind', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy>
   thenByLastTrackerLibraryLocation() {
     return QueryBuilder.apply(this, (query) {
@@ -34744,6 +34852,12 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctByLastKind() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'lastKind');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct>
   distinctByLastTrackerLibraryLocation({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -36777,6 +36891,12 @@ extension SettingsQueryProperty
   lastAutoLibraryUpdateProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'lastAutoLibraryUpdate');
+    });
+  }
+
+  QueryBuilder<Settings, int?, QQueryOperations> lastKindProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'lastKind');
     });
   }
 

@@ -52,7 +52,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
     final order = ref.read(animeOnlyTvModeProvider)
         ? navigationOrder.where(isNotHiddenLibOnTv).toList()
         : navigationOrder;
-    _defaultLocation = homeLocation(order, hiddenItems);
+    _defaultLocation = startLocation(order, hiddenItems);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;

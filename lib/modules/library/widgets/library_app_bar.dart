@@ -237,7 +237,7 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
         ),
     ];
 
-    return AppBar(
+    final bar = AppBar(
       elevation: 0,
       scrolledUnderElevation: 0,
       backgroundColor: Colors.transparent,
@@ -255,5 +255,6 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
             ),
       actions: actions,
     );
+    return searchOpen ? bar : TurnsKinds(position: position, child: bar);
   }
 }

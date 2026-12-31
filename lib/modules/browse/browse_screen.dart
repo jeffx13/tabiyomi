@@ -189,56 +189,60 @@ class _BrowseState extends ConsumerState<_Browse> {
         : onLists
         ? _asked
         : _query.text;
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        centerTitle: false,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        backgroundColor: Colors.transparent,
-        title: _searching
-            ? null
-            : KindTitles(
-                kinds: kinds,
-                nameOf: (kind) => kind.localized(l10n),
-                selected: kind,
-                position: _position,
-                onSelected: (kind) => _turn(kind, _part),
-                waiting: {
-                  for (final type in kinds)
-                    type: ref.watch(extensionUpdateCountProvider(type)),
-                },
+    final bar = AppBar(
+      automaticallyImplyLeading: false,
+      centerTitle: false,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      backgroundColor: Colors.transparent,
+      title: _searching
+          ? null
+          : KindTitles(
+              kinds: kinds,
+              nameOf: (kind) => kind.localized(l10n),
+              selected: kind,
+              position: _position,
+              onSelected: (kind) => _turn(kind, _part),
+              waiting: {
+                for (final type in kinds)
+                  type: ref.watch(extensionUpdateCountProvider(type)),
+              },
+            ),
+      actions: _searching
+          ? [
+              SearchInBar(
+                alone: true,
+                controller: _query,
+                onChanged: onLists ? null : (_) => setState(() {}),
+                onSubmitted: onLists ? _ask : null,
+                onCleared: onLists ? () => _ask('') : null,
+                onBack: _closeSearch,
+                hint: onLists ? _searchTracker(kind) : l10n.search_extensions,
               ),
-        actions: _searching
-            ? [
-                SearchInBar(
-                  alone: true,
-                  controller: _query,
-                  onChanged: onLists ? null : (_) => setState(() {}),
-                  onSubmitted: onLists ? _ask : null,
-                  onCleared: onLists ? () => _ask('') : null,
-                  onBack: _closeSearch,
-                  hint: onLists ? _searchTracker(kind) : l10n.search_extensions,
-                ),
-              ]
-            : _actions(kind, l10n),
-      ),
+            ]
+          : _actions(kind, l10n),
+    );
+    return Scaffold(
+      appBar: _searching ? bar : TurnsKinds(position: _position, child: bar),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!_searching)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                ShioriSpace.s16,
-                ShioriSpace.s4,
-                ShioriSpace.s16,
-                0,
-              ),
-              child: ShioriSearchField.opens(
-                hint: _part == BrowseTabKind.extensions
-                    ? l10n.search_extensions
-                    : l10n.creator_search_all,
-                onTap: () => _find(kind),
+            TurnsKinds(
+              position: _position,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  ShioriSpace.s16,
+                  ShioriSpace.s4,
+                  ShioriSpace.s16,
+                  0,
+                ),
+                child: ShioriSearchField.opens(
+                  hint: _part == BrowseTabKind.extensions
+                      ? l10n.search_extensions
+                      : l10n.creator_search_all,
+                  onTap: () => _find(kind),
+                ),
               ),
             ),
           Expanded(

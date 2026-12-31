@@ -21,7 +21,7 @@ enum Lookup {
         guard let term = call.arguments as? String else { return result(nil) }
         Lookup.definitions(term, result: result)
       case "showDefinition":
-        guard let term = call.arguments as? String, let top = Lookup.top() else { return result(nil) }
+        guard let term = call.arguments as? String, let top = UIApplication.shared.foremostController else { return result(nil) }
         let controller = UIReferenceLibraryViewController(term: term)
         controller.modalPresentationStyle = .pageSheet
         if let sheet = controller.sheetPresentationController {
@@ -105,14 +105,6 @@ enum Lookup {
       name: "com.kodjodevf.mangayomi.lookup.ask",
       binaryMessenger: messenger
     ).setStreamHandler(DeviceAsk())
-  }
-
-  static func top() -> UIViewController? {
-    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-    let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
-    var top = scene?.windows.first { $0.isKeyWindow }?.rootViewController
-    while let presented = top?.presentedViewController { top = presented }
-    return top
   }
 
   private static var defined: Set<String> = []

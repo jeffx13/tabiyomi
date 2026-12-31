@@ -17,13 +17,13 @@ import 'package:mangayomi/modules/downloads/providers/queue_next_downloads.dart'
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
+import 'package:mangayomi/services/download_manager/download_queue_order.dart';
+import 'package:mangayomi/services/download_manager/download_round.dart';
 
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 import '../../support/test_paths.dart';
 import '../../support/titles.dart';
-
-import 'package:mangayomi/services/download_manager/download_queue_order.dart';
 
 void main() {
   late Isar database;
@@ -404,6 +404,89 @@ void main() {
     final left = downloadRepository.getAll().single;
     expect((left.id, left.failed, left.error), (1, 1, 'No answer'));
     expect(scheduledDownloads.value, isEmpty);
+    BotToast.cleanAll();
+    await tester.pumpAndSettle();
+  });
+
+  test('the queue canceled as a whole takes along what would be tried '
+      'again', () async {
+    final chapters = [
+      for (var i = 1; i <= 3; i++)
+        Chapter(id: i, mangaId: 1, name: 'Part $i')
+          ..manga.value = testManga(id: 1, name: 'Title'),
+    ];
+    database.writeTxnSync(() {
+      database.settings.putSync(Settings());
+      database.chapters.putAllSync(chapters);
+    });
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    for (final chapter in chapters) {
+      await downloadRepository.enqueue(chapter);
+    }
+    scheduleDownloads([1]);
+    addTearDown(() => unscheduleDownload(1));
+    final soon = DateTime.now().millisecondsSinceEpoch + 50000;
+    for (final (id, retryAt) in [(2, soon), (3, null)]) {
+      await downloadRepository.change(
+        id,
+        (record) => record
+          ..isStartDownload = false
+          ..failed = 1
+          ..retryAt = retryAt,
+      );
+    }
+    scheduleTries(container);
+    expect(downloadRetryDue.value, isTrue);
+
+    await cancelQueue(container);
+    expect([for (final d in downloadRepository.getAll()) d.id], [3]);
+    expect(downloadRetryDue.value, isFalse);
+  });
+
+  testWidgets('Undo after a failed one finished puts back its whole record', (
+    tester,
+  ) async {
+    await tester.pumpWidget(testApp(const SizedBox()));
+    useTestFolders();
+    final title = testManga(id: 1, name: 'Title');
+    final chapter = Chapter(id: 1, mangaId: 1, name: 'Part 1');
+    final container = ProviderContainer(
+      overrides: [
+        downloadChapterProvider.overrideWith((ref, argument) async {}),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.runAsync(() async {
+      database.writeTxnSync(() {
+        database.settings.putSync(Settings());
+        database.mangas.putSync(title);
+        database.chapters.putSync(chapter..manga.value = title);
+      });
+      await downloadRepository.enqueue(chapter);
+      await downloadRepository.change(
+        1,
+        (record) => record
+          ..isStartDownload = false
+          ..failed = 1,
+      );
+      await queueDownloads(container, [chapter], undo: true);
+      await downloadRepository.change(1, (record) => record.isDownload = true);
+      await pumpEventQueue();
+    });
+    await tester.pumpAndSettle();
+
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Undo'));
+      for (var i = 0; i < 100; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        final record = downloadRepository.getById(1);
+        if (record?.failed == 1) break;
+      }
+      await pumpEventQueue();
+    });
+    final record = downloadRepository.getById(1)!..chapter.loadSync();
+    expect((record.failed, record.chapter.value?.id), (1, 1));
     BotToast.cleanAll();
     await tester.pumpAndSettle();
   });

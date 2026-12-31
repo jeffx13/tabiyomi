@@ -23,6 +23,8 @@ class KindPagerPosition<K extends Object> extends ChangeNotifier {
   PagerTab<K>? _beside;
   double _moved = 0;
 
+  ValueChanged<PointerEvent>? _onFinger;
+
   double shareOf(K kind) {
     final gone = _beside == null ? 0.0 : _moved.abs().clamp(0.0, 1.0);
     return (_here.kind == kind ? 1 - gone : 0) +
@@ -35,6 +37,31 @@ class KindPagerPosition<K extends Object> extends ChangeNotifier {
     _beside = beside;
     _moved = moved;
     notifyListeners();
+  }
+}
+
+class TurnsKinds extends StatelessWidget implements PreferredSizeWidget {
+  const TurnsKinds({super.key, required this.position, required this.child});
+
+  final KindPagerPosition position;
+  final Widget child;
+
+  @override
+  Size get preferredSize => switch (child) {
+    PreferredSizeWidget(:final preferredSize) => preferredSize,
+    _ => Size.zero,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    void tell(PointerEvent event) => position._onFinger?.call(event);
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: tell,
+      onPointerPanZoomStart: tell,
+      onPointerMove: tell,
+      child: child,
+    );
   }
 }
 
@@ -103,10 +130,8 @@ class _KindPagerState<K extends Object> extends State<KindPager<K>>
 
   final _aside = ScrollController();
 
-  late final _drags = [
-    _OneFinger(atEdge: _atEdge, debugOwner: this),
-    _TwoFingers(debugOwner: this),
-  ];
+  late final _oneFinger = _OneFinger(atEdge: _atEdge, debugOwner: this);
+  late final _drags = [_oneFinger, _TwoFingers(debugOwner: this)];
 
   Timer? _ahead;
   bool _dragging = false;
@@ -114,6 +139,12 @@ class _KindPagerState<K extends Object> extends State<KindPager<K>>
   bool _byKind = false;
 
   bool get _inSight => TickerMode.valuesOf(context).enabled;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.position._onFinger = _onFingerOver;
+  }
 
   @override
   void didChangeDependencies() {
@@ -129,6 +160,10 @@ class _KindPagerState<K extends Object> extends State<KindPager<K>>
   @override
   void didUpdateWidget(KindPager<K> oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.position != oldWidget.position) {
+      oldWidget.position._onFinger = null;
+      widget.position._onFinger = _onFingerOver;
+    }
     if (widget.shown != oldWidget.shown && widget.shown != _here) {
       _go(widget.shown);
     } else {
@@ -140,6 +175,9 @@ class _KindPagerState<K extends Object> extends State<KindPager<K>>
   @override
   void dispose() {
     _ahead?.cancel();
+    if (widget.position._onFinger == _onFingerOver) {
+      widget.position._onFinger = null;
+    }
     for (final drag in _drags) {
       drag.dispose();
     }
@@ -175,7 +213,8 @@ class _KindPagerState<K extends Object> extends State<KindPager<K>>
     if (at == -1) return null;
     final next = round ? (at + way) % line.length : at + way;
     if (next < 0 || next >= line.length || next == at) return null;
-    return line[next];
+    final to = line[next].kind;
+    return to == _here.kind ? line[next] : (kind: to, tab: widget.tabOf(to));
   }
 
   Set<PagerTab<K>> get _neighbors {
@@ -345,13 +384,35 @@ class _KindPagerState<K extends Object> extends State<KindPager<K>>
     );
   }
 
-  bool _atEdge(double x) => x < pageEdge || x > context.size!.width - pageEdge;
+  bool _atEdge(Offset finger) {
+    final x = (context.findRenderObject()! as RenderBox)
+        .globalToLocal(finger)
+        .dx;
+    return x < pageEdge || x > context.size!.width - pageEdge;
+  }
+
+  void _onFinger(PointerEvent event, {bool over = false}) {
+    _oneFinger.over = over;
+    for (final drag in _drags) {
+      if (event is PointerMoveEvent) {
+        drag.foresee(event);
+      } else if (widget.turning == KindTurning.off) {
+        continue;
+      } else if (event is PointerDownEvent) {
+        drag.addPointer(event);
+      } else if (event is PointerPanZoomStartEvent) {
+        drag.addPointerPanZoom(event);
+      }
+    }
+  }
+
+  void _onFingerOver(PointerEvent event) => _onFinger(event, over: true);
 
   void _wire(_PageDrag drag) {
     final behavior = ScrollConfiguration.of(context);
     drag
       ..onDown = ((_) => _moved.stop())
-      ..onStart = ((_) => _onStart(kind: drag is _TwoFingers))
+      ..onStart = ((_) => _onStart(kind: drag is! _OneFinger || drag.turnsKind))
       ..onUpdate = _onUpdate
       ..onEnd = _onEnd
       ..onCancel = (() {
@@ -420,7 +481,11 @@ class _KindPagerState<K extends Object> extends State<KindPager<K>>
       controller: shown ? null : _aside,
       headerSliverBuilder: (_, _) => [
         SliverToBoxAdapter(
-          child: _Kept(shown: shown, awake: awake, child: above(kind)),
+          child: MetaData(
+            metaData: _above,
+            behavior: HitTestBehavior.opaque,
+            child: _Kept(shown: shown, awake: awake, child: above(kind)),
+          ),
         ),
       ],
       body: child,
@@ -444,24 +509,11 @@ class _KindPagerState<K extends Object> extends State<KindPager<K>>
     }
     final crosses = beside != null && beside.kind != here.kind;
     final side = _moved.value < 0 ? -1 : 1;
-    final turns = widget.turning != KindTurning.off;
     return Listener(
       behavior: HitTestBehavior.opaque,
-      onPointerDown: (event) {
-        for (final drag in _drags) {
-          if (turns) drag.addPointer(event);
-        }
-      },
-      onPointerPanZoomStart: (event) {
-        for (final drag in _drags) {
-          if (turns) drag.addPointerPanZoom(event);
-        }
-      },
-      onPointerMove: (event) {
-        for (final drag in _drags) {
-          drag.foresee(event);
-        }
-      },
+      onPointerDown: _onFinger,
+      onPointerPanZoomStart: _onFinger,
+      onPointerMove: _onFinger,
       child: ClipRect(
         child: Stack(
           fit: StackFit.expand,
@@ -515,6 +567,8 @@ class _KindPagerState<K extends Object> extends State<KindPager<K>>
   }
 }
 
+const _above = Object();
+
 abstract class _PageDrag extends FingerDrag {
   _PageDrag({super.debugOwner, super.supportedDevices});
 
@@ -550,13 +604,28 @@ class _OneFinger extends _PageDrag {
         },
       );
 
-  final bool Function(double x) atEdge;
+  final bool Function(Offset finger) atEdge;
+
+  bool over = false;
+
+  bool turnsKind = false;
 
   var _lists = const <ScrollPosition>[];
   bool _fromEdge = false;
 
   @override
   void addAllowedPointer(PointerDownEvent event) {
+    _landOn(event);
+    super.addAllowedPointer(event);
+  }
+
+  @override
+  void addAllowedPointerPanZoom(PointerPanZoomStartEvent event) {
+    _landOn(event);
+    super.addAllowedPointerPanZoom(event);
+  }
+
+  void _landOn(PointerEvent event) {
     final under = HitTestResult();
     WidgetsBinding.instance.hitTestInView(under, event.position, event.viewId);
     _lists = [
@@ -565,8 +634,15 @@ class _OneFinger extends _PageDrag {
             when list.positions.length == 1)
           list.position,
     ];
-    _fromEdge = atEdge(event.localPosition.dx);
-    super.addAllowedPointer(event);
+    turnsKind =
+        over ||
+        under.path.any(
+          (entry) => switch (entry.target) {
+            RenderMetaData(:final metaData) => identical(metaData, _above),
+            _ => false,
+          },
+        );
+    _fromEdge = atEdge(event.position);
   }
 
   @override

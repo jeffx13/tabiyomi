@@ -311,16 +311,13 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     });
     loadAndroidFont().then((_) {
       if (!mounted) return;
-      openMedia(video.value!, from: position.value, play: lookedAt == null);
+      openMedia(video.value!, from: position.value, play: startsPlaying);
       if (widget.isTorrent) {
         Future.delayed(const Duration(seconds: 10)).then((_) {
           if (mounted) {
             openMedia(
               video.value!,
-              play: lookedAt == null || player.state.playing,
-              from: startsAfresh
-                  ? position.value
-                  : streamController.getCurrentPosition(),
+              play: record.reached ? player.state.playing : startsPlaying,
             );
           }
         });
@@ -850,6 +847,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
                     episode: settingsEpisode,
                     chapters: fileChapters,
                     player: player,
+                    onPlay: playFrom,
                     onOpen: goToEpisode,
                     onDone: onDone,
                     row: row,

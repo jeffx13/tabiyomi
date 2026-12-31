@@ -18,6 +18,7 @@ import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/services/fetch_gate.dart';
 import 'package:mangayomi/modules/widgets/search_in_bar.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
+import 'package:mangayomi/providers/installed_sources_provider.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/modules/browse/global_search/no_sources_reason.dart';
@@ -46,7 +47,6 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
   String _query = "";
   final _textEditingController = TextEditingController();
   final _field = FocusNode();
-  late final bool _showNSFW = ref.read(showNSFWStateProvider);
 
   var _search = 0;
   var _fetchGate = FetchGate(3);
@@ -66,16 +66,27 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
 
   final _asked = <int?, String>{};
 
-  late final List<Source> _installedSources = sourceRepository
-      .getUsableByItemType(widget.itemType);
+  var _installedSources = const <Source>[];
+  var sourceList = const <Source>[];
 
-  late final List<Source> sourceList = () {
-    final sources = ref.read(onlyIncludePinnedSourceStateProvider)
-        ? _installedSources.where((e) => e.isPinned ?? false)
-        : _installedSources;
-    if (_showNSFW) return sources.toList();
-    return sources.where((e) => !(e.isNsfw ?? false)).toList();
-  }();
+  void _readSources() {
+    ref.watch(installedSourcesProvider);
+    final pinnedOnly = ref.watch(onlyIncludePinnedSourceStateProvider);
+    final showNsfw = ref.watch(showNSFWStateProvider);
+    _installedSources = sourceRepository.getUsableByItemType(widget.itemType);
+    final wanted = {
+      for (final source in _installedSources)
+        if ((!pinnedOnly || (source.isPinned ?? false)) &&
+            (showNsfw || !(source.isNsfw ?? false)))
+          source.id: source,
+    };
+    _withResults.removeWhere((id) => !wanted.containsKey(id));
+    _nothingToShow.removeWhere((id, _) => !wanted.containsKey(id));
+    sourceList = [
+      for (final source in sourceList) ?wanted.remove(source.id),
+      ...wanted.values,
+    ];
+  }
 
   final Map<int, SourceNothing> _nothingToShow = {};
 
@@ -132,6 +143,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    _readSources();
     final query = _query;
     final ofEntry = _ofEntry;
 
@@ -159,7 +171,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
           ? NoSourcesState(
               itemType: widget.itemType,
               installed: _installedSources.length,
-              pinnedOnly: ref.read(onlyIncludePinnedSourceStateProvider),
+              pinnedOnly: ref.watch(onlyIncludePinnedSourceStateProvider),
             )
           // Not lazy, collapsing rows make a lazy list jump
           : SingleChildScrollView(

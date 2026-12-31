@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/reading_day.dart';
+import 'package:mangayomi/models/vocabulary_word.dart';
+import 'package:mangayomi/modules/more/statistics/day_sums.dart';
 import 'package:mangayomi/modules/more/statistics/days_tab.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -89,5 +91,44 @@ void main() {
     await unmountAndClose(tester, db);
     expect(opened, ['the page of 2', 'the page of 3', null]);
     expect(after, isNull);
+  });
+
+  testWidgets('words saved counts the stretch that is picked', (tester) async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final newYear = DateTime(today.year);
+    db.writeTxnSync(() {
+      db.vocabularyWords.putAllSync([
+        for (final (word, at) in [('now', today), ('then', newYear)])
+          VocabularyWord(
+            word: word,
+            lang: 'en',
+            meaning: '',
+            sentence: '',
+            bookTitle: '',
+            createdAt: at.millisecondsSinceEpoch,
+          ),
+      ]);
+    });
+    useScreen(tester, const Size(400, 1200));
+    await tester.pumpWidget(
+      ProviderScope(child: testApp(const Scaffold(body: DaysTab()))),
+    );
+    Finder figure(String count) => find.descendant(
+      of: find
+          .ancestor(of: find.text('words saved'), matching: find.byType(Column))
+          .first,
+      matching: find.text(count),
+    );
+    final week = barsOf(Stretch.week, today, 0).first;
+    final thisWeek = newYear.isBefore(week) ? '1' : '2';
+    await pumpUntil(
+      tester,
+      () => find.text('words saved').evaluate().isNotEmpty,
+    );
+    await pumpUntil(tester, () => figure(thisWeek).evaluate().isNotEmpty);
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    expect(figure('2'), findsOneWidget);
+    await unmountAndClose(tester, db);
   });
 }

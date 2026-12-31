@@ -237,7 +237,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               onClose: _clearSelection,
               onAll: () => _picking?.selectAll(),
             )
-          : _head(kinds, parts),
+          : isTv || _searches.containsKey(_part)
+          ? _head(kinds, parts)
+          : TurnsKinds(position: _position, child: _head(kinds, parts)),
       bottomNavigationBar: BottomSelectBar(
         isVisible: selecting,
         actions: _actions,

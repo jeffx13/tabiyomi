@@ -1877,6 +1877,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get create_backup => 'ایجاد پشتیبان';
 
   @override
+  String get backup_contents => 'محتوای پشتیبان';
+
+  @override
   String get backup_now_without_keys => 'همه‌چیز جز کلیدها و ورودها';
 
   @override
@@ -2461,9 +2464,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get storage_cache => 'حافظهٔ نهان';
-
-  @override
-  String get downloads_largest_first => 'بر اساس عنوان، بزرگ‌ترین‌ها اول';
 
   @override
   String get cache_cleared => 'حافظه پنهان پاک شد';
@@ -3381,7 +3381,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'عنوان‌های پوشه‌ها و آرشیوهای محلی از کتابخانهٔ شما برداشته می‌شوند. عنوان‌های پوشه‌ها پیشرفت خواندنشان را نگه می‌دارند و اسکن بعدی آن‌ها را برنمی‌گرداند. عنوان‌های واردشده همراه با نسخه‌ای که برنامه از فایل‌هایشان نگه داشته حذف می‌شوند؛ فایل‌های داخل پوشه‌های شما می‌مانند.';
+      'عنوان‌های پوشه‌ها و آرشیوهای محلی از کتابخانهٔ شما برداشته می‌شوند. عنوان‌های پوشه‌ها تاریخچه و پیشرفت خواندنشان را نگه می‌دارند و اسکن بعدی آن‌ها را برنمی‌گرداند. عنوان‌های واردشده همراه با تاریخچه و نسخه‌ای که برنامه از فایل‌هایشان نگه داشته حذف می‌شوند؛ فایل‌های داخل پوشه‌های شما می‌مانند.';
 
   @override
   String get custom => 'سفارشی';
@@ -5964,17 +5964,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get group_cleanup => 'پاک‌سازی';
 
   @override
-  String remove_entries_confirm(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n عنوان و تاریخچه‌شان حذف شود؟ برگشت‌پذیر نیست.',
-      one: '$n عنوان و تاریخچه‌اش حذف شود؟ برگشت‌پذیر نیست.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String remove_titles_confirm(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -5986,8 +5975,30 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
+  String remove_from_library_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n عنوان از کتابخانه حذف شود؟',
+      one: '$n عنوان از کتابخانه حذف شود؟',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get removed_titles_note =>
       'زمانی که صرفشان کرده‌اید در آمار می‌ماند. «بازگشت به عقب» همه چیز را برمی‌گرداند، جز فایل‌های حذف‌شده.';
+
+  @override
+  String opened_titles_go_too(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n عنوانی که فقط باز کرده بودید هم با تاریخچه‌شان حذف می‌شوند.',
+      one: '$n عنوانی که فقط باز کرده بودید هم با تاریخچه‌اش حذف می‌شود.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String n_titles_removed(int n) {
@@ -7543,6 +7554,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get downloads_deleted => 'دانلودها حذف شدند';
+
+  @override
+  String get downloads_by_title => 'بر اساس عنوان';
 
   @override
   String get local_folders_read => 'پوشه‌های محلی دوباره خوانده شدند';
@@ -10581,9 +10595,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get lock_file_gone => 'پرونده دیگر وجود ندارد';
-
-  @override
-  String get lock_sound_taken => 'برنامه دیگری صدا را گرفت';
 
   @override
   String try_server(String server) {

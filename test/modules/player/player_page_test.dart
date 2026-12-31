@@ -205,6 +205,10 @@ void main() {
     page.mpv.plays(const Duration(minutes: 23, seconds: 59, milliseconds: 600));
     await page.settle();
     expect(find.text('Next in 1 s'), findsOneWidget);
+    unawaited(page.mpv.setRate(2));
+    page.mpv.plays(const Duration(minutes: 23, seconds: 30));
+    await page.settle();
+    expect(find.text('Next in 15 s'), findsOneWidget);
 
     await page.away();
     page.holdVideos();
@@ -712,6 +716,21 @@ void main() {
     playerSleep.set(null);
     await tap(find.descendant(of: panel, matching: find.byTooltip('Decrease')));
     expect(playerSleep.value?.length, const Duration(minutes: 45));
+    final line = find.descendant(of: panel, matching: find.byType(Slider));
+    final box = tester.getRect(line).deflate(13);
+    await tester.tapAt(box.centerRight - const Offset(20, 0));
+    await page.settle();
+    expect(playerSleep.value?.length, const Duration(minutes: 45));
+    final slider = tester.widget<Slider>(line);
+    final moon = Offset(
+      box.left + box.width * slider.value / slider.max,
+      box.center.dy,
+    );
+    await tester.dragFrom(moon + const Offset(10, 10), const Offset(-80, 0));
+    await page.settle();
+    expect(playerSleep.value?.length, lessThan(const Duration(minutes: 45)));
+    playerSleep.set(const Sleep.after(Duration(minutes: 45)));
+    await page.settle();
     await tester.tapAt(const Offset(200, 100));
     await page.settle();
 
@@ -941,6 +960,34 @@ void main() {
     await page.close();
   });
 
+  testWidgets('Play asks again for a next episode that did not come', (
+    tester,
+  ) async {
+    var there = false;
+    final page = await PlayerPage.open(
+      tester,
+      settings: Settings()..playerGestureHintSeen = true,
+      videos: (episode) => episode.id == 1 || there
+          ? [Video('https://v.test/${episode.id}', 'one', '')]
+          : const [],
+    );
+    page.mpv.plays(const Duration(minutes: 24));
+    await page.settle();
+    page.mpv.ends();
+    await page.until(() => page.asked.contains(2));
+    await tester.pump(const Duration(seconds: 1));
+    expect(page.players, hasLength(1));
+
+    there = true;
+    final mpv =
+        tester.state(find.byType(AnimeStreamPage)) as AnimeMpvBridgeMixin;
+    await mpv.mpvBridgePlayer.playOrPause();
+    await page.until(() => page.players.length == 2);
+    expect(page.players.first.opened, hasLength(1));
+    expect(page.mpv.opened, ['https://v.test/2']);
+    await page.close();
+  });
+
   testWidgets('Next pressed just before a file ends still goes on', (
     tester,
   ) async {
@@ -992,6 +1039,18 @@ void main() {
       await page.close();
     },
   );
+
+  testWidgets('a torrent opened again after ten seconds stays where the viewer '
+      'is, and paused', (tester) async {
+    final page = await PlayerPage.open(tester, torrents: {1});
+    page.mpv.plays(const Duration(minutes: 5));
+    unawaited(page.mpv.pause());
+    await page.settle();
+    await page.until(() => page.mpv.opened.length == 2);
+    expect(page.mpv.starts, [null, const Duration(minutes: 5)]);
+    expect(page.mpv.state.playing, isFalse);
+    await page.close();
+  });
 
   testWidgets('a torrent that is next while casting opens on its own page, and '
       'is not asked for over and over', (tester) async {
@@ -1526,6 +1585,22 @@ void main() {
     await drag.up();
     await tester.pump();
     expect(page.mpv.seeks.last, lessThan(const Duration(seconds: 75)));
+
+    unawaited(page.mpv.pause());
+    await page.settle();
+    await tester.tap(find.text('Chapters'));
+    await page.settle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BookChapters),
+        matching: find.text('Open Sea'),
+      ),
+    );
+    await page.settle();
+    expect(page.mpv.seeks.last, const Duration(seconds: 75));
+    expect(page.mpv.state.playing, isTrue);
+    mpv.mpvCurrentChapterMark.value = 0;
+    await page.settle();
 
     await tester.tap(find.text('Lock'));
     await page.settle();

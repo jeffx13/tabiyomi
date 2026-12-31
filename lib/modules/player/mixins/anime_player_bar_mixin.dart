@@ -464,7 +464,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
         player: mpvBridgePlayer,
         sleep: sleepPlace,
         onOpen: goToEpisode,
-        onSeek: skipSeek,
+        onPlay: playFrom,
         onDone: () => Navigator.pop(panel),
       ),
     ),
@@ -509,6 +509,12 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
   void _seekSound(Duration to) {
     final away = backgroundRemote;
     away == null ? mpvBridgePlayer.seek(to) : away.seek(to);
+  }
+
+  void playFrom(Duration place) {
+    final away = backgroundRemote;
+    skipSeek(place);
+    away == null ? unawaited(mpvBridgePlayer.play()) : away.play();
   }
 
   VoidCallback _holdVoice() {
@@ -582,6 +588,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
     Widget buttons,
     Widget bar, {
     bool locked = false,
+    Duration? dragged,
   }) => SoundPage(
     text: _textPage,
     textChanges: seriesPicks,
@@ -589,6 +596,7 @@ mixin AnimePlayerBarMixin<T extends riv.ConsumerStatefulWidget>
     chapters: fileChapters,
     player: mpvBridgePlayer,
     place: () => placeInFile,
+    dragged: dragged,
     speed: settingsPlaybackSpeed,
     sleepMark: sleepMark,
     top: top,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
@@ -12,6 +13,7 @@ import 'package:mangayomi/modules/downloads/providers/download_provider.dart';
 import 'package:mangayomi/modules/downloads/providers/download_queue.dart'
     hide hasFailed;
 import 'package:mangayomi/modules/downloads/widgets/queue_rows.dart';
+import 'package:mangayomi/modules/main_view/current_kind.dart';
 import 'package:mangayomi/services/download_manager/download_gate.dart';
 import 'package:mangayomi/services/download_manager/download_queue_order.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +24,11 @@ import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 import '../../support/test_paths.dart';
 import '../../support/titles.dart';
+
+class _Anime extends CurrentKind {
+  @override
+  ItemType build() => ItemType.anime;
+}
 
 void main() {
   late Isar db;
@@ -142,6 +149,38 @@ void main() {
     await tester.tap(button('Retry all'));
     await pumpUntil(tester, () => !hasFailed(101) && !hasFailed(102));
     await pumpUntil(tester, () => button('Retry all').evaluate().isEmpty);
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('the number at Queue is what is still to come', (tester) async {
+    queue(1, ItemType.manga, count: 5, failed: 2);
+    await open(tester);
+    expect(find.text('Queue · 3'), findsOneWidget);
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('Library on an empty page goes to the kind one was in', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const DownloadsPage()),
+        GoRoute(path: '/AnimeLibrary', builder: (_, _) => const Text('anime')),
+        GoRoute(path: '/MangaLibrary', builder: (_, _) => const Text('manga')),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [currentKindProvider.overrideWith(_Anime.new)],
+        child: testRouterApp(router),
+      ),
+    );
+    final library = find.text('Library');
+    await pumpUntil(tester, () => library.evaluate().isNotEmpty);
+    await tester.tap(library);
+    await tester.pumpAndSettle();
+    expect(find.text('anime'), findsOneWidget);
     await unmountAndClose(tester, db);
   });
 

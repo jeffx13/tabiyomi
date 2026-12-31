@@ -338,6 +338,7 @@ void main() {
     tester,
   ) async {
     useScreen(tester, const Size(400, 860));
+    final others = 'abcdefg'.split('');
     final db = (await tester.runAsync(() async {
       final db = await openTestDb();
       final first = Category(
@@ -351,7 +352,12 @@ void main() {
         pos: 1,
       );
       db.writeTxnSync(() {
-        db.categorys.putAllSync([first, second]);
+        db.categorys.putAllSync([
+          first,
+          second,
+          for (final name in others)
+            Category(name: name, forItemType: ItemType.manga, pos: 2),
+        ]);
         db.mangas.putAllSync([
           for (var i = 1; i <= 60; i++)
             testManga(
@@ -399,7 +405,14 @@ void main() {
     await until(shown('Title 31'));
     await tester.pumpAndSettle();
     expect(place(), 0);
+    for (final name in others) {
+      await tester.ensureVisible(find.text(name));
+      await tester.tap(find.text(name));
+      await pumpFrames(tester, 12);
+    }
+    await tester.ensureVisible(find.text('All'));
     await tester.tap(shown('All'));
+    await until(find.byType(CustomScrollView).hitTestable());
     await tester.pumpAndSettle();
     expect(place(), left);
 

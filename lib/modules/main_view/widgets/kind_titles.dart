@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/main_view/widgets/kind_pager.dart';
 import 'package:mangayomi/modules/main_view/widgets/news_count.dart';
@@ -282,10 +283,17 @@ class _KeptInSightState extends State<_KeptInSight> {
 
   @override
   Widget build(BuildContext context) => EdgeFade(
-    child: SingleChildScrollView(
-      controller: _scroll,
-      scrollDirection: Axis.horizontal,
-      child: widget.child,
+    child: ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(
+        dragDevices: widget.position == null
+            ? null
+            : const {PointerDeviceKind.mouse, PointerDeviceKind.unknown},
+      ),
+      child: SingleChildScrollView(
+        controller: _scroll,
+        scrollDirection: Axis.horizontal,
+        child: widget.child,
+      ),
     ),
   );
 }

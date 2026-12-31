@@ -100,6 +100,12 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
   /// Control Center and the app switcher only make the app inactive
   bool get _away => !WidgetsBinding.instance.framesEnabled;
 
+  bool get _soundsAway =>
+      backgroundInPip ||
+      backgroundSoundOnly ||
+      _videoWhileAway != null ||
+      NowPlaying.supported && ref.read(keepAudioInBackgroundStateProvider);
+
   void handleAppLifecycle(AppLifecycleState state) {
     AppLogger.log('[player] app ${state.name}');
     _pushNowPlaying();
@@ -110,10 +116,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
       Future.delayed(const Duration(seconds: 1), () {
         if (!mounted || backgroundInPip || !_away) return;
         final player = backgroundPlayer;
-        if (player.state.playing &&
-            (backgroundSoundOnly ||
-                NowPlaying.supported &&
-                    ref.read(keepAudioInBackgroundStateProvider))) {
+        if (player.state.playing && _soundsAway) {
           _goSoundOnly();
           return;
         }
@@ -323,6 +326,7 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
       artworkKey: 'title-${episode.mangaId}',
       artwork: _artwork,
       sound: backgroundSoundOnly,
+      remote: remote != null,
       commands: {
         'play',
         'pause',
@@ -443,12 +447,17 @@ mixin AnimePlayerBackgroundMixin<T extends riv.ConsumerStatefulWidget>
         // A second interruption can arrive before the first ends
         if (stopFetching() || player.state.playing) {
           _resumeAfterInterruption = true;
-          sayOnLockScreen(localizedMessage((l10n) => l10n.lock_sound_taken));
         }
         if (_resumeAfterInterruption) NowPlaying.waitForOther(this);
         if (player.state.playing) player.pause();
       case NowPlayingCommand.resume:
-        if (_resumeAfterInterruption) _playFromOutside();
+        if (_resumeAfterInterruption) {
+          if (_away && !_soundsAway) {
+            _pausedOnLeave = true;
+          } else {
+            _playFromOutside();
+          }
+        }
         _resumeAfterInterruption = false;
       case NowPlayingCommand.interruptionEnded:
         _stayPaused();

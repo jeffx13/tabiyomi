@@ -1873,6 +1873,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get create_backup => 'बैकअप बनाएँ';
 
   @override
+  String get backup_contents => 'बैकअप में क्या शामिल है';
+
+  @override
   String get backup_now_without_keys => 'कुंजियों और साइन-इन के अलावा सब';
 
   @override
@@ -2453,9 +2456,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get storage_cache => 'कैश';
-
-  @override
-  String get downloads_largest_first => 'शीर्षक के हिसाब से, सबसे बड़े पहले';
 
   @override
   String get cache_cleared => 'कैश साफ़ हो गया';
@@ -3370,7 +3370,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'इससे लोकल फ़ोल्डरों और आर्काइव के शीर्षक आपकी लाइब्रेरी से हट जाते हैं। फ़ोल्डर वाले शीर्षकों की पढ़ने की प्रगति बनी रहती है और अगला स्कैन उन्हें वापस नहीं जोड़ता। इंपोर्ट किए गए शीर्षक ऐप में रखी उनकी फ़ाइलों की कॉपी के साथ हट जाते हैं; आपके फ़ोल्डरों की फ़ाइलें बनी रहती हैं।';
+      'इससे लोकल फ़ोल्डरों और आर्काइव के शीर्षक आपकी लाइब्रेरी से हट जाते हैं। फ़ोल्डर वाले शीर्षकों का इतिहास और पढ़ने की प्रगति बनी रहती है और अगला स्कैन उन्हें वापस नहीं जोड़ता। इंपोर्ट किए गए शीर्षक अपने इतिहास और ऐप में रखी उनकी फ़ाइलों की कॉपी के साथ हट जाते हैं; आपके फ़ोल्डरों की फ़ाइलें बनी रहती हैं।';
 
   @override
   String get custom => 'कस्टम';
@@ -5953,17 +5953,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get group_cleanup => 'सफ़ाई';
 
   @override
-  String remove_entries_confirm(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n शीर्षक और उनका इतिहास हटाएँ? इसे पलटा नहीं जा सकता।',
-      one: '$n शीर्षक और उसका इतिहास हटाएँ? इसे पलटा नहीं जा सकता।',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String remove_titles_confirm(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -5975,8 +5964,30 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String remove_from_library_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n शीर्षक लाइब्रेरी से हटाएँ?',
+      one: '$n शीर्षक लाइब्रेरी से हटाएँ?',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get removed_titles_note =>
       'उन पर बिताया गया समय सांख्यिकी में बना रहेगा। रोलबैक से हटाई गई फ़ाइलें छोड़कर सब कुछ लौट आता है।';
+
+  @override
+  String opened_titles_go_too(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'सिर्फ़ खोलकर देखे गए $n शीर्षक भी अपने इतिहास के साथ हटेंगे।',
+      one: 'सिर्फ़ खोलकर देखा गया $n शीर्षक भी अपने इतिहास के साथ हटेगा।',
+    );
+    return '$_temp0';
+  }
 
   @override
   String n_titles_removed(int n) {
@@ -7537,6 +7548,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get downloads_deleted => 'डाउनलोड हटाए गए';
+
+  @override
+  String get downloads_by_title => 'शीर्षक के हिसाब से';
 
   @override
   String get local_folders_read => 'लोकल फ़ोल्डर फिर पढ़े गए';
@@ -10580,9 +10594,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get lock_file_gone => 'फ़ाइल अब नहीं है';
-
-  @override
-  String get lock_sound_taken => 'किसी दूसरे ऐप ने आवाज़ ले ली';
 
   @override
   String try_server(String server) {

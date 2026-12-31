@@ -6,6 +6,8 @@ import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
 import 'package:mangayomi/modules/downloads/providers/queued_titles.dart';
 import 'package:mangayomi/modules/downloads/widgets/download_queue_list.dart';
 import 'package:mangayomi/modules/downloads/widgets/downloaded_titles_list.dart';
+import 'package:mangayomi/modules/main_view/current_kind.dart';
+import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/modules/more/data_and_storage/downloads_by_title_screen.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
@@ -73,7 +75,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
               title: l10n.no_downloads,
               message: l10n.no_downloads_hint,
               actionLabel: l10n.library,
-              onAction: () => context.go('/MangaLibrary'),
+              onAction: () =>
+                  context.go(libraryRouteFor(ref.read(currentKindProvider))),
             )
           : _lists(context, queue, titles, found),
     );
@@ -109,7 +112,11 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       for (final title in titles)
         if (shown(title.manga)) title,
     ];
-    final left = queue.fold(0, (n, title) => n + title.downloads.length);
+    final left = queue.fold(
+      0,
+      (n, title) =>
+          n + title.downloads.where((d) => !hasFailed(d.record)).length,
+    );
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(

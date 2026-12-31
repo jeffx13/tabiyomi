@@ -29,10 +29,11 @@ abstract final class PhoneOrientation {
   static Future<bool> get sideways async =>
       _sideways(await _channel.invokeMethod<String>('held'));
 
-  static void cancel(Object owner) {
-    if (_owner != owner) return;
+  static bool cancel(Object owner) {
+    if (_owner != owner) return false;
     _owner = null;
     _channel.setMethodCallHandler(null);
     _channel.invokeMethod<void>('stop').ignore();
+    return true;
   }
 }

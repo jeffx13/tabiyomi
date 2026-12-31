@@ -1874,6 +1874,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get create_backup => 'Yedek Oluştur';
 
   @override
+  String get backup_contents => 'Yedek içeriği';
+
+  @override
   String get backup_now_without_keys =>
       'Anahtarlar ve oturumlar dışında her şey';
 
@@ -2460,9 +2463,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get storage_cache => 'Önbellek';
-
-  @override
-  String get downloads_largest_first => 'İçeriğe göre, en büyükler önce';
 
   @override
   String get cache_cleared => 'Önbellek temizlendi';
@@ -3379,7 +3379,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Yerel klasör ve arşivlerdeki içerikler kütüphanenizden kaldırılır. Klasör içeriklerinin okuma ilerlemesi korunur ve sonraki tarama onları geri eklemez. İçe aktarılan içerikler, uygulamanın sakladığı dosya kopyalarıyla birlikte kaldırılır; klasörlerinizdeki dosyalar kalır.';
+      'Yerel klasör ve arşivlerdeki içerikler kütüphanenizden kaldırılır. Klasör içeriklerinin geçmişi ve okuma ilerlemesi korunur ve sonraki tarama onları geri eklemez. İçe aktarılan içerikler, geçmişleri ve uygulamanın sakladığı dosya kopyalarıyla birlikte kaldırılır; klasörlerinizdeki dosyalar kalır.';
 
   @override
   String get custom => 'Özel';
@@ -5956,17 +5956,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get group_cleanup => 'Temizlik';
 
   @override
-  String remove_entries_confirm(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n içerik ve geçmişleri kaldırılsın mı? Bu geri alınamaz.',
-      one: '$n içerik ve geçmişi kaldırılsın mı? Bu geri alınamaz.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String remove_titles_confirm(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -5978,8 +5967,31 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String remove_from_library_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n içerik kütüphaneden kaldırılsın mı?',
+      one: '$n içerik kütüphaneden kaldırılsın mı?',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get removed_titles_note =>
       'Onlara ayırdığınız süre İstatistikler’de kalır. Geri almak, silinen dosyalar dışında her şeyi geri getirir.';
+
+  @override
+  String opened_titles_go_too(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          'Yalnızca açtığınız $n içerik de geçmişleriyle birlikte kaldırılır.',
+      one: 'Yalnızca açtığınız $n içerik de geçmişiyle birlikte kaldırılır.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String n_titles_removed(int n) {
@@ -7537,6 +7549,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get downloads_deleted => 'İndirmeler silindi';
+
+  @override
+  String get downloads_by_title => 'İçeriğe göre';
 
   @override
   String get local_folders_read => 'Yerel klasörler yeniden okundu';
@@ -10574,9 +10589,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get lock_file_gone => 'Dosya artık yok';
-
-  @override
-  String get lock_sound_taken => 'Sesi başka bir uygulama aldı';
 
   @override
   String try_server(String server) {

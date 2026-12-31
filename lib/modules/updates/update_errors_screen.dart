@@ -25,7 +25,9 @@ typedef _Failed = ({UpdateError error, Manga? manga});
 enum _Fix { install, changeSource, openSite, retry }
 
 class UpdateErrorsScreen extends ConsumerWidget {
-  const UpdateErrorsScreen({super.key});
+  const UpdateErrorsScreen({this.kinds, super.key});
+
+  final List<ItemType>? kinds;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,7 +36,9 @@ class UpdateErrorsScreen extends ConsumerWidget {
     ref.watch(installedSourcesProvider);
     final failed = [
       for (final error in errors)
-        (error: error, manga: mangaRepository.findById(error.mangaId)),
+        if (mangaRepository.findById(error.mangaId) case final manga
+            when kinds == null || (kinds!.contains(manga?.itemType)))
+          (error: error, manga: manga),
     ];
     final groups = groupBy(
       failed,
@@ -48,7 +52,7 @@ class UpdateErrorsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(l10n.update_errors),
         actions: [
-          if (errors.isNotEmpty)
+          if (failed.isNotEmpty)
             ShioriMenuButton(
               tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
               items: [
@@ -60,13 +64,14 @@ class UpdateErrorsScreen extends ConsumerWidget {
                 ShioriMenuItem(
                   label: l10n.clear_all,
                   icon: Symbols.clear_all_rounded,
-                  onSelected: () => _clear(l10n, ref, errors),
+                  onSelected: () =>
+                      _clear(l10n, ref, [for (final f in failed) f.error]),
                 ),
               ],
             ),
         ],
       ),
-      body: errors.isEmpty
+      body: failed.isEmpty
           ? ShioriEmptyState(
               mood: ShioriMood.asleep,
               title: l10n.no_update_errors,
@@ -99,7 +104,8 @@ class UpdateErrorsScreen extends ConsumerWidget {
   }
 
   void _clear(AppLocalizations l10n, WidgetRef ref, List<UpdateError> errors) {
-    final notifier = ref.read(updateErrorsProvider.notifier)..clear();
+    final notifier = ref.read(updateErrorsProvider.notifier)
+      ..clear({for (final error in errors) error.mangaId});
     botToast(
       l10n.update_errors_cleared,
       second: 5,

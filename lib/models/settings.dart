@@ -397,6 +397,8 @@ class Settings {
 
   List<int>? sheetTabs;
 
+  int? lastKind;
+
   List<String>? changedSettings;
 
   bool? backupSignIns;
@@ -811,6 +813,7 @@ class Settings {
     this.chapterNumberDisplayMangaIds = const [],
     this.longStripTitles,
     this.sheetTabs,
+    this.lastKind,
     this.changedSettings,
     this.backupSignIns,
     this.volumeKeysPaging = false,
@@ -1248,6 +1251,7 @@ class Settings {
         (json['chapterNumberDisplayMangaIds'] as List?)?.cast<int>().toList();
     longStripTitles = (json['longStripTitles'] as List?)?.cast<int>();
     sheetTabs = (json['sheetTabs'] as List?)?.cast<int>();
+    lastKind = json['lastKind'];
     changedSettings = (json['changedSettings'] as List?)?.cast<String>();
     backupSignIns = json['backupSignIns'];
     volumeKeysPaging = json['volumeKeysPaging'];
@@ -1595,6 +1599,7 @@ class Settings {
     'chapterNumberDisplayMangaIds': chapterNumberDisplayMangaIds,
     'longStripTitles': longStripTitles,
     'sheetTabs': sheetTabs,
+    'lastKind': lastKind,
     'changedSettings': changedSettings,
     'backupSignIns': backupSignIns,
     'volumeKeysPaging': volumeKeysPaging,

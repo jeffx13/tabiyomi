@@ -1791,6 +1791,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get create_backup => 'バックアップを作成';
 
   @override
+  String get backup_contents => 'バックアップの内容';
+
+  @override
   String get backup_now_without_keys => 'キーとログイン情報を除くすべて';
 
   @override
@@ -2361,9 +2364,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get storage_cache => 'キャッシュ';
-
-  @override
-  String get downloads_largest_first => '作品ごとに、大きい順';
 
   @override
   String get cache_cleared => 'キャッシュをクリアしました';
@@ -3237,7 +3237,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'ローカルフォルダとアーカイブの作品がライブラリから削除されます。フォルダの作品の読書の進み具合は保持され、次回のスキャンでも再追加されません。インポートした作品は、アプリが保存したファイルのコピーも削除されます。フォルダ内のファイルは残ります。';
+      'ローカルフォルダとアーカイブの作品がライブラリから削除されます。フォルダの作品の履歴と読書の進み具合は保持され、次回のスキャンでも再追加されません。インポートした作品は、履歴とアプリが保存したファイルのコピーも削除されます。フォルダ内のファイルは残ります。';
 
   @override
   String get custom => 'カスタム';
@@ -5563,18 +5563,23 @@ class AppLocalizationsJa extends AppLocalizations {
   String get group_cleanup => 'クリーンアップ';
 
   @override
-  String remove_entries_confirm(int n) {
-    return '$n件の作品とその履歴を削除しますか？元に戻せません。';
-  }
-
-  @override
   String remove_titles_confirm(int n) {
     return '$n件の作品とその履歴を削除しますか？';
   }
 
   @override
+  String remove_from_library_confirm(int n) {
+    return '$n件の作品をライブラリから削除しますか？';
+  }
+
+  @override
   String get removed_titles_note =>
       '費やした時間は統計に残ります。ロールバックすると、削除したファイル以外はすべて元に戻ります。';
+
+  @override
+  String opened_titles_go_too(int n) {
+    return '以前開いただけの作品$n件も、履歴と一緒に削除されます。';
+  }
 
   @override
   String n_titles_removed(int n) {
@@ -7088,6 +7093,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get downloads_deleted => 'ダウンロードを削除しました';
+
+  @override
+  String get downloads_by_title => '作品ごと';
 
   @override
   String get local_folders_read => 'ローカルフォルダを読み込み直しました';
@@ -9964,9 +9972,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get lock_file_gone => 'ファイルがありません';
-
-  @override
-  String get lock_sound_taken => '別のアプリが音声を使っています';
 
   @override
   String try_server(String server) {

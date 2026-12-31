@@ -1864,6 +1864,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get create_backup => 'สร้างข้อมูลสำรอง';
 
   @override
+  String get backup_contents => 'สิ่งที่สำรองไว้';
+
+  @override
   String get backup_now_without_keys => 'ทุกอย่างยกเว้นคีย์และการลงชื่อเข้าใช้';
 
   @override
@@ -2444,9 +2447,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get storage_cache => 'แคช';
-
-  @override
-  String get downloads_largest_first => 'แยกตามเรื่อง ใหญ่สุดก่อน';
 
   @override
   String get cache_cleared => 'ล้างแคชแล้ว';
@@ -3358,7 +3358,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'การนี้จะนำเรื่องจากโฟลเดอร์ในเครื่องและไฟล์บีบอัดออกจากชั้นหนังสือ เรื่องจากโฟลเดอร์จะยังเก็บความคืบหน้าการอ่านไว้ และการสแกนครั้งต่อไปจะไม่เพิ่มกลับมา เรื่องที่นำเข้าจะถูกลบพร้อมสำเนาไฟล์ที่แอปเก็บไว้ ส่วนไฟล์ในโฟลเดอร์ของคุณจะยังอยู่';
+      'การนี้จะนำเรื่องจากโฟลเดอร์ในเครื่องและไฟล์บีบอัดออกจากชั้นหนังสือ เรื่องจากโฟลเดอร์จะยังเก็บประวัติและความคืบหน้าการอ่านไว้ และการสแกนครั้งต่อไปจะไม่เพิ่มกลับมา เรื่องที่นำเข้าจะถูกลบพร้อมประวัติและสำเนาไฟล์ที่แอปเก็บไว้ ส่วนไฟล์ในโฟลเดอร์ของคุณจะยังอยู่';
 
   @override
   String get custom => 'กำหนดเอง';
@@ -5909,17 +5909,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get group_cleanup => 'ล้างข้อมูล';
 
   @override
-  String remove_entries_confirm(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'นำ $n เรื่องและประวัติออกไหม เลิกทำไม่ได้',
-      one: 'นำ $n เรื่องและประวัติออกไหม เลิกทำไม่ได้',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String remove_titles_confirm(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -5931,8 +5920,30 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String remove_from_library_confirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'นำ $n เรื่องออกจากชั้นหนังสือไหม',
+      one: 'นำ $n เรื่องออกจากชั้นหนังสือไหม',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get removed_titles_note =>
       'เวลาที่คุณใช้กับเรื่องเหล่านี้จะยังอยู่ในสถิติ การย้อนกลับจะคืนทุกอย่าง ยกเว้นไฟล์ที่ถูกลบ';
+
+  @override
+  String opened_titles_go_too(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'อีก $n เรื่องที่คุณแค่เคยเปิดดูจะถูกลบพร้อมประวัติด้วย',
+      one: 'อีก $n เรื่องที่คุณแค่เคยเปิดดูจะถูกลบพร้อมประวัติด้วย',
+    );
+    return '$_temp0';
+  }
 
   @override
   String n_titles_removed(int n) {
@@ -7470,6 +7481,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get downloads_deleted => 'ลบไฟล์ดาวน์โหลดแล้ว';
+
+  @override
+  String get downloads_by_title => 'แยกตามเรื่อง';
 
   @override
   String get local_folders_read => 'อ่านโฟลเดอร์ในเครื่องใหม่แล้ว';
@@ -10460,9 +10474,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get lock_file_gone => 'ไม่มีไฟล์นี้แล้ว';
-
-  @override
-  String get lock_sound_taken => 'แอปอื่นใช้เสียงอยู่';
 
   @override
   String try_server(String server) {

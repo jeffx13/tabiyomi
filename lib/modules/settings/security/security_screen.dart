@@ -84,10 +84,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                       if (_canCheckBiometrics && !await _authenticate()) {
                         return;
                       }
+                      ref.read(appUnlockedStateProvider.notifier).unlock();
                       ref.read(appLockEnabledStateProvider.notifier).set(value);
-                      if (!value) {
-                        ref.read(appUnlockedStateProvider.notifier).unlock();
-                      }
                     }
                   : null,
             ),

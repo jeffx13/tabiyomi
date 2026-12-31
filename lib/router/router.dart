@@ -52,14 +52,11 @@ Page transitionPage({
   required LocalKey key,
   required Widget child,
   String? name,
-  bool pills = true,
 }) {
   return MaterialPage(
     key: key,
     name: name,
-    child: StillWhileHidden(
-      child: pills ? UnderModePills(child: child) : child,
-    ),
+    child: StillWhileHidden(child: UnderModePills(child: child)),
   );
 }
 

@@ -1,4 +1,5 @@
 import AVFoundation
+import UIKit
 
 final class AudioSession {
   static let shared = AudioSession()
@@ -76,6 +77,12 @@ final class AudioSession {
     return activate()
   }
 
+  func showCast() {
+    guard mixing, UIApplication.shared.applicationState == .active,
+          !AVAudioSession.sharedInstance().isOtherAudioPlaying else { return }
+    _ = takeBack()
+  }
+
   func stopMixing() {
     guard mixing else { return }
     mixing = false
@@ -110,4 +117,24 @@ final class AudioSession {
     recordingOn = on
     apply(endingDuck: !on)
   }
+}
+
+extension Data {
+  static let silentSecond: Data = {
+    let rate: UInt32 = 8000
+    let bytes = rate * 2
+    var file = Data()
+    func add<T: FixedWidthInteger>(_ value: T) {
+      withUnsafeBytes(of: value.littleEndian) { file.append(contentsOf: $0) }
+    }
+    file.append(contentsOf: "RIFF".utf8)
+    add(36 + bytes)
+    file.append(contentsOf: "WAVEfmt ".utf8)
+    add(UInt32(16)); add(UInt16(1)); add(UInt16(1)); add(rate); add(bytes)
+    add(UInt16(2)); add(UInt16(16))
+    file.append(contentsOf: "data".utf8)
+    add(bytes)
+    file.append(Data(count: Int(bytes)))
+    return file
+  }()
 }

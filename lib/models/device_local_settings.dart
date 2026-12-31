@@ -62,6 +62,7 @@ const deviceLocalSettingsKeys = {
   'readerLockExplained',
   'updatesLastSeenAt',
   'sheetTabs',
+  'lastKind',
   'changedSettings',
   'backupSignIns',
   'sourceCheckReport',

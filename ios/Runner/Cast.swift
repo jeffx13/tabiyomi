@@ -70,10 +70,10 @@ final class Cast: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
     interruptionObserver = NotificationCenter.default.addObserver(
       forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
     ) { [weak self] note in
-      let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-      if type == AVAudioSession.InterruptionType.ended.rawValue {
-        self?.silence?.play()
-      }
+      guard let silence = self?.silence,
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt else { return }
+      let over = raw == AVAudioSession.InterruptionType.ended.rawValue
+      if over || AudioSession.shared.mix() { silence.play() }
     }
   }
 
@@ -254,42 +254,16 @@ final class Cast: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
     guard on else {
       silence?.stop()
       silence = nil
+      AudioSession.shared.stopMixing()
       return
     }
     if silence == nil {
-      silence = try? AVAudioPlayer(data: Cast.quiet)
+      silence = try? AVAudioPlayer(data: .silentSecond)
       silence?.numberOfLoops = -1
     }
     try? AVAudioSession.sharedInstance().setActive(true)
     silence?.play()
   }
-
-  private static let quiet: Data = {
-    let bytes = 16000
-    var data = Data()
-    func tag(_ text: String) { data.append(contentsOf: Array(text.utf8)) }
-    func long(_ value: UInt32) {
-      withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
-    }
-    func short(_ value: UInt16) {
-      withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
-    }
-    tag("RIFF")
-    long(UInt32(36 + bytes))
-    tag("WAVE")
-    tag("fmt ")
-    long(16)
-    short(1)
-    short(1)
-    long(8000)
-    long(16000)
-    short(2)
-    short(16)
-    tag("data")
-    long(UInt32(bytes))
-    data.append(Data(count: bytes))
-    return data
-  }()
 }
 
 private final class RoutePickerFactory: NSObject, FlutterPlatformViewFactory {

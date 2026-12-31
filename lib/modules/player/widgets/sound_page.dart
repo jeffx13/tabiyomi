@@ -28,6 +28,7 @@ typedef SoundPageBuilder = Widget Function(
   Widget buttons,
   Widget bar, {
   bool locked,
+  Duration? dragged,
 });
 
 typedef SoundText = ({Widget top, Widget area});
@@ -44,6 +45,7 @@ class SoundPage extends ConsumerWidget {
     required this.bar,
     required this.onChapters,
     required this.onTitle,
+    this.dragged,
     this.speed,
     this.sleepMark,
     this.locked = false,
@@ -64,6 +66,8 @@ class SoundPage extends ConsumerWidget {
   final Player? player;
 
   final Duration Function() place;
+
+  final Duration? dragged;
   final Widget top, buttons, bar;
 
   final VoidCallback? onChapters;
@@ -136,6 +140,7 @@ class SoundPage extends ConsumerWidget {
             chapters: chapters,
             player: player,
             place: place,
+            dragged: dragged,
             speed: speed,
             sleepMark: sleepMark,
             compact: read != null,
@@ -411,6 +416,7 @@ class _Timeline extends ConsumerStatefulWidget {
     required this.chapters,
     required this.player,
     required this.place,
+    required this.dragged,
     required this.speed,
     required this.sleepMark,
     required this.compact,
@@ -420,6 +426,7 @@ class _Timeline extends ConsumerStatefulWidget {
   final ChapterSteps? chapters;
   final Player? player;
   final Duration Function() place;
+  final Duration? dragged;
   final ValueListenable<double>? speed;
   final Duration? Function()? sleepMark;
 
@@ -475,11 +482,9 @@ class _TimelineState extends ConsumerState<_Timeline> {
         ? opened
         : totalLength([widget.episode]) ?? Duration.zero;
     final place = widget.place();
-    final at = _dragged ?? place;
+    final at = _dragged ?? widget.dragged ?? place;
     final span =
-        _held ??
-        widget.chapters?.spanAt(place, whole) ??
-        (Duration.zero, whole);
+        _held ?? widget.chapters?.spanAt(at, whole) ?? (Duration.zero, whole);
     final (start, end) = span;
     final length = end > start ? end - start : Duration.zero;
     final into = _within(at - start, length);
