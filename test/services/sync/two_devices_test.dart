@@ -564,7 +564,7 @@ void main() {
         ItemType.manga,
       );
       return (
-        historyRepository.page(ItemType.manga, offset: 0, limit: 9).length,
+        historyRepository.page([ItemType.manga], offset: 0, limit: 9).length,
         times.single,
       );
     }

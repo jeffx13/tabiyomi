@@ -1,7 +1,20 @@
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
+
+ItemType wordedAs(Iterable<ItemType> kinds) =>
+    kinds.isNotEmpty && kinds.every((kind) => kind == ItemType.anime)
+    ? ItemType.anime
+    : ItemType.manga;
 
 extension ItemTypeLocalization on ItemType {
+  IconData get symbol => switch (this) {
+    ItemType.manga => Symbols.book_rounded,
+    ItemType.anime => Symbols.video_library_rounded,
+    ItemType.novel => Symbols.auto_stories_rounded,
+  };
+
   String localized(AppLocalizations l10n) {
     switch (this) {
       case ItemType.manga:
@@ -49,6 +62,13 @@ extension ItemTypeLocalization on ItemType {
     (_, true) => l10n.mark_as_read,
     (_, false) => l10n.mark_as_unread,
   };
+
+  String markNamed(AppLocalizations l10n, String name, {bool heard = false}) =>
+      this != ItemType.anime
+      ? l10n.mark_named_as_read(name)
+      : heard
+      ? l10n.mark_named_as_heard(name)
+      : l10n.mark_named_as_watched(name);
 
   String markShort(
     AppLocalizations l10n, {

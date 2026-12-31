@@ -14,6 +14,7 @@ import 'package:mangayomi/services/listed_chapters.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
 import 'package:mangayomi/modules/title/providers/isar_providers.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
+import 'package:mangayomi/modules/reader_common/widgets/episode_picture.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
@@ -248,6 +249,9 @@ class _MangaReaderDetailState extends ConsumerState<MangaReaderDetail> {
               return RefreshIndicator(
                 onRefresh: () async {
                   _pulling = true;
+                  unawaited(
+                    ref.read(missingPicturesProvider.notifier).askAgain(),
+                  );
                   await _refresh(manga, sourceExist: sourceExist);
                   _pulling = false;
                 },

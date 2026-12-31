@@ -196,13 +196,21 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String remove_history_msg(String tab) {
-    return 'Rimuovere la cronologia della scheda $tab? Le altre schede conservano la loro.';
+    return 'Rimuovere tutta la cronologia di $tab? Si svuota anche “Continua”. Gli altri tipi conservano la loro.';
   }
 
   @override
+  String get remove_all_history_msg =>
+      'Rimuovere tutta la cronologia? Si svuota anche “Continua” nella libreria.';
+
+  @override
   String remove_updates_msg(String tab) {
-    return 'Rimuovere gli aggiornamenti della scheda $tab? Le altre schede conservano i loro.';
+    return 'Rimuovere tutti gli aggiornamenti di $tab? Quelli degli altri tipi restano.';
   }
+
+  @override
+  String get remove_all_updates_msg =>
+      'Rimuovere tutto da Aggiornamenti? I capitoli e i download restano.';
 
   @override
   String get ok => 'OK';
@@ -2940,6 +2948,21 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String mark_named_as_read(String name) {
+    return 'Segna $name come letto';
+  }
+
+  @override
+  String mark_named_as_watched(String name) {
+    return 'Segna $name come visto';
+  }
+
+  @override
+  String mark_named_as_heard(String name) {
+    return 'Segna $name come ascoltato';
+  }
+
+  @override
   String get tracker_unlink => 'Scollega';
 
   @override
@@ -3650,6 +3673,18 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get background_updating_library => 'Aggiornamento libreria';
+
+  @override
+  String updating_name(String name) {
+    return 'Aggiornamento di $name';
+  }
+
+  @override
+  String get updating_without_category =>
+      'Aggiornamento dei titoli senza categoria';
+
+  @override
+  String get nothing_to_update => 'Qui non c\'è nulla da aggiornare';
 
   @override
   String get background_restoring => 'Ripristino backup';
@@ -5617,6 +5652,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get continue_reading => 'Continua';
 
   @override
+  String get see_all => 'Vedi tutto';
+
+  @override
+  String get no_category => 'Senza categoria';
+
+  @override
   String get show_continue_shelf => 'Mostra ciò che stai leggendo';
 
   @override
@@ -5709,11 +5750,19 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count rimossi dalla cronologia',
-      one: 'Rimosso dalla cronologia',
+      other: '$count rimossi da Cronologia e Continua',
+      one: 'Rimosso da Cronologia e Continua',
     );
     return '$_temp0';
   }
+
+  @override
+  String percent_read(int percent) {
+    return '$percent% letto';
+  }
+
+  @override
+  String get title_finished => 'Finito';
 
   @override
   String get view => 'Vedi';
@@ -6731,38 +6780,28 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String history_line(String chapter, String progress) {
-    return '$chapter, $progress';
-  }
-
-  @override
   String history_line_page(String chapter, int page) {
-    return '$chapter, pagina $page';
+    return '$chapter · pagina $page';
   }
 
   @override
   String history_line_page_of(String chapter, int page, int total) {
-    return '$chapter, pagina $page di $total';
+    return '$chapter · pagina $page di $total';
   }
 
   @override
   String history_line_read(String chapter) {
-    return '$chapter, letto';
+    return '$chapter · letto';
   }
 
   @override
   String history_line_watched(String chapter) {
-    return '$chapter, visto';
+    return '$chapter · visto';
   }
 
   @override
   String history_line_heard(String chapter) {
-    return '$chapter, ascoltato';
-  }
-
-  @override
-  String history_line_next(String chapter, String next) {
-    return '$chapter, successivo: $next';
+    return '$chapter · ascoltato';
   }
 
   @override
@@ -6830,6 +6869,16 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get around_this_day => 'intorno a questo giorno';
+
+  @override
+  String about_time(String time) {
+    return 'verso le $time';
+  }
+
+  @override
+  String usually_on(String weekday) {
+    return 'di solito di $weekday';
+  }
 
   @override
   String last_on(String date) {
@@ -9034,10 +9083,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get empty_category => 'Ancora niente in questa categoria';
 
   @override
-  String get empty_category_hint =>
-      'Tieni premuto un titolo in libreria per selezionarlo, poi imposta le sue categorie.';
-
-  @override
   String library_update_found(int chapters, int titles) {
     String _temp0 = intl.Intl.pluralLogic(
       titles,
@@ -9053,6 +9098,25 @@ class AppLocalizationsIt extends AppLocalizations {
       zero: 'Nessun nuovo capitolo',
     );
     return '$_temp1';
+  }
+
+  @override
+  String get add_titles => 'Aggiungi titoli';
+
+  @override
+  String add_titles_to(String name) {
+    return 'Aggiungi titoli a $name';
+  }
+
+  @override
+  String add_n_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Aggiungi $count titoli',
+      one: 'Aggiungi 1 titolo',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -11143,6 +11207,28 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get new_updates => 'Novità';
+
+  @override
+  String n_more_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Altri $count titoli',
+      one: 'Un altro titolo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clear_new => 'Azzera tutto';
+
+  @override
+  String n_cleared(int count) {
+    return 'Azzerati: $count';
+  }
+
+  @override
   String get not_checked_yet => 'Non ancora controllato';
 
   @override
@@ -11295,6 +11381,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get reset_filters => 'Reimposta filtri';
+
+  @override
+  String get turn_off_downloaded_only => 'Disattiva “Solo scaricati”';
 
   @override
   String pages_left_short(int count) {

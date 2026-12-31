@@ -196,13 +196,21 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String remove_history_msg(String tab) {
-    return '$tab sekmesinin geçmişi kaldırılsın mı? Diğer sekmelerinki kalır.';
+    return 'Tüm $tab geçmişi kaldırılsın mı? Oradaki “Devam et” de boşalır. Diğer türlerinki kalır.';
   }
 
   @override
+  String get remove_all_history_msg =>
+      'Tüm geçmiş kaldırılsın mı? Kütüphanedeki “Devam et” de boşalır.';
+
+  @override
   String remove_updates_msg(String tab) {
-    return '$tab sekmesinin güncellemeleri kaldırılsın mı? Diğer sekmelerinki kalır.';
+    return 'Tüm $tab güncellemeleri kaldırılsın mı? Diğer türlerinki kalır.';
   }
+
+  @override
+  String get remove_all_updates_msg =>
+      'Güncellemeler\'deki her şey kaldırılsın mı? Bölümler ve indirdiklerin kalır.';
 
   @override
   String get ok => 'Tamam';
@@ -2913,6 +2921,21 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String mark_named_as_read(String name) {
+    return '$name okundu olarak işaretle';
+  }
+
+  @override
+  String mark_named_as_watched(String name) {
+    return '$name izlendi olarak işaretle';
+  }
+
+  @override
+  String mark_named_as_heard(String name) {
+    return '$name dinlendi olarak işaretle';
+  }
+
+  @override
   String get tracker_unlink => 'Bağlantıyı kaldır';
 
   @override
@@ -3586,6 +3609,17 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get background_updating_library => 'Kütüphane güncelleniyor';
+
+  @override
+  String updating_name(String name) {
+    return '$name güncelleniyor';
+  }
+
+  @override
+  String get updating_without_category => 'Kategorisiz içerikler güncelleniyor';
+
+  @override
+  String get nothing_to_update => 'Burada güncellenecek bir şey yok';
 
   @override
   String get background_restoring => 'Yedek geri yükleniyor';
@@ -5517,6 +5551,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get continue_reading => 'Devam et';
 
   @override
+  String get see_all => 'Tümünü gör';
+
+  @override
+  String get no_category => 'Kategorisiz';
+
+  @override
   String get show_continue_shelf => 'Devam Et satırını göster';
 
   @override
@@ -5609,11 +5649,19 @@ class AppLocalizationsTr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count öğe geçmişten kaldırıldı',
-      one: 'Geçmişten kaldırıldı',
+      other: '$count öğe Geçmiş ve Devam Et\'ten kaldırıldı',
+      one: 'Geçmiş ve Devam Et\'ten kaldırıldı',
     );
     return '$_temp0';
   }
+
+  @override
+  String percent_read(int percent) {
+    return '%$percent okundu';
+  }
+
+  @override
+  String get title_finished => 'Bitti';
 
   @override
   String get view => 'Görüntüle';
@@ -6622,38 +6670,28 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String history_line(String chapter, String progress) {
-    return '$chapter, $progress';
-  }
-
-  @override
   String history_line_page(String chapter, int page) {
-    return '$chapter, sayfa $page';
+    return '$chapter · sayfa $page';
   }
 
   @override
   String history_line_page_of(String chapter, int page, int total) {
-    return '$chapter, sayfa $page / $total';
+    return '$chapter · sayfa $page / $total';
   }
 
   @override
   String history_line_read(String chapter) {
-    return '$chapter, okundu';
+    return '$chapter · okundu';
   }
 
   @override
   String history_line_watched(String chapter) {
-    return '$chapter, izlendi';
+    return '$chapter · izlendi';
   }
 
   @override
   String history_line_heard(String chapter) {
-    return '$chapter, dinlendi';
-  }
-
-  @override
-  String history_line_next(String chapter, String next) {
-    return '$chapter, sırada: $next';
+    return '$chapter · dinlendi';
   }
 
   @override
@@ -6715,6 +6753,16 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get around_this_day => 'bu tarih civarında';
+
+  @override
+  String about_time(String time) {
+    return '$time civarı';
+  }
+
+  @override
+  String usually_on(String weekday) {
+    return 'genellikle $weekday';
+  }
 
   @override
   String last_on(String date) {
@@ -8913,10 +8961,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get empty_category => 'Bu kategoride henüz bir şey yok';
 
   @override
-  String get empty_category_hint =>
-      'Seçmek için kütüphanede bir içeriği basılı tutun, sonra kategorilerini ayarlayın.';
-
-  @override
   String library_update_found(int chapters, int titles) {
     String _temp0 = intl.Intl.pluralLogic(
       titles,
@@ -8932,6 +8976,25 @@ class AppLocalizationsTr extends AppLocalizations {
       zero: 'Yeni bölüm yok',
     );
     return '$_temp1';
+  }
+
+  @override
+  String get add_titles => 'İçerik ekle';
+
+  @override
+  String add_titles_to(String name) {
+    return '$name kategorisine içerik ekle';
+  }
+
+  @override
+  String add_n_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count içerik ekle',
+      one: '1 içerik ekle',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -11006,6 +11069,28 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get new_updates => 'Yeni';
+
+  @override
+  String n_more_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count içerik daha',
+      one: '1 içerik daha',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clear_new => 'Tümünü temizle';
+
+  @override
+  String n_cleared(int count) {
+    return '$count temizlendi';
+  }
+
+  @override
   String get not_checked_yet => 'Henüz denetlenmedi';
 
   @override
@@ -11158,6 +11243,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get reset_filters => 'Filtreleri sıfırla';
+
+  @override
+  String get turn_off_downloaded_only => '“Sadece indirilmiş” modunu kapat';
 
   @override
   String pages_left_short(int count) {

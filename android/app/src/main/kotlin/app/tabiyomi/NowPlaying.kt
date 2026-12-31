@@ -16,7 +16,6 @@ import android.graphics.drawable.Icon
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.media.AudioPlaybackConfiguration
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
@@ -42,13 +41,7 @@ object NowPlaying {
 
     private const val PAUSE_MS = 10 * 60 * 1000L
 
-    private const val OVER_MS = 3 * 1000L
-
-    private const val OWN_MS = 1000L
-
-    private val PLAYERS = setOf(
-        AudioAttributes.USAGE_MEDIA, AudioAttributes.USAGE_GAME, AudioAttributes.USAGE_UNKNOWN
-    )
+    private const val STOP_MS = 5 * 1000L
 
     private const val NEXT_MS = 60 * 1000L
 
@@ -74,12 +67,9 @@ object NowPlaying {
     private var focus: AudioFocusRequest? = null
     private var focused = false
     private var lostForNow = false
-
     private var lostAt = 0L
-    private var waiting = false
+
     private var stopped = false
-    private var heard = false
-    private val others = Handler(Looper.getMainLooper())
 
     private val audio
         get() = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -127,7 +117,7 @@ object NowPlaying {
             } else {
                 end()
             }
-            "wait" -> waitForOther()
+            "wait" -> {}
             "spokenAudio" -> if (call.arguments == false && !playing) giveAudioBack()
             else -> return result.notImplemented()
         }
@@ -135,7 +125,6 @@ object NowPlaying {
     }
 
     private fun send(name: String, value: Double? = null) {
-        if (name == "pause" || name == "routeLost") giveUp()
         channel?.invokeMethod("command", mapOf("name" to name, "value" to value))
     }
 
@@ -159,9 +148,8 @@ object NowPlaying {
         val rate = args["rate"] as? Double ?: 0.0
         playing = rate > 0
         if (!playing) stopped = true
-        val cutOff = waiting && !stopped ||
-            !focused && SystemClock.uptimeMillis() - lostAt < 500
-        if (playing && !cutOff) giveUp()
+        val cutOff = (!focused || lostForNow) && !stopped &&
+            SystemClock.uptimeMillis() - lostAt < STOP_MS
         val speech = !video || args["sound"] == true
         if (speech != this.speech) {
             this.speech = speech
@@ -331,20 +319,10 @@ object NowPlaying {
     private fun rest() {
         letGo()
         service?.show(notification!!) ?: return
-        handler.postDelayed(::sleep, PAUSE_MS)
-    }
-
-    private fun sleep() {
-        if (waiting && heard) {
-            handler.postDelayed(::sleep, PAUSE_MS)
-            return
+        handler.postDelayed(PAUSE_MS) {
+            service?.stop(keep = true)
+            service = null
         }
-        if (waiting) {
-            giveUp()
-            send("interruptionEnded")
-        }
-        service?.stop(keep = true)
-        service = null
     }
 
     private fun letGo() {
@@ -368,7 +346,6 @@ object NowPlaying {
 
     fun end() {
         handler.removeCallbacksAndMessages(null)
-        giveUp()
         playing = false
         val session = session ?: return
         NowPlaying.session = null
@@ -409,7 +386,7 @@ object NowPlaying {
             )
         }
         focused = answer == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        if (!focused && !waiting) lost()
+        if (!focused) lost()
     }
 
     private fun giveAudioBack() {
@@ -425,49 +402,16 @@ object NowPlaying {
     }
 
     private fun lost() {
+        cutOff()
         lostForNow = false
+        send("interruptionEnded")
+    }
+
+    private fun cutOff() {
+        lostForNow = true
         lostAt = SystemClock.uptimeMillis()
-        send("interrupted")
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) send("interruptionEnded")
-    }
-
-    private fun waitForOther() {
-        if (lostForNow || waiting || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        waiting = true
         stopped = !playing
-        heard = false
-        others.postDelayed(OWN_MS) {
-            audio.registerAudioPlaybackCallback(onOthers, others)
-            onOthers.onPlaybackConfigChanged(audio.activePlaybackConfigurations)
-        }
-    }
-
-    private fun giveUp() {
-        if (!waiting) return
-        waiting = false
-        others.removeCallbacksAndMessages(null)
-        audio.unregisterAudioPlaybackCallback(onOthers)
-    }
-
-    private val onOthers by lazy {
-        object : AudioManager.AudioPlaybackCallback() {
-            override fun onPlaybackConfigChanged(configs: List<AudioPlaybackConfiguration>) {
-                others.removeCallbacksAndMessages(null)
-                val other = configs.any { it.audioAttributes.usage in PLAYERS }
-                heard = heard || other
-                if (heard && !other) others.postDelayed(::takeBack, OVER_MS)
-            }
-        }
-    }
-
-    private fun takeBack() {
-        takeAudio()
-        if (focused) {
-            giveUp()
-            send("resume")
-        } else {
-            others.postDelayed(::takeBack, OVER_MS)
-        }
+        send("interrupted")
     }
 
     private val onFocus = AudioManager.OnAudioFocusChangeListener { change ->
@@ -480,14 +424,8 @@ object NowPlaying {
                 focused = false
                 lost()
             }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                lostForNow = true
-                send("interrupted")
-            }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> if (speech) {
-                lostForNow = true
-                send("interrupted")
-            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> cutOff()
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> if (speech) cutOff()
         }
     }
 }

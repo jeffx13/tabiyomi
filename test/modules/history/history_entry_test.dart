@@ -94,16 +94,14 @@ void main() {
     expect(keeps(fromB, _title(), half), isFalse);
   });
 
-  test('the filters of each tab are kept and read back', () {
-    final json = HistoryFilters.encode({
-      ItemType.manga: const HistoryFilters(unfinished: 1, sources: {'A'}),
-      ItemType.anime: const HistoryFilters(),
-    });
-    final back = HistoryFilters.decode(json);
-    expect(back.keys, [ItemType.manga]);
-    expect(back[ItemType.manga]!.unfinished, 1);
-    expect(back[ItemType.manga]!.sources, {'A'});
-    expect(HistoryFilters.decode('not json'), isEmpty);
+  test('the filters are kept and read back', () {
+    const filters = HistoryFilters(unfinished: 1, sources: {'A'});
+    final back = HistoryFilters.decode(filters.encode());
+    expect(back.unfinished, 1);
+    expect(back.inLibrary, 0);
+    expect(back.sources, {'A'});
+    expect(HistoryFilters.decode('not json').isOn, isFalse);
+    expect(HistoryFilters.decode(null).isOn, isFalse);
   });
 
   test('a line of history says the chapter and how far, or what is next', () {
@@ -112,15 +110,17 @@ void main() {
     String line(ItemType kind, Chapter chapter, [Chapter? after]) =>
         historyLine(_title()..itemType = kind, chapter, after, l10n);
 
-    expect(line(manga, _chapter('12')), 'Chapter 1, page 12');
-    expect(line(manga, _chapter('12', pages: 30)), 'Chapter 1, page 12 of 30');
+    expect(line(manga, _chapter('12')), 'Chapter 1 · page 12');
+    expect(line(manga, _chapter('12', pages: 30)), 'Chapter 1 · page 12 of 30');
+    expect(line(manga, _chapter('', read: true), next), 'next: Chapter 2');
+    expect(line(manga, _chapter('', read: true)), 'Chapter 1 · read');
     expect(
-      line(manga, _chapter('', read: true), next),
-      'Chapter 1, next: Chapter 2',
+      historyLine(_title(), _chapter('', read: true), null, l10n, over: true),
+      'Finished',
     );
-    expect(line(manga, _chapter('', read: true)), 'Chapter 1, read');
-    expect(line(anime, _chapter('', read: true)), 'Chapter 1, watched');
-    expect(line(manga, _chapter('3'), next), 'Chapter 1, page 3');
+    expect(line(ItemType.novel, _chapter('0.64')), 'Chapter 1 · 64% read');
+    expect(line(anime, _chapter('', read: true)), 'Chapter 1 · watched');
+    expect(line(manga, _chapter('3'), next), 'Chapter 1 · page 3');
   });
 
   test('an audiobook is heard', () async {
@@ -136,6 +136,6 @@ void main() {
       file.manga.saveSync();
     });
     final saved = db.mangas.getSync(book.id!)!;
-    expect(historyLine(saved, file, null, l10n), 'Chapter 1, heard');
+    expect(historyLine(saved, file, null, l10n), 'Chapter 1 · heard');
   });
 }

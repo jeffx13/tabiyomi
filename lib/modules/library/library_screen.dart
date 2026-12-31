@@ -13,6 +13,7 @@ import 'package:mangayomi/modules/library/providers/library_state_provider.dart'
 import 'package:mangayomi/modules/library/tv_home/tv_anime_home_view.dart';
 import 'package:mangayomi/modules/library/utils/last_category.dart';
 import 'package:mangayomi/modules/library/widgets/category_sheet.dart';
+import 'package:mangayomi/modules/library/widgets/continue_shelf.dart';
 import 'package:mangayomi/modules/library/widgets/library_app_bar.dart';
 import 'package:mangayomi/modules/library/widgets/library_body.dart';
 import 'package:mangayomi/modules/library/widgets/library_selection.dart';
@@ -21,6 +22,8 @@ import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
 import 'package:mangayomi/modules/main_view/widgets/kind_pager.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
+import 'package:mangayomi/modules/browse/sourceless/missing_sources.dart';
+import 'package:mangayomi/modules/widgets/bottom_select_bar.dart';
 import 'package:mangayomi/modules/widgets/clear_of_cutout.dart';
 import 'package:mangayomi/modules/widgets/desktop_keys.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
@@ -52,7 +55,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   late ItemType _kind = widget.itemType;
 
   late final Map<ItemType, Object> _tabs;
-  late final KindPagerPosition _position;
+  late final KindPagerPosition<ItemType> _position;
 
   bool _others = false;
   Timer? _othersSoon;
@@ -71,10 +74,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     if (widget.search != null) _openSearch(widget.search!);
     final settings = settingsRepository.currentOrNull;
     _tabs = {
-      for (final kind in ItemType.values)
-        kind:
-            (settings == null ? null : lastLibraryCategoryId(settings, kind)) ??
-            LibraryTab.uncategorized,
+      for (final kind in ItemType.values) kind: lastLibraryTab(settings, kind),
     };
     _position = KindPagerPosition((kind: _kind, tab: _tabs[_kind]!));
     _lifecycleListener = AppLifecycleListener(onHide: _saveTabs);
@@ -107,18 +107,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   void _saveTabs() {
     final settings = settingsRepository.currentOrNull;
     if (settings == null) return;
-    int? category(ItemType kind) => switch (_tabs[kind]) {
-      final int id => id,
-      _ => null,
-    };
     final changed = [
       for (final kind in ItemType.values)
-        if (lastLibraryCategoryId(settings, kind) != category(kind)) kind,
+        if (lastLibraryTab(settings, kind) != _tabs[kind]) kind,
     ];
     if (changed.isEmpty) return;
     settingsRepository.update((s) {
       for (final kind in changed) {
-        setLastLibraryCategoryId(s, kind, category(kind));
+        setLastLibraryTab(s, kind, _tabs[kind]!);
       }
     });
   }
@@ -135,9 +131,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   void _turn(KindTab page) {
+    final tabs = ref.read(libraryTabsProvider(page.kind));
     setState(() {
       _kind = page.kind;
-      if (page.tab case int() || LibraryTab.uncategorized) {
+      if (tabs.length > 1 && tabs.contains(page.tab)) {
         _tabs[page.kind] = page.tab;
       }
     });
@@ -245,7 +242,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       body: RestoreBottomPadding(
         bottom: navBarInset,
         child: ClearOfCutout(
-          child: KindPager(
+          child: KindPager<ItemType>(
             position: _position,
             tabs: tabs,
             shown: shown,
@@ -257,6 +254,20 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 ? KindTurning.withinKind
                 : KindTurning.round,
             words: (kind) => _words(kind, tabs[kind]!),
+            above: isTv
+                ? null
+                : (kind) => _searchOpen
+                      ? const SizedBox.shrink()
+                      : OffWhileSelecting(
+                          selecting: selecting,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const MissingSourcesLine(),
+                              ContinueShelf(itemType: kind),
+                            ],
+                          ),
+                        ),
             after: (kind) => IconButton(
               tooltip: context.l10n.add_category,
               onPressed: () => addCategory(context, kind),
@@ -300,13 +311,20 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   List<Widget>? _words(ItemType kind, List<Object> tabs) {
-    if (tabs.length < 2) return null;
+    if (tabs.first != LibraryTab.all) return null;
     final categories = {
       for (final category
           in ref.watch(getMangaCategorieStreamProvider(itemType: kind)).value ??
               const <Category>[])
         category.id: category,
     };
+    final tabbed = ref.watch(
+      librarySwitchStateProvider(
+        itemType: kind,
+        which: LibrarySwitch.categoryTabs,
+      ),
+    );
+    if (categories.isEmpty || !tabbed) return null;
     final counted = ref.watch(
       librarySwitchStateProvider(
         itemType: kind,
@@ -322,7 +340,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Tab(text: categories[tab]?.name ?? context.l10n.default0),
+              Tab(text: tabName(context.l10n, tab, categories[tab])),
               if (counted) CategoryBadge(kind: kind, tab: tab),
             ],
           ),
@@ -334,6 +352,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       showCategorySheet(
         context,
         itemType: kind,
+        title: tabName(context.l10n, tab, category),
         category: category,
         onHide: () => _hide(category!),
       );

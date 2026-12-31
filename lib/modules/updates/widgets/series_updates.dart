@@ -14,6 +14,7 @@ import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/modules/widgets/tv_row_button.dart';
+import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 
@@ -73,6 +74,8 @@ class SeriesUpdatesTile extends ConsumerStatefulWidget {
     required this.manga,
     required this.chapters,
     required this.opens,
+    this.isNew = false,
+    this.namesKind = false,
     this.picks,
   });
 
@@ -81,6 +84,10 @@ class SeriesUpdatesTile extends ConsumerStatefulWidget {
   final List<Chapter> chapters;
 
   final Chapter opens;
+
+  final bool isNew;
+
+  final bool namesKind;
 
   final UpdatePicks? picks;
 
@@ -98,7 +105,8 @@ class _SeriesUpdatesTileState extends ConsumerState<SeriesUpdatesTile> {
     final manga = widget.manga;
     final chapters = widget.chapters;
     final opens = widget.opens;
-    final unread = chapters.any((c) => !(c.isRead ?? false));
+    final kind = manga.itemType;
+    final unread = chapters.where((c) => !(c.isRead ?? false)).length;
     final locked = ref.watchLockOf(opens);
     void read() => pushMangaReaderView(
       context: context,
@@ -126,15 +134,24 @@ class _SeriesUpdatesTileState extends ConsumerState<SeriesUpdatesTile> {
       ),
       title: manga.name!,
       titleMaxLines: 2,
+      subtitleIcon: widget.namesKind ? kind.symbol : null,
       subtitle: [
-        l10n.n_new(chapters.length),
+        if (widget.namesKind) kind.localized(l10n),
+        if (unread == 0)
+          countOfChapters(l10n, kind, chapters.length)
+        else if (widget.isNew)
+          l10n.n_new(unread)
+        else if (kind == ItemType.anime)
+          l10n.n_unwatched(unread)
+        else
+          l10n.n_unread(unread),
         if (!(opens.isRead ?? false))
           l10n.next_named(nameOfChapter(opens, manga, l10n))
         else
           nameOfChapter(chapters.first, manga, l10n),
         if (locked != null) lockInWords(l10n, locked),
       ].join(' · '),
-      dimmed: !unread || locked != null,
+      dimmed: unread == 0 || locked != null,
       selected: picked,
       onTap: onTap,
       onLongPress: onHold,

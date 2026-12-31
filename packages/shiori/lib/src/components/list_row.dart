@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../alphas.dart';
 import '../tokens.dart';
 import 'button.dart';
+import 'loading.dart';
 import 'menu.dart';
 
 class ShioriThumbnail extends StatelessWidget {
@@ -67,8 +68,10 @@ class ShioriListRow extends StatelessWidget {
     this.leading,
     required this.title,
     this.subtitle,
+    this.subtitleIcon,
     this.subtitleEnd,
     this.detail,
+    this.progress,
     this.trailing,
     this.onTap,
     this.onLongPress,
@@ -83,9 +86,13 @@ class ShioriListRow extends StatelessWidget {
 
   final String? subtitle;
 
+  final IconData? subtitleIcon;
+
   final String? subtitleEnd;
 
   final String? detail;
+
+  final double? progress;
   final Widget? trailing;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -134,19 +141,25 @@ class ShioriListRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: tokens.text.row.copyWith(color: titleColor),
                     ),
-                    for (final (line, end) in [
-                      if (subtitle != null) (subtitle!, subtitleEnd),
-                      if (detail != null) (detail!, null),
+                    for (final (icon, line, end) in [
+                      if (subtitle != null)
+                        (subtitleIcon, subtitle!, subtitleEnd),
+                      if (detail != null) (null, detail!, null),
                     ])
                       if (line.isNotEmpty)
                         _line(
+                          icon,
                           line,
                           end,
                           tokens.text.meta,
                           c.fgMuted,
-                          wrap:
-                              MediaQuery.textScalerOf(context).scale(10) >= 13,
+                          scaler: MediaQuery.textScalerOf(context),
                         ),
+                    if (progress case final progress?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: ShioriSpace.s4),
+                        child: ShioriProgressBar(value: progress, height: 3),
+                      ),
                   ],
                 ),
               ),
@@ -176,25 +189,40 @@ class ShioriListRow extends StatelessWidget {
   }
 
   Widget _line(
+    IconData? icon,
     String line,
     String? end,
     TextStyle style,
     Color color, {
-    required bool wrap,
+    required TextScaler scaler,
   }) {
     final text = Text(
       line,
-      maxLines: wrap ? 2 : 1,
+      maxLines: scaler.scale(10) >= 13 ? 2 : 1,
       overflow: TextOverflow.ellipsis,
       style: style.copyWith(color: color),
     );
-    if (end == null) return text;
+    if (end == null && icon == null) return text;
     return Row(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
+      crossAxisAlignment: icon == null
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
       children: [
+        if (icon != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: ShioriSpace.s4),
+            child: Text.rich(
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Icon(icon, size: style.fontSize, color: color),
+              ),
+              style: style,
+            ),
+          ),
         Flexible(child: text),
-        Text(end, maxLines: 1, style: style.copyWith(color: color)),
+        if (end != null)
+          Text(end, maxLines: 1, style: style.copyWith(color: color)),
       ],
     );
   }

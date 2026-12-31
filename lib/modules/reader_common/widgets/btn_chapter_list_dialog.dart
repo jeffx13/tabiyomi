@@ -460,6 +460,7 @@ class _ChapterListTileState extends State<ChapterListTile> {
     ].join(' · ');
     final blurred =
         !isRead && !playing && ref.watch(blurUnwatchedPicturesStateProvider);
+    final image = ref.episodeImage(chapter, manga, web);
     return Semantics(
       selected: playing,
       value: isRead
@@ -479,36 +480,36 @@ class _ChapterListTileState extends State<ChapterListTile> {
             child: LayoutBuilder(
               builder: (context, box) {
                 final width = math.min(96.0, box.maxWidth * 0.25);
-                final height = width * 9 / 16;
                 return Row(
                   children: [
                     Container(
                       width: 3,
-                      height: height,
-                      margin: const EdgeInsetsDirectional.only(
-                        end: ShioriSpace.s8,
+                      height: image == null ? 36 : width * 9 / 16,
+                      margin: EdgeInsetsDirectional.only(
+                        end: image == null ? ShioriSpace.s12 : ShioriSpace.s8,
                       ),
                       decoration: BoxDecoration(
                         color: isRead || locked != null ? c.hairline : c.accent,
                         borderRadius: BorderRadius.circular(ShioriShape.pill),
                       ),
                     ),
-                    LockedFaint(
-                      locked: locked != null,
-                      child: EpisodePicture(
-                        image: ref.episodeImage(chapter, manga, web),
-                        number: numberText(number),
-                        width: width,
-                        blurred: blurred,
-                        dimmed: isRead && !playing,
-                        playing: playing,
-                        progress: isRead
-                            ? null
-                            : shareDone(ItemType.anime, chapter),
-                        opens: true,
+                    if (image != null) ...[
+                      LockedFaint(
+                        locked: locked != null,
+                        child: EpisodePicture(
+                          image: image,
+                          width: width,
+                          blurred: blurred,
+                          dimmed: isRead && !playing,
+                          playing: playing,
+                          progress: isRead
+                              ? null
+                              : shareDone(ItemType.anime, chapter),
+                          opens: true,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: ShioriSpace.s12),
+                      const SizedBox(width: ShioriSpace.s12),
+                    ],
                     Expanded(
                       child: LockedFaint(
                         locked: locked != null,

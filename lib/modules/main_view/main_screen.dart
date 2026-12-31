@@ -145,7 +145,9 @@ class _MainScreenState extends ConsumerState<MainScreen>
         if (grouped) dest = groupDestinations(dest);
 
         final here = location ?? _defaultLocation;
-        final currentIdx = dest.indexOf(destinationOf(here, dest) ?? here);
+        final currentIdx = dest.indexOf(
+          destinationOf(here, dest, hidden: hideItems) ?? here,
+        );
         if (currentIdx != -1) currentIndex = currentIdx;
 
         final isLongPressed = ref.watch(isLongPressedStateProvider);

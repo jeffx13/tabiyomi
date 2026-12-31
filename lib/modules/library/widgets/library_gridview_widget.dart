@@ -62,6 +62,8 @@ class LibraryGridViewWidget extends ConsumerWidget {
               final compact = !isComfortableGrid && !isCoverOnlyGrid;
               final unread = entry.unreadChaptersCount(settings);
               final buttonOnTop = compact && continueReaderBtn && unread > 0;
+              final percent = percentInto(entry);
+              final line = percent == null ? 0.0 : BookLine.height;
               return CoverFlight(
                 mangaId: entry.id,
                 image: resolveCoverImage(entry, ref),
@@ -100,49 +102,73 @@ class LibraryGridViewWidget extends ConsumerWidget {
                     entry,
                   ),
                   children: [
-                    Stack(
-                      children: [
-                        PositionedDirectional(
-                          top: ShioriSpace.s4,
-                          start: ShioriSpace.s4,
-                          end: ShioriSpace.s4,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 2,
-                            children: [
-                              LibraryBadgeWidget(
-                                entry: entry,
-                                showLocal: localSource,
-                                showDownloaded: downloadedChapter,
-                                unread: unread,
-                              ),
-                              if (sourceBadge &&
-                                  (entry.source ?? '').isNotEmpty)
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 96,
-                                  ),
-                                  child: EntryBadgeChip(label: entry.source!),
+                    Padding(
+                      padding: const EdgeInsets.all(ShioriSpace.s4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 2,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 2,
+                              children: [
+                                LibraryBadgeWidget(
+                                  entry: entry,
+                                  showLocal: localSource,
+                                  unread: unread,
                                 ),
-                            ],
-                          ),
-                        ),
-
-                        if (language && (entry.lang?.isNotEmpty ?? false))
-                          PositionedDirectional(
-                            top: buttonOnTop
-                                ? context.shiori.scaled(32) + ShioriSpace.s8
-                                : ShioriSpace.s4,
-                            end: ShioriSpace.s4,
-                            child: EntryBadgeChip(
-                              label: entry.lang!.toUpperCase(),
+                                if (sourceBadge &&
+                                    (entry.source ?? '').isNotEmpty)
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 96,
+                                    ),
+                                    child: EntryBadgeChip(label: entry.source!),
+                                  ),
+                              ],
                             ),
                           ),
-                      ],
+                          Padding(
+                            padding: EdgeInsets.only(
+                              top: buttonOnTop
+                                  ? context.shiori.scaled(32) + ShioriSpace.s4
+                                  : 0,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              spacing: 2,
+                              children: [
+                                if (downloadedChapter)
+                                  DownloadedBadge(
+                                    entry: entry,
+                                    tone: EntryBadgeChip.onPicture,
+                                  ),
+                                if (language &&
+                                    (entry.lang?.isNotEmpty ?? false))
+                                  EntryBadgeChip(
+                                    label: entry.lang!.toUpperCase(),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
 
                     if (!isComfortableGrid && !isCoverOnlyGrid)
-                      BottomTextWidget(text: entry.name!, tight: !isTv),
+                      BottomTextWidget(
+                        text: entry.name!,
+                        tight: !isTv,
+                        under: line,
+                      ),
+                    if (percent != null)
+                      Positioned(
+                        left: ShioriSpace.s4,
+                        right: ShioriSpace.s4,
+                        bottom: ShioriSpace.s4,
+                        child: BookLine(percent),
+                      ),
 
                     if (continueReaderBtn)
                       PositionedDirectional(
@@ -151,7 +177,7 @@ class LibraryGridViewWidget extends ConsumerWidget {
                             : null,
                         bottom: compact
                             ? null
-                            : ContinueReaderButton.insetOf(context),
+                            : ContinueReaderButton.insetOf(context) + line,
                         end: ContinueReaderButton.insetOf(context),
                         child: ContinueReaderButton(
                           entry: entry,

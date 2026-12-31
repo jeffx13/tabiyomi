@@ -40,12 +40,15 @@ void main() {
       update.chapter.saveSync();
     });
     await tester.pumpWidget(
-      host(UpdateTab(itemType: ItemType.manga, query: '', onRefresh: () {}), [
-        getAllUpdateStreamProvider(
-          itemType: ItemType.manga,
-          search: '',
-        ).overrideWith((ref) => Stream.value([update])),
-      ]),
+      host(
+        UpdateTab(kinds: const [ItemType.manga], query: '', onRefresh: () {}),
+        [
+          getAllUpdateStreamProvider(
+            itemType: ItemType.manga,
+            search: '',
+          ).overrideWith((ref) => Stream.value([update])),
+        ],
+      ),
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
@@ -70,7 +73,7 @@ void main() {
     ];
     isar.writeTxnSync(() => isar.historys.putAllSync(entries));
     await tester.pumpWidget(
-      host(const HistoryTab(itemType: ItemType.manga, query: '')),
+      host(const HistoryTab(kinds: [ItemType.manga], query: '')),
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
@@ -98,7 +101,7 @@ void main() {
       failingSince(ago);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
-        host(const HistoryTab(itemType: ItemType.manga, query: '')),
+        host(const HistoryTab(kinds: [ItemType.manga], query: '')),
       );
       await tester.pump();
       expect(line, said);

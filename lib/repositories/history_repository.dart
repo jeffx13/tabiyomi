@@ -37,7 +37,7 @@ class HistoryRepository {
       .findAllSync();
 
   List<History> page(
-    ItemType itemType, {
+    List<ItemType> kinds, {
     String search = '',
     required int offset,
     required int limit,
@@ -47,7 +47,7 @@ class HistoryRepository {
       .chapter(
         (q) => q.manga(
           (q) => q
-              .itemTypeEqualTo(itemType)
+              .anyOf(kinds, (q, kind) => q.itemTypeEqualTo(kind))
               .optional(search.isNotEmpty, (q) => q.namedLike(search)),
         ),
       )

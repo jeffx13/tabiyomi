@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:mangayomi/modules/reader_common/providers/chapter_display.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/episode_match.dart';
 import 'package:mangayomi/utils/cached_network.dart';
+import 'package:mangayomi/utils/connectivity.dart';
 import 'package:mangayomi/utils/duration_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_view/photo_view.dart';
@@ -17,18 +19,53 @@ extension EpisodePictures on WidgetRef {
     Chapter chapter,
     Manga manga,
     EpisodeDetail? web,
-  ) => switch (episodePicture(chapter, manga, web)) {
-    (url: null, still: _) => null,
-    (:final url?, still: true) => coverProvider(url),
-    (:final url?, still: false) => sourcePicture(url, manga, this),
-  };
+  ) {
+    final image = switch (episodePicture(chapter, manga, web)) {
+      (url: null, still: _) => null,
+      (:final url?, still: true) => coverProvider(url),
+      (:final url?, still: false) => sourcePicture(url, manga, this),
+    };
+    final missing = watch(
+      missingPicturesProvider.select((missing) => missing.contains(image)),
+    );
+    return missing ? null : image;
+  }
 }
 
-class EpisodePicture extends StatelessWidget {
+final missingPicturesProvider =
+    NotifierProvider.autoDispose<MissingPictures, Set<ImageProvider>>(
+      MissingPictures.new,
+    );
+
+class MissingPictures extends Notifier<Set<ImageProvider>> {
+  StreamSubscription<void>? _back;
+
+  @override
+  Set<ImageProvider> build() {
+    ref.onDispose(() {
+      _back?.cancel();
+      _back = null;
+    });
+    return const {};
+  }
+
+  void add(ImageProvider image) {
+    state = {...state, image};
+    // Listen once, some systems emit right away and retry forever
+    _back ??= connectionBack.listen((_) => askAgain(), onError: (Object _) {});
+  }
+
+  Future<void> askAgain() async {
+    final these = state;
+    await Future.wait(these.map(askImageAgain));
+    if (ref.mounted) state = state.difference(these);
+  }
+}
+
+class EpisodePicture extends ConsumerWidget {
   const EpisodePicture({
     super.key,
     required this.image,
-    required this.number,
     required this.width,
     this.blurred = false,
     this.dimmed = false,
@@ -38,8 +75,7 @@ class EpisodePicture extends StatelessWidget {
     this.opens = false,
   });
 
-  final ImageProvider? image;
-  final String? number;
+  final ImageProvider image;
   final double width;
   final bool blurred, dimmed, playing;
 
@@ -49,26 +85,23 @@ class EpisodePicture extends StatelessWidget {
   final bool opens;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.shiori;
     final c = tokens.color;
-    final none = Center(
-      child: Text(
-        number ?? '',
-        maxLines: 1,
-        style: tokens.text.section.copyWith(color: c.fgMuted),
-      ),
+    Widget picture = Image(
+      image: image,
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+      errorBuilder: (context, _, _) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (context.mounted) {
+            ref.read(missingPicturesProvider.notifier).add(image);
+          }
+        });
+        return const SizedBox.shrink();
+      },
     );
-    final image = this.image;
-    Widget picture = image == null
-        ? none
-        : Image(
-            image: image,
-            fit: BoxFit.cover,
-            excludeFromSemantics: true,
-            errorBuilder: (_, _, _) => none,
-          );
-    if (blurred && image != null) {
+    if (blurred) {
       picture = ImageFiltered(
         imageFilter: ImageFilter.blur(
           sigmaX: 8,
@@ -142,7 +175,7 @@ class EpisodePicture extends StatelessWidget {
         ),
       ),
     );
-    if (!opens || image == null || blurred) return drawn;
+    if (!opens || blurred) return drawn;
     void open() => _enlarge(context, unresized(image));
     return Semantics(
       onLongPressHint: context.l10n.picture_enlarge,

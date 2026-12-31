@@ -194,13 +194,19 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String remove_history_msg(String tab) {
-    return '\'$tab\' 탭의 기록을 지울까요? 다른 탭은 그대로입니다.';
+    return '$tab 기록을 모두 지울까요? 이어보기도 비워집니다. 다른 종류는 그대로입니다.';
   }
 
   @override
+  String get remove_all_history_msg => '기록을 모두 지울까요? 보관함의 이어보기도 비워집니다.';
+
+  @override
   String remove_updates_msg(String tab) {
-    return '\'$tab\' 탭의 업데이트를 지울까요? 다른 탭은 그대로입니다.';
+    return '$tab 업데이트를 모두 지울까요? 다른 종류는 그대로입니다.';
   }
+
+  @override
+  String get remove_all_updates_msg => '업데이트에서 모두 지울까요? 화와 다운로드는 그대로입니다.';
 
   @override
   String get ok => '확인';
@@ -2784,6 +2790,21 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String mark_named_as_read(String name) {
+    return '$name 읽음으로 표시';
+  }
+
+  @override
+  String mark_named_as_watched(String name) {
+    return '$name 시청함으로 표시';
+  }
+
+  @override
+  String mark_named_as_heard(String name) {
+    return '$name 들음으로 표시';
+  }
+
+  @override
   String get tracker_unlink => '연결 해제';
 
   @override
@@ -3444,6 +3465,17 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get background_updating_library => '보관함 업데이트 중';
+
+  @override
+  String updating_name(String name) {
+    return '$name 업데이트 중';
+  }
+
+  @override
+  String get updating_without_category => '카테고리 없는 작품 업데이트 중';
+
+  @override
+  String get nothing_to_update => '여기에는 업데이트할 것이 없습니다';
 
   @override
   String get background_restoring => '백업 복원 중';
@@ -5150,6 +5182,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get continue_reading => '이어보기';
 
   @override
+  String get see_all => '모두 보기';
+
+  @override
+  String get no_category => '카테고리 없음';
+
+  @override
   String get show_continue_shelf => '이어보기 줄 표시';
 
   @override
@@ -5241,11 +5279,19 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count개가 기록에서 삭제됨',
-      one: '기록에서 삭제됨',
+      other: '$count개를 기록과 이어보기에서 제거했습니다',
+      one: '기록과 이어보기에서 제거했습니다',
     );
     return '$_temp0';
   }
+
+  @override
+  String percent_read(int percent) {
+    return '$percent% 읽음';
+  }
+
+  @override
+  String get title_finished => '끝까지 봄';
 
   @override
   String get view => '보기';
@@ -6209,38 +6255,28 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String history_line(String chapter, String progress) {
-    return '$chapter, $progress';
-  }
-
-  @override
   String history_line_page(String chapter, int page) {
-    return '$chapter, $page페이지';
+    return '$chapter · $page페이지';
   }
 
   @override
   String history_line_page_of(String chapter, int page, int total) {
-    return '$chapter, $total페이지 중 $page페이지';
+    return '$chapter · $total페이지 중 $page페이지';
   }
 
   @override
   String history_line_read(String chapter) {
-    return '$chapter, 읽음';
+    return '$chapter · 읽음';
   }
 
   @override
   String history_line_watched(String chapter) {
-    return '$chapter, 시청함';
+    return '$chapter · 시청함';
   }
 
   @override
   String history_line_heard(String chapter) {
-    return '$chapter, 들음';
-  }
-
-  @override
-  String history_line_next(String chapter, String next) {
-    return '$chapter, 다음: $next';
+    return '$chapter · 들음';
   }
 
   @override
@@ -6302,6 +6338,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get around_this_day => '이 날 무렵';
+
+  @override
+  String about_time(String time) {
+    return '$time쯤';
+  }
+
+  @override
+  String usually_on(String weekday) {
+    return '보통 $weekday';
+  }
 
   @override
   String last_on(String date) {
@@ -8380,15 +8426,31 @@ class AppLocalizationsKo extends AppLocalizations {
   String get empty_category => '이 카테고리에는 아직 작품이 없습니다';
 
   @override
-  String get empty_category_hint => '보관함에서 작품을 길게 눌러 선택한 다음 카테고리를 설정하세요.';
-
-  @override
   String library_update_found(int chapters, int titles) {
     String _temp0 = intl.Intl.pluralLogic(
       chapters,
       locale: localeName,
       other: '작품 $titles개에 새 화 $chapters개',
       zero: '새 화가 없습니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get add_titles => '작품 추가';
+
+  @override
+  String add_titles_to(String name) {
+    return '$name에 작품 추가';
+  }
+
+  @override
+  String add_n_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '작품 $count개 추가',
+      one: '작품 1개 추가',
     );
     return '$_temp0';
   }
@@ -10383,6 +10445,28 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get new_updates => '새 소식';
+
+  @override
+  String n_more_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '작품 $count개 더',
+      one: '작품 1개 더',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clear_new => '모두 확인';
+
+  @override
+  String n_cleared(int count) {
+    return '$count개 확인함';
+  }
+
+  @override
   String get not_checked_yet => '아직 확인하지 않았습니다';
 
   @override
@@ -10522,6 +10606,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get reset_filters => '필터 초기화';
+
+  @override
+  String get turn_off_downloaded_only => '‘다운로드 항목만’ 끄기';
 
   @override
   String pages_left_short(int count) {

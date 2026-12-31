@@ -92,10 +92,9 @@ class UpdateErrorsScreen extends ConsumerWidget {
     final titles = [for (final f in failed) ?f.manga];
     if (titles.isEmpty) return;
     updateLibrary(
-      ref: ref,
       context: context,
       mangaList: titles,
-      itemType: titles.first.itemType,
+      kinds: {for (final title in titles) title.itemType},
     );
   }
 

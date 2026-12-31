@@ -101,8 +101,9 @@ class LibraryTabs extends Notifier<List<Object>> {
     );
     if (shown.isEmpty || !tabbed) return const [LibraryTab.all];
     return [
-      if (without.value?.isNotEmpty ?? false) LibraryTab.uncategorized,
+      LibraryTab.all,
       for (final category in shown) category.id!,
+      if (without.value?.isNotEmpty ?? false) LibraryTab.uncategorized,
     ];
   }
 

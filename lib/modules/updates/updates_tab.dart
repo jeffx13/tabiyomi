@@ -1,10 +1,14 @@
+import 'package:collection/collection.dart';
 import 'package:mangayomi/models/history_filters.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
+import 'package:mangayomi/modules/activity/activity_cover.dart';
 import 'package:mangayomi/modules/activity/activity_download.dart';
 import 'package:mangayomi/modules/activity/activity_filters.dart';
 import 'package:mangayomi/modules/activity/activity_selection.dart';
 import 'package:mangayomi/modules/library/providers/library_settings_provider.dart';
+import 'package:mangayomi/modules/main_view/current_kind.dart';
 import 'package:mangayomi/modules/title/chapter_bulk_actions.dart';
+import 'package:mangayomi/modules/updates/providers/new_updates_provider.dart';
 import 'package:mangayomi/modules/updates/widgets/update_menu.dart';
 import 'package:mangayomi/modules/updates/widgets/updates_line.dart';
 import 'package:mangayomi/modules/widgets/bottom_select_bar.dart';
@@ -43,68 +47,44 @@ import 'package:mangayomi/providers/today_provider.dart';
 import 'package:mangayomi/utils/date.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/providers/chapter_downloads_provider.dart';
-import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:shiori/shiori.dart';
 import 'package:go_router/go_router.dart';
 
-Future<void> updateKind(
-  WidgetRef ref,
-  BuildContext context,
-  ItemType kind,
-) async {
-  final titles = await mangaRepository.getFavoritesNonLocalArchiveByItemType(
-    kind,
-  );
+Future<void> updateKinds(BuildContext context, List<ItemType> kinds) async {
+  final titles = [
+    for (final kind in kinds)
+      ...await mangaRepository.getFavoritesNonLocalArchiveByItemType(kind),
+  ];
   if (!context.mounted) return;
   await updateLibrary(
-    ref: ref,
     context: context,
     mangaList: titles,
-    itemType: kind,
+    kinds: {...kinds},
     wholeLibrary: true,
   );
 }
 
-Future<void> confirmClearUpdates(BuildContext context, ItemType kind) async {
+Future<void> confirmClearUpdates(
+  BuildContext context,
+  List<ItemType> kinds, {
+  ItemType? kind,
+}) async {
   final l10n = context.l10n;
   final confirmed = await showShioriConfirm(
     context,
     title: l10n.remove_everything,
-    message: l10n.remove_updates_msg(kind.localized(l10n)),
+    message: kind == null
+        ? l10n.remove_all_updates_msg
+        : l10n.remove_updates_msg(kind.localized(l10n)),
     confirmLabel: l10n.remove,
     cancelLabel: l10n.cancel,
     destructive: true,
   );
   if (!confirmed) return;
-  final ids = await updateRepository.getIdsByItemType(kind);
+  final ids = [
+    for (final kind in kinds) ...await updateRepository.getIdsByItemType(kind),
+  ];
   if (ids.isNotEmpty) await updateRepository.deleteAll(ids);
-}
-
-ItemType kindWithNews(List<ItemType> kinds, ItemType shown, int since) {
-  final unseen = listedUpdates(
-    updateRepository.getUnreadExcludingHiddenItemTypes(
-      hideManga: !kinds.contains(ItemType.manga),
-      hideAnime: !kinds.contains(ItemType.anime),
-      hideNovel: !kinds.contains(ItemType.novel),
-      since: since,
-    ),
-  );
-  ItemType? newest;
-  var newestAt = 0;
-  for (final update in unseen) {
-    update.chapter.loadSync();
-    final manga = update.chapter.value?.manga;
-    manga?.loadSync();
-    final kind = manga?.value?.itemType;
-    final at = int.tryParse(update.date ?? '') ?? 0;
-    if (kind == null || at <= since) continue;
-    if (kind == shown) return shown;
-    if (at > newestAt) {
-      newest = kind;
-      newestAt = at;
-    }
-  }
-  return newest ?? shown;
 }
 
 Chapter chapterToRead(
@@ -121,22 +101,13 @@ Chapter chapterToRead(
   );
 }
 
-final unreadUpdateCountProvider = StreamProvider.autoDispose
-    .family<int, ItemType>((ref, kind) {
-      ref.watch(updatesRuleProvider);
-      return updateRepository
-          .watchUnreadByItemType(kind)
-          .asyncMap(listedUpdatesInPassing)
-          .map((updates) => updates.length)
-          .distinct();
-    });
-
-Set<String> updateSources(ItemType kind) => {
-  for (final manga
-      in mangaRepository
-          .getAllByIds(updateRepository.mangaIdsByItemType(kind).toList())
-          .nonNulls)
-    if (manga.source?.isNotEmpty ?? false) manga.source!,
+Set<String> updateSources(List<ItemType> kinds) => {
+  for (final kind in kinds)
+    for (final manga
+        in mangaRepository
+            .getAllByIds(updateRepository.mangaIdsByItemType(kind).toList())
+            .nonNulls)
+      if (manga.source?.isNotEmpty ?? false) manga.source!,
 };
 
 Iterable<Update> filterUpdates(List<Update> updates, HistoryFilters filters) {
@@ -161,12 +132,12 @@ Iterable<Update> filterUpdates(List<Update> updates, HistoryFilters filters) {
 
 class UpdateTab extends ConsumerStatefulWidget {
   final String query;
-  final ItemType itemType;
+  final List<ItemType> kinds;
 
   final VoidCallback onRefresh;
   final ValueChanged<int>? onSelectionChanged;
   const UpdateTab({
-    required this.itemType,
+    required this.kinds,
     required this.query,
     required this.onRefresh,
     this.onSelectionChanged,
@@ -185,7 +156,14 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
   final _waiting = <int>{};
   void Function()? _keep;
 
+  int? _since;
+  var _newOpen = false;
+  static const _newFolded = 4;
+
   Iterable<Update> _all = const [];
+
+  List<List<Update>> _ofKinds = const [];
+  List<Update> _together = const [];
 
   /// Paged, each row loads its chapter and is never freed
   var _shown = _page;
@@ -235,18 +213,70 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
     return next;
   }
 
+  void catchUp() {
+    final seen = ref.read(updatesLastSeenStateProvider);
+    if (_since == seen) return;
+    setState(() {
+      _since = seen;
+      _newOpen = false;
+    });
+  }
+
+  void _clearNew(AppLocalizations l10n) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    void seenUntil(int at) {
+      container.read(updatesLastSeenStateProvider.notifier).seenUntil(at);
+      if (mounted) catchUp();
+    }
+
+    final before = container.read(updatesLastSeenStateProvider);
+    final count = container.read(newUpdatesProvider).values.sum;
+    seenUntil(DateTime.now().millisecondsSinceEpoch);
+    toastWithUndo(
+      l10n.n_cleared(count),
+      act: () {},
+      undo: () => seenUntil(before),
+    );
+  }
+
+  /// Dates are millisecond strings, compared as text
+  List<Update> _merged(List<List<Update>> lists) {
+    if (lists.length == 1) return lists.single;
+    if (!const ListEquality<List<Update>>(IdentityEquality())
+        .equals(lists, _ofKinds)) {
+      _ofKinds = lists;
+      _together = [for (final list in lists) ...list]
+        ..sort((a, b) => (b.date ?? '').compareTo(a.date ?? ''));
+    }
+    return _together;
+  }
+
+  ItemType get _kind {
+    final kind = ref.read(currentKindProvider);
+    return widget.kinds.contains(kind) ? kind : widget.kinds.first;
+  }
+
+  static ItemType _wordsOf(Iterable<Chapter> chapters) => wordedAs(
+    mangaRepository
+        .getAllByIds({for (final c in chapters) ?c.mangaId}.toList())
+        .nonNulls
+        .map((manga) => manga.itemType),
+  );
+
   static String _dayOf(Update update) => DateUtils.dateOnly(
     DateTime.fromMillisecondsSinceEpoch(int.parse(update.date!)),
   ).toString();
 
-  List<Chapter> _unreadOf(Iterable<Update> all, String day) => chapterRepository
-      .getAllByIds([
-        for (final update in all)
-          if (_dayOf(update) == day) ?(update.chapter..loadSync()).value?.id,
-      ])
-      .nonNulls
-      .where((c) => !(c.isRead ?? false))
-      .toList();
+  List<Chapter> _unreadOf(Iterable<Update> all, String day, Set<int> news) =>
+      chapterRepository
+          .getAllByIds([
+            for (final update in all)
+              if (_dayOf(update) == day && !news.contains(update.id))
+                ?(update.chapter..loadSync()).value?.id,
+          ])
+          .nonNulls
+          .where((c) => !(c.isRead ?? false))
+          .toList();
 
   Chapter? _chapterOf(Update update) => (update.chapter..loadSync()).value;
 
@@ -265,6 +295,7 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
         .nonNulls
         .toList();
     final read = bulkChapterTargetReadState(chapters);
+    final kind = _wordsOf(chapters);
     final bookmarked =
         chapters.isNotEmpty && chapters.every((c) => c.isBookmarked ?? false);
     void done() => clearSelection();
@@ -274,11 +305,11 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
         icon: Icon(
           read ? Symbols.done_all_rounded : Symbols.remove_done_rounded,
         ),
-        label: widget.itemType.markShort(l10n, read: read),
-        tooltip: widget.itemType.markAs(l10n, read: read),
+        label: kind.markShort(l10n, read: read),
+        tooltip: kind.markAs(l10n, read: read),
         onPressed: () {
           done();
-          markUpdates(this.context, widget.itemType, chapters, read: read);
+          markUpdates(this.context, kind, chapters, read: read);
         },
       ),
       ShioriBarAction(
@@ -307,6 +338,9 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
           setState(() {});
         },
       ),
+      titlePageAction(this.context, {
+        for (final chapter in chapters) ?chapter.mangaId,
+      }, done),
       ShioriBarAction(
         id: 'remove',
         icon: const Icon(Symbols.delete_rounded),
@@ -328,6 +362,10 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
     _keep?.call();
     setState(() => _removed.addAll(ids));
     _waiting.addAll(ids);
+    final gone = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(removedUpdatesProvider.notifier)..add(ids);
     _keep = toastWithUndo(
       l10n.updates_removed(_waiting.length),
       act: _deleteRemoved,
@@ -335,6 +373,7 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
         _keep = null;
         final back = {..._waiting};
         _waiting.clear();
+        gone.remove(back);
         if (mounted) setState(() => _removed.removeAll(back));
       },
     );
@@ -350,17 +389,22 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nLocalizations(context)!;
+    final before = _visible;
     _visible = TickerMode.valuesOf(context).enabled;
+    if (_visible && !before) _since = null;
     ref.watch(todayProvider);
     if (_stale && _visible) {
       _stale = false;
       _toRead.clear();
     }
-    final provider = getAllUpdateStreamProvider(
-      itemType: widget.itemType,
-      search: widget.query,
-    );
-    final update = ref.watch(provider);
+    final seen = ref.watch(updatesLastSeenStateProvider);
+    if (!_visible && _since != seen) _newOpen = false;
+    final since = _since = _visible ? _since ?? seen : seen;
+    final lists = [
+      for (final kind in widget.kinds)
+        getAllUpdateStreamProvider(itemType: kind, search: widget.query),
+    ];
+    final updates = [for (final list in lists) ref.watch(list)];
     final sources =
         ref.watch(installedSourcesProvider).asData?.value ?? const <Source>[];
     final onDevice = ref.watch(downloadedOnlyStateProvider)
@@ -370,19 +414,20 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
         '${ref.watch(incognitoModeStateProvider)} '
         '${ref.watch(updatesRuleProvider)} ${identityHashCode(onDevice)} '
         '${ref.watch(chapterFiltersProvider)}';
-    final filters = ref.watch(
-      updatesFiltersProvider.select(
-        (all) => all[widget.itemType] ?? const HistoryFilters(),
-      ),
-    );
-    final head = [
+    final filters = ref.watch(updatesFiltersProvider);
+    final mixed = widget.kinds.length > 1;
+    List<Widget> head({bool news = false}) => [
       SliverToBoxAdapter(
         child: OffWhileSelecting(
           selecting: selected.isNotEmpty,
           child: Column(
             children: [
-              NewChaptersOffer(kind: widget.itemType),
-              UpdatesLine(kind: widget.itemType, onCheck: widget.onRefresh),
+              NewChaptersOffer(kind: wordedAs(widget.kinds)),
+              UpdatesLine(
+                kinds: widget.kinds,
+                onlyTrouble: news,
+                onCheck: widget.onRefresh,
+              ),
             ],
           ),
         ),
@@ -392,244 +437,321 @@ class UpdateTabState extends ConsumerState<UpdateTab> with ActivitySelection {
           child: ActivityFilterChips(
             filters,
             updates: true,
-            onChanged: (next) => ref
-                .read(updatesFiltersProvider.notifier)
-                .set(widget.itemType, next),
+            onChanged: ref.read(updatesFiltersProvider.notifier).set,
           ),
         ),
     ];
-    return update.when(
-      data: (every) {
-        final all = filterUpdates(
-          _removed.isEmpty
-              ? every
-              : [
-                  for (final u in every)
-                    if (!_removed.contains(u.id)) u,
-                ],
-          filters,
-        );
-        final entries = all.take(_shown).toList();
-        final more = all.skip(_shown).isNotEmpty;
-        _all = all;
-        final chapterByUpdateId = <int, Chapter>{};
-        for (final e in entries) {
-          if (!e.chapter.isLoaded) e.chapter.loadSync();
-          final c = e.chapter.value;
-          if (c != null) chapterByUpdateId[e.id!] = c;
-        }
-        final mangaIds = chapterByUpdateId.values
-            .map((c) => c.mangaId)
-            .whereType<int>()
-            .toSet()
-            .toList();
-        final mangaById = {
-          for (final m in mangaRepository.getAllByIds(mangaIds).nonNulls)
-            m.id!: m,
-        };
-
-        // A deleted chapter or title leaves a grey box in release builds
-        final resolved = entries.where((e) {
-          final chapter = chapterByUpdateId[e.id];
-          return chapter != null && mangaById.containsKey(chapter.mangaId);
-        }).toList();
-
-        final groups = groupUpdatesBySeries(
-          resolved,
-          mangaIdOf: (u) => chapterByUpdateId[u.id]?.mangaId,
-          dayOf: _dayOf,
-        );
-        if (resolved.isNotEmpty) {
-          return RefreshIndicator(
-            onRefresh: () async => widget.onRefresh(),
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                ...head,
-                CustomSliverGroupedListView<SeriesDayUpdates, String>(
-                  elements: groups,
-                  groupBy: (element) => element.day,
-                  groupSeparatorBuilder: (String groupByValue) {
-                    final unread = [
-                      for (final g in groups)
-                        if (g.day == groupByValue)
-                          for (final u in g.updates)
-                            if (chapterByUpdateId[u.id] case final chapter?
-                                when !(chapter.isRead ?? false))
-                              chapter,
-                    ];
-                    final day = [
-                      for (final c in unread)
-                        if (hasInstalledSource(sources, mangaById[c.mangaId]!))
-                          c,
-                    ];
-                    return Consumer(
-                      builder: (context, ref, _) {
-                        final downloaded =
-                            ref
-                                .watch(downloadedChapterIdsProvider)
-                                .asData
-                                ?.value ??
-                            const <int>{};
-                        final canDownload =
-                            !isTv &&
-                            ref.watch(
-                              pendingDownloadsProvider.select(
-                                (pending) => day.any(
-                                  (c) =>
-                                      c.locked == null &&
-                                      !downloaded.contains(c.id) &&
-                                      needsDownload(
-                                        pending.asData?.value[c.id],
-                                      ),
-                                ),
-                              ),
-                            );
-                        final header = ShioriSectionHeader(
-                          overline: true,
-                          title: dateFormat(
-                            null,
-                            context: context,
-                            stringDate: groupByValue,
-                            ref: ref,
-                          ),
-                          actionLabel: canDownload ? l10n.download_all : null,
-                          onAction: canDownload
-                              ? () => downloadFromSources(
-                                  this.context,
-                                  ref,
-                                  _unreadOf(all, groupByValue),
-                                )
-                              : null,
-                          trailing: unread.isEmpty
-                              ? null
-                              : IconButton(
-                                  tooltip: widget.itemType.markAll(l10n),
-                                  onPressed: () => markUpdates(
-                                    this.context,
-                                    widget.itemType,
-                                    _unreadOf(all, groupByValue),
-                                    read: true,
-                                  ),
-                                  icon: const Icon(Symbols.done_all_rounded),
-                                ),
-                        );
-                        return OffWhileSelecting(
-                          selecting: selected.isNotEmpty,
-                          child: header,
-                        );
-                      },
-                    );
-                  },
-                  itemBuilder: (context, element) {
-                    final manga = mangaById[element.mangaId]!;
-                    final chapters = [
-                      for (final u in element.updates) chapterByUpdateId[u.id]!,
-                    ];
-                    final next = _next(manga, chapters, asked);
-                    final picks = isTv ? null : UpdatePicks(selected, toggle);
-                    if (chapters.length == 1) {
-                      return UpdateChapterListTileWidget(
-                        chapter: chapters.single,
-                        manga: manga,
-                        opens: next,
-                        picks: picks,
-                      );
-                    }
-                    return SeriesUpdatesTile(
-                      key: ValueKey('${element.mangaId}-${element.day}'),
-                      manga: manga,
-                      chapters: chapters,
-                      opens: next,
-                      picks: picks,
-                    );
-                  },
-                  itemComparator: (item1, item2) =>
-                      item1.latest.compareTo(item2.latest),
-                  order: GroupedListOrder.DESC,
-                ),
-                if (more)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.all(ShioriSpace.s16),
-                      child: Center(
-                        child: ShioriButton.secondary(
-                          label: l10n.load_more,
-                          icon: Symbols.expand_more_rounded,
-                          onPressed: () => setState(() => _shown += _page),
-                        ),
-                      ),
-                    ),
-                  ),
-                SliverPadding(
-                  padding: pageBottomInsets(context),
-                  sliver: const SliverToBoxAdapter(child: SizedBox()),
-                ),
+    final failed = updates.firstWhereOrNull((list) => list.hasError);
+    if (failed != null) {
+      return ErrorState(
+        detail: failed.error,
+        onRetry: () => lists.forEach(ref.invalidate),
+      );
+    }
+    if (updates.every((list) => list.hasValue)) {
+      final every = _merged([for (final list in updates) list.requireValue]);
+      final all = filterUpdates(
+        _removed.isEmpty
+            ? every
+            : [
+                for (final u in every)
+                  if (!_removed.contains(u.id)) u,
               ],
-            ),
-          );
-        }
+        filters,
+      );
+      final entries = all.take(_shown).toList();
+      final more = all.skip(_shown).isNotEmpty;
+      _all = all;
+      final chapterByUpdateId = <int, Chapter>{};
+      for (final e in entries) {
+        if (!e.chapter.isLoaded) e.chapter.loadSync();
+        final c = e.chapter.value;
+        if (c != null) chapterByUpdateId[e.id!] = c;
+      }
+      final mangaIds = chapterByUpdateId.values
+          .map((c) => c.mangaId)
+          .whereType<int>()
+          .toSet()
+          .toList();
+      final mangaById = {
+        for (final m in mangaRepository.getAllByIds(mangaIds).nonNulls)
+          m.id!: m,
+      };
+
+      // A deleted chapter or title leaves a grey box in release builds
+      final resolved = entries.where((e) {
+        final chapter = chapterByUpdateId[e.id];
+        return chapter != null && mangaById.containsKey(chapter.mangaId);
+      }).toList();
+
+      int? titleOf(Update u) => chapterByUpdateId[u.id]?.mangaId;
+      final news =
+          groupUpdatesBySeries(
+              resolved
+                  .where((u) => (int.tryParse(u.date ?? '') ?? 0) > since)
+                  .toList(),
+              mangaIdOf: titleOf,
+              dayOf: (_) => '',
+            )
+            ..removeWhere(
+              (title) => title.updates.every(
+                (u) => chapterByUpdateId[u.id]!.isRead ?? false,
+              ),
+            )
+            ..sort((a, b) => b.latest.compareTo(a.latest));
+      final newIds = {
+        for (final title in news)
+          for (final u in title.updates) u.id!,
+      };
+      final groups = groupUpdatesBySeries(
+        resolved.where((u) => !newIds.contains(u.id)).toList(),
+        mangaIdOf: titleOf,
+        dayOf: _dayOf,
+      );
+      Widget tile(SeriesDayUpdates element, {bool isNew = false}) {
+        final manga = mangaById[element.mangaId]!;
+        final chapters = [
+          for (final u in element.updates) chapterByUpdateId[u.id]!,
+        ];
+        final next = _next(manga, chapters, '$asked ${element.day}');
+        final picks = isTv ? null : UpdatePicks(selected, toggle);
+        return chapters.length == 1
+            ? UpdateChapterListTileWidget(
+                chapter: chapters.single,
+                manga: manga,
+                opens: next,
+                namesKind: mixed,
+                picks: picks,
+              )
+            : SeriesUpdatesTile(
+                key: ValueKey('${element.mangaId}-${element.day}'),
+                manga: manga,
+                chapters: chapters,
+                opens: next,
+                isNew: isNew,
+                namesKind: mixed,
+                picks: picks,
+              );
+      }
+
+      final folds = !_newOpen && news.length > _newFolded + 1;
+      if (resolved.isNotEmpty) {
         return RefreshIndicator(
           onRefresh: () async => widget.onRefresh(),
           child: CustomScrollView(
+            key: ValueKey(widget.kinds),
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              ...head,
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Padding(
-                  padding: pageBottomInsets(context),
-                  child: filters.isOn && every.isNotEmpty
-                      ? ShioriEmptyState(
-                          mood: ShioriMood.searching,
-                          title: l10n.no_result,
-                          actionLabel: l10n.reset,
-                          onAction: () => ref
-                              .read(updatesFiltersProvider.notifier)
-                              .set(widget.itemType, const HistoryFilters()),
-                        )
-                      : widget.query.isNotEmpty
-                      ? ShioriEmptyState(
-                          mood: ShioriMood.searching,
-                          title: l10n.no_result,
-                          actionLabel: l10n.creator_search_all,
-                          onAction: () => context.push(
-                            '/globalSearch',
-                            extra: (widget.query, widget.itemType),
-                          ),
-                        )
-                      : ShioriEmptyState(
-                          mood: ShioriMood.asleep,
-                          title: l10n.no_recent_updates,
-                        ),
+              ...head(news: news.isNotEmpty),
+              if (news.isNotEmpty)
+                SliverList.list(
+                  children: [
+                    OffWhileSelecting(
+                      selecting: selected.isNotEmpty,
+                      child: ShioriSectionHeader(
+                        overline: true,
+                        title: l10n.new_updates,
+                        actionLabel: l10n.clear_new,
+                        onAction: () => _clearNew(l10n),
+                      ),
+                    ),
+                    for (final title in folds ? news.take(_newFolded) : news)
+                      tile(title, isNew: true),
+                    if (folds)
+                      MoreTitles(
+                        news.length - _newFolded,
+                        onOpen: () => setState(() => _newOpen = true),
+                      ),
+                  ],
                 ),
+              CustomSliverGroupedListView<SeriesDayUpdates, String>(
+                elements: groups,
+                groupBy: (element) => element.day,
+                groupSeparatorBuilder: (String groupByValue) {
+                  final unread = [
+                    for (final g in groups)
+                      if (g.day == groupByValue)
+                        for (final u in g.updates)
+                          if (chapterByUpdateId[u.id] case final chapter?
+                              when !(chapter.isRead ?? false))
+                            chapter,
+                  ];
+                  final day = [
+                    for (final c in unread)
+                      if (hasInstalledSource(sources, mangaById[c.mangaId]!)) c,
+                  ];
+                  final wording = wordedAs([
+                    for (final c in unread) mangaById[c.mangaId]!.itemType,
+                  ]);
+                  return Consumer(
+                    builder: (context, ref, _) {
+                      final downloaded =
+                          ref
+                              .watch(downloadedChapterIdsProvider)
+                              .asData
+                              ?.value ??
+                          const <int>{};
+                      final canDownload =
+                          !isTv &&
+                          ref.watch(
+                            pendingDownloadsProvider.select(
+                              (pending) => day.any(
+                                (c) =>
+                                    c.locked == null &&
+                                    !downloaded.contains(c.id) &&
+                                    needsDownload(pending.asData?.value[c.id]),
+                              ),
+                            ),
+                          );
+                      final header = ShioriSectionHeader(
+                        overline: true,
+                        title: dateFormat(
+                          null,
+                          context: context,
+                          stringDate: groupByValue,
+                          ref: ref,
+                        ),
+                        actionLabel: canDownload ? l10n.download_all : null,
+                        onAction: canDownload
+                            ? () => downloadFromSources(
+                                this.context,
+                                ref,
+                                _unreadOf(all, groupByValue, newIds),
+                              )
+                            : null,
+                        trailing: unread.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: wording.markAll(l10n),
+                                onPressed: () => markUpdates(
+                                  this.context,
+                                  wording,
+                                  _unreadOf(all, groupByValue, newIds),
+                                  read: true,
+                                ),
+                                icon: const Icon(Symbols.done_all_rounded),
+                              ),
+                      );
+                      return OffWhileSelecting(
+                        selecting: selected.isNotEmpty,
+                        child: header,
+                      );
+                    },
+                  );
+                },
+                itemBuilder: (context, element) => tile(element),
+                itemComparator: (item1, item2) =>
+                    item1.latest.compareTo(item2.latest),
+                order: GroupedListOrder.DESC,
+              ),
+              if (more)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(ShioriSpace.s16),
+                    child: Center(
+                      child: ShioriButton.secondary(
+                        label: l10n.load_more,
+                        icon: Symbols.expand_more_rounded,
+                        onPressed: () => setState(() => _shown += _page),
+                      ),
+                    ),
+                  ),
+                ),
+              SliverPadding(
+                padding: pageBottomInsets(context),
+                sliver: const SliverToBoxAdapter(child: SizedBox()),
               ),
             ],
           ),
         );
-      },
-      error: (Object error, StackTrace stackTrace) {
-        return ErrorState(
-          detail: error,
-          onRetry: () => ref.invalidate(provider),
-        );
-      },
-      loading: () {
-        return ShioriLoadingRegion(
-          label: context.l10n.loading,
-          child: CustomScrollView(
-            physics: const NeverScrollableScrollPhysics(),
-            slivers: [
-              ...head,
-              SliverList.list(
-                children: [
-                  for (var i = 0; i < 8; i++) const ShioriSkeletonRow(),
-                ],
+      }
+      return RefreshIndicator(
+        onRefresh: () async => widget.onRefresh(),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            ...head(),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: pageBottomInsets(context),
+                child: filters.isOn && every.isNotEmpty
+                    ? ShioriEmptyState(
+                        mood: ShioriMood.searching,
+                        title: l10n.no_result,
+                        actionLabel: l10n.reset,
+                        onAction: () => ref
+                            .read(updatesFiltersProvider.notifier)
+                            .set(const HistoryFilters()),
+                      )
+                    : widget.query.isNotEmpty
+                    ? ShioriEmptyState(
+                        mood: ShioriMood.searching,
+                        title: l10n.no_result,
+                        actionLabel: l10n.creator_search_all,
+                        onAction: () => context.push(
+                          '/globalSearch',
+                          extra: (widget.query, _kind),
+                        ),
+                      )
+                    : ShioriEmptyState(
+                        mood: ShioriMood.asleep,
+                        title: l10n.no_recent_updates,
+                      ),
               ),
-            ],
+            ),
+          ],
+        ),
+      );
+    }
+    return ShioriLoadingRegion(
+      label: l10n.loading,
+      child: CustomScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        slivers: [
+          ...head(),
+          SliverList.list(
+            children: [for (var i = 0; i < 8; i++) const ShioriSkeletonRow()],
           ),
-        );
-      },
+        ],
+      ),
+    );
+  }
+}
+
+class MoreTitles extends StatelessWidget {
+  const MoreTitles(this.count, {super.key, required this.onOpen});
+
+  final int count;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.shiori;
+    return InkWell(
+      onTap: onOpen,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: tokens.density.minTarget),
+        child: Padding(
+          padding: EdgeInsetsDirectional.only(
+            start:
+                ShioriSpace.s16 +
+                ActivityCover.heightIn(context) * coverAspect +
+                ShioriSpace.s12,
+            end: ShioriSpace.s16,
+          ),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              context.l10n.n_more_titles(count),
+              style: tokens.text.row.copyWith(
+                color: tokens.color.fg,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

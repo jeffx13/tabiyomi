@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -17,6 +18,7 @@ import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
+import 'package:mangayomi/modules/reader_common/widgets/episode_picture.dart';
 import 'package:mangayomi/modules/title/manga_detail_main.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_count_header.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_list_tile_widget.dart';
@@ -1325,8 +1327,48 @@ void main() {
     expect(moved, closeTo(0, 0.5));
   });
 
-  testWidgets("an episode's tile has its number, and its name comes without "
-      'moving the list', (tester) async {
+  testWidgets('a picture that could not be had is asked for again once the '
+      'network is back', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    mockConnectivity(messenger);
+    final container = ProviderContainer();
+    container.listen(missingPicturesProvider, (_, _) {});
+    final picture = _NoPicture();
+    var looks = 0;
+    Future<void> look() async {
+      await tester.pumpWidget(
+        Image(
+          key: ValueKey(looks++),
+          image: picture,
+          errorBuilder: (_, _, _) => const SizedBox(),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await look();
+    await look();
+    expect(picture.asked, 1, reason: 'a failure is remembered');
+    container.read(missingPicturesProvider.notifier).add(picture);
+    await tester.pump();
+    expect(container.read(missingPicturesProvider), hasLength(1));
+    Future<void> tell(String link) => messenger.handlePlatformMessage(
+      'dev.fluttercommunity.plus/connectivity_status',
+      const StandardMethodCodec().encodeSuccessEnvelope([link]),
+      (_) {},
+    );
+    await tell('none');
+    expect(container.read(missingPicturesProvider), hasLength(1));
+    await tell('wifi');
+    await tester.pump();
+    expect(container.read(missingPicturesProvider), isEmpty);
+    await look();
+    expect(picture.asked, 2);
+    container.dispose();
+  });
+
+  testWidgets('an episode without a picture has the bar of a chapter, and its '
+      'number before the name', (tester) async {
     late int id;
     await tester.runAsync(() async {
       final manga = (await db.mangas.where().findFirst())!;
@@ -1365,10 +1407,6 @@ void main() {
       tester,
       () => find.byType(ChapterListTileWidget).evaluate().isNotEmpty,
     );
-    double height() =>
-        tester.getSize(find.byType(ChapterListTileWidget)).height;
-    final before = height();
-
     const name = '慕兰之战26，一个长得放不下的标题，一个长得放不下的标题';
     ProviderScope.containerOf(
       tester.element(find.byType(ChapterListTileWidget)),
@@ -1383,19 +1421,18 @@ void main() {
         .descendant(of: row, matching: find.textContaining(text))
         .evaluate()
         .length;
-    final grown = height() - before;
+    final pictures = find.byType(EpisodePicture).evaluate().length;
     final said = [
-      find.descendant(of: row, matching: find.text('202')).evaluate().length,
       inRow('Episode 202'),
-      inRow('慕兰之战26'),
+      inRow('202 · 慕兰之战26'),
       find
           .textContaining(RegExp(r'^\W*Filler\s+8 min left · 11/29/2025'))
           .evaluate()
           .length,
     ];
     await unmountAndClose(tester, db);
-    expect(said, [1, 0, 1, 1]);
-    expect(grown, 0);
+    expect(said, [0, 1, 1]);
+    expect(pictures, 0);
   });
 
   Future<void> many(WidgetTester tester, {List<int> missing = const []}) =>
@@ -1557,4 +1594,18 @@ void main() {
     expect(scrolled, greaterThan(100));
     expect(afterTap, 0);
   });
+}
+
+class _NoPicture extends ImageProvider<_NoPicture> {
+  int asked = 0;
+
+  @override
+  Future<_NoPicture> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(_NoPicture key, ImageDecoderCallback decode) {
+    asked++;
+    return OneFrameImageStreamCompleter(Future.error('no picture'));
+  }
 }

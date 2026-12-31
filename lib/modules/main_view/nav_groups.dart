@@ -36,7 +36,7 @@ List<String> groupDestinations(List<String> destinations) {
   final out = <String>[];
   for (final d in destinations) {
     final g = NavGroup.of(d);
-    if (g == null || counts[g]! < 2) {
+    if (g == null || g == NavGroup.library && counts[g]! < 2) {
       out.add(d);
     } else if (!out.contains(g)) {
       out.add(g);
@@ -60,7 +60,12 @@ String resolveNavDestination(
   return visible.firstWhere(members.contains, orElse: () => members.first);
 }
 
-String? destinationOf(String route, List<String> shown) {
+String? destinationOf(
+  String route,
+  List<String> shown, {
+  Iterable<String> hidden = const [],
+}) {
+  if (hidden.contains(route)) return null;
   final group = NavGroup.of(route);
   if (group != null && shown.contains(group)) return group;
   if (shown.contains(route)) return route;

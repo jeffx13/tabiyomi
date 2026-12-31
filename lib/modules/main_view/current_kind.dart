@@ -34,18 +34,19 @@ class CurrentKind extends Notifier<ItemType> {
   }
 }
 
-final activityKindProvider = NotifierProvider<ActivityKind, ItemType>(
+final activityKindProvider = NotifierProvider<ActivityKind, ItemType?>(
   ActivityKind.new,
 );
 
-class ActivityKind extends Notifier<ItemType> {
+class ActivityKind extends Notifier<ItemType?> {
   @override
-  ItemType build() => ref.watch(currentKindProvider);
+  ItemType? build() => null;
 
-  void turn(ItemType kind) => state = kind;
-
-  void pick(ItemType kind) {
-    ref.read(currentKindProvider.notifier).set(kind);
-    state = kind;
-  }
+  void show(ItemType? kind) => state = kind;
 }
+
+final activityKindsProvider = Provider<List<ItemType>>((ref) {
+  final visible = ref.watch(visibleKindsProvider);
+  final picked = ref.watch(activityKindProvider);
+  return picked != null && visible.contains(picked) ? [picked] : visible;
+});

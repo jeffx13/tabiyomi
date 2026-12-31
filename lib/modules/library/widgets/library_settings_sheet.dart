@@ -176,11 +176,12 @@ class _DisplayTab extends ConsumerWidget {
         LibrarySwitch.downloadedBadge,
       ),
       of(l10n.language, LibrarySwitch.languageBadge),
-      (
-        l10n.source,
-        ref.watch(librarySourceBadgeProvider),
-        ref.read(librarySourceBadgeProvider.notifier).set,
-      ),
+      if (display != DisplayType.list)
+        (
+          l10n.source,
+          ref.watch(librarySourceBadgeProvider),
+          ref.read(librarySourceBadgeProvider.notifier).set,
+        ),
       of(l10n.own_files, LibrarySwitch.ownFilesBadge),
     ];
     return SingleChildScrollView(
@@ -206,7 +207,7 @@ class _DisplayTab extends ConsumerWidget {
             ),
           ),
 
-          _GridSizeSlider(itemType: itemType),
+          if (display != DisplayType.list) _GridSizeSlider(itemType: itemType),
 
           _SectionLabel(l10n.badges),
           Padding(
@@ -221,6 +222,13 @@ class _DisplayTab extends ConsumerWidget {
               ],
             ),
           ),
+
+          _SectionLabel(l10n.continue_reading),
+          _switch((
+            l10n.show_continue_shelf,
+            ref.watch(continueShelfProvider),
+            ref.read(continueShelfProvider.notifier).set,
+          )),
           _switch(
             of(
               itemType != ItemType.anime
@@ -233,11 +241,6 @@ class _DisplayTab extends ConsumerWidget {
           _SectionLabel(l10n.tabs),
           _switch(of(l10n.show_category_tabs, LibrarySwitch.categoryTabs)),
           _switch(of(l10n.show_numbers_of_items, LibrarySwitch.numbersOfItems)),
-          _switch((
-            l10n.show_continue_shelf,
-            ref.watch(continueShelfProvider),
-            ref.read(continueShelfProvider.notifier).set,
-          )),
           _switch((
             l10n.show_active_filters,
             ref.watch(activeFilterChipsProvider),

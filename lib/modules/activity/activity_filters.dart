@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/history_filters.dart';
-import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/title/widgets/chapter_filter_list_tile_widget.dart';
 import 'package:mangayomi/providers/history_filters_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -9,19 +8,17 @@ import 'package:shiori/shiori.dart';
 
 Future<void> showActivityFilters(
   BuildContext context,
-  ItemType itemType,
   Set<String> sources, {
   required bool updates,
 }) => showShioriSheet<void>(
   context,
   title: context.l10n.filter,
-  builder: (context) => _ActivityFilterList(itemType, sources, updates),
+  builder: (context) => _ActivityFilterList(sources, updates),
 );
 
 class _ActivityFilterList extends ConsumerWidget {
-  const _ActivityFilterList(this.itemType, this.sources, this.updates);
+  const _ActivityFilterList(this.sources, this.updates);
 
-  final ItemType itemType;
   final Set<String> sources;
   final bool updates;
 
@@ -29,11 +26,8 @@ class _ActivityFilterList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final provider = updates ? updatesFiltersProvider : historyFiltersProvider;
-    final filters = ref.watch(
-      provider.select((all) => all[itemType] ?? const HistoryFilters()),
-    );
-    void set(HistoryFilters next) =>
-        ref.read(provider.notifier).set(itemType, next);
+    final filters = ref.watch(provider);
+    final set = ref.read(provider.notifier).set;
     final names = {...sources, ...filters.sources}.toList()
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     return Column(
@@ -95,18 +89,22 @@ class ActivityFilterChips extends StatelessWidget {
     super.key,
     required this.onChanged,
     this.updates = false,
+    this.offersUnfinished = false,
   });
 
   final HistoryFilters filters;
   final ValueChanged<HistoryFilters> onChanged;
   final bool updates;
 
+  final bool offersUnfinished;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final c = context.shiori.color;
     final chips = <(String, int, VoidCallback)>[
-      if (filters.unfinished != 0)
+      if (filters.unfinished != 0 &&
+          !(offersUnfinished && filters.unfinished == 1))
         (
           updates ? l10n.unread_only : l10n.unfinished,
           filters.unfinished,
@@ -127,6 +125,7 @@ class ActivityFilterChips extends StatelessWidget {
           ),
         ),
     ];
+    if (chips.isEmpty) return const SizedBox.shrink();
     return SizedBox(
       height: context.shiori.density.minTarget,
       child: ListView(

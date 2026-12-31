@@ -9,6 +9,7 @@ import 'package:mangayomi/modules/settings/sync/sync_state.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/modules/activity/activity_part.dart';
 import 'package:mangayomi/modules/main_view/providers/tv_mode_provider.dart';
+import 'package:mangayomi/modules/main_view/widgets/news_count.dart';
 import 'package:mangayomi/modules/downloads/providers/queued_titles.dart';
 import 'package:mangayomi/modules/more/data_and_storage/downloads_by_title_screen.dart';
 import 'package:mangayomi/modules/more/statistics/statistics_provider.dart';
@@ -18,6 +19,7 @@ import 'package:mangayomi/modules/more/vocabulary/vocabulary_screen.dart'
 import 'package:mangayomi/modules/more/widgets/incognito.dart';
 import 'package:mangayomi/modules/settings/settings_pages.dart';
 import 'package:mangayomi/modules/upcoming/upcoming_provider.dart';
+import 'package:mangayomi/modules/updates/providers/new_updates_provider.dart';
 import 'package:mangayomi/modules/widgets/tv_row_button.dart';
 import 'package:mangayomi/modules/widgets/whole_text.dart';
 import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
@@ -70,6 +72,7 @@ class MoreScreenState extends ConsumerState<MoreScreen> {
               : trackInfos(account).$2,
     ];
     final categories = ref.watch(_categoryCountProvider).value;
+    final news = ref.watch(updatesBadgeProvider);
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
@@ -90,7 +93,7 @@ class MoreScreenState extends ConsumerState<MoreScreen> {
             const _Modes(),
             const SizedBox(height: ShioriSpace.s8),
             if (!isTv) const _DownloadsRow(),
-            const _UpcomingRow(),
+            if (isTv) const _UpcomingRow(),
             _Row(
               icon: Symbols.menu_book_rounded,
               name: l10n.book_dictionary,
@@ -137,6 +140,8 @@ class MoreScreenState extends ConsumerState<MoreScreen> {
               _Row(
                 icon: Symbols.new_releases_rounded,
                 name: l10n.updates,
+                value: isTv && news > 0 ? '$news' : null,
+                end: !isTv && news > 0 ? NewsCount(news) : null,
                 onTap: () => context.push('/updates'),
               ),
             if (hiddenItems.contains("/history"))

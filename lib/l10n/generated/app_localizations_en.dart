@@ -194,13 +194,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String remove_history_msg(String tab) {
-    return 'Remove the history of the $tab tab? The other tabs keep theirs.';
+    return 'Remove the whole history of $tab? It empties Continue there too. The other kinds keep theirs.';
   }
 
   @override
+  String get remove_all_history_msg =>
+      'Remove the whole history? It empties Continue in the Library too.';
+
+  @override
   String remove_updates_msg(String tab) {
-    return 'Remove the updates of the $tab tab? The other tabs keep theirs.';
+    return 'Remove all updates of $tab? Those of the other kinds stay.';
   }
+
+  @override
+  String get remove_all_updates_msg =>
+      'Remove everything from Updates? The chapters themselves and your downloads stay.';
 
   @override
   String get ok => 'OK';
@@ -2917,6 +2925,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String mark_named_as_read(String name) {
+    return 'Mark $name as read';
+  }
+
+  @override
+  String mark_named_as_watched(String name) {
+    return 'Mark $name as watched';
+  }
+
+  @override
+  String mark_named_as_heard(String name) {
+    return 'Mark $name as heard';
+  }
+
+  @override
   String get tracker_unlink => 'Unlink';
 
   @override
@@ -3622,6 +3645,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get background_updating_library => 'Updating the library';
+
+  @override
+  String updating_name(String name) {
+    return 'Updating $name';
+  }
+
+  @override
+  String get updating_without_category => 'Updating titles without a category';
+
+  @override
+  String get nothing_to_update => 'Nothing here to update';
 
   @override
   String get background_restoring => 'Restoring backup';
@@ -5564,6 +5598,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continue_reading => 'Continue';
 
   @override
+  String get see_all => 'See all';
+
+  @override
+  String get no_category => 'No category';
+
+  @override
   String get show_continue_shelf => 'Show the Continue row';
 
   @override
@@ -5656,11 +5696,19 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count removed from history',
-      one: 'Removed from history',
+      other: '$count removed from History and Continue',
+      one: 'Removed from History and Continue',
     );
     return '$_temp0';
   }
+
+  @override
+  String percent_read(int percent) {
+    return '$percent% read';
+  }
+
+  @override
+  String get title_finished => 'Finished';
 
   @override
   String get view => 'View';
@@ -6667,38 +6715,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String history_line(String chapter, String progress) {
-    return '$chapter, $progress';
-  }
-
-  @override
   String history_line_page(String chapter, int page) {
-    return '$chapter, page $page';
+    return '$chapter · page $page';
   }
 
   @override
   String history_line_page_of(String chapter, int page, int total) {
-    return '$chapter, page $page of $total';
+    return '$chapter · page $page of $total';
   }
 
   @override
   String history_line_read(String chapter) {
-    return '$chapter, read';
+    return '$chapter · read';
   }
 
   @override
   String history_line_watched(String chapter) {
-    return '$chapter, watched';
+    return '$chapter · watched';
   }
 
   @override
   String history_line_heard(String chapter) {
-    return '$chapter, heard';
-  }
-
-  @override
-  String history_line_next(String chapter, String next) {
-    return '$chapter, next: $next';
+    return '$chapter · heard';
   }
 
   @override
@@ -6760,6 +6798,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get around_this_day => 'around this day';
+
+  @override
+  String about_time(String time) {
+    return 'about $time';
+  }
+
+  @override
+  String usually_on(String weekday) {
+    return 'usually on ${weekday}s';
+  }
 
   @override
   String last_on(String date) {
@@ -8967,10 +9015,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get empty_category => 'Nothing in this category yet';
 
   @override
-  String get empty_category_hint =>
-      'Hold a title in the library to select it, then set its categories.';
-
-  @override
   String library_update_found(int chapters, int titles) {
     String _temp0 = intl.Intl.pluralLogic(
       titles,
@@ -8986,6 +9030,25 @@ class AppLocalizationsEn extends AppLocalizations {
       zero: 'No new chapters',
     );
     return '$_temp1';
+  }
+
+  @override
+  String get add_titles => 'Add titles';
+
+  @override
+  String add_titles_to(String name) {
+    return 'Add titles to $name';
+  }
+
+  @override
+  String add_n_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count titles',
+      one: 'Add 1 title',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -11061,6 +11124,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get new_updates => 'New';
+
+  @override
+  String n_more_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more titles',
+      one: '1 more title',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clear_new => 'Clear all';
+
+  @override
+  String n_cleared(int count) {
+    return '$count cleared';
+  }
+
+  @override
   String get not_checked_yet => 'Not checked yet';
 
   @override
@@ -11213,6 +11298,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reset_filters => 'Reset filters';
+
+  @override
+  String get turn_off_downloaded_only => 'Turn off Downloaded only';
 
   @override
   String pages_left_short(int count) {

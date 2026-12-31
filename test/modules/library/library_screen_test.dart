@@ -201,10 +201,12 @@ void main() {
     Future<void> until(Finder finder) =>
         pumpUntil(tester, () => finder.evaluate().isNotEmpty);
 
-    await until(shown('Second'));
+    await until(shown('Alpha one'));
+    expect(shown('Alpha two'), findsOneWidget);
     await tester.tap(shown('Second'));
-    await until(shown('Alpha two'));
-    expect(shown('Alpha one'), findsNothing);
+    await pumpUntil(tester, () => shown('Alpha one').evaluate().isEmpty);
+    await tester.pump(const Duration(seconds: 1));
+    expect(shown('Alpha two'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Search'));
     await tester.pump();
@@ -397,7 +399,7 @@ void main() {
     await until(shown('Title 31'));
     await tester.pumpAndSettle();
     expect(place(), 0);
-    await tester.tap(shown('First'));
+    await tester.tap(shown('All'));
     await tester.pumpAndSettle();
     expect(place(), left);
 

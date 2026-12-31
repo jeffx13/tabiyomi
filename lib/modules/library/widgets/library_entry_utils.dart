@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 import 'package:mangayomi/services/reader/next_chapter.dart';
+import 'package:mangayomi/modules/widgets/cover_view_widget.dart';
 import 'package:mangayomi/modules/widgets/entry_badge_chip.dart';
 import 'package:mangayomi/providers/chapter_downloads_provider.dart';
 
@@ -72,10 +73,59 @@ Future<void> onTapEntry({
   );
 }
 
+int? percentInto(Manga entry) => isBookTitle(entry)
+    ? switch (bookPercentRead(entry.chapters)) {
+        final percent? when percent > 0 && percent < 100 => percent,
+        _ => null,
+      }
+    : null;
+
+class BookLine extends StatelessWidget {
+  const BookLine(this.percent, {super.key});
+
+  final int percent;
+
+  static const double height = ShioriSpace.s8;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '$percent%',
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(ShioriShape.pill),
+      child: CoverProgressLine(value: percent / 100, color: Colors.white),
+    ),
+  );
+}
+
+class DownloadedBadge extends ConsumerWidget {
+  const DownloadedBadge({super.key, required this.entry, this.tone});
+
+  final Manga entry;
+  final ShioriStatus? tone;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final downloaded =
+        ref.watch(downloadedChapterIdsProvider).asData?.value ?? const <int>{};
+    if (downloaded.isEmpty) return const SizedBox.shrink();
+    final count = chapterRepository
+        .idsByMangaId(entry.id)
+        .where(downloaded.contains)
+        .length;
+    return count == 0
+        ? const SizedBox.shrink()
+        : EntryBadgeChip(
+            sign: Symbols.download_rounded,
+            label: '$count',
+            semanticLabel: context.l10n.n_downloaded(count),
+            tone: tone ?? context.shiori.color.downloaded,
+          );
+  }
+}
+
 class LibraryBadgeWidget extends ConsumerWidget {
   final Manga entry;
   final bool showLocal;
-  final bool showDownloaded;
 
   final int unread;
 
@@ -83,7 +133,6 @@ class LibraryBadgeWidget extends ConsumerWidget {
     super.key,
     required this.entry,
     required this.showLocal,
-    required this.showDownloaded,
     required this.unread,
   });
 
@@ -106,33 +155,11 @@ class LibraryBadgeWidget extends ConsumerWidget {
         isLocalArchive &&
         ref.watch(booksAwayProvider.select((ids) => ids.contains(entry.id)));
 
-    int downloadCount = 0;
-    if (showDownloaded) {
-      final downloadedIds =
-          ref.watch(downloadedChapterIdsProvider).asData?.value ??
-          const <int>{};
-      if (downloadedIds.isNotEmpty) {
-        downloadCount = chapterRepository
-            .idsByMangaId(entry.id)
-            .where(downloadedIds.contains)
-            .length;
-      }
-    }
+    final book = isBookTitle(entry) && entry.chapters.isNotEmpty;
+    final unreadCount = book ? 0 : unread;
+    final finished = book && isBookFinished(entry.chapters);
 
-    final percentRead = isBookTitle(entry)
-        ? bookPercentRead(entry.chapters)
-        : null;
-    final unreadCount = percentRead != null ? 0 : unread;
-    final reading = percentRead != null && percentRead > 0 && percentRead < 100;
-    final finished = percentRead == 100 && isBookFinished(entry.chapters);
-
-    if (!hasLocal &&
-        !missing &&
-        !away &&
-        downloadCount == 0 &&
-        unreadCount == 0 &&
-        !reading &&
-        !finished) {
+    if (!hasLocal && !missing && !away && unreadCount == 0 && !finished) {
       return const SizedBox.shrink();
     }
 
@@ -154,12 +181,6 @@ class LibraryBadgeWidget extends ConsumerWidget {
             tone: c.error,
           ),
         if (hasLocal) EntryBadgeChip(label: context.l10n.local),
-        if (downloadCount > 0)
-          EntryBadgeChip(
-            label: downloadCount.toString(),
-            semanticLabel: context.l10n.n_downloaded(downloadCount),
-            tone: c.downloaded,
-          ),
         if (unreadCount > 0)
           EntryBadgeChip(
             label: unreadCount.toString(),
@@ -168,7 +189,6 @@ class LibraryBadgeWidget extends ConsumerWidget {
                 : context.l10n.n_unread(unreadCount),
             tone: c.unread,
           ),
-        if (reading) EntryBadgeChip(label: '$percentRead%', tone: c.unread),
         if (finished)
           EntryBadgeChip(label: context.l10n.book_is_finished, tone: c.unread),
       ],

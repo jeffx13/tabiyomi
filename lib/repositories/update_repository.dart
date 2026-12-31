@@ -33,18 +33,6 @@ class UpdateRepository {
       ? const []
       : isar.updates.where().mangaIdEqualTo(mangaId).findAllSync();
 
-  Stream<List<Update>> watchUnreadByItemType(ItemType itemType) {
-    final query = isar.updates
-        .filter()
-        .chapter(
-          (q) =>
-              q.manga((q) => q.itemTypeEqualTo(itemType).favoriteEqualTo(true)),
-        )
-        .chapter((c) => c.not().isReadEqualTo(true))
-        .build();
-    return _paced(query);
-  }
-
   Stream<List<Update>> _paced(Query<Update> query) => rereading(
     dbWriteQueue.heard(query.watchLazy(fireImmediately: true)),
     query.findAllSync,

@@ -15,6 +15,8 @@ class BottomTextWidget extends StatelessWidget {
 
   final double endInset;
 
+  final double under;
+
   final bool tight;
 
   static TextStyle nameStyle(BuildContext context) {
@@ -34,6 +36,7 @@ class BottomTextWidget extends StatelessWidget {
     this.textColor,
     this.isTorrent = false,
     this.endInset = 0,
+    this.under = 0,
     this.tight = false,
   });
 
@@ -61,7 +64,7 @@ class BottomTextWidget extends StatelessWidget {
       padding: EdgeInsetsDirectional.only(
         start: ShioriSpace.s4,
         end: ShioriSpace.s4 + endInset,
-        bottom: ShioriSpace.s4,
+        bottom: ShioriSpace.s4 + under,
       ),
       child: _name(
         (tight ? nameStyle(context) : tokens.text.card).copyWith(

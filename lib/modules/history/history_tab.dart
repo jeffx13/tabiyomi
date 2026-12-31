@@ -22,6 +22,7 @@ import 'package:mangayomi/modules/updates/widgets/update_menu.dart';
 import 'package:mangayomi/modules/history/history_entry.dart';
 import 'package:mangayomi/modules/history/history_feed.dart';
 import 'package:mangayomi/modules/activity/activity_filters.dart';
+import 'package:mangayomi/modules/main_view/current_kind.dart';
 import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/modules/settings/settings_pages.dart';
 import 'package:mangayomi/modules/widgets/tv_row_button.dart';
@@ -36,9 +37,11 @@ import 'package:mangayomi/providers/today_provider.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:mangayomi/services/sync_server.dart';
 import 'package:mangayomi/utils/date.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
@@ -47,32 +50,41 @@ import 'package:mangayomi/utils/stream_throttle.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-Future<void> confirmClearHistory(BuildContext context, ItemType kind) async {
+Future<void> confirmClearHistory(
+  BuildContext context,
+  List<ItemType> kinds, {
+  ItemType? kind,
+}) async {
   final l10n = context.l10n;
   final confirmed = await showShioriConfirm(
     context,
     title: l10n.remove_everything,
-    message: l10n.remove_history_msg(kind.localized(l10n)),
+    message: kind == null
+        ? l10n.remove_all_history_msg
+        : l10n.remove_history_msg(kind.localized(l10n)),
     confirmLabel: l10n.remove,
     cancelLabel: l10n.cancel,
     destructive: true,
   );
   if (!confirmed) return;
-  await historyRepository.takeOff(
-    await historyRepository.getIdsByItemType(kind),
-  );
+  await historyRepository.takeOff([
+    for (final kind in kinds) ...await historyRepository.getIdsByItemType(kind),
+  ]);
 }
 
 class HistoryTab extends ConsumerStatefulWidget {
   const HistoryTab({
-    required this.itemType,
+    required this.kinds,
     required this.query,
+    this.offersUnfinished = false,
     this.onSelectionChanged,
     super.key,
   });
 
   final String query;
-  final ItemType itemType;
+  final List<ItemType> kinds;
+
+  final bool offersUnfinished;
   final ValueChanged<int>? onSelectionChanged;
 
   @override
@@ -94,6 +106,7 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
   var _count = historyPageSize;
   var _readQuery = '';
   HistoryFilters _readFilters = const HistoryFilters();
+  List<ItemType> _readKinds = const [];
 
   late final StreamSubscription<void> _changes;
   StreamSubscription<void>? _reads;
@@ -127,7 +140,7 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
   }
 
   HistoryFeed _read(HistoryFilters filters, {int? count}) => readHistory(
-    widget.itemType,
+    widget.kinds,
     search: widget.query,
     filters: filters,
     count: count ?? _count,
@@ -136,18 +149,16 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
 
   HistoryFeed _current(HistoryFilters filters) {
     final feed = _feed;
-    if (feed != null &&
-        !(_stale && _visible) &&
+    final asked =
         _readQuery == widget.query &&
-        identical(_readFilters, filters)) {
-      return feed;
-    }
+        identical(_readFilters, filters) &&
+        identical(_readKinds, widget.kinds);
+    if (feed != null && !(_stale && _visible) && asked) return feed;
     _stale = false;
-    if (_readQuery != widget.query || !identical(_readFilters, filters)) {
-      _count = historyPageSize;
-    }
+    if (!asked) _count = historyPageSize;
     _readQuery = widget.query;
     _readFilters = filters;
+    _readKinds = widget.kinds;
     final read = _feed = _read(filters);
     final titles = {for (final line in read.lines) line.manga.id!}.toList()
       ..sort();
@@ -161,6 +172,11 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
                 .listen((_) => _changed());
     }
     return read;
+  }
+
+  ItemType get _kind {
+    final kind = ref.read(currentKindProvider);
+    return widget.kinds.contains(kind) ? kind : widget.kinds.first;
   }
 
   List<HistoryLine> _picked() => [
@@ -188,23 +204,18 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
     ];
     final read = bulkChapterTargetReadState(named);
     final heard = lines.every((line) => isAudioTitle(line.manga));
+    final kind = wordedAs(lines.map((line) => line.manga.itemType));
     return [
       ShioriBarAction(
         id: 'read',
         icon: Icon(
           read ? Symbols.done_all_rounded : Symbols.remove_done_rounded,
         ),
-        label: widget.itemType.markShort(l10n, read: read, heard: heard),
-        tooltip: widget.itemType.markAs(l10n, read: read, heard: heard),
+        label: kind.markShort(l10n, read: read, heard: heard),
+        tooltip: kind.markAs(l10n, read: read, heard: heard),
         onPressed: () {
           clearSelection();
-          markUpdates(
-            this.context,
-            widget.itemType,
-            named,
-            read: read,
-            heard: heard,
-          );
+          markUpdates(this.context, kind, named, read: read, heard: heard);
         },
       ),
       ShioriBarAction(
@@ -232,6 +243,9 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
           downloadFromSources(this.context, ref, next);
         },
       ),
+      titlePageAction(this.context, {
+        for (final line in lines) line.manga.id!,
+      }, clearSelection),
       ShioriBarAction(
         id: 'remove',
         icon: const Icon(Symbols.delete_rounded),
@@ -253,11 +267,7 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
     if (ref.watch(downloadedOnlyStateProvider)) {
       ref.watch(downloadedChapterIdsProvider);
     }
-    final filters = ref.watch(
-      historyFiltersProvider.select(
-        (all) => all[widget.itemType] ?? const HistoryFilters(),
-      ),
-    );
+    final filters = ref.watch(historyFiltersProvider);
     final feed = _current(filters);
     final sync = ref.watch(synchingProvider(syncId: 1));
     final list = _list(context, l10n, filters, feed);
@@ -267,9 +277,8 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
         if (filters.isOn)
           ActivityFilterChips(
             filters,
-            onChanged: (next) => ref
-                .read(historyFiltersProvider.notifier)
-                .set(widget.itemType, next),
+            offersUnfinished: widget.offersUnfinished,
+            onChanged: ref.read(historyFiltersProvider.notifier).set,
           ),
         Expanded(
           child: sync.syncOn && sync.isConnected
@@ -328,7 +337,7 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
             actionLabel: l10n.reset,
             onAction: () => ref
                 .read(historyFiltersProvider.notifier)
-                .set(widget.itemType, const HistoryFilters()),
+                .set(const HistoryFilters()),
           ),
         );
       }
@@ -338,21 +347,19 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
             mood: ShioriMood.searching,
             title: l10n.no_result,
             actionLabel: l10n.creator_search_all,
-            onAction: () => context.push(
-              '/globalSearch',
-              extra: (widget.query, widget.itemType),
-            ),
+            onAction: () =>
+                context.push('/globalSearch', extra: (widget.query, _kind)),
           ),
         );
       }
       return _empty(
         ShioriEmptyState(
           mood: ShioriMood.asleep,
-          title: widget.itemType == ItemType.anime
+          title: wordedAs(widget.kinds) == ItemType.anime
               ? l10n.nothing_watched_recently
               : l10n.nothing_read_recently,
           actionLabel: l10n.library,
-          onAction: () => context.go(libraryRouteFor(widget.itemType)),
+          onAction: () => context.go(libraryRouteFor(_kind)),
         ),
       );
     }
@@ -367,6 +374,7 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
       items.add(line);
     }
     return CustomScrollView(
+      key: ValueKey(widget.kinds),
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverPadding(
@@ -418,6 +426,7 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
     );
     final selecting = selected.isNotEmpty;
     final picked = selected.contains(id);
+    final mixed = widget.kinds.length > 1;
     Widget row({
       VoidCallback? onTap,
       VoidCallback? onLongPress,
@@ -426,8 +435,22 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
       leading: ActivityCover(manga, chosen: picked, onTap: onCover),
       title: manga.name!,
       titleMaxLines: 2,
-      subtitle: historyLine(manga, chapter, next, l10n),
-      subtitleEnd: ' · ${dateFormatHour(history.date!, context)}',
+      subtitleIcon: mixed ? manga.itemType.symbol : null,
+      subtitle: [
+        if (mixed) manga.itemType.localized(l10n),
+        historyLine(
+          manga,
+          chapter,
+          next,
+          l10n,
+          over:
+              manga.status == Status.completed &&
+              manga.unreadChaptersCount(settingsRepository.current) == 0,
+        ),
+      ].join(' · '),
+      progress: isFinished(manga.itemType, chapter)
+          ? null
+          : shareDone(manga.itemType, chapter),
       selected: picked,
       onTap: onTap,
       onLongPress: onLongPress,

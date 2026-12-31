@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
-import 'package:mangayomi/modules/updates/providers/updates_last_seen_provider.dart';
 import 'package:mangayomi/modules/updates/update_errors_screen.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
@@ -22,8 +21,7 @@ import 'package:mangayomi/utils/toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-void _showUpdates(ItemType itemType) {
-  updatesKindAsked.value = itemType;
+void _showUpdates() {
   final hidden = settingsRepository.current.hideItems ?? const <String>[];
   hidden.contains('/updates')
       ? navigatorKey.currentContext?.push('/updates')
@@ -52,7 +50,7 @@ void _updateAgain(ProviderContainer container, int mangaId) {
     final titles = mangaRepository.getAllByIds([..._letIn]).nonNulls.toList();
     _letIn.clear();
     if (titles.isEmpty) return;
-    unawaited(_update(container, titles, titles.first.itemType));
+    unawaited(_update(container, titles, {for (final t in titles) t.itemType}));
   }
 
   if (!container.read(libraryUpdateProvider)) return scheduleMicrotask(start);
@@ -66,36 +64,38 @@ void _updateAgain(ProviderContainer container, int mangaId) {
 }
 
 Future<void> updateLibrary({
-  required WidgetRef ref,
   required BuildContext context,
   required List<Manga> mangaList,
-  required ItemType itemType,
+  required Set<ItemType> kinds,
+  String? doing,
   bool wholeLibrary = false,
 }) => _update(
   ProviderScope.containerOf(context, listen: false),
   mangaList,
-  itemType,
+  kinds,
+  doing: doing,
   wholeLibrary: wholeLibrary,
 );
 
 Future<void> _update(
   ProviderContainer container,
   List<Manga> mangaList,
-  ItemType itemType, {
+  Set<ItemType> kinds, {
+  String? doing,
   bool wholeLibrary = false,
 }) async {
   mangaList = [
     for (final m in mangaList)
       if (!(m.isLocalArchive ?? false)) m,
   ];
-  final itemtype = itemType.name[0].toUpperCase() + itemType.name.substring(1);
-  AppLogger.log("Starting $itemtype library update...");
+  final l10n = localizedMessage((l10n) => l10n);
   if (mangaList.isEmpty) {
-    AppLogger.log("$itemtype library is empty. Nothing to update.");
+    botToast(l10n.nothing_to_update, second: 5);
     return;
   }
+  final named = kinds.map((kind) => kind.name).join(', ');
+  AppLogger.log("Starting $named library update...");
   final notifier = container.read(libraryUpdateProvider.notifier);
-  final l10n = localizedMessage((l10n) => l10n);
   if (container.read(libraryUpdateProvider)) {
     botToast(
       l10n.library_update_running,
@@ -115,7 +115,7 @@ Future<void> _update(
     BackgroundWork.startedByPerson(BackgroundWorkKind.libraryUpdate);
     ShioriToastLine at(int done, int total) => ShioriToastLine(
       icon: Symbols.sync_rounded,
-      title: l10n.background_updating_library,
+      title: doing ?? l10n.background_updating_library,
       detail: l10n.done_of_total('$done', '$total'),
       runs: true,
       value: done == 0 ? null : done / total,
@@ -129,7 +129,7 @@ Future<void> _update(
     result = await notifier.runUpdate(
       mayGoOn: () async => !await isOffline(),
       mangaList: mangaList,
-      itemtype: itemtype,
+      itemtype: named,
       wholeLibrary: wholeLibrary,
       onProgress: (done, failed, total) => line.value = at(done, total),
       onCheck: updateAfterCheck(container),
@@ -140,9 +140,7 @@ Future<void> _update(
     notifier.end();
   }
   if (wholeLibrary && !result.stopped) {
-    unawaited(
-      settingsRepository.update((s) => noteLibraryChecked(s, [itemType])),
-    );
+    unawaited(settingsRepository.update((s) => noteLibraryChecked(s, kinds)));
   }
   if (result.queued > 0) restartQueue(container);
   final failed = result.failures.length - result.waiting;
@@ -159,17 +157,15 @@ Future<void> _update(
   }
   final episodes = found[ItemType.anime];
   final chapters = [?found[ItemType.manga], ?found[ItemType.novel]];
-  final shown = found.isEmpty || found.containsKey(itemType)
-      ? itemType
-      : found.keys.first;
+  final onlyEpisodes = kinds.every((kind) => kind == ItemType.anime);
   botToast(
     [
-      if (chapters.isNotEmpty || found.isEmpty && itemType != ItemType.anime)
+      if (chapters.isNotEmpty || found.isEmpty && !onlyEpisodes)
         l10n.library_update_found(
           chapters.map((f) => f.chapters).sum,
           chapters.map((f) => f.titles).sum,
         ),
-      if (episodes != null || found.isEmpty && itemType == ItemType.anime)
+      if (episodes != null || found.isEmpty && onlyEpisodes)
         l10n.library_update_found_episodes(
           episodes?.chapters ?? 0,
           episodes?.titles ?? 0,
@@ -181,8 +177,7 @@ Future<void> _update(
     second: failed > 0 ? 10 : 5,
     actions: [
       if (failed > 0) ShioriToastAction(l10n.update_errors, _showErrors),
-      if (found.isNotEmpty)
-        ShioriToastAction(l10n.view, () => _showUpdates(shown)),
+      if (found.isNotEmpty) ShioriToastAction(l10n.view, _showUpdates),
     ],
   );
 }

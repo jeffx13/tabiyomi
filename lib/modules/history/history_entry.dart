@@ -39,14 +39,16 @@ String historyLine(
   Manga manga,
   Chapter chapter,
   Chapter? next,
-  AppLocalizations l10n,
-) {
+  AppLocalizations l10n, {
+  bool over = false,
+}) {
   final kind = manga.itemType;
   final name = nameOfChapter(chapter, manga, l10n);
   if (isFinished(kind, chapter)) {
     if (next != null && next.id != chapter.id) {
-      return l10n.history_line_next(name, nameOfChapter(next, manga, l10n));
+      return l10n.next_named(nameOfChapter(next, manga, l10n));
     }
+    if (over) return l10n.title_finished;
     return kind != ItemType.anime
         ? l10n.history_line_read(name)
         : isAudioTitle(manga)
@@ -62,7 +64,12 @@ String historyLine(
         ? l10n.history_line_page_of(name, page, total)
         : l10n.history_line_page(name, page);
   }
-  return l10n.history_line(name, progress);
+  return [
+    name,
+    kind == ItemType.novel
+        ? l10n.percent_read((double.parse(chapter.lastPageRead!) * 100).round())
+        : progress,
+  ].join(' · ');
 }
 
 extension HistoryFiltering on HistoryFilters {

@@ -104,13 +104,12 @@ void main() {
           navigatorKey: navigatorKey,
           Scaffold(
             body: Center(
-              child: Consumer(
-                builder: (context, ref, _) => TextButton(
+              child: Builder(
+                builder: (context) => TextButton(
                   onPressed: () => updateLibrary(
-                    ref: ref,
                     context: context,
                     mangaList: titles,
-                    itemType: kind,
+                    kinds: {kind},
                     wholeLibrary: true,
                   ),
                   child: const Text('Update'),

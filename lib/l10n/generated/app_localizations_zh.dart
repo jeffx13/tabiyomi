@@ -194,13 +194,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String remove_history_msg(String tab) {
-    return '清除“$tab”标签页的历史记录？其他标签页不受影响。';
+    return '清除“$tab”的全部历史记录？“继续”也会清空。其他类型不受影响。';
   }
 
   @override
+  String get remove_all_history_msg => '清除全部历史记录？书架中的“继续”也会清空。';
+
+  @override
   String remove_updates_msg(String tab) {
-    return '清除“$tab”标签页的更新记录？其他标签页不受影响。';
+    return '清除“$tab”的全部更新记录？其他类型不受影响。';
   }
+
+  @override
+  String get remove_all_updates_msg => '清除全部更新记录？章节本身和下载内容会保留。';
 
   @override
   String get ok => '好';
@@ -2756,6 +2762,21 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String mark_named_as_read(String name) {
+    return '将 $name 标为已读';
+  }
+
+  @override
+  String mark_named_as_watched(String name) {
+    return '将 $name 标为已看';
+  }
+
+  @override
+  String mark_named_as_heard(String name) {
+    return '将 $name 标为已听';
+  }
+
+  @override
   String get tracker_unlink => '取消关联';
 
   @override
@@ -3408,6 +3429,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get background_updating_library => '正在更新书架';
+
+  @override
+  String updating_name(String name) {
+    return '正在更新“$name”';
+  }
+
+  @override
+  String get updating_without_category => '正在更新未分类的作品';
+
+  @override
+  String get nothing_to_update => '这里没有可更新的作品';
 
   @override
   String get background_restoring => '正在恢复备份';
@@ -5082,6 +5114,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get continue_reading => '继续';
 
   @override
+  String get see_all => '查看全部';
+
+  @override
+  String get no_category => '未分类';
+
+  @override
   String get show_continue_shelf => '显示“继续”栏';
 
   @override
@@ -5173,11 +5211,19 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '已从历史中移除 $count 条',
-      one: '已从历史中移除',
+      other: '已从历史和“继续”中移除 $count 条',
+      one: '已从历史和“继续”中移除',
     );
     return '$_temp0';
   }
+
+  @override
+  String percent_read(int percent) {
+    return '已读 $percent%';
+  }
+
+  @override
+  String get title_finished => '已完成';
 
   @override
   String get view => '查看';
@@ -6148,38 +6194,28 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String history_line(String chapter, String progress) {
-    return '$chapter，$progress';
-  }
-
-  @override
   String history_line_page(String chapter, int page) {
-    return '$chapter，第 $page 页';
+    return '$chapter · 第 $page 页';
   }
 
   @override
   String history_line_page_of(String chapter, int page, int total) {
-    return '$chapter，第 $page/$total 页';
+    return '$chapter · 第 $page/$total 页';
   }
 
   @override
   String history_line_read(String chapter) {
-    return '$chapter，已读';
+    return '$chapter · 已读';
   }
 
   @override
   String history_line_watched(String chapter) {
-    return '$chapter，已看';
+    return '$chapter · 已看';
   }
 
   @override
   String history_line_heard(String chapter) {
-    return '$chapter，已听';
-  }
-
-  @override
-  String history_line_next(String chapter, String next) {
-    return '$chapter，下一个：$next';
+    return '$chapter · 已听';
   }
 
   @override
@@ -6241,6 +6277,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get around_this_day => '大约在这一天';
+
+  @override
+  String about_time(String time) {
+    return '约 $time';
+  }
+
+  @override
+  String usually_on(String weekday) {
+    return '通常在$weekday';
+  }
 
   @override
   String last_on(String date) {
@@ -8305,15 +8351,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get empty_category => '此分类中还没有作品';
 
   @override
-  String get empty_category_hint => '在书架中长按作品将其选中，然后设置分类。';
-
-  @override
   String library_update_found(int chapters, int titles) {
     String _temp0 = intl.Intl.pluralLogic(
       chapters,
       locale: localeName,
       other: '$titles 部作品有 $chapters 个新章节',
       zero: '没有新章节',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get add_titles => '添加作品';
+
+  @override
+  String add_titles_to(String name) {
+    return '添加作品到“$name”';
+  }
+
+  @override
+  String add_n_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '添加 $count 部作品',
+      one: '添加 1 部作品',
     );
     return '$_temp0';
   }
@@ -10303,6 +10365,28 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get new_updates => '新增';
+
+  @override
+  String n_more_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '另有 $count 部作品',
+      one: '另有 1 部作品',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clear_new => '清除提醒';
+
+  @override
+  String n_cleared(int count) {
+    return '已清除 $count 条提醒';
+  }
+
+  @override
   String get not_checked_yet => '尚未检查';
 
   @override
@@ -10447,6 +10531,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get reset_filters => '重置筛选';
+
+  @override
+  String get turn_off_downloaded_only => '关闭“仅已下载”';
 
   @override
   String pages_left_short(int count) {

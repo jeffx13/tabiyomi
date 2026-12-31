@@ -201,13 +201,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String remove_history_msg(String tab) {
-    return 'إزالة سجل علامة التبويب $tab؟ تحتفظ علامات التبويب الأخرى بسجلاتها.';
+    return 'إزالة كل سجل $tab؟ تختفي أيضًا من «متابعة». يبقى سجل الأنواع الأخرى.';
   }
 
   @override
+  String get remove_all_history_msg =>
+      'إزالة السجل كله؟ تفرغ «متابعة» في المكتبة أيضًا.';
+
+  @override
   String remove_updates_msg(String tab) {
-    return 'إزالة تحديثات علامة التبويب $tab؟ تحتفظ علامات التبويب الأخرى بتحديثاتها.';
+    return 'إزالة كل تحديثات $tab؟ تبقى تحديثات الأنواع الأخرى.';
   }
+
+  @override
+  String get remove_all_updates_msg =>
+      'إزالة كل شيء من التحديثات؟ تبقى الفصول نفسها وتنزيلاتك.';
 
   @override
   String get ok => 'حسنًا';
@@ -2953,6 +2961,21 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String mark_named_as_read(String name) {
+    return 'تعليم $name كمقروء';
+  }
+
+  @override
+  String mark_named_as_watched(String name) {
+    return 'تعليم $name كمُشاهَد';
+  }
+
+  @override
+  String mark_named_as_heard(String name) {
+    return 'تعليم $name كمسموع';
+  }
+
+  @override
   String get tracker_unlink => 'إلغاء الربط';
 
   @override
@@ -3672,6 +3695,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get background_updating_library => 'جارٍ تحديث المكتبة';
+
+  @override
+  String updating_name(String name) {
+    return 'جارٍ تحديث $name';
+  }
+
+  @override
+  String get updating_without_category => 'جارٍ تحديث العناوين التي بلا فئة';
+
+  @override
+  String get nothing_to_update => 'لا شيء هنا لتحديثه';
 
   @override
   String get background_restoring => 'جارٍ استعادة النسخة الاحتياطية';
@@ -5647,6 +5681,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get continue_reading => 'متابعة';
 
   @override
+  String get see_all => 'عرض الكل';
+
+  @override
+  String get no_category => 'بلا فئة';
+
+  @override
   String get show_continue_shelf => 'إظهار ما تقرأه';
 
   @override
@@ -5739,15 +5779,23 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'أُزيل $count عنوان من السجل',
-      many: 'أُزيل $count عنوانًا من السجل',
-      few: 'أُزيلت $count عناوين من السجل',
-      two: 'أُزيل عنوانان من السجل',
-      one: 'أُزيل من السجل',
-      zero: 'لم يُزل شيء من السجل',
+      other: 'أُزيل $count عنوان من السجل ومن المتابعة',
+      many: 'أُزيل $count عنوانًا من السجل ومن المتابعة',
+      few: 'أُزيلت $count عناوين من السجل ومن المتابعة',
+      two: 'أُزيل عنوانان من السجل ومن المتابعة',
+      one: 'أُزيل من السجل ومن المتابعة',
+      zero: 'لم يُزل شيء',
     );
     return '$_temp0';
   }
+
+  @override
+  String percent_read(int percent) {
+    return 'قُرئ $percent%';
+  }
+
+  @override
+  String get title_finished => 'انتهى';
 
   @override
   String get view => 'عرض';
@@ -6761,38 +6809,28 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String history_line(String chapter, String progress) {
-    return '$chapter، $progress';
-  }
-
-  @override
   String history_line_page(String chapter, int page) {
-    return '$chapter، الصفحة $page';
+    return '$chapter · الصفحة $page';
   }
 
   @override
   String history_line_page_of(String chapter, int page, int total) {
-    return '$chapter، الصفحة $page من $total';
+    return '$chapter · الصفحة $page من $total';
   }
 
   @override
   String history_line_read(String chapter) {
-    return '$chapter، مقروء';
+    return '$chapter · مقروء';
   }
 
   @override
   String history_line_watched(String chapter) {
-    return '$chapter، تمت المشاهدة';
+    return '$chapter · تمت المشاهدة';
   }
 
   @override
   String history_line_heard(String chapter) {
-    return '$chapter، تم الاستماع';
-  }
-
-  @override
-  String history_line_next(String chapter, String next) {
-    return '$chapter، التالي: $next';
+    return '$chapter · تم الاستماع';
   }
 
   @override
@@ -6854,6 +6892,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get around_this_day => 'في هذا اليوم تقريبًا';
+
+  @override
+  String about_time(String time) {
+    return 'نحو $time';
+  }
+
+  @override
+  String usually_on(String weekday) {
+    return 'عادةً يوم $weekday';
+  }
 
   @override
   String last_on(String date) {
@@ -9132,10 +9180,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get empty_category => 'لا شيء في هذه الفئة بعد';
 
   @override
-  String get empty_category_hint =>
-      'اضغط مطولًا على عنوان في المكتبة لتحديده، ثم اضبط فئاته.';
-
-  @override
   String library_update_found(int chapters, int titles) {
     String _temp0 = intl.Intl.pluralLogic(
       titles,
@@ -9184,6 +9228,29 @@ class AppLocalizationsAr extends AppLocalizations {
       zero: 'لا فصول جديدة',
     );
     return '$_temp4';
+  }
+
+  @override
+  String get add_titles => 'إضافة عناوين';
+
+  @override
+  String add_titles_to(String name) {
+    return 'إضافة عناوين إلى $name';
+  }
+
+  @override
+  String add_n_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'إضافة $count عنوان',
+      many: 'إضافة $count عنوانًا',
+      few: 'إضافة $count عناوين',
+      two: 'إضافة عنوانين',
+      one: 'إضافة عنوان واحد',
+      zero: 'إضافة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -11377,6 +11444,32 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get new_updates => 'جديد';
+
+  @override
+  String n_more_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عنوان آخر',
+      many: '$count عنوانًا آخر',
+      few: '$count عناوين أخرى',
+      two: 'عنوانان آخران',
+      one: 'عنوان آخر',
+      zero: 'لا مزيد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clear_new => 'مسح الكل';
+
+  @override
+  String n_cleared(int count) {
+    return 'تم مسح $count';
+  }
+
+  @override
   String get not_checked_yet => 'لم يُفحص بعد';
 
   @override
@@ -11529,6 +11622,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get reset_filters => 'إعادة ضبط المرشحات';
+
+  @override
+  String get turn_off_downloaded_only => 'إيقاف «المنزَّلة فقط»';
 
   @override
   String pages_left_short(int count) {

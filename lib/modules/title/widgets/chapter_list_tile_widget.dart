@@ -107,12 +107,7 @@ class ChapterListTileWidget extends ConsumerWidget {
                 .$2,
           );
     var title = pictured && !byNumber
-        ? _episodeTitle(
-            l10n,
-            web,
-            said: said,
-            number: image == null ? null : number,
-          )
+        ? _episodeTitle(l10n, web, said: said, number: number)
         : chapterDisplayName(chapter, manga, l10n, byNumber: byNumber);
     if (trailer) title = ChapterRecognition.withoutTrailerMark(title);
     title = part?.title ?? title;
@@ -193,12 +188,11 @@ class ChapterListTileWidget extends ConsumerWidget {
                   child: LayoutBuilder(
                     builder: (context, box) => Row(
                       children: [
-                        if (pictured)
+                        if (pictured && image != null)
                           LockedFaint(
                             locked: locked != null,
                             child: EpisodePicture(
                               image: image,
-                              number: number,
                               width: min(124, (box.maxWidth + end) / 3),
                               blurred: spoiler && !isRead,
                               dimmed: isRead,
@@ -268,7 +262,9 @@ class ChapterListTileWidget extends ConsumerWidget {
                                     ...told,
                                   ];
                                 }),
-                                if (here && !pictured && share != null)
+                                if (here &&
+                                    share != null &&
+                                    !(pictured && image != null))
                                   Padding(
                                     padding: const EdgeInsets.only(
                                       top: ShioriSpace.s4,

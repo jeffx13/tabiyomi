@@ -1,8 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
@@ -22,8 +20,6 @@ final updatesRuleProvider = Provider.autoDispose<String>((ref) {
   return now;
 });
 
-final updatesKindAsked = ValueNotifier<ItemType?>(null);
-
 @riverpod
 class UpdatesLastSeenState extends _$UpdatesLastSeenState {
   @override
@@ -32,11 +28,12 @@ class UpdatesLastSeenState extends _$UpdatesLastSeenState {
     return settingsRepository.current.updatesLastSeenAt ?? 0;
   }
 
-  void markSeen() {
-    final now = DateTime.now().millisecondsSinceEpoch;
-    state = now;
+  void markSeen() => seenUntil(DateTime.now().millisecondsSinceEpoch);
+
+  void seenUntil(int at) {
+    state = at;
     settingsRepository
-        .update((s) => s.updatesLastSeenAt = now)
+        .update((s) => s.updatesLastSeenAt = at)
         .then((_) => syncNewChapterBadge());
   }
 }

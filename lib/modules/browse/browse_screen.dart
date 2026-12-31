@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/browse/extension/extension_screen.dart';
@@ -68,7 +69,7 @@ class _BrowseState extends ConsumerState<_Browse> {
 
   ItemType? _opening;
 
-  late final KindPagerPosition _position;
+  late final KindPagerPosition<ItemType> _position;
 
   @override
   void initState() {
@@ -199,6 +200,7 @@ class _BrowseState extends ConsumerState<_Browse> {
             ? null
             : KindTitles(
                 kinds: kinds,
+                nameOf: (kind) => kind.localized(l10n),
                 selected: kind,
                 position: _position,
                 onSelected: (kind) => _turn(kind, _part),
@@ -240,7 +242,7 @@ class _BrowseState extends ConsumerState<_Browse> {
               ),
             ),
           Expanded(
-            child: KindPager(
+            child: KindPager<ItemType>(
               position: _position,
               tabs: {for (final kind in kinds) kind: BrowseTabKind.values},
               shown: (kind: kind, tab: _part),

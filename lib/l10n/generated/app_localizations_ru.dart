@@ -200,13 +200,21 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String remove_history_msg(String tab) {
-    return 'Удалить историю вкладки $tab? Истории других вкладок останутся.';
+    return 'Удалить всю историю: $tab? Ряд «Продолжить» там тоже опустеет. История других видов останется.';
   }
 
   @override
+  String get remove_all_history_msg =>
+      'Удалить всю историю? Ряд «Продолжить» в библиотеке тоже опустеет.';
+
+  @override
   String remove_updates_msg(String tab) {
-    return 'Удалить обновления вкладки $tab? Обновления других вкладок останутся.';
+    return 'Удалить все обновления: $tab? Обновления других видов останутся.';
   }
+
+  @override
+  String get remove_all_updates_msg =>
+      'Удалить всё из «Обновлений»? Сами главы и загрузки останутся.';
 
   @override
   String get ok => 'ОК';
@@ -2966,6 +2974,21 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String mark_named_as_read(String name) {
+    return 'Отметить «$name» как прочитанное';
+  }
+
+  @override
+  String mark_named_as_watched(String name) {
+    return 'Отметить «$name» как просмотренное';
+  }
+
+  @override
+  String mark_named_as_heard(String name) {
+    return 'Отметить «$name» как прослушанное';
+  }
+
+  @override
   String get tracker_unlink => 'Отвязать';
 
   @override
@@ -3689,6 +3712,17 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get background_updating_library => 'Обновление библиотеки';
+
+  @override
+  String updating_name(String name) {
+    return 'Обновление: $name';
+  }
+
+  @override
+  String get updating_without_category => 'Обновление тайтлов без категории';
+
+  @override
+  String get nothing_to_update => 'Здесь нечего обновлять';
 
   @override
   String get background_restoring => 'Восстановление резервной копии';
@@ -5611,6 +5645,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get continue_reading => 'Продолжить';
 
   @override
+  String get see_all => 'Смотреть все';
+
+  @override
+  String get no_category => 'Без категории';
+
+  @override
   String get show_continue_shelf => 'Показывать ряд «Продолжить»';
 
   @override
@@ -5703,13 +5743,21 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Удалено из истории: $count',
-      many: 'Удалено из истории: $count',
-      few: 'Удалено из истории: $count',
-      one: 'Удалено из истории: $count',
+      other: 'Убрано из «Истории» и «Продолжить»: $count',
+      many: 'Убрано из «Истории» и «Продолжить»: $count',
+      few: 'Убрано из «Истории» и «Продолжить»: $count',
+      one: 'Убрано из «Истории» и «Продолжить»: $count',
     );
     return '$_temp0';
   }
+
+  @override
+  String percent_read(int percent) {
+    return 'прочитано $percent%';
+  }
+
+  @override
+  String get title_finished => 'Завершено';
 
   @override
   String get view => 'Посмотреть';
@@ -6734,38 +6782,28 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String history_line(String chapter, String progress) {
-    return '$chapter, $progress';
-  }
-
-  @override
   String history_line_page(String chapter, int page) {
-    return '$chapter, стр. $page';
+    return '$chapter · стр. $page';
   }
 
   @override
   String history_line_page_of(String chapter, int page, int total) {
-    return '$chapter, стр. $page из $total';
+    return '$chapter · стр. $page из $total';
   }
 
   @override
   String history_line_read(String chapter) {
-    return '$chapter, прочитано';
+    return '$chapter · прочитано';
   }
 
   @override
   String history_line_watched(String chapter) {
-    return '$chapter, просмотрено';
+    return '$chapter · просмотрено';
   }
 
   @override
   String history_line_heard(String chapter) {
-    return '$chapter, прослушано';
-  }
-
-  @override
-  String history_line_next(String chapter, String next) {
-    return '$chapter, далее: $next';
+    return '$chapter · прослушано';
   }
 
   @override
@@ -6827,6 +6865,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get around_this_day => 'примерно в этот день';
+
+  @override
+  String about_time(String time) {
+    return 'около $time';
+  }
+
+  @override
+  String usually_on(String weekday) {
+    return 'обычно: $weekday';
+  }
 
   @override
   String last_on(String date) {
@@ -9099,10 +9147,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get empty_category => 'В этой категории пока пусто';
 
   @override
-  String get empty_category_hint =>
-      'Удерживайте тайтл в библиотеке, чтобы выбрать его, затем задайте категории.';
-
-  @override
   String library_update_found(int chapters, int titles) {
     String _temp0 = intl.Intl.pluralLogic(
       titles,
@@ -9146,6 +9190,27 @@ class AppLocalizationsRu extends AppLocalizations {
       zero: 'Нет новых глав',
     );
     return '$_temp4';
+  }
+
+  @override
+  String get add_titles => 'Добавить тайтлы';
+
+  @override
+  String add_titles_to(String name) {
+    return 'Добавить тайтлы: $name';
+  }
+
+  @override
+  String add_n_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Добавить $count тайтла',
+      many: 'Добавить $count тайтлов',
+      few: 'Добавить $count тайтла',
+      one: 'Добавить $count тайтл',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -11292,6 +11357,30 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get new_updates => 'Новое';
+
+  @override
+  String n_more_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ещё $count тайтла',
+      many: 'Ещё $count тайтлов',
+      few: 'Ещё $count тайтла',
+      one: 'Ещё $count тайтл',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clear_new => 'Сбросить всё';
+
+  @override
+  String n_cleared(int count) {
+    return 'Сброшено: $count';
+  }
+
+  @override
   String get not_checked_yet => 'Ещё не проверялось';
 
   @override
@@ -11446,6 +11535,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get reset_filters => 'Сбросить фильтры';
+
+  @override
+  String get turn_off_downloaded_only => 'Выключить «Только загруженные»';
 
   @override
   String pages_left_short(int count) {

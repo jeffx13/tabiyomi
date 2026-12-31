@@ -14,7 +14,7 @@ typedef HistoryLine = ({History history, Chapter chapter, Manga manga});
 typedef HistoryFeed = ({List<HistoryLine> lines, bool more, bool any});
 
 HistoryFeed readHistory(
-  ItemType kind, {
+  List<ItemType> kinds, {
   String search = '',
   HistoryFilters filters = const HistoryFilters(),
   int count = historyPageSize,
@@ -26,7 +26,7 @@ HistoryFeed readHistory(
   var size = historyPageSize;
   while (true) {
     final rows = historyRepository.page(
-      kind,
+      kinds,
       search: search,
       offset: offset,
       limit: size,
@@ -47,7 +47,8 @@ HistoryFeed readHistory(
     for (final row in rows) {
       final chapter = chapters[row.chapterId];
       final manga = mangas[chapter?.mangaId];
-      if (chapter == null || manga == null || manga.itemType != kind) continue;
+      if (chapter == null || manga == null) continue;
+      if (!kinds.contains(manga.itemType)) continue;
       any = true;
       if (without.contains(row.id) || !filters.keeps(manga, chapter)) continue;
       if (lines.length == count) return (lines: lines, more: true, any: true);
@@ -58,10 +59,11 @@ HistoryFeed readHistory(
   }
 }
 
-Set<String> historySources(ItemType kind) => {
-  for (final manga
-      in mangaRepository
-          .getAllByIds(historyRepository.mangaIdsByItemType(kind).toList())
-          .nonNulls)
-    if (manga.source?.isNotEmpty ?? false) manga.source!,
+Set<String> historySources(List<ItemType> kinds) => {
+  for (final kind in kinds)
+    for (final manga
+        in mangaRepository
+            .getAllByIds(historyRepository.mangaIdsByItemType(kind).toList())
+            .nonNulls)
+      if (manga.source?.isNotEmpty ?? false) manga.source!,
 };

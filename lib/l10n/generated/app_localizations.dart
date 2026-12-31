@@ -463,14 +463,26 @@ abstract class AppLocalizations {
   /// No description provided for @remove_history_msg.
   ///
   /// In en, this message translates to:
-  /// **'Remove the history of the {tab} tab? The other tabs keep theirs.'**
+  /// **'Remove the whole history of {tab}? It empties Continue there too. The other kinds keep theirs.'**
   String remove_history_msg(String tab);
+
+  /// No description provided for @remove_all_history_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the whole history? It empties Continue in the Library too.'**
+  String get remove_all_history_msg;
 
   /// No description provided for @remove_updates_msg.
   ///
   /// In en, this message translates to:
-  /// **'Remove the updates of the {tab} tab? The other tabs keep theirs.'**
+  /// **'Remove all updates of {tab}? Those of the other kinds stay.'**
   String remove_updates_msg(String tab);
+
+  /// No description provided for @remove_all_updates_msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove everything from Updates? The chapters themselves and your downloads stay.'**
+  String get remove_all_updates_msg;
 
   /// No description provided for @ok.
   ///
@@ -5038,6 +5050,24 @@ abstract class AppLocalizations {
   /// **'Mark {range} as watched'**
   String mark_range_as_watched(String range);
 
+  /// No description provided for @mark_named_as_read.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {name} as read'**
+  String mark_named_as_read(String name);
+
+  /// No description provided for @mark_named_as_watched.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {name} as watched'**
+  String mark_named_as_watched(String name);
+
+  /// No description provided for @mark_named_as_heard.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {name} as heard'**
+  String mark_named_as_heard(String name);
+
   /// No description provided for @tracker_unlink.
   ///
   /// In en, this message translates to:
@@ -6152,6 +6182,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Updating the library'**
   String get background_updating_library;
+
+  /// No description provided for @updating_name.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating {name}'**
+  String updating_name(String name);
+
+  /// No description provided for @updating_without_category.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating titles without a category'**
+  String get updating_without_category;
+
+  /// No description provided for @nothing_to_update.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here to update'**
+  String get nothing_to_update;
 
   /// No description provided for @background_restoring.
   ///
@@ -9057,6 +9105,18 @@ abstract class AppLocalizations {
   /// **'Continue'**
   String get continue_reading;
 
+  /// No description provided for @see_all.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get see_all;
+
+  /// No description provided for @no_category.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get no_category;
+
   /// No description provided for @show_continue_shelf.
   ///
   /// In en, this message translates to:
@@ -9222,8 +9282,20 @@ abstract class AppLocalizations {
   /// No description provided for @history_lines_removed.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Removed from history} other{{count} removed from history}}'**
+  /// **'{count, plural, =1{Removed from History and Continue} other{{count} removed from History and Continue}}'**
   String history_lines_removed(int count);
+
+  /// No description provided for @percent_read.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% read'**
+  String percent_read(int percent);
+
+  /// No description provided for @title_finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get title_finished;
 
   /// No description provided for @view.
   ///
@@ -10874,47 +10946,35 @@ abstract class AppLocalizations {
   /// **'Sync hasn\'t worked since {date}'**
   String history_sync_trouble(String date);
 
-  /// No description provided for @history_line.
-  ///
-  /// In en, this message translates to:
-  /// **'{chapter}, {progress}'**
-  String history_line(String chapter, String progress);
-
   /// No description provided for @history_line_page.
   ///
   /// In en, this message translates to:
-  /// **'{chapter}, page {page}'**
+  /// **'{chapter} · page {page}'**
   String history_line_page(String chapter, int page);
 
   /// No description provided for @history_line_page_of.
   ///
   /// In en, this message translates to:
-  /// **'{chapter}, page {page} of {total}'**
+  /// **'{chapter} · page {page} of {total}'**
   String history_line_page_of(String chapter, int page, int total);
 
   /// No description provided for @history_line_read.
   ///
   /// In en, this message translates to:
-  /// **'{chapter}, read'**
+  /// **'{chapter} · read'**
   String history_line_read(String chapter);
 
   /// No description provided for @history_line_watched.
   ///
   /// In en, this message translates to:
-  /// **'{chapter}, watched'**
+  /// **'{chapter} · watched'**
   String history_line_watched(String chapter);
 
   /// No description provided for @history_line_heard.
   ///
   /// In en, this message translates to:
-  /// **'{chapter}, heard'**
+  /// **'{chapter} · heard'**
   String history_line_heard(String chapter);
-
-  /// No description provided for @history_line_next.
-  ///
-  /// In en, this message translates to:
-  /// **'{chapter}, next: {next}'**
-  String history_line_next(String chapter, String next);
 
   /// No description provided for @n_new.
   ///
@@ -11023,6 +11083,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'around this day'**
   String get around_this_day;
+
+  /// No description provided for @about_time.
+  ///
+  /// In en, this message translates to:
+  /// **'about {time}'**
+  String about_time(String time);
+
+  /// No description provided for @usually_on.
+  ///
+  /// In en, this message translates to:
+  /// **'usually on {weekday}s'**
+  String usually_on(String weekday);
 
   /// No description provided for @last_on.
   ///
@@ -14450,17 +14522,29 @@ abstract class AppLocalizations {
   /// **'Nothing in this category yet'**
   String get empty_category;
 
-  /// No description provided for @empty_category_hint.
-  ///
-  /// In en, this message translates to:
-  /// **'Hold a title in the library to select it, then set its categories.'**
-  String get empty_category_hint;
-
   /// No description provided for @library_update_found.
   ///
   /// In en, this message translates to:
   /// **'{chapters, plural, =0{No new chapters} =1{1 new chapter} other{{chapters} new chapters in {titles, plural, =1{1 title} other{{titles} titles}}}}'**
   String library_update_found(int chapters, int titles);
+
+  /// No description provided for @add_titles.
+  ///
+  /// In en, this message translates to:
+  /// **'Add titles'**
+  String get add_titles;
+
+  /// No description provided for @add_titles_to.
+  ///
+  /// In en, this message translates to:
+  /// **'Add titles to {name}'**
+  String add_titles_to(String name);
+
+  /// No description provided for @add_n_titles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 title} other{Add {count} titles}}'**
+  String add_n_titles(int count);
 
   /// No description provided for @library_update_found_episodes.
   ///
@@ -17350,6 +17434,30 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Removed from Updates} other{{count} removed from Updates}}'**
   String updates_removed(int count);
 
+  /// No description provided for @new_updates.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get new_updates;
+
+  /// No description provided for @n_more_titles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more title} other{{count} more titles}}'**
+  String n_more_titles(int count);
+
+  /// No description provided for @clear_new.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get clear_new;
+
+  /// No description provided for @n_cleared.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} cleared'**
+  String n_cleared(int count);
+
   /// No description provided for @not_checked_yet.
   ///
   /// In en, this message translates to:
@@ -17553,6 +17661,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset filters'**
   String get reset_filters;
+
+  /// No description provided for @turn_off_downloaded_only.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off Downloaded only'**
+  String get turn_off_downloaded_only;
 
   /// No description provided for @pages_left_short.
   ///

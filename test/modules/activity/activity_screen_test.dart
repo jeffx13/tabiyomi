@@ -24,11 +24,12 @@ import 'package:mangayomi/modules/history/history_feed.dart';
 import 'package:mangayomi/modules/history/history_tab.dart';
 import 'package:mangayomi/modules/history/providers/isar_providers.dart';
 import 'package:mangayomi/modules/main_view/current_kind.dart';
-import 'package:mangayomi/modules/main_view/widgets/kind_titles.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
+import 'package:mangayomi/modules/updates/providers/new_updates_provider.dart';
 import 'package:mangayomi/modules/updates/updates_tab.dart';
 import 'package:mangayomi/providers/installed_sources_provider.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
+import 'package:mangayomi/providers/show_updates_badge_state_provider.dart';
 import 'package:mangayomi/repositories/history_repository.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/sync_server.dart';
@@ -104,21 +105,23 @@ void main() {
         _read(db, manga, 1, i);
       }
     });
-    final first = readHistory(ItemType.manga);
+    final first = readHistory(const [ItemType.manga]);
     expect(first.lines, hasLength(historyPageSize));
     expect(first.lines.first.manga.name, 'Series 1');
     expect(first.more, isTrue);
-    final all = readHistory(ItemType.manga, count: 2 * historyPageSize);
+    final all = readHistory(const [ItemType.manga], count: 2 * historyPageSize);
     expect(all.lines, hasLength(historyPageSize + 50));
     expect(all.more, isFalse);
-    expect(readHistory(ItemType.manga, search: 'es 150').lines, hasLength(1));
+    expect(
+      readHistory(const [ItemType.manga], search: 'es 150').lines,
+      hasLength(1),
+    );
     db.writeTxnSync(
       () => db.mangas.putSync(db.mangas.getSync(150)!..source = 'Last'),
     );
-    final kept = readHistory(
+    final kept = readHistory(const [
       ItemType.manga,
-      filters: const HistoryFilters(sources: {'Last'}),
-    );
+    ], filters: const HistoryFilters(sources: {'Last'}));
     expect(kept.lines.single.manga.name, 'Series 150');
     expect(kept.more, isFalse);
     await db.close(deleteFromDisk: true);
@@ -168,33 +171,110 @@ void main() {
     await db.close(deleteFromDisk: true);
   });
 
-  test('the news decide which kind Updates opens on', () async {
-    void found(int id, ItemType kind, int date) {
-      final manga = testManga(id: id, name: 'Series $id', itemType: kind);
+  testWidgets('what is new stands on top, of every kind, until it was looked '
+      'at', (tester) async {
+    void found(int id, String name, ItemType kind, int chapters, int ago) {
+      final manga = testManga(id: id, name: name, itemType: kind);
       db.mangas.putSync(manga);
-      _chapters(db, manga, 1, 1);
-      db.updates.putSync(
-        Update(mangaId: id, chapterName: 'Chapter 1', date: '$date')
-          ..chapter.value = db.chapters.getSync(id * 1000 + 1),
-      );
+      _chapters(db, manga, 1, chapters);
+      for (var n = 1; n <= chapters; n++) {
+        db.updates.putSync(
+          Update(
+            mangaId: id,
+            chapterName: 'Chapter $n',
+            date: '${_now - ago - n}',
+          )..chapter.value = db.chapters.getSync(id * 1000 + n),
+        );
+      }
     }
 
+    const hour = 3600000;
     db.writeTxnSync(() {
-      found(1, ItemType.manga, 100);
-      found(2, ItemType.anime, 300);
+      db.settings.putSync(Settings()..updatesLastSeenAt = _now - 9 * hour);
+      found(1, 'Known', ItemType.manga, 2, 200 * hour);
+      found(2, 'Show', ItemType.anime, 1, hour);
+      found(3, 'Book', ItemType.novel, 3, 2 * hour);
+      db.chapters.putSync(db.chapters.getSync(3001)!..isRead = true);
     });
-    const kinds = ItemType.values;
-    expect(kindWithNews(kinds, ItemType.manga, 200), ItemType.anime);
-    expect(kindWithNews(kinds, ItemType.manga, 50), ItemType.manga);
-    expect(kindWithNews(kinds, ItemType.novel, 400), ItemType.novel);
-    await db.close(deleteFromDisk: true);
+    useScreen(tester, const Size(400, 860));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          routerCurrentLocationStateProvider.overrideWith(_Location.new),
+        ],
+        child: testApp(
+          navigatorKey: navigatorKey,
+          const ActivityScreen(part: ActivityPart.updates),
+        ),
+      ),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ActivityScreen)),
+    );
+    final location = container.read(
+      routerCurrentLocationStateProvider.notifier,
+    ) as _Location;
+    container.listen(updatesBadgeProvider, (_, _) {});
+    int news() => container.read(updatesBadgeProvider);
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+
+    container.read(activityKindProvider.notifier).show(ItemType.manga);
+    location.go('/updates');
+    await pumpUntil(
+      tester,
+      () => find.text('Book').evaluate().isNotEmpty,
+      what: 'every kind',
+    );
+    expect(container.read(activityKindProvider), isNull);
+    expect(top('NEW'), lessThan(top('Show')));
+    expect(top('Show'), lessThan(top('Book')));
+    expect(top('Book'), lessThan(top('Known')));
+    expect(find.text('Novel · 2 new · next: Chapter 2'), findsOneWidget);
+    expect(find.text('Manga · 2 unread · next: Chapter 1'), findsOneWidget);
+    expect(news(), 3);
+
+    location.go('/manga-reader/detail');
+    await _rest(tester);
+    location.go('/updates');
+    await _rest(tester);
+    expect(news(), 3);
+
+    await tester.tap(find.text('Clear all'));
+    await _rest(tester);
+    expect(news(), 0);
+    expect(find.text('NEW'), findsNothing);
+    expect(find.text('Novel · 2 unread · next: Chapter 2'), findsOneWidget);
+    await tester.tap(find.text('Undo').hitTestable());
+    await _rest(tester);
+    expect(news(), 3);
+    expect(find.text('NEW'), findsOneWidget);
+
+    container.read(showUpdatesBadgeStateProvider.notifier).set(false);
+    await _rest(tester);
+    expect(news(), 0);
+    await tester.tap(find.text('Clear all'));
+    await _rest(tester);
+    expect(find.text('3 cleared'), findsOneWidget);
+    await tester.tap(find.text('Undo').hitTestable());
+    await _rest(tester);
+    container.read(showUpdatesBadgeStateProvider.notifier).set(true);
+    await _rest(tester);
+    expect(news(), 3);
+
+    location.go('/MangaLibrary');
+    await _rest(tester);
+    expect(news(), 0);
+    expect(db.chapters.getSync(2001)!.isRead, isFalse);
+    await unmountAndClose(tester, db);
   });
 
-  testWidgets('news turn Activity alone, a pick is shared', (tester) async {
+  testWidgets('back from the page beside it, Updates has nothing new', (
+    tester,
+  ) async {
     db.writeTxnSync(() {
-      final anime = testManga(id: 1, name: 'Show', itemType: ItemType.anime);
-      db.mangas.putSync(anime);
-      _chapters(db, anime, 1, 1);
+      final manga = testManga(id: 1, name: 'Series');
+      db.mangas.putSync(manga);
+      _chapters(db, manga, 1, 1);
       db.updates.putSync(
         Update(mangaId: 1, chapterName: 'Chapter 1', date: '$_now')
           ..chapter.value = db.chapters.getSync(1001),
@@ -208,20 +288,92 @@ void main() {
         ),
       ),
     );
-    ItemType shown() =>
-        tester.widget<KindTitles>(find.byType(KindTitles)).selected;
-    await pumpUntil(tester, () => shown() == ItemType.anime, what: 'the news');
+    final news = find.text('NEW');
+    await pumpUntil(tester, () => news.evaluate().isNotEmpty, what: 'New');
+    await tester.tap(find.text('History'));
+    await tester.pump();
+    expect(news, findsOneWidget, reason: 'still in sight');
+    await _rest(tester);
+    await tester.tap(find.text('Updates'));
+    await _rest(tester);
+    expect(find.text('Series'), findsOneWidget);
+    expect(news, findsNothing);
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('one kind, or what is unfinished, narrows History', (
+    tester,
+  ) async {
+    db.writeTxnSync(() {
+      for (final (id, name, kind) in [
+        (1, 'Comic', ItemType.manga),
+        (2, 'Show', ItemType.anime),
+      ]) {
+        final manga = testManga(id: id, name: name, itemType: kind);
+        db.mangas.putSync(manga);
+        _chapters(db, manga, 1, 1, unread: id == 1 ? 2 : 0);
+        _read(db, manga, 1, id);
+      }
+    });
+    useScreen(tester, const Size(400, 860));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: testApp(
+          const ActivityScreen(part: ActivityPart.history, pushed: true),
+        ),
+      ),
+    );
+    bool shown(String name) => find.text(name).evaluate().isNotEmpty;
+    Future<void> tap(String chip) async {
+      await tester.ensureVisible(find.text(chip));
+      await tester.pump();
+      await tester.tap(find.text(chip));
+    }
+
     final container = ProviderScope.containerOf(
       tester.element(find.byType(ActivityScreen)),
     );
-    expect(container.read(currentKindProvider), ItemType.manga);
+    await pumpUntil(tester, () => shown('Comic') && shown('Show'));
 
-    await tester.ensureVisible(find.text('Novel'));
-    await tester.pump();
-    await tester.tap(find.text('Novel'));
-    await tester.pump();
-    expect(container.read(currentKindProvider), ItemType.novel);
-    expect(shown(), ItemType.novel);
+    await tap('Unfinished');
+    await pumpUntil(tester, () => !shown('Comic'), what: 'the finished one');
+    expect(shown('Show'), isTrue);
+    await tap('Unfinished');
+    await pumpUntil(tester, () => shown('Comic'));
+
+    await tap('Manga');
+    await pumpUntil(tester, () => !shown('Show'), what: 'the other kind');
+    container.read(currentKindProvider.notifier).set(ItemType.novel);
+    await _rest(tester);
+    expect(container.read(activityKindProvider), ItemType.manga);
+    expect(shown('Comic'), isTrue);
+    await tap('Manga');
+    await pumpUntil(tester, () => shown('Show'), what: 'all kinds');
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('Updates over a page that is no tab was looked at once closed', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const Scaffold()),
+        GoRoute(
+          path: '/updates',
+          builder: (_, _) =>
+              const ActivityScreen(part: ActivityPart.updates, pushed: true),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(ProviderScope(child: testRouterApp(router)));
+    int seen() => db.settings.getSync(227)?.updatesLastSeenAt ?? 0;
+    unawaited(router.push('/updates'));
+    await pumpFrames(tester, 30);
+    expect(seen(), 0);
+    await tester.binding.handlePopRoute();
+    await _rest(tester);
+    expect(seen(), greaterThan(0));
     await unmountAndClose(tester, db);
   });
 
@@ -270,7 +422,7 @@ void main() {
       ProviderScope(
         child: testApp(
           const Scaffold(
-            body: HistoryTab(itemType: ItemType.manga, query: ''),
+            body: HistoryTab(kinds: [ItemType.manga], query: ''),
           ),
         ),
       ),
@@ -310,7 +462,7 @@ void main() {
         ),
       ),
     );
-    final line = find.text('Chapter 1, next: Chapter 2');
+    final line = find.text('Manga · next: Chapter 2');
     await pumpUntil(tester, () => line.evaluate().isNotEmpty, what: 'the line');
 
     final remove = find.byTooltip('Remove').hitTestable();
@@ -336,10 +488,8 @@ void main() {
     ProviderScope.containerOf(tester.element(find.byType(ActivityScreen)))
         .read(hideItemsStateProvider.notifier)
         .set(['/MangaLibrary']);
-    List<ItemType> titles() =>
-        tester.widget<KindTitles>(find.byType(KindTitles)).kinds;
-    await pumpUntil(tester, () => titles().length == 2, what: 'two kinds');
-    expect(line, findsNothing);
+    await pumpUntil(tester, () => line.evaluate().isEmpty, what: 'its kind');
+    expect(find.widgetWithText(ChoiceChip, 'Manga'), findsNothing);
 
     ProviderScope.containerOf(tester.element(find.byType(ActivityScreen)))
         .read(currentKindProvider.notifier)
@@ -347,6 +497,8 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
 
+    await tester.ensureVisible(find.text('Upcoming'));
+    await tester.pump();
     await tester.tap(find.text('Upcoming'));
     await pumpUntil(
       tester,
@@ -370,7 +522,7 @@ void main() {
       ProviderScope(
         child: testApp(
           const Scaffold(
-            body: HistoryTab(itemType: ItemType.manga, query: ''),
+            body: HistoryTab(kinds: [ItemType.manga], query: ''),
           ),
         ),
       ),
@@ -386,7 +538,7 @@ void main() {
     });
     await pumpUntil(
       tester,
-      () => find.text('Chapter 1, next: Chapter 2').evaluate().isNotEmpty,
+      () => find.text('next: Chapter 2').evaluate().isNotEmpty,
       what: 'the new chapter',
     );
     await unmountAndClose(tester, db);
@@ -406,7 +558,7 @@ void main() {
         child: testApp(
           navigatorKey: navigatorKey,
           const Scaffold(
-            body: HistoryTab(itemType: ItemType.manga, query: ''),
+            body: HistoryTab(kinds: [ItemType.manga], query: ''),
           ),
         ),
       ),
@@ -447,7 +599,7 @@ void main() {
         child: testApp(
           navigatorKey: navigatorKey,
           const Scaffold(
-            body: HistoryTab(itemType: ItemType.manga, query: ''),
+            body: HistoryTab(kinds: [ItemType.manga], query: ''),
           ),
         ),
       ),
@@ -464,7 +616,7 @@ void main() {
     await pumpUntil(tester, () => line(1).evaluate().isNotEmpty);
     await remove(1);
     await remove(2);
-    expect(find.text('2 removed from history'), findsOneWidget);
+    expect(find.text('2 removed from History and Continue'), findsOneWidget);
     await tester.tap(find.text('Undo').hitTestable());
     await pumpUntil(tester, () => line(1).evaluate().isNotEmpty);
     expect(line(2), findsOneWidget);
@@ -492,7 +644,7 @@ void main() {
         child: testApp(
           navigatorKey: navigatorKey,
           const Scaffold(
-            body: HistoryTab(itemType: ItemType.manga, query: ''),
+            body: HistoryTab(kinds: [ItemType.manga], query: ''),
           ),
         ),
       ),
@@ -550,14 +702,78 @@ void main() {
     await tester.pumpAndSettle();
     expect(first, findsNothing);
 
+    await tester.ensureVisible(find.text('Upcoming'));
+    await tester.pump();
     await tester.tap(find.text('Upcoming'));
     await tester.pump(const Duration(seconds: 1));
     final page = tester.element(find.byType(ActivityScreen));
     final clock = PrimaryScrollController.of(page);
     if (clock.hasClients) clock.jumpTo(0);
+    await tester.ensureVisible(find.text('History'));
+    await tester.pump();
     await tester.tap(find.text('History'));
     await tester.pump(const Duration(seconds: 1));
     expect(first, findsNothing);
+    await unmountAndClose(tester, db);
+  });
+
+  testWidgets('back from another tab, Updates has nothing new', (tester) async {
+    db.writeTxnSync(() {
+      final manga = testManga(id: 1, name: 'Series');
+      db.mangas.putSync(manga);
+      _chapters(db, manga, 1, 1);
+      db.updates.putSync(
+        Update(mangaId: 1, chapterName: 'Chapter 1', date: '$_now')
+          ..chapter.value = db.chapters.getSync(1001),
+      );
+    });
+    final shown = ValueNotifier(true);
+    useScreen(tester, const Size(400, 860));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          routerCurrentLocationStateProvider.overrideWith(_Location.new),
+        ],
+        child: testApp(
+          ValueListenableBuilder(
+            valueListenable: shown,
+            builder: (context, enabled, child) =>
+                TickerMode(enabled: enabled, child: child!),
+            child: const ActivityScreen(part: ActivityPart.updates),
+          ),
+        ),
+      ),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ActivityScreen)),
+    );
+    final location = container.read(
+      routerCurrentLocationStateProvider.notifier,
+    ) as _Location;
+    final news = find.text('NEW');
+    location.go('/updates');
+    await pumpUntil(tester, () => news.evaluate().isNotEmpty, what: 'New');
+    shown.value = false;
+    await tester.pump();
+    location.go('/MangaLibrary');
+    await _rest(tester);
+    shown.value = true;
+    location.go('/updates');
+    await _rest(tester);
+    expect(find.text('Series'), findsOneWidget);
+    expect(news, findsNothing);
+
+    container.read(activityKindProvider.notifier).show(ItemType.anime);
+    container.read(hideItemsStateProvider.notifier).set(['/AnimeLibrary']);
+    await _rest(tester);
+    await tester.tap(find.byIcon(Symbols.more_vert_rounded));
+    await _rest(tester);
+    await tester.tap(find.text('Remove everything'));
+    await _rest(tester);
+    expect(
+      find.textContaining('Remove everything from Updates?'),
+      findsOneWidget,
+    );
     await unmountAndClose(tester, db);
   });
 
@@ -583,7 +799,7 @@ void main() {
               builder: (context, enabled, child) =>
                   TickerMode(enabled: enabled, child: child!),
               child: UpdateTab(
-                itemType: ItemType.manga,
+                kinds: const [ItemType.manga],
                 query: '',
                 onRefresh: () {},
               ),
@@ -652,11 +868,11 @@ void main() {
             body: Column(
               children: [
                 const Expanded(
-                  child: HistoryTab(itemType: ItemType.manga, query: ''),
+                  child: HistoryTab(kinds: [ItemType.manga], query: ''),
                 ),
                 Expanded(
                   child: UpdateTab(
-                    itemType: ItemType.manga,
+                    kinds: const [ItemType.manga],
                     query: '',
                     onRefresh: () {},
                   ),
@@ -676,14 +892,14 @@ void main() {
           find.textContaining(updates).evaluate().isNotEmpty,
       what: '$history and $updates',
     );
-    await both('Chapter 1, read', 'Chapter 4');
+    await both('Chapter 1 · read', 'Chapter 4');
     downloaded(3);
-    await both('Chapter 1, next: Chapter 3', 'Chapter 4 · next: Chapter 3');
+    await both('next: Chapter 3', 'Chapter 4 · next: Chapter 3');
     downloaded(2);
-    await both('Chapter 1, next: Chapter 2', 'Chapter 4 · next: Chapter 2');
+    await both('next: Chapter 2', 'Chapter 4 · next: Chapter 2');
 
     await whilePumping(tester, () => db.writeTxn(() => db.downloads.clear()));
-    await both('Chapter 1, read', 'Chapter 4');
+    await both('Chapter 1 · read', 'Chapter 4');
     await tester.longPress(find.text('Series').first);
     await tester.pumpAndSettle();
     final tab = tester.state(find.byType(HistoryTab)) as ActivitySelection;
@@ -757,7 +973,7 @@ void main() {
         overrides: [syncServerProvider(syncId: 1).overrideWith(() => server)],
         child: testApp(
           const Scaffold(
-            body: HistoryTab(itemType: ItemType.manga, query: ''),
+            body: HistoryTab(kinds: [ItemType.manga], query: ''),
           ),
         ),
       ),

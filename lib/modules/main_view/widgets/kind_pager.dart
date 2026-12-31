@@ -10,24 +10,26 @@ import 'package:mangayomi/modules/widgets/still_while_hidden.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-typedef KindTab = ({ItemType kind, Object tab});
+typedef KindTab = PagerTab<ItemType>;
+
+typedef PagerTab<K> = ({K kind, Object tab});
 
 enum KindTurning { round, withinKind, off }
 
-class KindPagerPosition extends ChangeNotifier {
+class KindPagerPosition<K extends Object> extends ChangeNotifier {
   KindPagerPosition(this._here);
 
-  KindTab _here;
-  KindTab? _beside;
+  PagerTab<K> _here;
+  PagerTab<K>? _beside;
   double _moved = 0;
 
-  double shareOf(ItemType kind) {
+  double shareOf(K kind) {
     final gone = _beside == null ? 0.0 : _moved.abs().clamp(0.0, 1.0);
     return (_here.kind == kind ? 1 - gone : 0) +
         (_beside?.kind == kind ? gone : 0);
   }
 
-  void _set(KindTab here, KindTab? beside, double moved) {
+  void _set(PagerTab<K> here, PagerTab<K>? beside, double moved) {
     if (_here == here && _beside == beside && _moved == moved) return;
     _here = here;
     _beside = beside;
@@ -36,7 +38,7 @@ class KindPagerPosition extends ChangeNotifier {
   }
 }
 
-class KindPager extends StatefulWidget {
+class KindPager<K extends Object> extends StatefulWidget {
   const KindPager({
     super.key,
     required this.position,
@@ -46,6 +48,7 @@ class KindPager extends StatefulWidget {
     required this.onTurned,
     required this.words,
     this.after,
+    this.above,
     required this.page,
     this.given,
     this.ahead,
@@ -53,36 +56,39 @@ class KindPager extends StatefulWidget {
     this.keep = 9,
   });
 
-  final KindPagerPosition position;
+  final KindPagerPosition<K> position;
 
-  final Map<ItemType, List<Object>> tabs;
+  final Map<K, List<Object>> tabs;
 
-  final KindTab shown;
+  final PagerTab<K> shown;
 
-  final Object Function(ItemType kind) tabOf;
+  final Object Function(K kind) tabOf;
 
-  final ValueChanged<KindTab> onTurned;
+  final ValueChanged<PagerTab<K>> onTurned;
 
-  final List<Widget>? Function(ItemType kind) words;
+  final List<Widget>? Function(K kind) words;
 
-  final Widget Function(ItemType kind)? after;
-  final Widget Function(KindTab page) page;
+  final Widget Function(K kind)? after;
 
-  final Object? Function(KindTab page)? given;
+  final Widget Function(K kind)? above;
+  final Widget Function(PagerTab<K> page) page;
 
-  final bool Function(KindTab page)? ahead;
+  final Object? Function(PagerTab<K> page)? given;
+
+  final bool Function(PagerTab<K> page)? ahead;
   final KindTurning turning;
 
   final int keep;
 
   @override
-  State<KindPager> createState() => _KindPagerState();
+  State<KindPager<K>> createState() => _KindPagerState<K>();
 }
 
-class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
-  late KindTab _here = widget.shown;
+class _KindPagerState<K extends Object> extends State<KindPager<K>>
+    with TickerProviderStateMixin {
+  late PagerTab<K> _here = widget.shown;
 
-  KindTab? _beside;
+  PagerTab<K>? _beside;
 
   late final _moved = AnimationController.unbounded(vsync: this)
     ..addListener(_follow)
@@ -90,10 +96,10 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
       if (status == AnimationStatus.completed) _rest();
     });
 
-  final _pages = <KindTab, ({Object? given, Widget child})>{};
+  final _pages = <PagerTab<K>, ({Object? given, Widget child})>{};
 
-  final _awake = <KindTab>{};
-  final _tabs = <ItemType, TabController>{};
+  final _awake = <PagerTab<K>>{};
+  final _tabs = <K, TabController>{};
 
   final _aside = ScrollController();
 
@@ -121,7 +127,7 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
   }
 
   @override
-  void didUpdateWidget(KindPager oldWidget) {
+  void didUpdateWidget(KindPager<K> oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.shown != oldWidget.shown && widget.shown != _here) {
       _go(widget.shown);
@@ -145,15 +151,15 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  List<KindTab> get _line => [
+  List<PagerTab<K>> get _line => [
     for (final MapEntry(key: kind, value: tabs) in widget.tabs.entries)
       for (final tab in tabs) (kind: kind, tab: tab),
   ];
 
-  KindTab? _next(int way, {required bool kind}) {
+  PagerTab<K>? _next(int way, {required bool kind}) {
     final round = widget.turning == KindTurning.round;
     final line = switch (widget.turning) {
-      KindTurning.off => const <KindTab>[],
+      KindTurning.off => <PagerTab<K>>[],
       KindTurning.withinKind => [
         if (!kind)
           for (final page in _line)
@@ -172,7 +178,7 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
     return line[next];
   }
 
-  Set<KindTab> get _neighbors {
+  Set<PagerTab<K>> get _neighbors {
     final tabs = widget.tabs[_here.kind] ?? const [];
     return {
       ?_next(1, kind: false),
@@ -184,7 +190,7 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
     };
   }
 
-  int _indexOf(KindTab page) =>
+  int _indexOf(PagerTab<K> page) =>
       (widget.tabs[page.kind] ?? const []).indexOf(page.tab);
 
   void _follow() {
@@ -205,7 +211,7 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
     }
   }
 
-  void _point(KindTab page, {required bool slide}) {
+  void _point(PagerTab<K> page, {required bool slide}) {
     final tabs = _tabs[page.kind];
     final index = _indexOf(page);
     if (tabs == null || index < 0 || index >= tabs.length) return;
@@ -216,7 +222,7 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
     }
   }
 
-  void _go(KindTab to) {
+  void _go(PagerTab<K> to) {
     final from = _here;
     final line = _line;
     final way = line.indexOf(to) > line.indexOf(from) ? 1 : -1;
@@ -263,7 +269,7 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
     });
   }
 
-  void _build(KindTab page) {
+  void _build(PagerTab<K> page) {
     final given = widget.given?.call(page);
     final built = _pages.remove(page);
     _pages[page] = built != null && widget.given != null && built.given == given
@@ -356,7 +362,7 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
       ..velocityTrackerBuilder = behavior.velocityTrackerBuilder(context);
   }
 
-  TabController _tabsOf(ItemType kind) {
+  TabController _tabsOf(K kind) {
     final count = widget.tabs[kind]!.length;
     final kept = _tabs[kind];
     if (kept != null && kept.length == count) return kept;
@@ -373,7 +379,7 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
     );
   }
 
-  Widget _row(ItemType kind) {
+  Widget _row(K kind) {
     final words = widget.words(kind);
     if (words == null) return const SizedBox.shrink();
     final after = widget.after;
@@ -399,6 +405,25 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
     return OffWhileSelecting(
       selecting: widget.turning == KindTurning.off,
       child: Align(alignment: AlignmentDirectional.centerStart, child: row),
+    );
+  }
+
+  Widget _under(
+    K kind, {
+    required bool shown,
+    required bool awake,
+    required Widget child,
+  }) {
+    final above = widget.above;
+    if (above == null) return child;
+    return NestedScrollView(
+      controller: shown ? null : _aside,
+      headerSliverBuilder: (_, _) => [
+        SliverToBoxAdapter(
+          child: _Kept(shown: shown, awake: awake, child: above(kind)),
+        ),
+      ],
+      body: child,
     );
   }
 
@@ -449,34 +474,38 @@ class _KindPagerState extends State<KindPager> with TickerProviderStateMixin {
                   side: side,
                   beside: kind != here.kind,
                   inSight: kind == here.kind || kind == beside?.kind,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _row(kind),
-                      Expanded(
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            for (final MapEntry(key: page, value: built)
-                                in _pages.entries)
-                              if (page.kind == kind)
-                                _Place(
-                                  key: ValueKey(page.tab),
-                                  moved: crosses ? null : _moved,
-                                  side: side,
-                                  beside: page != here,
-                                  inSight: page == here || page == beside,
-                                  child: _Kept(
-                                    shown: page == here,
-                                    awake: _awake.contains(page),
-                                    aside: _aside,
-                                    child: built.child,
+                  child: _under(
+                    kind,
+                    shown: kind == here.kind,
+                    awake: _awake.any((page) => page.kind == kind),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _row(kind),
+                        Expanded(
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              for (final MapEntry(key: page, value: built)
+                                  in _pages.entries)
+                                if (page.kind == kind)
+                                  _Place(
+                                    key: ValueKey(page.tab),
+                                    moved: crosses ? null : _moved,
+                                    side: side,
+                                    beside: page != here,
+                                    inSight: page == here || page == beside,
+                                    child: _Kept(
+                                      shown: page == here,
+                                      awake: _awake.contains(page),
+                                      child: built.child,
+                                    ),
                                   ),
-                                ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
           ],
@@ -632,34 +661,56 @@ class _Place extends StatelessWidget {
   }
 }
 
-class _Kept extends StatelessWidget {
-  const _Kept({
-    required this.shown,
-    required this.awake,
-    required this.aside,
-    required this.child,
-  });
+class _Kept extends StatefulWidget {
+  const _Kept({required this.shown, required this.awake, required this.child});
 
   final bool shown;
   final bool awake;
-  final ScrollController aside;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => TickerMode(
-    enabled: awake,
-    // Only the visible page gets Heroes, a title can be on two pages
-    child: HeroMode(
-      enabled: shown,
-      child: ExcludeFocus(
-        excluding: !shown,
-        child: PrimaryScrollController(
-          controller:
-              (shown ? PrimaryScrollController.maybeOf(context) : null) ??
-              aside,
-          child: StillWhileHidden(child: child),
+  State<_Kept> createState() => _KeptState();
+}
+
+class _KeptState extends State<_Kept> {
+  final _aside = _Aside();
+
+  @override
+  void dispose() {
+    _aside.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = _aside.like = PrimaryScrollController.maybeOf(context);
+    return TickerMode(
+      enabled: widget.awake,
+      // Only the visible page gets Heroes, a title can be on two pages
+      child: HeroMode(
+        enabled: widget.shown,
+        child: ExcludeFocus(
+          excluding: !widget.shown,
+          child: PrimaryScrollController(
+            controller: (widget.shown ? primary : null) ?? _aside,
+            child: StillWhileHidden(child: widget.child),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+class _Aside extends ScrollController {
+  /// NestedScrollView only takes positions its own controller made
+  ScrollController? like;
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) =>
+      like?.createScrollPosition(physics, context, oldPosition) ??
+      super.createScrollPosition(physics, context, oldPosition);
 }

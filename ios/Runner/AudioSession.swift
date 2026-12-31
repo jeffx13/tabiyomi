@@ -16,7 +16,6 @@ final class AudioSession {
   func apply(endingDuck: Bool = false) {
     let session = AVAudioSession.sharedInstance()
     let recording = recordingOn, spoken = spokenAudioOn, video = videoOn
-    if OtherSound.shared.beside, !recording, spoken || video { return }
     mixing = false
     guard recording || spoken || video || volumeKeysOn else {
       guard let (category, mode, options) = sessionBefore else { return }
@@ -66,19 +65,25 @@ final class AudioSession {
 
   func takeBack() -> Bool {
     guard videoOn || spokenAudioOn else { return true }
-    if mixing { setUp([]) }
-    if activate() {
-      mixing = false
-      return true
-    }
-    return !playBeside()
+    stopMixing()
+    return activate()
   }
 
-  func playBeside() -> Bool {
+  func mix() -> Bool {
     guard videoOn || spokenAudioOn else { return false }
     setUp([.mixWithOthers])
     mixing = true
     return activate()
+  }
+
+  func stopMixing() {
+    guard mixing else { return }
+    mixing = false
+    // Deactivate or the app keeps Control Center
+    if !playing {
+      audioSessionQueue.sync { try? AVAudioSession.sharedInstance().setActive(false) }
+    }
+    setUp([])
   }
 
   private func setUp(_ options: AVAudioSession.CategoryOptions) {
@@ -90,7 +95,13 @@ final class AudioSession {
 
   private func activate() -> Bool {
     audioSessionQueue.sync {
-      (try? AVAudioSession.sharedInstance().setActive(true)) != nil
+      do {
+        try AVAudioSession.sharedInstance().setActive(true)
+        return true
+      } catch {
+        nativeLog.notice("sound: refused \((error as NSError).code, privacy: .public)")
+        return false
+      }
     }
   }
 

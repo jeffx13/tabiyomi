@@ -1,9 +1,11 @@
+import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/updates/update_errors_screen.dart';
 import 'package:mangayomi/modules/widgets/notice_line.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/today_provider.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/library_updater.dart';
@@ -12,18 +14,34 @@ import 'package:mangayomi/utils/date.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-final _checkedAtProvider = StreamProvider.autoDispose.family<int, ItemType>(
-  (ref, kind) => settingsRepository
+final _checkedAtProvider = StreamProvider.autoDispose<List<int>>(
+  (ref) => settingsRepository
       .watch()
-      .map((s) => s.libraryCheckedAt?.elementAtOrNull(kind.index) ?? 0)
-      .distinct(),
+      .map((s) => s.libraryCheckedAt ?? const <int>[])
+      .distinct(const ListEquality<int>().equals),
+);
+
+final _failedKindsProvider = Provider.autoDispose<List<ItemType>>(
+  (ref) => [
+    for (final manga in mangaRepository.getAllByIds([
+      for (final error in ref.watch(updateErrorsProvider)) error.mangaId,
+    ]).nonNulls)
+      manga.itemType,
+  ],
 );
 
 class UpdatesLine extends ConsumerWidget {
-  const UpdatesLine({super.key, required this.kind, required this.onCheck});
+  const UpdatesLine({
+    super.key,
+    required this.kinds,
+    required this.onCheck,
+    this.onlyTrouble = false,
+  });
 
-  final ItemType kind;
+  final List<ItemType> kinds;
   final VoidCallback onCheck;
+
+  final bool onlyTrouble;
 
   String _when(BuildContext context, WidgetRef ref, int at) {
     final l10n = context.l10n;
@@ -68,13 +86,22 @@ class UpdatesLine extends ConsumerWidget {
     );
     ref.watch(minuteProvider);
     final checking = ref.watch(libraryUpdateProvider);
-    final failed = ref.watch(updateErrorsProvider.select((e) => e.length));
-    final at = ref.watch(_checkedAtProvider(kind)).value ?? 0;
+    final failed = ref.watch(_failedKindsProvider).where(kinds.contains).length;
+    if (onlyTrouble && failed == 0) return const SizedBox.shrink();
+    final checked = ref.watch(_checkedAtProvider).value ?? const [];
+    final at = [
+      for (final kind in kinds)
+        if (checked.elementAtOrNull(kind.index) case final at? when at > 0) at,
+    ].minOrNull;
     return NoticeLine(
+      boxed: true,
       said: [
-        Text(
-          checking ? l10n.source_check_asking : _when(context, ref, at),
-          style: quiet,
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s8),
+          child: Text(
+            checking ? l10n.source_check_asking : _when(context, ref, at ?? 0),
+            style: quiet,
+          ),
         ),
         if (failed > 0) ...[
           Text(' · ', style: quiet),

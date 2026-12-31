@@ -10,6 +10,12 @@ import '../../support/test_app.dart';
 
 const _kinds = ItemType.values;
 
+String _name(ItemType kind) => switch (kind) {
+  ItemType.manga => 'Manga',
+  ItemType.anime => 'Anime',
+  ItemType.novel => 'Novel',
+};
+
 const _tabs = <ItemType, List<Object>>{
   ItemType.manga: [1, 2],
   ItemType.anime: [3, 4],
@@ -17,9 +23,14 @@ const _tabs = <ItemType, List<Object>>{
 };
 
 class _Host extends StatefulWidget {
-  const _Host({super.key, this.turning = KindTurning.round});
+  const _Host({
+    super.key,
+    this.turning = KindTurning.round,
+    this.above = false,
+  });
 
   final KindTurning turning;
+  final bool above;
 
   @override
   State<_Host> createState() => _HostState();
@@ -49,8 +60,9 @@ class _HostState extends State<_Host> {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      KindTitles(
+      KindTitles<ItemType>(
         kinds: _kinds,
+        nameOf: _name,
         selected: shown.kind,
         position: position,
         onSelected: open,
@@ -64,6 +76,9 @@ class _HostState extends State<_Host> {
           onTurned: (page) => open(page.kind, page.tab),
           turning: widget.turning,
           ahead: (_) => true,
+          above: widget.above
+              ? (kind) => SizedBox(height: 100, child: Text('over $kind'))
+              : null,
           words: (kind) => tabs[kind]!.length < 2
               ? null
               : [for (final tab in tabs[kind]!) Tab(text: 'tab $tab')],
@@ -125,6 +140,7 @@ void main() {
     KindTurning turning = KindTurning.round,
     Locale locale = const Locale('en'),
     bool reduceMotion = false,
+    bool above = false,
   }) async {
     useScreen(tester, const Size(393, 600));
     await tester.pumpWidget(
@@ -137,7 +153,7 @@ void main() {
                 valueListenable: inSight,
                 builder: (_, enabled, child) =>
                     TickerMode(enabled: enabled, child: child!),
-                child: _Host(key: host, turning: turning),
+                child: _Host(key: host, turning: turning, above: above),
               ),
             ),
           ),
@@ -196,13 +212,55 @@ void main() {
     return (box.localToGlobal(Offset.zero).dx, box.text.style!.color!);
   }
 
+  testWidgets('what stands over the tabs scrolls away, they stay, and each '
+      'page keeps its place', (tester) async {
+    await pump(tester, above: true);
+    await rest(tester);
+    final over = find.text('over ItemType.manga').hitTestable();
+    double tabs() => tester.getTopLeft(find.text('tab 1')).dy;
+    final low = tabs();
+    expect(over, findsOneWidget);
+
+    Future<void> scroll(double by) async {
+      await tester.dragFrom(const Offset(200, 500), Offset(0, by));
+      await tester.pumpAndSettle();
+    }
+
+    await scroll(-400);
+    expect(over, findsNothing);
+    expect(tabs(), low - 100);
+    expect(page(1), findsNothing);
+
+    await tester.tap(find.text('tab 2'));
+    await tester.pumpAndSettle();
+    expect(page(2), findsOneWidget);
+    expect(tabs(), low - 100, reason: 'nothing jumps');
+    await scroll(300);
+    expect(over, findsOneWidget);
+    expect(tabs(), low);
+
+    await tester.tap(find.text('tab 1'));
+    await tester.pumpAndSettle();
+    expect(page(1), findsNothing, reason: 'where it was left');
+    await tester.tap(find.text('tab 2'));
+    await tester.pumpAndSettle();
+    PrimaryScrollController.of(host.currentContext!).jumpTo(0);
+    await tester.tap(find.text('tab 1'));
+    await tester.pumpAndSettle();
+    expect(page(1), findsNothing);
+    await scroll(900);
+    expect(page(1), findsOneWidget);
+    expect(over, findsOneWidget);
+  });
+
   testWidgets('a dot tells of a kind that something waits in, not of the one '
       'shown', (tester) async {
     await tester.pumpWidget(
       testApp(
         Scaffold(
-          body: KindTitles(
+          body: KindTitles<ItemType>(
             kinds: _kinds,
+            nameOf: _name,
             selected: ItemType.manga,
             onSelected: (_) {},
             waiting: const {ItemType.manga: 1, ItemType.novel: 2},
@@ -505,8 +563,9 @@ void main() {
               alignment: Alignment.topLeft,
               child: SizedBox(
                 width: width,
-                child: KindTitles(
+                child: KindTitles<ItemType>(
                   kinds: _kinds,
+                  nameOf: _name,
                   selected: ItemType.manga,
                   count: '12',
                   onSelected: (_) {},

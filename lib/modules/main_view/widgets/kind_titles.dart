@@ -1,32 +1,39 @@
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/main_view/widgets/kind_pager.dart';
-import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/utils/item_type_localization.dart';
+import 'package:mangayomi/modules/main_view/widgets/news_count.dart';
 import 'package:shiori/shiori.dart';
 
-class KindTitles extends StatelessWidget {
+class KindTitles<K extends Object> extends StatelessWidget {
   const KindTitles({
     super.key,
     required this.kinds,
+    required this.nameOf,
     required this.selected,
     required this.onSelected,
     this.position,
     this.count,
     this.waiting = const {},
+    this.news,
+    this.buttons = 3,
   });
 
-  final List<ItemType> kinds;
-  final ItemType selected;
-  final ValueChanged<ItemType> onSelected;
+  final List<K> kinds;
+  final String Function(K kind) nameOf;
+  final K selected;
+  final ValueChanged<K> onSelected;
 
-  final KindPagerPosition? position;
+  final KindPagerPosition<K>? position;
 
   final String? count;
 
-  final Map<ItemType, int> waiting;
+  final Map<K, int> waiting;
+
+  final Map<K, int>? news;
+
+  final int buttons;
 
   static const _gap = ShioriSpace.s12;
 
@@ -34,7 +41,7 @@ class KindTitles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final names = [for (final kind in kinds) kind.localized(context.l10n)];
+    final names = [for (final kind in kinds) nameOf(kind)];
     final at = kinds.indexOf(selected);
     final position = this.position;
     double shareOf(int i) => position?.shareOf(kinds[i]) ?? (i == at ? 1 : 0);
@@ -52,14 +59,26 @@ class KindTitles extends StatelessWidget {
                 textScaler: scaler,
               ) +
               ShioriSpace.s4;
+    final news = [for (final kind in kinds) this.news?[kind] ?? 0];
+    final newsWidths = [
+      for (final count in news)
+        count == 0 ? 0.0 : NewsCount.widthOf(context, count) + ShioriSpace.s4,
+    ];
+    final newsWidth = this.news == null
+        ? 0.0
+        : math.max(
+            NewsCount.widthOf(context, 10) + ShioriSpace.s4,
+            newsWidths.sum,
+          );
 
     return LayoutBuilder(
       builder: (context, box) {
         final room = math.min(
           box.maxWidth,
           MediaQuery.sizeOf(context).width -
-              3 * kMinInteractiveDimension -
-              2 * NavigationToolbar.kMiddleSpacing,
+              buttons * kMinInteractiveDimension -
+              2 * NavigationToolbar.kMiddleSpacing -
+              newsWidth,
         );
         final gaps = _gap * (names.length - 1);
         final words = full.fold(countWidth, (a, b) => a + b) - gaps;
@@ -74,6 +93,9 @@ class KindTitles extends StatelessWidget {
               );
         final widths = _widths(context, names, style, smaller);
         if (at >= 0) widths[at] += countWidth * fit;
+        for (final (i, width) in newsWidths.indexed) {
+          widths[i] += width;
+        }
         final line = ListenableBuilder(
           listenable: position ?? kAlwaysDismissedAnimation,
           builder: (context, _) => Row(
@@ -92,6 +114,7 @@ class KindTitles extends StatelessWidget {
                       ? Text(count!, textScaler: smaller, style: small)
                       : null,
                   waiting: i == at ? 0 : waiting[kinds[i]] ?? 0,
+                  news: news[i],
                   gap: i == names.length - 1 ? 0 : _gap,
                 ),
             ],
@@ -134,12 +157,13 @@ class KindTitles extends StatelessWidget {
     required TextScaler scaler,
     required Widget? count,
     required int waiting,
+    required int news,
     required double gap,
   }) => Semantics(
     header: selected,
     selected: selected,
     button: onTap != null,
-    value: waiting > 0 ? '$waiting' : null,
+    value: waiting + news > 0 ? '${waiting + news}' : null,
     child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(ShioriShape.cover),
@@ -186,6 +210,7 @@ class KindTitles extends StatelessWidget {
                   ],
                 ),
                 ?count,
+                if (news > 0) ExcludeSemantics(child: NewsCount(news)),
               ],
             ),
           ),

@@ -2,7 +2,7 @@ import 'package:mangayomi/modules/browse/sourceless/missing_sources.dart';
 import 'package:mangayomi/modules/library/providers/library_pages.dart';
 import 'package:mangayomi/modules/library/providers/library_settings_provider.dart';
 import 'package:mangayomi/modules/library/widgets/active_filter_chips.dart';
-import 'package:mangayomi/modules/library/widgets/continue_shelf.dart';
+import 'package:mangayomi/modules/library/widgets/category_sheet.dart';
 import 'package:mangayomi/modules/widgets/bottom_select_bar.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
@@ -66,10 +66,7 @@ class LibraryBody extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!searchOpen) ...[
-            const MissingSourcesLine(),
-            if (!isTv) ContinueShelf(itemType: kind),
-          ],
+          if (isTv && !searchOpen) const MissingSourcesLine(),
           ActiveFilterChips(kinds: [kind]),
         ],
       ),
@@ -98,10 +95,10 @@ class LibraryBody extends ConsumerWidget {
                 if (!context.mounted) return;
                 unawaited(
                   updateLibrary(
-                    ref: ref,
                     context: context,
                     mangaList: data,
-                    itemType: itemType,
+                    kinds: {itemType},
+                    doing: updatingTab(l10n, ref, page),
                     wholeLibrary: page.tab == LibraryTab.all,
                   ),
                 );
@@ -124,7 +121,7 @@ class LibraryBody extends ConsumerWidget {
                   .value;
               final emptyCategory =
                   !narrowed &&
-                  page.tab != LibraryTab.all &&
+                  page.tab is int &&
                   (library?.isNotEmpty ?? false);
               final noSource =
                   !narrowed &&
@@ -146,7 +143,13 @@ class LibraryBody extends ConsumerWidget {
                           ? ShioriEmptyState(
                               mood: ShioriMood.smiling,
                               title: l10n.empty_category,
-                              message: l10n.empty_category_hint,
+                              actionLabel: l10n.add_titles,
+                              onAction: () => addTitlesToCategory(
+                                context,
+                                ref,
+                                itemType,
+                                page.tab as int,
+                              ),
                             )
                           : noSource &&
                                 ref
@@ -181,23 +184,21 @@ class LibraryBody extends ConsumerWidget {
                               onSecondary: narrowed
                                   ? null
                                   : () => performRestore(context, ref),
-                              actionLabel: filtered || downloadedOnly
+                              actionLabel: filtered
                                   ? l10n.reset_filters
+                                  : downloadedOnly
+                                  ? l10n.turn_off_downloaded_only
                                   : narrowed
                                   ? null
                                   : l10n.browse,
-                              onAction: filtered || downloadedOnly
-                                  ? () {
-                                      resetLibraryFilters(ref, itemType);
-                                      if (downloadedOnly) {
-                                        ref
-                                            .read(
-                                              downloadedOnlyStateProvider
-                                                  .notifier,
-                                            )
-                                            .setDownloadedOnly(false);
-                                      }
-                                    }
+                              onAction: filtered
+                                  ? () => resetLibraryFilters(ref, itemType)
+                                  : downloadedOnly
+                                  ? () => ref
+                                        .read(
+                                          downloadedOnlyStateProvider.notifier,
+                                        )
+                                        .setDownloadedOnly(false)
                                   : narrowed
                                   ? null
                                   : () {
@@ -355,11 +356,9 @@ class LibrarySearchResults extends ConsumerWidget {
         if (!context.mounted || found.isEmpty) return;
         unawaited(
           updateLibrary(
-            ref: ref,
             context: context,
             mangaList: [for (final kind in found) ...kind.entries],
-            itemType: found.first.page.kind,
-            wholeLibrary: false,
+            kinds: {for (final kind in found) kind.page.kind},
           ),
         );
       },

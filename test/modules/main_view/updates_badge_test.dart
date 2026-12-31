@@ -47,7 +47,7 @@ void main() {
     )..retryAt = again;
     await tester.pumpWidget(
       ProviderScope(
-        child: testApp(const FailedDownloadsDot(icon: Icon(Icons.more_horiz))),
+        child: testApp(const MoreBadgeWidget(icon: Icon(Icons.more_horiz))),
       ),
     );
     bool dot() => find.byType(Badge).evaluate().isNotEmpty;
@@ -131,7 +131,14 @@ void main() {
     );
 
     String? badge(WidgetTester tester) {
-      final badges = tester.widgetList<Badge>(find.byType(Badge));
+      final badges = tester.widgetList<Badge>(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (icon) => icon is UpdatesBadgeWidget || icon is MoreBadgeWidget,
+          ),
+          matching: find.byType(Badge),
+        ),
+      );
       if (badges.isEmpty) return null;
       return (badges.single.label! as Text).data;
     }
@@ -256,16 +263,10 @@ void main() {
 
       final settingsStampBefore = settingsRepository.current.updatedAt;
       await act(tester, () => go(container, '/updates'));
-      await shows(tester, isNull);
-
-      final arrived = settingsRepository.current.updatesLastSeenAt!;
+      await tester.pump(const Duration(seconds: 1));
+      expect(badge(tester), '3');
       await act(tester, () => go(container, '/MangaLibrary'));
-      await pumpUntil(
-        tester,
-        () => settingsRepository.current.updatesLastSeenAt! > arrived,
-        what: 'the visit to end',
-      );
-      expect(badge(tester), isNull);
+      await shows(tester, isNull);
       expect(settingsRepository.current.updatedAt, settingsStampBefore);
 
       final later = DateTime.now()
@@ -297,6 +298,28 @@ void main() {
 
       await act(tester, () => badgeSetting.set(true));
       await shows(tester, isNotNull);
+      await unmountAndClose(tester, db);
+    });
+
+    testWidgets('with Updates hidden, More tells of what is new', (
+      tester,
+    ) async {
+      await addNewUpdate(tester);
+      final container = await pumpApp(tester);
+      await shows(tester, '1');
+      await act(
+        tester,
+        () => container.read(hideItemsStateProvider.notifier).set(['/updates']),
+      );
+      await shows(tester, isNull);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        ProviderScope(
+          child: testApp(const MoreBadgeWidget(icon: Icon(Icons.more_horiz))),
+        ),
+      );
+      await shows(tester, '1');
       await unmountAndClose(tester, db);
     });
 

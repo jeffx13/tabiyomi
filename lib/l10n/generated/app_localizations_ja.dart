@@ -194,13 +194,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String remove_history_msg(String tab) {
-    return '「$tab」タブの履歴を削除しますか？他のタブはそのままです。';
+    return '「$tab」の履歴をすべて削除しますか？「続きから」も空になります。ほかの種類はそのままです。';
   }
 
   @override
+  String get remove_all_history_msg => '履歴をすべて削除しますか？ライブラリの「続きから」も空になります。';
+
+  @override
   String remove_updates_msg(String tab) {
-    return '「$tab」タブの更新を削除しますか？他のタブはそのままです。';
+    return '「$tab」の更新をすべて削除しますか？ほかの種類はそのままです。';
   }
+
+  @override
+  String get remove_all_updates_msg => '「更新」からすべて削除しますか？話そのものとダウンロードは残ります。';
 
   @override
   String get ok => 'OK';
@@ -2780,6 +2786,21 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String mark_named_as_read(String name) {
+    return '$nameを既読にする';
+  }
+
+  @override
+  String mark_named_as_watched(String name) {
+    return '$nameを視聴済みにする';
+  }
+
+  @override
+  String mark_named_as_heard(String name) {
+    return '$nameを聴取済みにする';
+  }
+
+  @override
   String get tracker_unlink => '紐付けを解除';
 
   @override
@@ -3438,6 +3459,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get background_updating_library => 'ライブラリを更新中';
+
+  @override
+  String updating_name(String name) {
+    return '「$name」を更新中';
+  }
+
+  @override
+  String get updating_without_category => 'カテゴリなしの作品を更新中';
+
+  @override
+  String get nothing_to_update => 'ここに更新するものはありません';
 
   @override
   String get background_restoring => 'バックアップを復元中';
@@ -5139,6 +5171,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get continue_reading => '続きから';
 
   @override
+  String get see_all => 'すべて見る';
+
+  @override
+  String get no_category => 'カテゴリなし';
+
+  @override
   String get show_continue_shelf => '「続きから」の列を表示';
 
   @override
@@ -5230,11 +5268,19 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count件を履歴から削除しました',
-      one: '履歴から削除しました',
+      other: '$count件を履歴と「続きから」から外しました',
+      one: '履歴と「続きから」から外しました',
     );
     return '$_temp0';
   }
+
+  @override
+  String percent_read(int percent) {
+    return '$percent%既読';
+  }
+
+  @override
+  String get title_finished => '完了';
 
   @override
   String get view => '表示';
@@ -6204,38 +6250,28 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String history_line(String chapter, String progress) {
-    return '$chapter、$progress';
-  }
-
-  @override
   String history_line_page(String chapter, int page) {
-    return '$chapter、$page ページ';
+    return '$chapter · $page ページ';
   }
 
   @override
   String history_line_page_of(String chapter, int page, int total) {
-    return '$chapter、$page/$total ページ';
+    return '$chapter · $page/$total ページ';
   }
 
   @override
   String history_line_read(String chapter) {
-    return '$chapter、既読';
+    return '$chapter · 既読';
   }
 
   @override
   String history_line_watched(String chapter) {
-    return '$chapter、視聴済み';
+    return '$chapter · 視聴済み';
   }
 
   @override
   String history_line_heard(String chapter) {
-    return '$chapter、聴取済み';
-  }
-
-  @override
-  String history_line_next(String chapter, String next) {
-    return '$chapter、次: $next';
+    return '$chapter · 聴取済み';
   }
 
   @override
@@ -6297,6 +6333,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get around_this_day => 'この日ごろ';
+
+  @override
+  String about_time(String time) {
+    return '$timeごろ';
+  }
+
+  @override
+  String usually_on(String weekday) {
+    return 'たいてい$weekday';
+  }
 
   @override
   String last_on(String date) {
@@ -8378,15 +8424,31 @@ class AppLocalizationsJa extends AppLocalizations {
   String get empty_category => 'このカテゴリにはまだ作品がありません';
 
   @override
-  String get empty_category_hint => 'ライブラリで作品を長押しして選択し、カテゴリを設定してください。';
-
-  @override
   String library_update_found(int chapters, int titles) {
     String _temp0 = intl.Intl.pluralLogic(
       chapters,
       locale: localeName,
       other: '$titles 作品に新しいチャプター $chapters 件',
       zero: '新しいチャプターはありません',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get add_titles => '作品を追加';
+
+  @override
+  String add_titles_to(String name) {
+    return '「$name」に作品を追加';
+  }
+
+  @override
+  String add_n_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count作品を追加',
+      one: '1作品を追加',
     );
     return '$_temp0';
   }
@@ -10387,6 +10449,28 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get new_updates => '新着';
+
+  @override
+  String n_more_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ほか$count作品',
+      one: 'ほか1作品',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clear_new => 'すべてクリア';
+
+  @override
+  String n_cleared(int count) {
+    return '$count件をクリアしました';
+  }
+
+  @override
   String get not_checked_yet => 'まだ確認していません';
 
   @override
@@ -10531,6 +10615,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get reset_filters => 'フィルターをリセット';
+
+  @override
+  String get turn_off_downloaded_only => '「ダウンロード済みのみ」をオフ';
 
   @override
   String pages_left_short(int count) {

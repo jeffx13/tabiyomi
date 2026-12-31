@@ -194,13 +194,21 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String remove_history_msg(String tab) {
-    return 'Verlauf im Tab $tab entfernen? Die anderen Tabs behalten ihren.';
+    return 'Den ganzen Verlauf von $tab entfernen? Auch „Weiter“ wird dort leer. Der Verlauf der anderen Arten bleibt.';
   }
 
   @override
+  String get remove_all_history_msg =>
+      'Den ganzen Verlauf entfernen? Auch „Weiter“ in der Bibliothek wird leer.';
+
+  @override
   String remove_updates_msg(String tab) {
-    return 'Updates im Tab $tab entfernen? Die anderen Tabs behalten ihre.';
+    return 'Alle Updates von $tab entfernen? Die der anderen Arten bleiben.';
   }
+
+  @override
+  String get remove_all_updates_msg =>
+      'Alles aus Updates entfernen? Die Kapitel selbst und deine Downloads bleiben.';
 
   @override
   String get ok => 'OK';
@@ -2935,6 +2943,21 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String mark_named_as_read(String name) {
+    return '$name als gelesen markieren';
+  }
+
+  @override
+  String mark_named_as_watched(String name) {
+    return '$name als gesehen markieren';
+  }
+
+  @override
+  String mark_named_as_heard(String name) {
+    return '$name als gehört markieren';
+  }
+
+  @override
   String get tracker_unlink => 'Verknüpfung lösen';
 
   @override
@@ -3647,6 +3670,18 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get background_updating_library => 'Bibliothek wird aktualisiert';
+
+  @override
+  String updating_name(String name) {
+    return '$name wird aktualisiert';
+  }
+
+  @override
+  String get updating_without_category =>
+      'Titel ohne Kategorie werden aktualisiert';
+
+  @override
+  String get nothing_to_update => 'Hier gibt es nichts zu aktualisieren';
 
   @override
   String get background_restoring => 'Backup wird wiederhergestellt';
@@ -5609,6 +5644,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get continue_reading => 'Weiter';
 
   @override
+  String get see_all => 'Alle ansehen';
+
+  @override
+  String get no_category => 'Ohne Kategorie';
+
+  @override
   String get show_continue_shelf => 'Zeigen, was du gerade liest';
 
   @override
@@ -5701,11 +5742,19 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count aus dem Verlauf entfernt',
-      one: 'Aus dem Verlauf entfernt',
+      other: '$count aus Verlauf und „Weiter“ entfernt',
+      one: 'Aus Verlauf und „Weiter“ entfernt',
     );
     return '$_temp0';
   }
+
+  @override
+  String percent_read(int percent) {
+    return '$percent% gelesen';
+  }
+
+  @override
+  String get title_finished => 'Abgeschlossen';
 
   @override
   String get view => 'Ansehen';
@@ -6728,38 +6777,28 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String history_line(String chapter, String progress) {
-    return '$chapter, $progress';
-  }
-
-  @override
   String history_line_page(String chapter, int page) {
-    return '$chapter, Seite $page';
+    return '$chapter · Seite $page';
   }
 
   @override
   String history_line_page_of(String chapter, int page, int total) {
-    return '$chapter, Seite $page von $total';
+    return '$chapter · Seite $page von $total';
   }
 
   @override
   String history_line_read(String chapter) {
-    return '$chapter, gelesen';
+    return '$chapter · gelesen';
   }
 
   @override
   String history_line_watched(String chapter) {
-    return '$chapter, gesehen';
+    return '$chapter · gesehen';
   }
 
   @override
   String history_line_heard(String chapter) {
-    return '$chapter, gehört';
-  }
-
-  @override
-  String history_line_next(String chapter, String next) {
-    return '$chapter, als Nächstes: $next';
+    return '$chapter · gehört';
   }
 
   @override
@@ -6821,6 +6860,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get around_this_day => 'etwa an diesem Tag';
+
+  @override
+  String about_time(String time) {
+    return 'gegen $time';
+  }
+
+  @override
+  String usually_on(String weekday) {
+    return 'meist am $weekday';
+  }
 
   @override
   String last_on(String date) {
@@ -9043,10 +9092,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get empty_category => 'Noch nichts in dieser Kategorie';
 
   @override
-  String get empty_category_hint =>
-      'Halte einen Titel in der Bibliothek gedrückt, um ihn auszuwählen, und lege dann seine Kategorien fest.';
-
-  @override
   String library_update_found(int chapters, int titles) {
     String _temp0 = intl.Intl.pluralLogic(
       titles,
@@ -9062,6 +9107,25 @@ class AppLocalizationsDe extends AppLocalizations {
       zero: 'Keine neuen Kapitel',
     );
     return '$_temp1';
+  }
+
+  @override
+  String get add_titles => 'Titel hinzufügen';
+
+  @override
+  String add_titles_to(String name) {
+    return 'Titel zu $name hinzufügen';
+  }
+
+  @override
+  String add_n_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Titel hinzufügen',
+      one: '1 Titel hinzufügen',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -11152,6 +11216,28 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get new_updates => 'Neu';
+
+  @override
+  String n_more_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weitere Titel',
+      one: '1 weiterer Titel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clear_new => 'Alle gesehen';
+
+  @override
+  String n_cleared(int count) {
+    return '$count abgehakt';
+  }
+
+  @override
   String get not_checked_yet => 'Noch nicht geprüft';
 
   @override
@@ -11305,6 +11391,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get reset_filters => 'Filter zurücksetzen';
+
+  @override
+  String get turn_off_downloaded_only => '„Nur Downloads“ ausschalten';
 
   @override
   String pages_left_short(int count) {

@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
+import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -11,9 +12,11 @@ import 'package:mangayomi/modules/history/history_entry.dart';
 import 'package:mangayomi/modules/library/providers/book_progress.dart';
 import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/library_settings_provider.dart';
+import 'package:mangayomi/modules/main_view/nav_actions.dart';
 import 'package:mangayomi/modules/title/chapter_bulk_actions.dart';
 import 'package:mangayomi/modules/widgets/text_lines_height.dart';
 import 'package:mangayomi/modules/widgets/whole_text.dart';
+import 'package:mangayomi/providers/category_providers.dart';
 import 'package:mangayomi/providers/chapter_downloads_provider.dart';
 import 'package:mangayomi/providers/downloaded_only_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -31,6 +34,7 @@ import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
+import 'package:mangayomi/utils/item_type_filters.dart';
 import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/utils/toast.dart';
@@ -74,6 +78,7 @@ List<ContinueEntry> continueEntries(
   Chapter Function(Manga manga, History last, Chapter chapter)? pickUp,
   double Function(Manga manga)? progressOf,
   bool Function(Manga manga, Chapter chapter)? opens,
+  bool Function(Manga manga)? listed,
   Set<String> removedFolders = const {},
   int limit = 12,
   int batch = 24,
@@ -99,6 +104,7 @@ List<ContinueEntry> continueEntries(
       if (last == null || manga == null) continue;
       if (!(manga.favorite ?? false) || !seen.add(manga.id!)) continue;
       if (h.offContinue ?? false) continue;
+      if (!(listed?.call(manga) ?? true)) continue;
       if ((manga.isLocalArchive ?? false) &&
           inRemovedFolder(manga.link, removedFolders)) {
         continue;
@@ -138,6 +144,11 @@ final _continueEntriesProvider = Provider.autoDispose
       ref.watch(
         getAllMangaStreamProvider(categoryId: null, itemType: itemType),
       );
+      final categories =
+          ref
+              .watch(getMangaCategorieStreamProvider(itemType: itemType))
+              .value ??
+          const <Category>[];
       ref.watch(
         getSettingsStreamProvider.select(
           (settings) => settings.value?.updatedAt,
@@ -165,6 +176,7 @@ final _continueEntriesProvider = Provider.autoDispose
             ? last
             : pickUps.after(manga, last),
         progressOf: _progress,
+        listed: (manga) => shownInLibrary([manga], categories).isNotEmpty,
         opens: (manga, chapter) =>
             onDevice == null ||
             (manga.isLocalArchive ?? false) ||
@@ -243,26 +255,42 @@ class ContinueShelf extends ConsumerWidget {
           ShioriSpace.s48 -
           ShioriSpace.s32,
     );
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
-      label: context.l10n.continue_reading,
-      child: SizedBox(
-        height: height + ShioriSpace.s8,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(
-            horizontal: ShioriSpace.s16,
-            vertical: ShioriSpace.s4,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ShioriSectionHeader(
+          overline: true,
+          title: context.l10n.continue_reading,
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            ShioriSpace.s16,
+            ShioriSpace.s4,
+            ShioriSpace.s8,
+            ShioriSpace.s4,
           ),
-          itemCount: entries.length,
-          separatorBuilder: (_, _) => const SizedBox(width: ShioriSpace.s12),
-          itemBuilder: (context, i) => SizedBox(
-            width: _coverWidth + ShioriSpace.s12 + words,
-            child: _ContinueTile(entries[i], itemType: itemType, words: words),
+          actionLabel: context.l10n.see_all,
+          onAction: () => openHistory(context, itemType),
+        ),
+        SizedBox(
+          height: height + ShioriSpace.s8,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(
+              horizontal: ShioriSpace.s16,
+              vertical: ShioriSpace.s4,
+            ),
+            itemCount: entries.length,
+            separatorBuilder: (_, _) => const SizedBox(width: ShioriSpace.s12),
+            itemBuilder: (context, i) => SizedBox(
+              width: _coverWidth + ShioriSpace.s12 + words,
+              child: _ContinueTile(
+                entries[i],
+                itemType: itemType,
+                words: words,
+              ),
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -391,7 +419,11 @@ Future<void> _showMenu(BuildContext context, Manga manga, Chapter chapter) {
           ),
           action(
             Symbols.done_all_rounded,
-            manga.itemType.markAs(l10n, read: true, heard: isAudioTitle(manga)),
+            manga.itemType.markNamed(
+              l10n,
+              nameOfChapter(chapter, manga, l10n),
+              heard: isAudioTitle(manga),
+            ),
             () => markWithUndo(
               container,
               chapterRepository.getAllByIds([chapter.id!]).nonNulls,

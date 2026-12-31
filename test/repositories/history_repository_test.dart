@@ -72,7 +72,7 @@ void main() {
   test('a removed line leaves the time spent, and is back once its title is '
       'read again', () async {
     int lines() => {
-      ...historyRepository.page(ItemType.manga, offset: 0, limit: 9),
+      ...historyRepository.page([ItemType.manga], offset: 0, limit: 9),
       ...historyRepository.newestByItemType(ItemType.manga),
       ?historyRepository.getLatestHistory(),
     }.map((row) => row.id).toSet().length;

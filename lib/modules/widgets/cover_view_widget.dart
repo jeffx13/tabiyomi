@@ -237,7 +237,7 @@ class _CoverViewWidgetState extends State<CoverViewWidget> {
                                     left: 0,
                                     right: 0,
                                     bottom: 0,
-                                    child: _ProgressBar(
+                                    child: CoverProgressLine(
                                       value: widget.progress,
                                       color: c.accent,
                                     ),
@@ -433,8 +433,12 @@ class CoverTile extends StatelessWidget {
   }
 }
 
-class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({required this.value, required this.color});
+class CoverProgressLine extends StatelessWidget {
+  const CoverProgressLine({
+    super.key,
+    required this.value,
+    required this.color,
+  });
 
   final double value;
   final Color color;

@@ -6,16 +6,15 @@ import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/chapter_lock.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/models/update.dart';
-import 'package:mangayomi/modules/updates/providers/updates_last_seen_provider.dart';
 import 'package:mangayomi/modules/updates/updates_tab.dart';
 import 'package:mangayomi/modules/updates/widgets/series_updates.dart';
 import 'package:mangayomi/modules/updates/widgets/update_chapter_list_tile_widget.dart';
 import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/modules/activity/activity_part.dart';
 import 'package:mangayomi/modules/activity/activity_screen.dart';
-import 'package:mangayomi/modules/main_view/widgets/kind_titles.dart';
 import 'package:mangayomi/utils/constant.dart';
 import 'package:shiori/shiori.dart';
 
@@ -49,6 +48,12 @@ void main() {
       favorite: true,
     );
     await db.writeTxn(() async {
+      await db.settings.put(
+        Settings()
+          ..updatesLastSeenAt = DateTime.now()
+              .add(const Duration(minutes: 1))
+              .millisecondsSinceEpoch,
+      );
       await db.mangas.put(manga);
       final chapter = Chapter(mangaId: manga.id, name: 'Chapter 1');
       await db.chapters.put(chapter);
@@ -147,13 +152,6 @@ void main() {
     activity.clearSelection();
     await rest();
 
-    updatesKindAsked.value = ItemType.anime;
-    await tester.pump();
-    expect(
-      tester.widget<KindTitles>(find.byType(KindTitles)).selected,
-      ItemType.anime,
-    );
-    expect(updatesKindAsked.value, isNull);
     await unmountAndClose(tester, db);
   });
 
@@ -203,7 +201,7 @@ void main() {
       [
         ('Chapter 100 · next: Chapter 90', true),
         ('Chapter 90 · next: Chapter 100 · Buy separately', false),
-        ('2 new · next: Chapter 100 · Buy separately', false),
+        ('2 unread · next: Chapter 100 · Buy separately', false),
       ],
     );
     expect(find.byType(LockMark), findsOneWidget);

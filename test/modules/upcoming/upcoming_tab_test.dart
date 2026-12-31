@@ -62,7 +62,7 @@ void main() {
           if (clock != null) todayProvider.overrideWith(() => _Clock(clock)),
         ],
         child: testApp(
-          const Scaffold(body: UpcomingTab(itemType: ItemType.manga)),
+          const Scaffold(body: UpcomingTab(kinds: [ItemType.manga])),
         ),
       ),
     );
@@ -122,7 +122,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: testApp(
-          const Scaffold(body: UpcomingTab(itemType: ItemType.anime)),
+          const Scaffold(body: UpcomingTab(kinds: [ItemType.anime])),
         ),
       ),
     );
@@ -201,7 +201,7 @@ void main() {
     final next = DateFormat.MMMMEEEEd('en').format(dateOfDay(today + 7));
     expect(
       top(tester, next.toUpperCase()),
-      lessThan(top(tester, 'Chapter 17')),
+      lessThan(tester.getTopLeft(find.textContaining('Chapter 17')).dy),
     );
     await unmountAndClose(tester, db);
   });

@@ -1,18 +1,20 @@
-import 'package:mangayomi/modules/main_view/widgets/kind_pager.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/activity/activity_part.dart';
-import 'package:mangayomi/modules/history/history_feed.dart';
 import 'package:mangayomi/modules/history/history_tab.dart';
-import 'package:mangayomi/modules/activity/activity_filters.dart';
+import 'package:mangayomi/modules/activity/activity_chips.dart';
 import 'package:mangayomi/modules/activity/activity_selection.dart';
 import 'package:mangayomi/modules/widgets/search_in_bar.dart';
 import 'package:mangayomi/modules/main_view/current_kind.dart';
+import 'package:mangayomi/modules/main_view/nav_destinations.dart';
 import 'package:mangayomi/modules/main_view/nav_groups.dart';
+import 'package:mangayomi/modules/main_view/widgets/kind_pager.dart';
 import 'package:mangayomi/modules/main_view/widgets/kind_titles.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/modules/upcoming/upcoming_tab.dart';
+import 'package:mangayomi/modules/updates/providers/new_updates_provider.dart';
 import 'package:mangayomi/modules/updates/providers/updates_last_seen_provider.dart';
 import 'package:mangayomi/modules/updates/updates_tab.dart';
 import 'package:mangayomi/modules/widgets/bottom_select_bar.dart';
@@ -20,7 +22,6 @@ import 'package:mangayomi/modules/widgets/desktop_keys.dart';
 import 'package:mangayomi/modules/widgets/restore_bottom_padding.dart';
 import 'package:mangayomi/modules/widgets/selection_app_bar.dart';
 import 'package:mangayomi/modules/widgets/tv_pill.dart';
-import 'package:mangayomi/providers/history_filters_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
@@ -42,20 +43,21 @@ class ActivityScreen extends ConsumerStatefulWidget {
 
 class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   late ActivityPart _part = widget.part;
-  late final KindPagerPosition _position;
+  late final _position = KindPagerPosition<ActivityPart>((
+    kind: _part,
+    tab: _part,
+  ));
 
   final _searches = <ActivityPart, TextEditingController>{};
 
-  final _histories = <ItemType, GlobalKey<HistoryTabState>>{};
-  final _updates = <ItemType, GlobalKey<UpdateTabState>>{};
+  final _history = GlobalKey<HistoryTabState>();
+  final _updates = GlobalKey<UpdateTabState>();
 
   var _selected = 0;
 
   var _actions = const <ShioriBarAction>[];
 
-  late ItemType _kind;
-
-  var _asked = false;
+  var _looking = false;
 
   late final ProviderContainer _container;
 
@@ -69,39 +71,32 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   @override
   void initState() {
     super.initState();
+    _position.addListener(_onTurned);
     _leaving = AppLifecycleListener(
       onHide: () {
-        if (!_updatesShown) return;
+        if (!_looking) return;
         ref.read(updatesLastSeenStateProvider.notifier).markSeen();
+        _updates.currentState?.catchUp();
       },
     );
     _container = ProviderScope.containerOf(context, listen: false);
-    _position = KindPagerPosition((
-      kind: ref.read(activityKindProvider),
-      tab: _part,
-    ));
     ref.listenManual<String?>(routerCurrentLocationStateProvider, (
       previous,
       next,
     ) {
-      final was = isUpdatesLocation(previous);
       final there = isUpdatesLocation(next);
       if (NavGroup.of(previous) == NavGroup.activity &&
           NavGroup.of(next) != NavGroup.activity) {
         _clearSelection();
       }
-      if (there && !was) {
+      if (there && !_looking) {
         _arrive();
-      } else if (was && !there) {
-        _asked = false;
-        ref.read(updatesLastSeenStateProvider.notifier).markSeen();
+      } else if (!there && next != null && NavDestination.isTab(next)) {
+        _leave();
       }
     });
-    updatesKindAsked.addListener(_openAskedKind);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _openAskedKind();
-      if (_updatesShown) _arrive();
+      if (mounted && _updatesShown) _arrive();
     });
   }
 
@@ -114,16 +109,21 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   @override
   void dispose() {
     _leaving.dispose();
-    updatesKindAsked.removeListener(_openAskedKind);
     _position.dispose();
     for (final search in _searches.values) {
       search.dispose();
     }
-    if (_selected > 0) {
+    final selecting = _selected > 0, looking = _looking;
+    if (selecting || looking) {
       final container = _container;
       Future(() {
         try {
-          container.read(isLongPressedStateProvider.notifier).update(false);
+          if (selecting) {
+            container.read(isLongPressedStateProvider.notifier).update(false);
+          }
+          if (looking) {
+            container.read(updatesLastSeenStateProvider.notifier).markSeen();
+          }
         } on StateError {
           // The whole app may be gone by now
         }
@@ -132,61 +132,52 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     super.dispose();
   }
 
-  void _openAskedKind() {
-    final kind = updatesKindAsked.value;
-    if (kind == null || !mounted) return;
-    updatesKindAsked.value = null;
-    if (!ref.read(visibleKindsProvider).contains(kind)) return;
-    _asked = true;
-    ref.read(activityKindProvider.notifier).turn(kind);
+  void _arrive() {
+    _looking = true;
+    if (ref.read(newUpdatesProvider).isNotEmpty) {
+      ref.read(activityKindProvider.notifier).show(null);
+    }
+    ref.read(updateErrorsProvider.notifier).prune();
   }
 
-  void _arrive() {
-    if (!_asked) {
-      final since = ref.read(updatesLastSeenStateProvider);
-      final kinds = ref.read(visibleKindsProvider);
-      final shown = ref.read(activityKindProvider);
-      ref
-          .read(activityKindProvider.notifier)
-          .turn(kindWithNews(kinds, shown, since));
+  void _onTurned() {
+    if (!_looking && _position.shareOf(ActivityPart.updates) == 0) {
+      _updates.currentState?.catchUp();
     }
+  }
+
+  void _leave() {
+    if (!_looking) return;
+    _looking = false;
     ref.read(updatesLastSeenStateProvider.notifier).markSeen();
-    ref.read(updateErrorsProvider.notifier).prune();
   }
 
   void _show(ActivityPart part) {
     if (part == _part) return;
-    final was = _part;
     _part = part;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _clearSelection();
       if (!widget.pushed) return;
-      if (part == ActivityPart.updates) {
-        _arrive();
-      } else if (was == ActivityPart.updates) {
-        ref.read(updatesLastSeenStateProvider.notifier).markSeen();
-      }
+      part == ActivityPart.updates ? _arrive() : _leave();
     });
   }
 
-  void _turn(ItemType kind, ActivityPart part) {
-    if (kind != _kind) ref.read(activityKindProvider.notifier).pick(kind);
+  void _turn(ActivityPart part) {
     if (part == _part) return;
     setState(() => _show(part));
     if (!widget.pushed) context.go(part.route);
   }
 
   ActivitySelection? get _picking => switch (_part) {
-    ActivityPart.updates => _updates[_kind]?.currentState,
-    ActivityPart.history => _histories[_kind]?.currentState,
+    ActivityPart.updates => _updates.currentState,
+    ActivityPart.history => _history.currentState,
     ActivityPart.upcoming => null,
   };
 
   void _clearSelection() {
-    for (final list in [..._updates.values, ..._histories.values]) {
-      (list.currentState as ActivitySelection?)?.clearSelection();
-    }
+    _updates.currentState?.clearSelection();
+    _history.currentState?.clearSelection();
   }
 
   void _onSelection(int count) {
@@ -195,14 +186,13 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   }
 
   void _openSearch() {
-    if (_part == ActivityPart.upcoming) return;
     setState(() => _searches[_part] ??= TextEditingController());
   }
 
-  bool _closeSearch([ActivityPart? of]) {
-    final search = _searches[of ?? _part];
+  bool _closeSearch() {
+    final search = _searches[_part];
     if (search == null) return false;
-    setState(() => _searches.remove(of ?? _part));
+    setState(() => _searches.remove(_part));
     // The field still uses it until the next frame
     WidgetsBinding.instance.addPostFrameCallback((_) => search.dispose());
     return true;
@@ -229,15 +219,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final kinds = ref.watch(visibleKindsProvider);
-    if (kinds.isEmpty) return const SizedBox.shrink();
-    final current = ref.watch(activityKindProvider);
-    final kind = _kind = kinds.contains(current) ? current : kinds.first;
+    if (ref.watch(visibleKindsProvider).isEmpty) return const SizedBox.shrink();
+    final kinds = ref.watch(activityKindsProvider);
     final parts = _parts(ref.watch(visibleNavDestinationsProvider));
-    ref.listen(activityKindProvider, (previous, next) {
-      _clearSelection();
-      [..._searches.keys].forEach(_closeSearch);
-    });
+    ref.listen(activityKindsProvider, (_, _) => _clearSelection());
     final selecting = _selected > 0;
 
     if (selecting) {
@@ -252,37 +237,43 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               onClose: _clearSelection,
               onAll: () => _picking?.selectAll(),
             )
-          : _head(kinds, kind),
+          : _head(kinds, parts),
       bottomNavigationBar: BottomSelectBar(
         isVisible: selecting,
         actions: _actions,
       ),
       body: RestoreBottomPadding(
         bottom: selecting ? 0 : MediaQuery.paddingOf(context).bottom,
-        child: KindPager(
-          position: _position,
-          tabs: {for (final kind in kinds) kind: parts},
-          shown: (kind: kind, tab: _part),
-          tabOf: (_) => _part,
-          onTurned: (page) => _turn(page.kind, page.tab as ActivityPart),
-          turning: selecting ? KindTurning.off : KindTurning.round,
-          words: (kind) => parts.length < 2
-              ? null
-              : [
-                  for (final part in parts)
-                    part == ActivityPart.updates
-                        ? _UpdatesWord(label: _label(part), kind: kind)
-                        : Tab(text: _label(part)),
-                ],
-          ahead: isTv ? null : (_) => true,
-          given: (page) => _queryOf(page, kind),
-          page: (page) =>
-              _list(page.tab as ActivityPart, page.kind, _queryOf(page, kind)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!isTv)
+              OffWhileSelecting(
+                selecting: selecting,
+                child: ActivityChips(part: _part),
+              ),
+            Expanded(
+              child: KindPager<ActivityPart>(
+                position: _position,
+                tabs: {
+                  for (final part in parts) part: [part],
+                },
+                shown: (kind: _part, tab: _part),
+                tabOf: (part) => part,
+                onTurned: (page) => _turn(page.kind),
+                turning: selecting ? KindTurning.off : KindTurning.round,
+                words: (_) => null,
+                ahead: isTv ? null : (_) => true,
+                given: (page) => (kinds, _queryOf(page.kind)),
+                page: (page) => _list(page.kind, kinds, _queryOf(page.kind)),
+              ),
+            ),
+          ],
         ),
       ),
     );
     return PageKeys(
-      find: _part == ActivityPart.upcoming ? null : _openSearch,
+      find: _openSearch,
       close: () {
         if (_selected > 0) {
           _clearSelection();
@@ -301,31 +292,32 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     );
   }
 
-  String _queryOf(KindTab page, ItemType shown) =>
-      page.kind == shown ? _searches[page.tab]?.text ?? '' : '';
+  String _queryOf(ActivityPart part) => _searches[part]?.text ?? '';
 
-  Widget _list(ActivityPart part, ItemType kind, String query) =>
+  Widget _list(ActivityPart part, List<ItemType> kinds, String query) =>
       switch (part) {
         ActivityPart.updates => UpdateTab(
-          key: _updates.putIfAbsent(kind, GlobalKey<UpdateTabState>.new),
-          itemType: kind,
+          key: _updates,
+          kinds: kinds,
           query: query,
-          onRefresh: () => updateKind(ref, context, kind),
+          onRefresh: _check,
           onSelectionChanged: _onSelection,
         ),
         ActivityPart.history => HistoryTab(
-          key: _histories.putIfAbsent(kind, GlobalKey<HistoryTabState>.new),
-          itemType: kind,
+          key: _history,
+          kinds: kinds,
           query: query,
+          offersUnfinished: ActivityChips.shownIn(ref),
           onSelectionChanged: _onSelection,
         ),
-        ActivityPart.upcoming => UpcomingTab(itemType: kind),
+        ActivityPart.upcoming => UpcomingTab(kinds: kinds, query: query),
       };
 
-  PreferredSizeWidget _head(List<ItemType> kinds, ItemType kind) {
+  void _check() => updateKinds(context, ref.read(activityKindsProvider));
+
+  PreferredSizeWidget _head(List<ItemType> kinds, List<ActivityPart> parts) {
     final search = _searches[_part];
-    final l10n = context.l10n;
-    final c = context.shiori.color;
+    final visible = ref.watch(visibleKindsProvider);
     return AppBar(
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -339,13 +331,18 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           : isTv
           ? Text(
               _label(_part),
-              style: context.shiori.text.screenTitle.copyWith(color: c.fg),
+              style: context.shiori.text.screenTitle.copyWith(
+                color: context.shiori.color.fg,
+              ),
             )
           : KindTitles(
-              kinds: kinds,
-              selected: kind,
+              kinds: parts,
+              nameOf: _label,
+              selected: _part,
               position: _position,
-              onSelected: (kind) => _turn(kind, _part),
+              onSelected: _turn,
+              news: {ActivityPart.updates: ref.watch(updatesBadgeProvider)},
+              buttons: isDesktop ? 3 : 2,
             ),
       actions: [
         if (search != null)
@@ -355,7 +352,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             onChanged: (_) => setState(() {}),
             onBack: () => _closeSearch(),
           )
-        else if (_part != ActivityPart.upcoming)
+        else
           IconButton(
             tooltip: MaterialLocalizations.of(context).searchFieldLabel,
             focusColor: tvIconFocusColor(context),
@@ -363,12 +360,26 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             icon: const Icon(Symbols.search_rounded),
           ),
         ...switch (_part) {
-          ActivityPart.updates => _updatesActions(kind),
-          ActivityPart.history => _historyActions(kind),
-          ActivityPart.upcoming => const <Widget>[],
+          ActivityPart.updates => [
+            if (isTv) const ActivityFilterButton(updates: true),
+            if (_checkHasButton) _checkButton(),
+            ..._more([
+              if (!_checkHasButton) _checkItem(),
+              _filterItem(updates: true),
+            ], () => confirmClearUpdates(context, kinds, kind: _onlyKind)),
+          ],
+          ActivityPart.history => [
+            if (isTv) const ActivityFilterButton(updates: false),
+            ..._more([
+              _filterItem(updates: false),
+            ], () => confirmClearHistory(context, kinds, kind: _onlyKind)),
+          ],
+          ActivityPart.upcoming => [
+            if (_checkHasButton) _checkButton() else ..._more([_checkItem()]),
+          ],
         },
       ],
-      bottom: isTv && kinds.length > 1
+      bottom: isTv && visible.length > 1
           ? PreferredSize(
               preferredSize: const Size.fromHeight(48),
               child: Padding(
@@ -377,12 +388,13 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   spacing: ShioriSpace.s8,
                   children: [
-                    for (final each in kinds)
+                    for (final kind in [null, ...visible])
                       TvPill(
-                        label: each.localized(l10n),
-                        selected: each == kind,
+                        label:
+                            kind?.localized(context.l10n) ?? context.l10n.all,
+                        selected: kind == ref.watch(activityKindProvider),
                         onTap: () =>
-                            ref.read(activityKindProvider.notifier).pick(each),
+                            ref.read(activityKindProvider.notifier).show(kind),
                       ),
                   ],
                 ),
@@ -392,70 +404,32 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     );
   }
 
-  Color? tvIconFocusColor(BuildContext context) => isTv
-      ? context.shiori.color.accent.withValues(alpha: Alphas.tvFocus)
+  ItemType? get _onlyKind => ActivityChips.shownIn(ref)
+      ? ref.read(activityKindsProvider).singleOrNull
       : null;
 
-  List<Widget> _updatesActions(ItemType kind) {
-    final l10n = context.l10n;
-    final button = isDesktop || isTv;
-    return [
-      _filterButton(
-        kind,
-        ref.watch(updatesFiltersProvider)[kind]?.isOn ?? false,
-        updates: true,
-      ),
-      if (button)
-        IconButton(
-          tooltip: l10n.refresh,
-          focusColor: tvIconFocusColor(context),
-          icon: const Icon(Symbols.refresh_rounded),
-          onPressed: () => updateKind(ref, context, kind),
-        ),
-      ..._emptying(
-        () => confirmClearUpdates(context, kind),
-        others: [
-          if (!button)
-            ShioriMenuItem(
-              label: l10n.update_library,
-              icon: Symbols.refresh_rounded,
-              onSelected: () => updateKind(ref, context, kind),
-            ),
-        ],
-      ),
-    ];
-  }
+  bool get _checkHasButton => isDesktop || isTv;
 
-  List<Widget> _historyActions(ItemType kind) => [
-    _filterButton(
-      kind,
-      ref.watch(historyFiltersProvider)[kind]?.isOn ?? false,
-      updates: false,
-    ),
-    ..._emptying(() => confirmClearHistory(context, kind)),
-  ];
+  Widget _checkButton() => IconButton(
+    tooltip: context.l10n.refresh,
+    focusColor: tvIconFocusColor(context),
+    icon: const Icon(Symbols.refresh_rounded),
+    onPressed: _check,
+  );
 
-  Widget _filterButton(ItemType kind, bool on, {required bool updates}) =>
-      IconButton(
-        focusColor: tvIconFocusColor(context),
-        tooltip: context.l10n.filter,
-        isSelected: on,
-        icon: Icon(
-          Symbols.filter_list_rounded,
-          color: on ? context.shiori.color.accentInk : null,
-        ),
-        onPressed: () => showActivityFilters(
-          context,
-          kind,
-          updates ? updateSources(kind) : historySources(kind),
-          updates: updates,
-        ),
-      );
+  ShioriMenuItem _checkItem() => ShioriMenuItem(
+    label: context.l10n.update_library,
+    icon: Symbols.refresh_rounded,
+    onSelected: _check,
+  );
 
-  List<Widget> _emptying(
-    VoidCallback empty, {
-    List<ShioriMenuItem> others = const [],
-  }) {
+  ShioriMenuItem _filterItem({required bool updates}) => ShioriMenuItem(
+    label: context.l10n.filter,
+    icon: Symbols.filter_list_rounded,
+    onSelected: () => filterActivity(context, ref, updates: updates),
+  );
+
+  List<Widget> _more(List<ShioriMenuItem> items, [VoidCallback? empty]) {
     final label = context.l10n.remove_everything;
     return [
       if (isTv)
@@ -469,41 +443,16 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         ShioriMenuButton(
           tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
           items: [
-            ...others,
-            ShioriMenuItem(
-              label: label,
-              icon: Symbols.delete_sweep_rounded,
-              destructive: true,
-              onSelected: empty,
-            ),
+            ...items,
+            if (empty != null)
+              ShioriMenuItem(
+                label: label,
+                icon: Symbols.delete_sweep_rounded,
+                destructive: true,
+                onSelected: empty,
+              ),
           ],
         ),
     ];
-  }
-}
-
-class _UpdatesWord extends ConsumerWidget {
-  const _UpdatesWord({required this.label, required this.kind});
-
-  final String label;
-  final ItemType kind;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final count = ref.watch(unreadUpdateCountProvider(kind)).value ?? 0;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: ShioriSpace.s4,
-      children: [
-        Tab(text: label),
-        if (count > 0)
-          Text(
-            '$count',
-            style: context.shiori.text.meta.copyWith(
-              color: context.shiori.color.fgMuted,
-            ),
-          ),
-      ],
-    );
   }
 }

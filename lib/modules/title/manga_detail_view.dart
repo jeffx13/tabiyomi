@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/modules/reader_common/widgets/episode_picture.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/downloads/providers/download_queue.dart';
@@ -486,7 +487,13 @@ class _MangaDetailViewState extends ConsumerState<MangaDetailView> {
       words: widget.words,
       action: widget.action,
     );
-    final estimate = isPictured(manga) ? 86.0 : 56.0;
+    final first = isPictured(manga) ? chapters.firstOrNull : null;
+    final estimate =
+        first != null &&
+            ref.episodeImage(first, manga, ref.episodeDetail(manga, first)) !=
+                null
+        ? 86.0
+        : 56.0;
     final instead = widget.manga!.chapters.isEmpty ? widget.instead : null;
     final page = Stack(
       children: [

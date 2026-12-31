@@ -36,10 +36,11 @@ void main() {
       );
     });
 
-    test('a group with one visible member keeps its own name', () {
+    test('one visible library keeps its own name, Activity is never one '
+        'page', () {
       expect(groupDestinations(['/AnimeLibrary', '/updates', '/more']), [
         '/AnimeLibrary',
-        '/updates',
+        NavGroup.activity,
         '/more',
       ]);
     });
@@ -98,6 +99,14 @@ void main() {
       );
       expect(destinationOf('/upcoming', visible), '/history');
       expect(destinationOf('/updates', visible), isNull);
+      expect(
+        destinationOf(
+          '/updates',
+          [NavGroup.activity, '/more'],
+          hidden: ['/updates'],
+        ),
+        isNull,
+      );
       expect(
         destinationOf('/upcoming', [NavGroup.activity, '/more']),
         NavGroup.activity,

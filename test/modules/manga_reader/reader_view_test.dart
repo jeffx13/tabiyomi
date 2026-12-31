@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1734,6 +1735,7 @@ void main() {
     await pumpUntil(tester, () => asked.isNotEmpty, what: 'the translation');
     await pumpFrames(tester, 10);
     expect(asked, ['Top foot']);
+    BotToast.cleanAll();
     await close(tester);
   });
 

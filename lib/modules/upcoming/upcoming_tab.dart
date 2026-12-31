@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/activity/activity_cover.dart';
 import 'package:mangayomi/modules/upcoming/find_episode_sheet.dart';
@@ -15,6 +16,8 @@ import 'package:mangayomi/providers/today_provider.dart';
 import 'package:mangayomi/services/releases/release_history.dart';
 import 'package:mangayomi/services/releases/release_outlook.dart';
 import 'package:mangayomi/utils/date.dart';
+import 'package:mangayomi/utils/item_type_localization.dart';
+import 'package:mangayomi/utils/pinyin.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -25,15 +28,18 @@ typedef _Entry = ({
   int? number,
   int? last,
   DateTime? time,
+  DateTime? weekly,
   double chance,
   bool came,
   bool out,
 });
 
 class UpcomingTab extends ConsumerStatefulWidget {
-  const UpcomingTab({required this.itemType, super.key});
+  const UpcomingTab({required this.kinds, this.query = '', super.key});
 
-  final ItemType itemType;
+  final List<ItemType> kinds;
+
+  final String query;
 
   @override
   ConsumerState<UpcomingTab> createState() => _UpcomingTabState();
@@ -61,33 +67,51 @@ class _UpcomingTabState extends ConsumerState<UpcomingTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final provider = upcomingProvider(widget.itemType);
-    return ref
-        .watch(provider)
-        .when(
-          skipLoadingOnReload: true,
-          data: (titles) => titles.isEmpty
-              ? ShioriEmptyState(
-                  mood: ShioriMood.asleep,
-                  title: l10n.nothing_upcoming,
-                  message: l10n.calendar_info,
-                  actionLabel: l10n.update_library,
-                  onAction: () => updateKind(ref, context, widget.itemType),
-                )
-              : _list(context, titles),
-          error: (error, _) => ErrorState(
-            detail: error,
-            onRetry: () => ref.invalidate(provider),
-          ),
-          loading: () => ShioriLoadingRegion(
-            label: l10n.loading,
-            child: ListView(
-              physics: const NeverScrollableScrollPhysics(),
-              children: [for (var i = 0; i < 8; i++) const ShioriSkeletonRow()],
-            ),
-          ),
-        );
+    final lists = [for (final kind in widget.kinds) upcomingProvider(kind)];
+    final found = [for (final list in lists) ref.watch(list)];
+    if (found.every((list) => list.hasValue)) {
+      final titles = [
+        for (final list in found)
+          for (final title in list.requireValue)
+            if (_named(title.manga.name ?? '')) title,
+      ];
+      if (titles.isNotEmpty) return _list(context, titles);
+      return widget.query.isNotEmpty
+          ? ShioriEmptyState(mood: ShioriMood.searching, title: l10n.no_result)
+          : ShioriEmptyState(
+              mood: ShioriMood.asleep,
+              title: l10n.nothing_upcoming,
+              message: l10n.calendar_info,
+              actionLabel: l10n.update_library,
+              onAction: () => updateKinds(context, widget.kinds),
+            );
+    }
+    if (found.firstWhereOrNull((list) => list.hasError) case final failed?) {
+      return ErrorState(
+        detail: failed.error,
+        onRetry: () => lists.forEach(ref.invalidate),
+      );
+    }
+    return ShioriLoadingRegion(
+      label: l10n.loading,
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        children: [for (var i = 0; i < 8; i++) const ShioriSkeletonRow()],
+      ),
+    );
   }
+
+  bool _named(String name) =>
+      name.toLowerCase().contains(widget.query.trim().toLowerCase()) ||
+      isSpelledLike(name, widget.query);
+
+  String _said(Manga manga, List<String> words) => [
+    if (widget.kinds.length > 1) manga.itemType.localized(context.l10n),
+    ...words,
+  ].join(' · ');
+
+  IconData? _iconOf(Manga manga) =>
+      widget.kinds.length > 1 ? manga.itemType.symbol : null;
 
   Widget _list(BuildContext context, List<Upcoming> titles) {
     final today = dayNumber(ref.watch(todayProvider));
@@ -158,11 +182,11 @@ class _UpcomingTabState extends ConsumerState<UpcomingTab> {
       } else {
         final day = dayNumber(next.at);
         (byDay[day] ??= []).add(
-          _toCome(title.manga, [
+          _toCome(title, [
             ...title.outlook.ahead
                 .skipWhile((release) => release != next)
                 .takeWhile((release) => dayNumber(release.at) == day),
-          ], _passed(title)),
+          ]),
         );
       }
     }
@@ -198,7 +222,7 @@ class _UpcomingTabState extends ConsumerState<UpcomingTab> {
     final entries = <_Entry>[];
     final out = <_Entry>[];
     for (final title in titles) {
-      final (:manga, :outlook, out: waited, outFrom: _) = title;
+      final (manga: _, :outlook, out: waited, outFrom: _) = title;
       if (day == today && waited != null) out.add(_out(title));
       if (_came(title, day) case final entry?) {
         entries.add(entry);
@@ -211,7 +235,7 @@ class _UpcomingTabState extends ConsumerState<UpcomingTab> {
             release,
       ];
       if (coming.isNotEmpty) {
-        entries.add(_toCome(manga, coming, _passed(title)));
+        entries.add(_toCome(title, coming));
       }
     }
     return [
@@ -242,6 +266,7 @@ class _UpcomingTabState extends ConsumerState<UpcomingTab> {
       number: several ? first : last,
       last: several ? last : null,
       time: null,
+      weekly: null,
       chance: 1,
       came: true,
       out: false,
@@ -260,17 +285,19 @@ class _UpcomingTabState extends ConsumerState<UpcomingTab> {
     };
   }
 
-  _Entry _toCome(Manga manga, List<Release> releases, int passed) {
+  _Entry _toCome(Upcoming title, List<Release> releases) {
+    final passed = _passed(title);
     final first = releases.first;
     final number = first.number;
     final last = releases.last.number;
     return (
-      manga: manga,
+      manga: title.manga,
       number: number == null ? null : number + passed,
       last: number == null || last == null || last <= number
           ? null
           : last + passed,
       time: first.timed ? first.at : null,
+      weekly: title.outlook.everyDays == 7 ? first.at : null,
       chance: first.chance,
       came: false,
       out: false,
@@ -285,6 +312,7 @@ class _UpcomingTabState extends ConsumerState<UpcomingTab> {
       number: first,
       last: first == null || last == null || last <= first ? null : last,
       time: null,
+      weekly: null,
       chance: 1,
       came: false,
       out: true,
@@ -310,9 +338,9 @@ class _UpcomingTabState extends ConsumerState<UpcomingTab> {
   }
 
   Widget _row(BuildContext context, _Entry entry) {
-    final (:manga, :number, :last, :time, :chance, :came, :out) = entry;
+    final (:manga, :number, :last, :time, :weekly, :chance, :came, :out) =
+        entry;
     final l10n = context.l10n;
-    final tokens = context.shiori;
     final release = switch ((manga.itemType, number)) {
       (ItemType.anime, final first?) when last != null =>
         l10n.upcoming_episodes(first, last),
@@ -325,33 +353,24 @@ class _UpcomingTabState extends ConsumerState<UpcomingTab> {
       (_, null) => l10n.upcoming_chapter,
       (_, final number?) => l10n.chapter_numbered(number),
     };
-    final around = chance < .75 && time == null;
-    final when = [
-      if (chance < 1 && !around) '≈',
-      if (time != null) timeOfDay(context, time),
-    ].join('\u00a0');
-    final below = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final when = switch ((time, weekly)) {
+      (final time?, _) when chance < 1 => l10n.about_time(
+        timeOfDay(context, time),
+      ),
+      (final time?, _) => timeOfDay(context, time),
+      (_, final day?) => l10n.usually_on(
+        DateFormat.EEEE(dateLocale(context)).format(day),
+      ),
+      _ => chance < 1 ? l10n.around_this_day : null,
+    };
     return ShioriListRow(
       key: ValueKey((manga.id, out, came)),
       leading: ActivityCover(manga),
       title: manga.name ?? '',
-      subtitle: around
-          ? l10n.with_comma(release, l10n.around_this_day)
-          : release,
-      detail: out
-          ? l10n.release_out_not_at(manga.source ?? '')
-          : below
-          ? when
-          : null,
-      trailing: when.isEmpty || below
-          ? null
-          : Text(
-              when,
-              style: tokens.text.row.copyWith(
-                color: chance < 1 ? tokens.color.fgMuted : tokens.color.fg,
-                fontWeight: chance < 1 ? null : FontWeight.w600,
-              ),
-            ),
+      titleMaxLines: 2,
+      subtitleIcon: _iconOf(manga),
+      subtitle: _said(manga, [release, ?when]),
+      detail: out ? l10n.release_out_not_at(manga.source ?? '') : null,
       dimmed: came,
       onTap: () => out && number != null
           ? showFindEpisode(context, manga, number)
@@ -390,7 +409,9 @@ class _UpcomingTabState extends ConsumerState<UpcomingTab> {
       key: ValueKey(manga.id),
       leading: ActivityCover(manga),
       title: manga.name ?? '',
-      subtitle: howOftenItComes(context, title.outlook),
+      titleMaxLines: 2,
+      subtitleIcon: _iconOf(manga),
+      subtitle: _said(manga, [howOftenItComes(context, title.outlook)]),
       onTap: () => _open(context, manga),
       onLongPress: () => showReleaseDays(context, manga),
       onSecondaryTap: () => showReleaseDays(context, manga),

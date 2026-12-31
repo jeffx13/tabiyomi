@@ -46,6 +46,7 @@ class LibraryListViewWidget extends StatelessWidget {
               final unread = entry.unreadChaptersCount(settings);
               final tokens = context.shiori;
               final c = tokens.color;
+              final percent = percentInto(entry);
               final thumbnail = resolveCoverImage(entry, ref, line: true);
               return CoverFlight(
                 mangaId: entry.id,
@@ -74,6 +75,13 @@ class LibraryListViewWidget extends StatelessWidget {
                         fit: StackFit.expand,
                         children: [
                           RetriedCover(thumbnail),
+                          if (percent != null)
+                            Positioned(
+                              left: 2,
+                              right: 2,
+                              bottom: 2,
+                              child: BookLine(percent),
+                            ),
                           if (selected)
                             ColoredBox(
                               color: c.accent.withValues(
@@ -100,9 +108,9 @@ class LibraryListViewWidget extends StatelessWidget {
                           LibraryBadgeWidget(
                             entry: entry,
                             showLocal: localSource,
-                            showDownloaded: downloadedChapter,
                             unread: unread,
                           ),
+                          if (downloadedChapter) DownloadedBadge(entry: entry),
                           if (language && (entry.lang?.isNotEmpty ?? false))
                             EntryBadgeChip(label: entry.lang!.toUpperCase()),
                         ],

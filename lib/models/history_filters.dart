@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:mangayomi/models/manga.dart';
-
 class HistoryFilters {
   const HistoryFilters({
     this.unfinished = 0,
@@ -25,31 +23,23 @@ class HistoryFilters {
     sources: sources ?? this.sources,
   );
 
-  static Map<ItemType, HistoryFilters> decode(String? json) {
-    if (json == null) return const {};
+  static HistoryFilters decode(String? json) {
+    if (json == null) return const HistoryFilters();
     try {
-      final tabs = jsonDecode(json) as Map<String, dynamic>;
-      return {
-        for (final type in ItemType.values)
-          if (tabs[type.name] case final Map<String, dynamic> tab)
-            type: HistoryFilters(
-              unfinished: tab['unfinished'] as int? ?? 0,
-              inLibrary: tab['inLibrary'] as int? ?? 0,
-              sources: {...?(tab['sources'] as List?)?.cast<String>()},
-            ),
-      };
+      final kept = jsonDecode(json) as Map<String, dynamic>;
+      return HistoryFilters(
+        unfinished: kept['unfinished'] as int? ?? 0,
+        inLibrary: kept['inLibrary'] as int? ?? 0,
+        sources: {...?(kept['sources'] as List?)?.cast<String>()},
+      );
     } on Object {
-      return const {};
+      return const HistoryFilters();
     }
   }
 
-  static String encode(Map<ItemType, HistoryFilters> tabs) => jsonEncode({
-    for (final MapEntry(key: type, value: filters) in tabs.entries)
-      if (filters.isOn)
-        type.name: {
-          'unfinished': filters.unfinished,
-          'inLibrary': filters.inLibrary,
-          'sources': [...filters.sources],
-        },
+  String encode() => jsonEncode({
+    if (unfinished != 0) 'unfinished': unfinished,
+    if (inLibrary != 0) 'inLibrary': inLibrary,
+    if (sources.isNotEmpty) 'sources': [...sources],
   });
 }

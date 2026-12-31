@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/modules/library/providers/library_pages.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,7 @@ import 'package:mangayomi/modules/app_links/open_files.dart';
 import 'package:mangayomi/modules/library/widgets/add_torrent_dialog.dart';
 import 'package:mangayomi/modules/library/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
+import 'package:mangayomi/modules/library/widgets/category_sheet.dart';
 import 'package:mangayomi/modules/library/widgets/library_dialogs.dart';
 import 'package:mangayomi/modules/library/widgets/library_selection.dart';
 import 'package:mangayomi/modules/library/widgets/library_settings_sheet.dart';
@@ -40,7 +42,7 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
   final LibraryPage page;
   final List<ItemType> kinds;
 
-  final KindPagerPosition position;
+  final KindPagerPosition<ItemType> position;
   final ValueChanged<ItemType> onKind;
   final bool searchOpen;
   final TextEditingController query;
@@ -59,19 +61,18 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
       ) {
         if (!context.mounted) return;
         updateLibrary(
-          ref: ref,
           context: context,
           mangaList: all,
-          itemType: itemType,
+          kinds: {itemType},
           wholeLibrary: true,
         );
       });
     } else if (value == 4) {
       updateLibrary(
-        ref: ref,
         context: context,
         mangaList: ref.read(libraryTitlesProvider(page)).value ?? const [],
-        itemType: itemType,
+        kinds: {itemType},
+        doing: updatingTab(context.l10n, ref, page),
       );
     } else if (value == 1) {
       final entries = ref.read(libraryPageProvider(page)).value ?? const [];
@@ -246,6 +247,7 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
           ? null
           : KindTitles(
               kinds: kinds,
+              nameOf: (kind) => kind.localized(l10n),
               selected: itemType,
               position: position,
               count: _count(ref)?.toString(),

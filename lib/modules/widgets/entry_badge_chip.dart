@@ -9,9 +9,12 @@ class EntryBadgeChip extends StatelessWidget {
     this.tone,
     this.semanticLabel,
     this.icon,
+    this.sign,
   });
 
   final IconData? icon;
+
+  final IconData? sign;
 
   final String label;
   final ShioriStatus? tone;
@@ -23,11 +26,21 @@ class EntryBadgeChip extends StatelessWidget {
     return ShioriStatus(ink, ShioriColors.onFill(ink));
   }
 
+  static const onPicture = ShioriStatus(ShioriScrim.panel, Colors.white);
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.shiori;
     final tone = this.tone ?? ShioriStatus(tokens.color.ink3, tokens.color.fg);
     final style = tokens.text.badge.copyWith(color: tone.foreground);
+    final words = Text(
+      label,
+      semanticsLabel: semanticLabel,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+      style: style,
+    );
     return Container(
       constraints: BoxConstraints(minWidth: tokens.scaled(18)),
       padding: const EdgeInsets.symmetric(
@@ -48,13 +61,15 @@ class EntryBadgeChip extends StatelessWidget {
                 semanticLabel: semanticLabel ?? label,
               ),
             )
-          : Text(
-              label,
-              semanticsLabel: semanticLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: style,
+          : sign == null
+          ? words
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 2,
+              children: [
+                Icon(sign, size: tokens.scaled(12), color: tone.foreground),
+                Flexible(child: words),
+              ],
             ),
     );
   }

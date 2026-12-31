@@ -6,6 +6,7 @@ import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/main_view/current_kind.dart';
 import 'package:mangayomi/modules/main_view/nav_groups.dart';
+import 'package:mangayomi/modules/updates/providers/new_updates_provider.dart';
 import 'package:mangayomi/modules/widgets/desktop_keys.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
@@ -91,19 +92,33 @@ void scrollTabToTop(BuildContext shell) {
   shell.visitChildElements(visit);
 }
 
+void openHistory(BuildContext context, ItemType kind) {
+  final container = ProviderScope.containerOf(context, listen: false);
+  container.read(activityKindProvider.notifier).show(kind);
+  container.read(visibleNavDestinationsProvider).contains('/history')
+      ? context.go('/history')
+      : context.push('/history');
+}
+
 void openNavDestination(
   BuildContext context,
   WidgetRef ref,
   String destination, {
   required bool isDoubleTap,
 }) {
-  final target = resolveNavDestination(
-    destination,
-    visible: ref.read(visibleNavDestinationsProvider),
-    lastVisited: destination == NavGroup.library
-        ? libraryRouteFor(ref.read(currentKindProvider))
-        : ref.read(lastNavMemberProvider)[destination],
-  );
+  final visible = ref.read(visibleNavDestinationsProvider);
+  final target =
+      destination == NavGroup.activity &&
+          visible.contains('/updates') &&
+          ref.read(updatesBadgeProvider) > 0
+      ? '/updates'
+      : resolveNavDestination(
+          destination,
+          visible: visible,
+          lastVisited: destination == NavGroup.library
+              ? libraryRouteFor(ref.read(currentKindProvider))
+              : ref.read(lastNavMemberProvider)[destination],
+        );
   if (isDoubleTap &&
       (target == '/history' || destination == NavGroup.activity)) {
     unawaited(resumeLatestHistory(context, ref.read(activityKindProvider)));

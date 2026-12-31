@@ -9,6 +9,7 @@ import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/downloads/download_page_widget.dart';
 import 'package:mangayomi/router/push_router.dart';
+import 'package:mangayomi/utils/item_type_localization.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/installed_sources_provider.dart';
@@ -33,6 +34,8 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
 
   final bool underTitle;
 
+  final bool namesKind;
+
   final UpdatePicks? picks;
 
   const UpdateChapterListTileWidget({
@@ -40,6 +43,7 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
     required this.manga,
     this.opens,
     this.underTitle = false,
+    this.namesKind = false,
     this.picks,
     super.key,
   });
@@ -98,7 +102,9 @@ class UpdateChapterListTileWidget extends ConsumerWidget {
       ),
       title: manga.name!,
       titleMaxLines: 2,
+      subtitleIcon: namesKind ? manga.itemType.symbol : null,
       subtitle: [
+        if (namesKind) manga.itemType.localized(l10n),
         name,
         if (_target.id != chapter.id && !(_target.isRead ?? false))
           l10n.next_named(nameOfChapter(_target, manga, l10n)),

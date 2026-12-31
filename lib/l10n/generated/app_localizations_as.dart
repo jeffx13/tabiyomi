@@ -196,13 +196,21 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String remove_history_msg(String tab) {
-    return '$tab টেবৰ ইতিহাস আঁতৰাবনে? আন টেববোৰৰ ইতিহাস থাকিব।';
+    return '$tabৰ সকলো ইতিহাস আঁতৰাবনে? “চলাই যাওক”ৰ পৰাও আঁতৰিব। আনবোৰৰ ইতিহাস থাকিব।';
   }
 
   @override
+  String get remove_all_history_msg =>
+      'গোটেই ইতিহাস আঁতৰাবনে? পুথিভঁৰালৰ “চলাই যাওক”ও খালী হ’ব।';
+
+  @override
   String remove_updates_msg(String tab) {
-    return '$tab টেবৰ আপডেটবোৰ আঁতৰাবনে? আন টেববোৰৰ আপডেট থাকিব।';
+    return '$tabৰ সকলো আপডেট আঁতৰাবনে? আনবোৰৰ আপডেট থাকিব।';
   }
+
+  @override
+  String get remove_all_updates_msg =>
+      'আপডেটৰ পৰা সকলো আঁতৰাবনে? অধ্যায়বোৰ আৰু আপোনাৰ ডাউনলোড থাকিব।';
 
   @override
   String get ok => 'ঠিক আছে';
@@ -2905,6 +2913,21 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
+  String mark_named_as_read(String name) {
+    return '$name পঢ়া বুলি চিহ্নিত কৰক';
+  }
+
+  @override
+  String mark_named_as_watched(String name) {
+    return '$name চোৱা বুলি চিহ্নিত কৰক';
+  }
+
+  @override
+  String mark_named_as_heard(String name) {
+    return '$name শুনা বুলি চিহ্নিত কৰক';
+  }
+
+  @override
   String get tracker_unlink => 'আনলিংক কৰক';
 
   @override
@@ -3577,6 +3600,18 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get background_updating_library => 'পুথিভঁৰাল আপডেট কৰি আছে';
+
+  @override
+  String updating_name(String name) {
+    return '$name আপডেট কৰি থকা হৈছে';
+  }
+
+  @override
+  String get updating_without_category =>
+      'শ্ৰেণী নথকা শিৰোনামবোৰ আপডেট কৰি থকা হৈছে';
+
+  @override
+  String get nothing_to_update => 'ইয়াত আপডেট কৰিবলৈ একো নাই';
 
   @override
   String get background_restoring => 'বেকআপ পুনৰুদ্ধাৰ কৰি আছে';
@@ -5507,6 +5542,12 @@ class AppLocalizationsAs extends AppLocalizations {
   String get continue_reading => 'চলাই যাওক';
 
   @override
+  String get see_all => 'সকলো চাওক';
+
+  @override
+  String get no_category => 'শ্ৰেণী নাই';
+
+  @override
   String get show_continue_shelf => '‘চলাই যাওক’ শাৰী দেখুৱাওক';
 
   @override
@@ -5599,11 +5640,19 @@ class AppLocalizationsAs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'ইতিহাসৰ পৰা $countটা আঁতৰোৱা হ\'ল',
-      one: 'ইতিহাসৰ পৰা আঁতৰোৱা হ\'ল',
+      other: 'ইতিহাস আৰু “চলাই যাওক”ৰ পৰা $countটা আঁতৰোৱা হ\'ল',
+      one: 'ইতিহাস আৰু “চলাই যাওক”ৰ পৰা আঁতৰোৱা হ\'ল',
     );
     return '$_temp0';
   }
+
+  @override
+  String percent_read(int percent) {
+    return '$percent% পঢ়া';
+  }
+
+  @override
+  String get title_finished => 'শেষ';
 
   @override
   String get view => 'চাওক';
@@ -6609,38 +6658,28 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
-  String history_line(String chapter, String progress) {
-    return '$chapter, $progress';
-  }
-
-  @override
   String history_line_page(String chapter, int page) {
-    return '$chapter, পৃষ্ঠা $page';
+    return '$chapter · পৃষ্ঠা $page';
   }
 
   @override
   String history_line_page_of(String chapter, int page, int total) {
-    return '$chapter, $totalৰ ভিতৰত পৃষ্ঠা $page';
+    return '$chapter · $totalৰ ভিতৰত পৃষ্ঠা $page';
   }
 
   @override
   String history_line_read(String chapter) {
-    return '$chapter, পঢ়া হ\'ল';
+    return '$chapter · পঢ়া হ\'ল';
   }
 
   @override
   String history_line_watched(String chapter) {
-    return '$chapter, চোৱা হ\'ল';
+    return '$chapter · চোৱা হ\'ল';
   }
 
   @override
   String history_line_heard(String chapter) {
-    return '$chapter, শুনা হ\'ল';
-  }
-
-  @override
-  String history_line_next(String chapter, String next) {
-    return '$chapter, পৰৱৰ্তী: $next';
+    return '$chapter · শুনা হ\'ল';
   }
 
   @override
@@ -6702,6 +6741,16 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get around_this_day => 'এই দিনৰ আশে-পাশে';
+
+  @override
+  String about_time(String time) {
+    return 'প্ৰায় $time';
+  }
+
+  @override
+  String usually_on(String weekday) {
+    return 'সাধাৰণতে $weekdayত';
+  }
 
   @override
   String last_on(String date) {
@@ -8897,10 +8946,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get empty_category => 'এই শ্ৰেণীত এতিয়াও একো নাই';
 
   @override
-  String get empty_category_hint =>
-      'পুথিভঁৰালত শিৰোনাম টিপি ধৰি বাছনি কৰক, তাৰ পিছত ইয়াৰ শ্ৰেণী নিৰ্ধাৰণ কৰক।';
-
-  @override
   String library_update_found(int chapters, int titles) {
     String _temp0 = intl.Intl.pluralLogic(
       titles,
@@ -8916,6 +8961,25 @@ class AppLocalizationsAs extends AppLocalizations {
       zero: 'কোনো নতুন অধ্যায় নাই',
     );
     return '$_temp1';
+  }
+
+  @override
+  String get add_titles => 'শিৰোনাম যোগ কৰক';
+
+  @override
+  String add_titles_to(String name) {
+    return '$nameত শিৰোনাম যোগ কৰক';
+  }
+
+  @override
+  String add_n_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা শিৰোনাম যোগ কৰক',
+      one: '১টা শিৰোনাম যোগ কৰক',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -10988,6 +11052,28 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
+  String get new_updates => 'নতুন';
+
+  @override
+  String n_more_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'আৰু $countটা শিৰোনাম',
+      one: 'আৰু ১টা শিৰোনাম',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clear_new => 'সকলো মচক';
+
+  @override
+  String n_cleared(int count) {
+    return '$countটা মচা হ’ল';
+  }
+
+  @override
   String get not_checked_yet => 'এতিয়াও পৰীক্ষা কৰা হোৱা নাই';
 
   @override
@@ -11139,6 +11225,9 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get reset_filters => 'ফিল্টাৰ ৰিছেট কৰক';
+
+  @override
+  String get turn_off_downloaded_only => '“কেৱল ডাউনলোড কৰা” বন্ধ কৰক';
 
   @override
   String pages_left_short(int count) {
