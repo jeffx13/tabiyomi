@@ -1,7 +1,9 @@
-import 'dart:math' show min;
+import 'dart:isolate';
+import 'dart:math' show max, min, sqrt;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/utils/toast.dart';
@@ -10,32 +12,69 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 
-const _maxCoverBytes = 5000000;
+const _smallCover = 300000, _largestCover = 5000000, _mostPixels = 8000000;
 
 extension CoverBytes on Uint8List {
   /// Covers are stored in the database, so shrink large ones
   Future<Uint8List?> fitCover() async {
-    if (lengthInBytes < _maxCoverBytes) return this;
+    if (lengthInBytes < _smallCover) return this;
+    final small = await _smaller();
+    if (small != null && small.lengthInBytes < lengthInBytes) return small;
+    return lengthInBytes < _largestCover ? this : small;
+  }
+
+  Future<Uint8List?> _smaller() async {
     try {
       final buffer = await ui.ImmutableBuffer.fromUint8List(this);
       final image = await ui.ImageDescriptor.encoded(buffer);
-      final scale = min(1.0, min(1000 / image.width, 1500 / image.height));
-      final codec = await image.instantiateCodec(
-        targetWidth: (image.width * scale).ceil(),
-        targetHeight: (image.height * scale).ceil(),
+      final (wide, high) = (image.width, image.height);
+      final scale = min(
+        max(1000 / wide, 1500 / high),
+        min(1.0, sqrt(_mostPixels / (wide * high))),
       );
-      final frame = await codec.getNextFrame();
-      final png = await frame.image.toByteData(format: ui.ImageByteFormat.png);
-      frame.image.dispose();
+      final codec = await image.instantiateCodec(
+        targetWidth: (wide * scale).ceil(),
+        targetHeight: (high * scale).ceil(),
+      );
+      final moves = codec.frameCount > 1 && lengthInBytes < _largestCover;
+      final frame = moves ? null : (await codec.getNextFrame()).image;
+      final (width, height) = (frame?.width ?? 0, frame?.height ?? 0);
+      final pixels = await frame?.toByteData(
+        format: ui.ImageByteFormat.rawStraightRgba,
+      );
+      frame?.dispose();
       codec.dispose();
       image.dispose();
       buffer.dispose();
-      return png?.buffer.asUint8List();
+      return pixels == null ? null : await _jpeg(pixels, width, height);
     } catch (_) {
       return null;
     }
   }
 }
+
+/// Top-level so the isolate closure captures only the pixels
+Future<Uint8List> _jpeg(ByteData pixels, int width, int height) =>
+    Isolate.run(() {
+      final rgba = pixels.buffer.asUint8List();
+      // JPEG has no transparency, blend with white
+      for (var i = 0; i < rgba.length; i += 4) {
+        final alpha = rgba[i + 3];
+        if (alpha == 255) continue;
+        for (var c = i; c < i + 3; c++) {
+          rgba[c] = 255 - (255 - rgba[c]) * alpha ~/ 255;
+        }
+      }
+      return img.encodeJpg(
+        img.Image.fromBytes(
+          width: width,
+          height: height,
+          bytes: rgba.buffer,
+          numChannels: 4,
+        ),
+        quality: 85,
+      );
+    });
 
 Future<bool> confirmUseAsMangaCover(BuildContext context) async {
   final res = await showDialog<bool>(

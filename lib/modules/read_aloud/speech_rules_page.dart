@@ -62,58 +62,62 @@ class SpeechRulesPage extends ConsumerWidget {
               actionLabel: l10n.speech_rule_add,
               onAction: open,
             )
-          : ReorderableListView.builder(
-              buildDefaultDragHandles: false,
-              padding: pageInsets(context),
-              footer: ShioriSettingRow(
-                icon: Symbols.add_rounded,
-                title: l10n.speech_rule_add,
-                onTap: open,
-              ),
-              itemCount: rules.length,
-              onReorderItem: (from, to) =>
-                  edit((r) => r..insert(to, r.removeAt(from))),
-              itemBuilder: (context, i) {
-                final rule = rules[i];
-                return SwipeToDelete(
-                  key: ObjectKey(rule),
-                  onDelete: () => remove(i),
-                  child: Row(
-                    children: [
-                      RowHandle(i),
-                      Expanded(
-                        child: ListTile(
-                          title: Text(
-                            rule.find,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: rule.regex
-                                ? const TextStyle(fontFamily: 'monospace')
-                                : null,
-                          ),
-                          subtitle: Text(
-                            rule.replace.isEmpty
-                                ? l10n.speech_rule_silent
-                                : '→ ${rule.replace}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          onTap: () => open(i),
-                          trailing: Semantics(
-                            label: rule.find,
-                            child: Switch(
-                              value: rule.enabled,
-                              onChanged: (v) => edit(
-                                (r) => r..[i] = rule.copyWith(enabled: v),
+          : SafeArea(
+              top: false,
+              bottom: false,
+              child: ReorderableListView.builder(
+                buildDefaultDragHandles: false,
+                padding: pageInsets(context),
+                footer: ShioriSettingRow(
+                  icon: Symbols.add_rounded,
+                  title: l10n.speech_rule_add,
+                  onTap: open,
+                ),
+                itemCount: rules.length,
+                onReorderItem: (from, to) =>
+                    edit((r) => r..insert(to, r.removeAt(from))),
+                itemBuilder: (context, i) {
+                  final rule = rules[i];
+                  return SwipeToDelete(
+                    key: ObjectKey(rule),
+                    onDelete: () => remove(i),
+                    child: Row(
+                      children: [
+                        RowHandle(i),
+                        Expanded(
+                          child: ListTile(
+                            title: Text(
+                              rule.find,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: rule.regex
+                                  ? const TextStyle(fontFamily: 'monospace')
+                                  : null,
+                            ),
+                            subtitle: Text(
+                              rule.replace.isEmpty
+                                  ? l10n.speech_rule_silent
+                                  : '→ ${rule.replace}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            onTap: () => open(i),
+                            trailing: Semantics(
+                              label: rule.find,
+                              child: Switch(
+                                value: rule.enabled,
+                                onChanged: (v) => edit(
+                                  (r) => r..[i] = rule.copyWith(enabled: v),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
     );
   }

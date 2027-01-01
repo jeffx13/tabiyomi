@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:mangayomi/utils/manga_cover_actions.dart';
 
 Uint8List bmp(int width, int height) {
@@ -24,22 +25,49 @@ Uint8List bmp(int width, int height) {
 void main() {
   test('a small cover is taken as it is, a big one that is no picture is '
       'not', () async {
-    final small = Uint8List(1024);
-    expect(await small.fitCover(), same(small));
+    for (final size in [1024, 1024 * 1024]) {
+      final cover = Uint8List(size);
+      expect(await cover.fitCover(), same(cover));
+    }
     expect(await Uint8List(5 * 1024 * 1024).fitCover(), isNull);
   });
 
-  testWidgets('a cover of 5 MB or more is scaled to fit, its shape kept', (
+  testWidgets('a moving cover keeps moving', (tester) async {
+    await tester.runAsync(() async {
+      final frames = img.Image(width: 20, height: 30);
+      for (final shade in [60, 200]) {
+        frames.addFrame(
+          img.Image(width: 20, height: 30)
+            ..clear(img.ColorRgb8(shade, shade, shade)),
+        );
+      }
+      final gif = img.encodeGif(frames);
+      final cover = Uint8List(400000)..setAll(0, gif);
+      expect(await cover.fitCover(), same(cover));
+    });
+  });
+
+  testWidgets('a cover above 0.3 MB is made smaller, its shape kept', (
     tester,
   ) async {
     await tester.runAsync(() async {
-      final big = bmp(900, 2000);
-      expect(big.lengthInBytes, greaterThan(5000000));
-      final cover = await big.fitCover();
-      expect(cover, isNotNull);
-      final frame = await (await ui.instantiateImageCodec(cover!))
-          .getNextFrame();
-      expect([frame.image.width, frame.image.height], [675, 1500]);
+      for (final (width, height, wide, high) in [
+        (1200, 1800, 1000, 1500),
+        (400, 600, 400, 600),
+        (500, 6000, 500, 6000),
+        (1000, 12000, 817, 9798),
+      ]) {
+        final cover = (await bmp(width, height).fitCover())!;
+        expect(cover.lengthInBytes, lessThan(250000));
+        final image = (await (await ui.instantiateImageCodec(
+          cover,
+        )).getNextFrame()).image;
+        expect([image.width, image.height], [wide, high]);
+        final middle = (await image.toByteData())!.getUint32(
+          (high ~/ 2 * wide + wide ~/ 2) * 4,
+        );
+        expect(middle, 0x808080FF);
+      }
     });
   });
 }

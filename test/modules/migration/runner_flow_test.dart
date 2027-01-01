@@ -16,11 +16,13 @@ import 'package:mangayomi/modules/migration/mass_migration_destination_screen.da
 import 'package:mangayomi/modules/migration/mass_migration_runner_screen.dart';
 import 'package:mangayomi/modules/migration/models/mass_migration_models.dart';
 import 'package:mangayomi/modules/migration/widgets/mass_migration_resolved_item_card.dart';
+import 'package:mangayomi/modules/migration/widgets/mass_migration_summary_phase.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/get_detail.dart';
 import 'package:mangayomi/services/keep_awake.dart';
 import 'package:mangayomi/services/search.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
 
 import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
@@ -28,6 +30,39 @@ import '../../support/test_db.dart';
 import '../../support/test_paths.dart';
 
 void main() {
+  testWidgets('sideways its end stays clear of the notch', (tester) async {
+    tester.view.padding = tester.view.viewPadding = FakeViewPadding(
+      left: 59 * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: MassMigrationSummaryPhase(
+            moved: 0,
+            total: 1,
+            to: 'New',
+            lost: const [],
+            left: const [
+              (
+                name: 'Left behind',
+                why: 'Not found',
+                actionLabel: null,
+                onAction: null,
+                busy: false,
+              ),
+            ],
+            onExit: () {},
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.getTopLeft(find.byIcon(Symbols.error_outline_rounded)).dx,
+      59 + 16,
+    );
+  });
+
   late Isar db;
 
   setUpAll(() async {

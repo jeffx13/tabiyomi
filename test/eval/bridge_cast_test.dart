@@ -92,6 +92,7 @@ void main() {
 
     test('what an exception says, without the word itself', () {
       expect(errorToastMessage(Exception('No answer')), 'No answer');
+      expect(errorToastMessage(StateError('No code')), 'No code');
     });
 
     test('a url in the message loses its path here too', () {

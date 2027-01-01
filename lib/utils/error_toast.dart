@@ -74,7 +74,7 @@ String errorToastMessage(Object error, {int maxLength = 180}) {
       .split('\n')
       .map((line) => line.trim())
       .firstWhere((line) => line.isNotEmpty, orElse: () => '')
-      .replaceFirst(RegExp('^Exception: '), '');
+      .replaceFirst(RegExp('^(Exception|Bad state): '), '');
   if (first.isEmpty) return error.runtimeType.toString();
   return first.length <= maxLength
       ? first

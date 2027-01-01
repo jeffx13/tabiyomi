@@ -32,20 +32,20 @@ class MassMigrationSummaryPhase extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s24),
-            itemCount: left.length + 1,
-            itemBuilder: (context, i) => i == 0
-                ? _head(context)
-                : _LeftRow(key: ValueKey(i), title: left[i - 1]),
+    return SafeArea(
+      top: false,
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(vertical: ShioriSpace.s24),
+              itemCount: left.length + 1,
+              itemBuilder: (context, i) => i == 0
+                  ? _head(context)
+                  : _LeftRow(key: ValueKey(i), title: left[i - 1]),
+            ),
           ),
-        ),
-        SafeArea(
-          top: false,
-          child: Padding(
+          Padding(
             padding: const EdgeInsets.all(ShioriSpace.s16),
             child: ShioriButton(
               expand: true,
@@ -53,8 +53,8 @@ class MassMigrationSummaryPhase extends StatelessWidget {
               label: context.l10n.mass_migration_exit,
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
