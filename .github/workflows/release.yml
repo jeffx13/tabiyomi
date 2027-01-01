@@ -267,6 +267,10 @@ jobs:
           dart run tool/windows_installer.dart --no-app
           New-Item -ItemType Directory dist | Out-Null
           Move-Item (Get-Item build/windows/x64/installer/Release/*.exe) "dist/$env:NAME-windows.exe"
+          # The installer ships Visual C++'s runtime itself, the zip needs a copy
+          'msvcp140', 'vcruntime140', 'vcruntime140_1' | ForEach-Object {
+            Copy-Item "$env:SystemRoot/System32/$_.dll" build/windows/x64/runner/Release
+          }
           Compress-Archive build/windows/x64/runner/Release/* "dist/$env:NAME-windows.zip"
 
       - name: Keep the files
