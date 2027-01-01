@@ -183,7 +183,7 @@ class _MangaChapterPageGalleryState
   @override
   bool get canAutoScroll => at.mode.value.isVerticalContinuous;
   @override
-  bool get autoScrollWaits => words.reading || menus.covering;
+  bool get autoScrollWaits => words.reading || menus.covering || views.landing;
   @override
   bool get autoScrollGoesOn => feed.loadingNext;
 
@@ -257,8 +257,12 @@ class _MangaChapterPageGalleryState
     final mode = at.mode.value;
     layout.setMode(mode);
     // Auto-scroll cancels the opening jump, let the saved spot land first
-    if ((views.openSpot ?? 0) > 0) await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
+    if ((views.openSpot ?? 0) > 0) {
+      do {
+        await WidgetsBinding.instance.endOfFrame;
+        if (!mounted) return;
+      } while (layout.autoScroll.value && canAutoScroll && views.landing);
+    }
     onAutoScrollChanged();
     // A one-page chapter gets no page turn, so mark it read here
     if (!mode.isContinuous && at.page != null) {

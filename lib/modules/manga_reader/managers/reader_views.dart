@@ -33,6 +33,19 @@ class ReaderViews {
     _openingAt = null;
   }
 
+  /// A place inside a page can't be found before the page has its height
+  bool get landing {
+    final target = _openingAt;
+    if (!_opening || target == null || (openSpot ?? 0) <= 0) return false;
+    if (!at.mode.value.isContinuous || at.isDoublePage) return false;
+    final page = at.pages.elementAtOrNull(target);
+    return page != null &&
+        !page.isTransitionPage &&
+        page.srcRect == null &&
+        page.decodedImage == null &&
+        page.failure == null;
+  }
+
   void jumpTo(int index) {
     jumping = true;
     final spot = _opening ? openSpot ?? 0.0 : 0.0;

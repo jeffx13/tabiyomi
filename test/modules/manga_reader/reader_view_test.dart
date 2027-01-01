@@ -533,6 +533,10 @@ void main() {
       leftAt: 0.5,
       scrolling: true,
     );
+    // No file can be read yet, so no page has its height
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
     await pumpUntil(tester, () => stripOf(tester).offset > 6000);
     expect(stripOf(tester).offset, lessThan(6100));
     await close(tester);
@@ -1371,7 +1375,6 @@ void main() {
     bar.onSliderChanged(11);
     await tester.pump();
     bar.onSliderChangeEnd(11);
-    // No file can be read yet, so no page has its height
     for (var i = 0; i < 5; i++) {
       await aMoment(tester);
       await tester.pump(const Duration(seconds: 1));
