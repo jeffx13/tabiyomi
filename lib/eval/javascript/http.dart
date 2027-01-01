@@ -36,6 +36,12 @@ class JsHttpClient {
             _toHttpResponse(client(args[1]), method.toUpperCase(), args, site),
       );
     }
+
+    runtime.onMessage(
+      'http_bytes',
+      (dynamic args) =>
+          _toBytes(client(null), args).whenComplete(sourceAnswered),
+    );
     runtime.evaluate('''
 class Client {
     constructor(reqcopyWith) {
@@ -51,6 +57,13 @@ for (const method of ["head", "get", "post", "put", "delete", "patch"]) {
         );
         return JSON.parse(result);
     };
+}
+async function requestBytes(method, url, headers = {}, body = null) {
+    const result = await sendMessage(
+        "http_bytes",
+        JSON.stringify([method, url, headers, body])
+    );
+    return JSON.parse(result);
 }
 ''');
   }
@@ -74,4 +87,19 @@ Future<String> _toHttpResponse(
     body,
     site: site,
   ).whenComplete(sourceAnswered);
+}
+
+Future<String> _toBytes(Client client, List args) async {
+  final response = await bridgeResponse(
+    client,
+    (args[0] as String).toUpperCase(),
+    args[1] as String,
+    (args[2] as Map?)?.toMapStringString ?? {},
+    args[3],
+  );
+  return jsonEncode({
+    'statusCode': response.statusCode,
+    'headers': response.headers,
+    'body': latin1.decode(response.bodyBytes),
+  });
 }

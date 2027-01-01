@@ -13,6 +13,17 @@ Future<String> sendBridgeRequest(
   String? site,
   String? charset,
 }) async {
+  final response = await bridgeResponse(client, method, url, headers, body);
+  return jsonEncode(response.toJson(site: site, charset: charset));
+}
+
+Future<Response> bridgeResponse(
+  Client client,
+  String method,
+  String url,
+  Map<String, String> headers,
+  Object? body,
+) async {
   final uri = Uri.parse(url);
   final isJson = _contentType(headers)?.contains('application/json') ?? false;
   if (isJson) {
@@ -20,11 +31,10 @@ Future<String> sendBridgeRequest(
     if (body != null) {
       request.body = body is String ? body : json.encode(body);
     }
-    final response = await Response.fromStream(await client.send(request));
-    return jsonEncode(response.toJson(site: site, charset: charset));
+    return Response.fromStream(await client.send(request));
   }
   final sent = body is Map ? body.toMapStringString : body;
-  final response = await switch (method) {
+  return switch (method) {
     'HEAD' => client.head(uri, headers: headers),
     'GET' => client.get(uri, headers: headers),
     'POST' => client.post(uri, headers: headers, body: sent),
@@ -32,7 +42,6 @@ Future<String> sendBridgeRequest(
     'DELETE' => client.delete(uri, headers: headers, body: sent),
     _ => client.patch(uri, headers: headers, body: sent),
   };
-  return jsonEncode(response.toJson(site: site, charset: charset));
 }
 
 String? _contentType(Map<String, String> headers) {

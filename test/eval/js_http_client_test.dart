@@ -5,6 +5,7 @@ import 'package:flutter_qjs/flutter_qjs.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/eval/javascript/http.dart';
 import 'package:mangayomi/eval/js_runtime.dart';
+import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/models/settings.dart';
 
 import '../support/test_db.dart';
@@ -69,6 +70,66 @@ void main() {
       expect(received, '$method {"action":"favorite"}');
     });
   }
+
+  test('requestBytes returns a body of any bytes unchanged', () async {
+    final bytes = List<int>.generate(256, (i) => i);
+    final binary = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => binary.close(force: true));
+    binary.listen((request) async {
+      final body = await utf8.decoder.bind(request).join();
+      request.response
+        ..headers.contentType = ContentType('text', 'plain', charset: 'utf-8')
+        ..add(bytes)
+        ..write(body);
+      await request.response.close();
+    });
+    final runtime = newJsRuntime();
+    JsHttpClient(runtime).init();
+    final evaluated = await runtime.evaluateAsync('''
+      (async () => {
+        const res = await requestBytes(
+          "POST",
+          "http://${binary.address.address}:${binary.port}/",
+          {"Content-Type": "application/x-www-form-urlencoded"},
+          "b=1&c=2"
+        );
+        return JSON.stringify({
+          status: res.statusCode,
+          length: res.body.length,
+          first: res.body.charCodeAt(0),
+          last: res.body.charCodeAt(255),
+          tail: res.body.slice(256)
+        });
+      })()
+    ''');
+    final result = await runtime.handlePromise(evaluated);
+    expect(result.isError, isFalse, reason: result.stringResult);
+    final got = jsonDecode(result.stringResult) as Map<String, dynamic>;
+    expect(got['status'], HttpStatus.ok);
+    expect(got['length'], 256 + 7);
+    expect(got['first'], 0);
+    expect(got['last'], 255);
+    expect(got['tail'], 'b=1&c=2');
+  });
+
+  test(
+    'requestBytes sends an object as JSON and counts as an answer',
+    () async {
+      final runtime = newJsRuntime();
+      JsHttpClient(runtime).init();
+      var answers = 0;
+      await hearingAnswers(() => answers++, () async {
+        final evaluated = await runtime.evaluateAsync('''
+        requestBytes("post", "$url", {"content-type": "application/json"}, {"a": [1]})
+          .then((res) => res.statusCode.toString())
+      ''');
+        final result = await runtime.handlePromise(evaluated);
+        expect(result.stringResult, '200');
+      });
+      expect(received, 'POST {"a":[1]}');
+      expect(answers, greaterThan(0));
+    },
+  );
 
   test(
     'the cookies the app adds show only to a source on their own site',
