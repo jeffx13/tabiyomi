@@ -50,7 +50,17 @@ void main() {
     final loaded = title(4, 'Loaded');
     final chapter = Chapter(id: 40, mangaId: 4, name: 'Chapter 1')
       ..manga.value = loaded;
-    final read = Chapter(id: 30, mangaId: 3, name: 'own', updatedAt: 1);
+    final storage = StorageProvider();
+    kept = File(
+      p.join((await storage.getDefaultDirectory())!.path, 'imports/3/own.cbz'),
+    )..createSync(recursive: true);
+    final read = Chapter(
+      id: 30,
+      mangaId: 3,
+      name: 'own',
+      archivePath: kept.path,
+      updatedAt: 1,
+    );
     await db.writeTxn(() async {
       await db.mangas.putAll([
         title(1, 'One'),
@@ -71,10 +81,6 @@ void main() {
         ),
       );
     });
-    final storage = StorageProvider();
-    kept = File(
-      p.join((await storage.getDefaultDirectory())!.path, 'imports/3/own.cbz'),
-    )..createSync(recursive: true);
     downloaded = File(
       p.join(
         (await storage.getMangaMainDirectory(chapter))!.path,
@@ -155,8 +161,17 @@ void main() {
     await untilBack(tester, 'Two');
     expect(db.mangas.getSync(1)!.dateAdded, 1001);
 
-    await delete(tester, ['Own']);
-    await untilGone(tester, 'Own');
+    final files = find.text('Also delete the files');
+    Future<void> deleteOwn({required bool withFiles}) async {
+      await delete(tester, ['Own']);
+      await pumpUntil(tester, () => files.evaluate().isNotEmpty);
+      if (withFiles) await tester.tap(files);
+      await tester.pump();
+      await tester.tap(dialogRemove);
+      await untilGone(tester, 'Own');
+    }
+
+    await deleteOwn(withFiles: true);
     expect(
       find.text('Removed from library, imported files too'),
       findsOneWidget,
@@ -171,8 +186,7 @@ void main() {
       reason: 'a sync while it was out sent none of its chapters',
     );
 
-    await delete(tester, ['Own']);
-    await untilGone(tester, 'Own');
+    await deleteOwn(withFiles: true);
     await tester.pump(const Duration(seconds: 4));
     await finishWrite(tester, mangaRepository.setInLibrary([3], true));
     await finishWrite(tester, mangaRepository.setInLibrary([3], false));
@@ -182,7 +196,26 @@ void main() {
     await finishWrite(tester, mangaRepository.setInLibrary([3], true));
     await untilBack(tester, 'Own');
 
-    await finishWrite(tester, removeTitles([db.mangas.getSync(3)!]));
+    await deleteOwn(withFiles: false);
+    expect(find.text('Removed from library'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 11));
+    await pumpUntil(tester, () => db.mangas.getSync(3) == null);
+    expect(kept.existsSync(), isTrue);
+
+    await finishWrite(
+      tester,
+      db.writeTxn(() async {
+        await db.mangas.put(title(3, 'Own', imported: true));
+        await db.chapters.put(
+          Chapter(mangaId: 3, name: 'own', archivePath: kept.path),
+        );
+      }),
+    );
+    await untilBack(tester, 'Own');
+    await finishWrite(
+      tester,
+      removeTitles([db.mangas.getSync(3)!], files: true),
+    );
     await untilGone(tester, 'Own');
     await tester.pump(const Duration(seconds: 8));
     expect(kept.existsSync(), isTrue);

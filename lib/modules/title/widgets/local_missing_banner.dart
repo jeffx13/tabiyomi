@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/services/library_removal.dart';
+import 'package:mangayomi/modules/library/widgets/library_dialogs.dart';
 import 'package:mangayomi/services/local_books/file_scanner.dart'
     show localScanReportStateProvider;
 import 'package:mangayomi/services/local_books/local_identity.dart'
@@ -66,7 +66,7 @@ class LocalMissingBanner extends ConsumerWidget {
           if (manga.favorite == true && missing && !elsewhere && !away)
             ShioriButton.secondary(
               label: l10n.remove_from_library,
-              onPressed: () => removeTitles([manga]),
+              onPressed: () => removeTitle(context, manga),
             ),
         ],
       ),

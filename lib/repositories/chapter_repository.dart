@@ -72,6 +72,9 @@ class ChapterRepository {
       .anyOf(mangaIds, (q, id) => q.mangaIdEqualTo(id))
       .findAll();
 
+  List<Chapter> getAllWithFileIn(String folder) =>
+      isar.chapters.filter().archivePathContains(folder).findAllSync();
+
   List<Chapter?> getAllByIds(List<int> ids) => isar.chapters.getAllSync(ids);
 
   Future<List<Chapter?>> findAllByIdsAsync(List<int> ids) =>

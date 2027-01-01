@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/title/widgets/title_state_line.dart';
 import 'package:mangayomi/modules/title/widgets/source_trouble.dart';
@@ -16,7 +14,7 @@ import 'package:mangayomi/modules/title/add_to_library.dart';
 import 'package:mangayomi/modules/upcoming/release_days_sheet.dart';
 import 'package:mangayomi/modules/widgets/next_release_line.dart';
 import 'package:mangayomi/modules/widgets/cover_theme.dart';
-import 'package:mangayomi/services/library_removal.dart';
+import 'package:mangayomi/modules/library/widgets/library_dialogs.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
 
 class MangaDetailsView extends ConsumerStatefulWidget {
@@ -94,9 +92,11 @@ class _MangaDetailsViewState extends ConsumerState<MangaDetailsView> {
                 icon: Symbols.favorite_rounded,
                 label: l10n.in_library,
                 active: true,
-                onPressed: () {
-                  unawaited(removeTitles([widget.manga]));
-                  if (widget.manga.isImported && context.canPop()) {
+                onPressed: () async {
+                  final gone =
+                      await removeTitle(context, widget.manga) &&
+                      widget.manga.isImported;
+                  if (gone && context.mounted && context.canPop()) {
                     context.pop();
                   }
                 },

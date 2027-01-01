@@ -5,9 +5,8 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/services/default_category.dart';
 import 'package:mangayomi/services/local_books/local_archive.dart'
-    show fillTitle, keepImported;
+    show fillTitle;
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
-import 'package:mangayomi/services/local_books/scan_rules.dart' show isStoredId;
 import 'package:mangayomi/services/torrent_server.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'add_torrent.g.dart';
@@ -73,12 +72,11 @@ Future addTorrentFromUrlOrFromFile(
         chapters.manga.saveSync();
       });
     } else {
-      await fillTitle(manga, () async {
+      await fillTitle(manga, (keep) async {
         for (var file in files!.reversed) {
           String name = nameWithoutEnding(file.path!);
 
-          if (!isStoredId(manga.id)) await mangaRepository.save(manga);
-          final path = await keepImported(file.path!, manga.id!);
+          final path = await keep(file.path!);
           await mangaRepository.writeTransaction(() {
             mangaRepository.putSync(manga);
             final chapters = Chapter(

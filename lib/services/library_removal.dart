@@ -15,6 +15,7 @@ Future<void> removeTitles(
   List<Manga> titles, {
   bool fromLibrary = true,
   List<Chapter> downloads = const [],
+  bool files = false,
   void Function()? restored,
 }) async {
   if (titles.isEmpty) return;
@@ -32,7 +33,7 @@ Future<void> removeTitles(
 
   String said(AppLocalizations l10n) => switch (ids.length) {
     _ when !fromLibrary => l10n.n_downloads_deleted(downloads.length),
-    _ when imports.isNotEmpty => l10n.removed_with_imported_files,
+    _ when files && imports.isNotEmpty => l10n.removed_with_imported_files,
     1 => l10n.removed_from_library,
     final count => l10n.titles_removed(count),
   };
@@ -56,7 +57,7 @@ Future<void> removeTitles(
     localizedMessage(said),
     act: () {
       unawaited(removal.commit());
-      unawaited(_forget(imports, removedAt));
+      unawaited(_forget(imports, removedAt, files: files));
     },
     undo: putBack,
   );
@@ -76,7 +77,11 @@ Future<void> deleteDownloadsWithUndo(
   );
 }
 
-Future<void> _forget(List<int> imports, int? removedAt) async {
+Future<void> _forget(
+  List<int> imports,
+  int? removedAt, {
+  required bool files,
+}) async {
   for (final id in imports) {
     final title = mangaRepository.findById(id);
     if (title == null ||
@@ -84,6 +89,7 @@ Future<void> _forget(List<int> imports, int? removedAt) async {
         title.updatedAt != removedAt) {
       continue;
     }
-    if (await deleteKeptCopies(id)) await mangaRepository.wipeMangas([title]);
+    if (files && !deleteKeptCopies(await keptCopies([title]))) continue;
+    await mangaRepository.wipeMangas([title]);
   }
 }

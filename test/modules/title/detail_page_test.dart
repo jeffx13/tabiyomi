@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
@@ -30,6 +31,7 @@ import 'package:mangayomi/modules/title/widgets/source_trouble.dart';
 import 'package:mangayomi/modules/title/tv/widgets/tv_detail_left_info.dart';
 import 'package:mangayomi/modules/widgets/locked_row.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
+import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/services/get_detail.dart';
 import 'package:mangayomi/services/http/site_checks.dart';
 import 'package:mangayomi/services/source_failure.dart';
@@ -42,6 +44,7 @@ import '../../support/pump_until.dart';
 import '../../support/status_bar.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
+import '../../support/test_paths.dart';
 import '../../support/titles.dart';
 
 void main() {
@@ -728,6 +731,7 @@ void main() {
     tester,
   ) async {
     useScreen(tester, const Size(400, 900));
+    useTestFolders();
     final id = await tester.runAsync(
       () => db.writeTxn(
         () => db.mangas.put(testManga(name: 'Import', isLocalArchive: true)),
@@ -1003,6 +1007,48 @@ void main() {
     expect(said, [1, 1, 1, 1]);
     expect((taps.onTap, taps.onLongPress, reads), (null, null, null));
     expect(selected, 1);
+  });
+
+  testWidgets('deleting every chapter of an imported title asks about its '
+      'files, and keeps them unless told', (tester) async {
+    late File kept;
+    await tester.runAsync(() async {
+      useTestFolders();
+      await db.writeTxn(() async {
+        final manga = (await db.mangas.where().findFirst())!;
+        await db.mangas.put(
+          manga
+            ..source = 'archive'
+            ..isLocalArchive = true,
+        );
+        final home = (await StorageProvider().getDefaultDirectory())!.path;
+        kept = File('$home/imports/${manga.id}/1.cbz')
+          ..createSync(recursive: true);
+        final chapter = (await db.chapters.where().findFirst())!;
+        await db.chapters.put(chapter..archivePath = kept.path);
+      });
+    });
+    await open(tester, const Size(400, 900));
+    await pumpUntil(tester, () => find.text('Chapter 1').evaluate().isNotEmpty);
+    await tester.longPress(find.text('Chapter 1'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('All'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Delete'));
+    final files = find.widgetWithText(ShioriSwitchRow, 'Also delete the files');
+    await pumpUntil(tester, () => files.evaluate().isNotEmpty);
+    final wish = tester.widget<ShioriSwitchRow>(files).value;
+    final says = find.text('The files stay.').evaluate().length;
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ShioriDialog),
+        matching: find.text('Delete'),
+      ),
+    );
+    await pumpUntil(tester, () => db.mangas.countSync() == 0);
+    await tester.pump(const Duration(seconds: 1));
+    await unmountAndClose(tester, db);
+    expect((wish, says, kept.existsSync()), (false, 0, true));
   });
 
   testWidgets('a title never loaded shows why, and Retry loads it', (

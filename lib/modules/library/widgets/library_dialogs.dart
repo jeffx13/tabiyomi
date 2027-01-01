@@ -22,41 +22,59 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:shiori/shiori.dart';
 
-Future<void> removeMarkedTitles(
+typedef _Removal = ({bool fromLibrary, bool downloads, bool files});
+
+Future<_Removal?> _askRemoval(
   BuildContext context,
-  WidgetRef ref,
-  ItemType itemType,
-) async {
-  final titles = [
-    for (final id in ref.read(mangasListStateProvider))
-      ?mangaRepository.findById(id),
-  ];
-  final downloads = downloadsOf({for (final title in titles) title.id!});
-  var fromLibrary = true;
-  var deleteDownloads = false;
-  if (downloads.isNotEmpty) {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final l10n = context.l10n;
-        return StatefulBuilder(
-          builder: (context, setState) => ShioriDialog(
+  List<Manga> titles, {
+  bool withDownloads = false,
+}) async {
+  final withFiles = (await keptCopies([
+    for (final title in titles)
+      if (title.isImported) title,
+  ])).isNotEmpty;
+  var wish = (fromLibrary: true, downloads: false, files: false);
+  if (!withDownloads && !withFiles) return wish;
+  if (!context.mounted) return null;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) {
+      final l10n = context.l10n;
+      return StatefulBuilder(
+        builder: (context, setState) {
+          void now({bool? fromLibrary, bool? downloads, bool? files}) =>
+              setState(
+                () => wish = (
+                  fromLibrary: fromLibrary ?? wish.fromLibrary,
+                  downloads: downloads ?? wish.downloads,
+                  files: files ?? wish.files,
+                ),
+              );
+          return ShioriDialog(
             title: l10n.remove_n_titles(titles.length),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                ShioriSwitchRow(
-                  title: l10n.from_library,
-                  value: fromLibrary,
-                  onChanged: (v) => setState(() => fromLibrary = v),
-                ),
-                ShioriSwitchRow(
-                  title: itemType == ItemType.anime
-                      ? l10n.downloaded_episodes
-                      : l10n.downloaded_chapters,
-                  value: deleteDownloads,
-                  onChanged: (v) => setState(() => deleteDownloads = v),
-                ),
+                if (withDownloads) ...[
+                  ShioriSwitchRow(
+                    title: l10n.from_library,
+                    value: wish.fromLibrary,
+                    onChanged: (v) => now(fromLibrary: v),
+                  ),
+                  ShioriSwitchRow(
+                    title: titles.first.itemType == ItemType.anime
+                        ? l10n.downloaded_episodes
+                        : l10n.downloaded_chapters,
+                    value: wish.downloads,
+                    onChanged: (v) => now(downloads: v),
+                  ),
+                ],
+                if (withFiles)
+                  ShioriSwitchRow(
+                    title: l10n.also_delete_files,
+                    value: wish.files,
+                    onChanged: wish.fromLibrary ? (v) => now(files: v) : null,
+                  ),
               ],
             ),
             actions: [
@@ -67,24 +85,46 @@ Future<void> removeMarkedTitles(
               ShioriButton(
                 label: l10n.remove,
                 destructive: true,
-                onPressed: fromLibrary || deleteDownloads
+                onPressed: wish.fromLibrary || wish.downloads
                     ? () => Navigator.pop(context, true)
                     : null,
               ),
             ],
-          ),
-        );
-      },
-    );
-    if (confirmed != true || !context.mounted) return;
-  }
+          );
+        },
+      );
+    },
+  );
+  return confirmed == true ? wish : null;
+}
+
+Future<bool> removeTitle(BuildContext context, Manga title) async {
+  final wish = await _askRemoval(context, [title]);
+  if (wish == null) return false;
+  await removeTitles([title], files: wish.files);
+  return true;
+}
+
+Future<void> removeMarkedTitles(BuildContext context, WidgetRef ref) async {
+  final titles = [
+    for (final id in ref.read(mangasListStateProvider))
+      ?mangaRepository.findById(id),
+  ];
+  final downloads = downloadsOf({for (final title in titles) title.id!});
+  final wish = await _askRemoval(
+    context,
+    titles,
+    withDownloads: downloads.isNotEmpty,
+  );
+  if (wish == null || !context.mounted) return;
   final container = ProviderScope.containerOf(context, listen: false);
   ref.read(mangasListStateProvider.notifier).clear();
   ref.read(isLongPressedStateProvider.notifier).update(false);
   await removeTitles(
     titles,
-    fromLibrary: fromLibrary,
-    downloads: deleteDownloads ? downloads : const [],
+    fromLibrary: wish.fromLibrary,
+    downloads: wish.downloads ? downloads : const [],
+    files: wish.files,
     restored: () => restartQueue(container),
   );
 }

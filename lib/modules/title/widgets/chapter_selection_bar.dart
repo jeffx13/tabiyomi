@@ -168,11 +168,11 @@ class ChapterSelectionBar extends ConsumerWidget {
     );
   }
 
-  void _askToRemove(
+  Future<void> _askToRemove(
     BuildContext context,
     WidgetRef ref,
     Set<Chapter> withDownload,
-  ) {
+  ) async {
     final l10n = context.l10n;
     final selectedChapters = ref.read(chaptersListStateProvider);
     final totalChapters = manga.chapters.length;
@@ -181,20 +181,41 @@ class ChapterSelectionBar extends ConsumerWidget {
         ? l10n.delete_all_episodes_warning(totalChapters)
         : l10n.delete_all_chapters_warning(totalChapters);
     final bar = context;
-    showDialog(
+    final withFiles =
+        isLastChapters &&
+        manga.isImported &&
+        (await keptCopies([manga])).isNotEmpty;
+    if (!context.mounted) return;
+    var deleteFiles = false;
+    await showDialog<void>(
       context: context,
-      builder: (context) {
-        return ShioriDialog(
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => ShioriDialog(
           title: l10n.delete_chapters,
-          content: Text(
-            isLastChapters
-                ? warningMessage
-                : manga.isImported
-                ? l10n.imported_chapters_files_stay
-                : l10n.local_chapters_files_stay,
-            style: isLastChapters
-                ? TextStyle(color: context.shiori.color.error.foreground)
-                : null,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: ShioriSpace.s8,
+            children: [
+              Text(
+                isLastChapters
+                    ? warningMessage
+                    : manga.isImported
+                    ? l10n.imported_chapters_files_stay
+                    : l10n.local_chapters_files_stay,
+                style: isLastChapters
+                    ? TextStyle(color: context.shiori.color.error.foreground)
+                    : null,
+              ),
+              if (withFiles)
+                ShioriSwitchRow(
+                  title: l10n.also_delete_files,
+                  value: deleteFiles,
+                  onChanged: (v) => setState(() => deleteFiles = v),
+                )
+              else if (isLastChapters)
+                Text(l10n.files_stay),
+            ],
           ),
           actions: [
             ShioriButton.quiet(
@@ -222,17 +243,16 @@ class ChapterSelectionBar extends ConsumerWidget {
                 if (isLastChapters) {
                   navigator.pop();
                   Future.delayed(const Duration(milliseconds: 350), () async {
+                    final copies = await keptCopies([if (deleteFiles) manga]);
                     await mangaRepository.wipeMangas([manga]);
-                    if (manga.source != 'local') {
-                      await deleteKeptCopies(manga.id!);
-                    }
+                    deleteKeptCopies(copies);
                   });
                 }
               },
             ),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 

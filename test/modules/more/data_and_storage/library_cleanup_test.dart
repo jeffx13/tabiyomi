@@ -321,8 +321,8 @@ void main() {
     final copy = File('$base/imports/1/video.mkv');
     void imported() {
       copy.createSync(recursive: true);
-      isar.writeTxnSync(
-        () => isar.mangas.putSync(
+      isar.writeTxnSync(() {
+        isar.mangas.putSync(
           testManga(
             id: 1,
             source: 'archive',
@@ -330,8 +330,11 @@ void main() {
             itemType: ItemType.anime,
             isLocalArchive: true,
           ),
-        ),
-      );
+        );
+        isar.chapters.putSync(
+          Chapter(mangaId: 1, name: 'Video', archivePath: copy.path),
+        );
+      });
     }
 
     await _pumpRows(tester);
@@ -357,7 +360,7 @@ void main() {
         'Also delete their downloaded and imported files',
       );
       expect(files, findsOneWidget);
-      if (keep) await tester.tap(files);
+      if (!keep) await tester.tap(files);
       await tester.pumpAndSettle();
       await _remove(
         tester,
@@ -368,7 +371,7 @@ void main() {
   });
 
   testWidgets('clearing the local library takes the copies of what it '
-      'forgets', (tester) async {
+      'forgets only when told', (tester) async {
     isar.writeTxnSync(
       () => isar.mangas.putAllSync([
         for (final (id, source) in [(1, 'archive'), (2, 'local')])
@@ -391,14 +394,25 @@ void main() {
     );
     final base = Platform.isIOS ? directory.path : '${directory.path}/Tabiyomi';
     File copy(int id) => File('$base/imports/$id/volume.cbz');
-    for (final id in [1, 2]) {
-      copy(id).createSync(recursive: true);
-    }
+    isar.writeTxnSync(() {
+      for (final id in [1, 2]) {
+        copy(id).createSync(recursive: true);
+        isar.chapters.putSync(
+          Chapter(mangaId: id, name: 'Volume', archivePath: copy(id).path),
+        );
+      }
+    });
 
     await _pumpRows(tester);
     await tester.tap(find.text('Local titles'));
     await tester.pumpAndSettle();
     expect(find.text('Remove 2 titles from the library?'), findsOneWidget);
+    expect(
+      tester.widget<ShioriSwitchRow>(find.byType(ShioriSwitchRow)).value,
+      isFalse,
+    );
+    await tester.tap(find.text('Also delete the files'));
+    await tester.pump();
     await _remove(tester, () => !copy(1).existsSync());
 
     expect(_titles(), {2, 3});

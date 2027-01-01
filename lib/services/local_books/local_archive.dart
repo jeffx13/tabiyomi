@@ -23,6 +23,7 @@ import 'package:mangayomi/services/local_books/local_directory_access.dart';
 import 'package:mangayomi/services/local_books/local_directory_resolver.dart';
 import 'package:mangayomi/services/local_books/local_file_classifier.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
+import 'package:mangayomi/services/local_books/local_identity.dart';
 import 'package:mangayomi/services/local_books/local_sync.dart'
     show isLocalTitle;
 import 'package:mangayomi/services/local_books/place_file.dart';
@@ -114,11 +115,10 @@ Future<ImportResult> importArchivesFromFile(
           );
       if (mManga == null) putInLibrary(manga);
 
-      await fillTitle(manga, () async {
+      await fillTitle(manga, (keep) async {
         for (var file in files.reversed) {
-          if (!isStoredId(manga.id)) await mangaRepository.save(manga);
+          final path = await keep(file.path!);
           final mangaId = manga.id!;
-          final path = await keepImported(file.path!, mangaId);
           (String, LocalExtensionType, Uint8List, String)? data =
               itemType == ItemType.manga
               ? await ref.watch(getArchivesDataFromFileProvider(path).future)
@@ -192,16 +192,35 @@ Future<ImportResult> importArchivesFromFile(
   }
 }
 
-Future<void> fillTitle(Manga title, Future<void> Function() import) async {
+/// The OS empties the picker's folder, so [import] keeps a copy
+Future<void> fillTitle(
+  Manga title,
+  Future<void> Function(Future<String> Function(String source) keep) import,
+) async {
   final isNew = !isStoredId(title.id);
+  final made = <String>[];
   try {
-    await import();
+    await import((source) async {
+      if (!isStoredId(title.id)) await mangaRepository.save(title);
+      if (!await _isTemporary(source)) return source;
+      final folder = await _importFolder(title.id!);
+      if (folder == null) return source;
+      await folder.create(recursive: true);
+      final kept = await _place(source, folder.path);
+      if (!kept.existed) made.add(kept.path);
+      return kept.path;
+    });
   } catch (_) {
-    if (isNew &&
-        isStoredId(title.id) &&
-        chapterRepository.countByMangaId(title.id) == 0) {
+    final filled = {
+      if (isStoredId(title.id))
+        for (final chapter in chapterRepository.getAllByMangaId(title.id))
+          chapter.archivePath,
+    };
+    if (isNew && isStoredId(title.id) && filled.isEmpty) {
       await mangaRepository.delete(title.id!);
-      await deleteKeptCopies(title.id!);
+    }
+    for (final path in made) {
+      if (!filled.contains(path)) await _discard([path], p.dirname(path), true);
     }
     rethrow;
   }
@@ -497,40 +516,63 @@ Future<void> _discard(List<String> files, String dir, bool madeDir) async {
   } catch (_) {}
 }
 
-Future<String> keepImported(String source, int mangaId) async {
-  if (!await _isTemporary(source)) return source;
+const _imports = 'imports';
+
+/// Isar reuses ids, a folder's number doesn't say whose files it has
+Future<Directory?> _importFolder(int titleId) async {
   final storage = await StorageProvider().getDefaultDirectory();
-  if (storage == null) return source;
-  final dir = _copiesOf(mangaId, storage);
-  await dir.create(recursive: true);
-  return (await _place(source, dir.path)).path;
+  if (storage == null) return null;
+  final root = p.join(storage.path, _imports);
+  for (final chapter in chapterRepository.getAllByMangaId(titleId)) {
+    final path = await resolveLocalArchivePath(chapter.archivePath ?? '');
+    if (isWithinAny(path, [root])) return Directory(p.dirname(path));
+  }
+  var number = titleId;
+  while (Directory(p.join(root, '$number')).existsSync()) {
+    number++;
+  }
+  return Directory(p.join(root, '$number'));
 }
 
-Directory _copiesOf(int mangaId, Directory storage) =>
-    Directory(p.join(storage.path, 'imports', '$mangaId'));
-
-Future<bool> haveKeptCopies(List<Manga> titles) async {
-  final local = [
+/// Import folders of the titles, or single files if another title shares one
+Future<Set<String>> keptCopies(List<Manga> titles) async {
+  final ids = {
     for (final title in titles)
-      if (title.isLocalArchive ?? false) title.id!,
-  ];
-  if (local.isEmpty) return false;
+      if (title.isLocalArchive ?? false) title.id,
+  };
+  if (ids.isEmpty) return const {};
   final storage = await StorageProvider().getDefaultDirectory();
-  return storage != null &&
-      local.any((id) => _copiesOf(id, storage).existsSync());
+  if (storage == null) return const {};
+  final own = <String>{}, others = <String>{};
+  for (final chapter in chapterRepository.getAllWithFileIn(_imports)) {
+    final path = await resolveLocalArchivePath(chapter.archivePath!);
+    if (!isWithinAny(path, [p.join(storage.path, _imports)])) continue;
+    (ids.contains(chapter.mangaId) ? own : others).add(
+      p.normalize(withoutPrivate(path)),
+    );
+  }
+  final shared = others.map(p.dirname).toSet();
+  return {
+    for (final file in own.difference(others))
+      if (shared.contains(p.dirname(file))) file else p.dirname(file),
+  }..removeWhere(
+    (path) => FileSystemEntity.typeSync(path) == FileSystemEntityType.notFound,
+  );
 }
 
 /// Windows can't delete a file that is open
-Future<bool> deleteKeptCopies(int mangaId) async {
-  final storage = await StorageProvider().getDefaultDirectory();
-  if (storage == null) return true;
-  final dir = _copiesOf(mangaId, storage);
-  try {
-    if (dir.existsSync()) dir.deleteSync(recursive: true);
-    return true;
-  } on FileSystemException {
-    return false;
+bool deleteKeptCopies(Set<String> copies) {
+  var all = true;
+  for (final path in copies) {
+    try {
+      FileSystemEntity.isDirectorySync(path)
+          ? Directory(path).deleteSync(recursive: true)
+          : File(path).deleteSync();
+    } on FileSystemException {
+      all = false;
+    }
   }
+  return all;
 }
 
 Future<bool> _isTemporary(String path) async {

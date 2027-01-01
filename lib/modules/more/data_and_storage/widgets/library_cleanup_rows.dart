@@ -51,7 +51,7 @@ class LibraryCleanupRows extends ConsumerWidget {
                 if ((manga.favorite ?? false) || manga.isImported) manga,
             ],
             message: l10n.clear_local_library_msg,
-            offerFiles: false,
+            downloads: false,
             keepFolderRecords: true,
           ),
         ),
@@ -95,7 +95,7 @@ Future<void> _wipe(
   List<Manga> mangas, {
   String? message,
   bool safetyCopy = false,
-  bool offerFiles = true,
+  bool downloads = true,
   bool keepFolderRecords = false,
   bool hereOnly = false,
   int openedOnly = 0,
@@ -106,9 +106,13 @@ Future<void> _wipe(
     return;
   }
   final container = ProviderScope.containerOf(context, listen: false);
-  final imported = offerFiles && await haveKeptCopies(mangas);
+  final going = [
+    for (final manga in mangas)
+      if (!keepFolderRecords || manga.isImported) manga,
+  ];
+  final imported = (await keptCopies(going)).isNotEmpty;
   if (!context.mounted) return;
-  var deleteFiles = true;
+  var deleteFiles = !imported;
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
@@ -125,9 +129,11 @@ Future<void> _wipe(
             if (message ?? (safetyCopy ? l10n.removed_titles_note : null)
                 case final text?)
               Text(text),
-            if (offerFiles)
+            if (downloads || imported)
               ShioriSwitchRow(
-                title: imported
+                title: !downloads
+                    ? l10n.also_delete_files
+                    : imported
                     ? l10n.also_delete_imported_files
                     : l10n.also_delete_downloads,
                 value: deleteFiles,
@@ -159,7 +165,7 @@ Future<void> _wipe(
     }
     container.invalidate(lastLibrarySnapshotProvider);
   }
-  if (offerFiles && deleteFiles) {
+  if (downloads && deleteFiles) {
     for (final manga in mangas) {
       for (final chapter in chapterRepository.getAllByMangaId(manga.id)) {
         chapter.manga.value = manga;
@@ -167,6 +173,7 @@ Future<void> _wipe(
       }
     }
   }
+  final copies = await keptCopies(deleteFiles ? going : const []);
   if (keepFolderRecords) {
     for (final manga in mangas) {
       await mangaRepository.removeFromLibrary(manga);
@@ -176,13 +183,7 @@ Future<void> _wipe(
   } else {
     await mangaRepository.wipeMangas(mangas);
   }
-  for (final manga in mangas) {
-    if (deleteFiles &&
-        (manga.isLocalArchive ?? false) &&
-        mangaRepository.findById(manga.id!) == null) {
-      await deleteKeptCopies(manga.id!);
-    }
-  }
+  deleteKeptCopies(copies);
   container.invalidate(storageUsageProvider);
   botToast(l10n.n_titles_removed(mangas.length));
 }

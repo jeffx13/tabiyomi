@@ -149,7 +149,7 @@ Future<String> bringLocalFile(Chapter chapter) async {
 Future<String> _keptHere(String path) async {
   final kept = RegExp(r'/(imports/\d+/.+)$').firstMatch(normalizePath(path));
   if (kept == null ||
-      await FileSystemEntity.type(path) != FileSystemEntityType.notFound) {
+      FileSystemEntity.typeSync(path) != FileSystemEntityType.notFound) {
     return path;
   }
   final storage = await StorageProvider().getDefaultDirectory();

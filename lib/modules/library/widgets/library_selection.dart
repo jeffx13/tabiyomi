@@ -159,7 +159,7 @@ class _LibrarySelectBarState extends ConsumerState<LibrarySelectBar> {
           icon: const Icon(Symbols.delete_rounded),
           label: l10n.remove,
           tooltip: l10n.remove_from_library,
-          onPressed: () => removeMarkedTitles(context, ref, itemType),
+          onPressed: () => removeMarkedTitles(context, ref),
         ),
       ],
     );

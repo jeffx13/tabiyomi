@@ -34,7 +34,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/show_info_provider.dart';
 import 'package:mangayomi/providers/tracker_links.dart';
 import 'package:mangayomi/services/trackers/source_links.dart';
-import 'package:mangayomi/services/library_removal.dart';
+import 'package:mangayomi/modules/library/widgets/library_dialogs.dart';
 import 'package:mangayomi/services/local_books/audio_title.dart';
 import 'package:mangayomi/services/sourceless_titles.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
@@ -345,8 +345,8 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
   Future<void> _toggleLibrary() async {
     final model = manga;
     if (model.favorite ?? false) {
-      unawaited(removeTitles([model]));
-      if (model.isImported && context.canPop()) context.pop();
+      final gone = await removeTitle(context, model) && model.isImported;
+      if (gone && mounted && context.canPop()) context.pop();
       return;
     }
     await addToLibraryFlow(context, ref, model);

@@ -24,7 +24,7 @@ import 'package:mangayomi/utils/cached_network.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/modules/widgets/bottom_text_widget.dart';
 import 'package:mangayomi/modules/widgets/cover_view_widget.dart';
-import 'package:mangayomi/services/library_removal.dart';
+import 'package:mangayomi/modules/library/widgets/library_dialogs.dart';
 
 class MangaImageCardWidget extends ConsumerWidget {
   final Source source;
@@ -304,7 +304,7 @@ Future<void> pushToMangaReaderDetail({
     final manga = await mangaRepository.findByIdAsync(mangaId);
     if (manga == null || !context.mounted) return;
     if (manga.favorite ?? false) {
-      await removeTitles([manga]);
+      await removeTitle(context, manga);
     } else {
       await addToLibraryFlow(context, ref, manga);
     }
