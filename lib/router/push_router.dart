@@ -26,6 +26,7 @@ import 'package:shiori/shiori.dart';
 Future<void> pushMangaReaderView({
   required BuildContext context,
   required Chapter chapter,
+  bool loadsOnPage = false,
 }) async {
   final manga = chapter.manga.value!;
   if (!canOpenChapter(manga, chapter)) {
@@ -49,23 +50,29 @@ Future<void> pushMangaReaderView({
           pendingReadAloud == null) {
     await over;
   } else {
-    await _open(context, chapter);
+    await _open(context, chapter, loadsOnPage: loadsOnPage);
   }
 }
 
 ({int id, Future<void> over})? _opening;
 
-Future<void> _open(BuildContext context, Chapter chapter) {
+Future<void> _open(
+  BuildContext context,
+  Chapter chapter, {
+  bool loadsOnPage = false,
+}) {
   final router = GoRouter.of(context);
   final putBack = _takeBack();
-  final opens = _opens(
-    context,
-    chapter,
-    open: (context, chapter) {
-      putBack();
-      unawaited(_open(context, chapter));
-    },
-  );
+  final opens = loadsOnPage
+      ? Future.value(true)
+      : _opens(
+          context,
+          chapter,
+          open: (context, chapter) {
+            putBack();
+            unawaited(_open(context, chapter));
+          },
+        );
   late final ({int id, Future<void> over}) mine;
   Future<void> show() async {
     final there = await opens;

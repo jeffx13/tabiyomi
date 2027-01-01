@@ -139,7 +139,11 @@ class ListeningBar extends ConsumerWidget {
             ),
             _ => () {
               AnimePlayerSessionMixin.opensPaused = file.id;
-              return pushMangaReaderView(context: context, chapter: file);
+              return pushMangaReaderView(
+                context: context,
+                chapter: file,
+                loadsOnPage: true,
+              );
             }(),
           }),
           onStop: stop,

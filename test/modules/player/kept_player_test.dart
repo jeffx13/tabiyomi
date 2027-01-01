@@ -17,6 +17,7 @@ import 'package:mangayomi/modules/player/anime_stream_page.dart';
 import 'package:mangayomi/modules/player/mixins/anime_player_session_mixin.dart';
 import 'package:mangayomi/modules/player/utils/player_sleep.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
+import 'package:mangayomi/modules/player/widgets/player_overlay_surface.dart';
 import 'package:mangayomi/modules/player/widgets/player_title.dart';
 import 'package:mangayomi/modules/player/widgets/sound_page.dart';
 import 'package:mangayomi/modules/reader_common/word_place.dart';
@@ -818,6 +819,54 @@ void main() {
     await tester.tap(find.byTooltip('Play'));
     await page.until(() => page.players.length == 2);
     expect(page.asked, [32]);
+    await page.close();
+  });
+
+  testWidgets('after the app was closed a tap on the bar opens the page at '
+      'once, and it loads where its play button is', (tester) async {
+    final page = await _book(
+      tester,
+      seed: () => isar.sources.putSync(
+        Source(
+          id: 1,
+          name: 'Site',
+          lang: 'en',
+          isAdded: true,
+          itemType: ItemType.anime,
+        ),
+      ),
+    );
+    await page.leave(paused: true);
+    ProviderScope.containerOf(
+      tester.element(find.byType(ListeningBar)),
+      listen: false,
+    ).read(listeningMemoryProvider.notifier).keepLast((
+      chapterId: 2,
+      place: const {},
+    ));
+    await page.settle();
+
+    final answer = page.holdVideos();
+    await tester.tap(_inBar(find.text('Episode 2')));
+    await page.settle();
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(SoundPageOpening), findsOneWidget);
+    expect(find.byType(PlayerBuffering), findsOneWidget);
+    expect(find.text('Cancel'), findsNothing, reason: 'no message over it');
+
+    answer();
+    await page.until(() => find.byType(SoundPageOpening).evaluate().isEmpty);
+    expect(find.byType(PlayerBuffering), findsOneWidget);
+    page.mpv
+      ..waits(false)
+      ..waits(true);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(PlayerBuffering), findsOneWidget);
+
+    page.mpv.waits(false);
+    await page.settle();
+    expect(find.byType(PlayerBuffering), findsNothing);
+    expect(page.mpv.state.playing, isFalse);
     await page.close();
   });
 

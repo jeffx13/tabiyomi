@@ -566,7 +566,8 @@ class _Player extends Fake implements Player {
   void load(bool buffering) => _buffering.add(buffering);
 
   @override
-  PlayerState state = const PlayerState(
+  PlayerState state = PlayerState(
+    playlist: Playlist([Media('https://v.test/1.mp4')]),
     playing: true,
     duration: Duration(minutes: 24),
   );

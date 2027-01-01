@@ -6,8 +6,10 @@ import 'package:media_kit/media_kit.dart';
 class SlowBuffering extends ValueNotifier<bool> {
   SlowBuffering(Player player, {this.also})
     : _buffering = player.state.buffering,
-      super(false) {
+      _opening = player.state.playlist.medias.isEmpty,
+      super(player.state.playlist.medias.isEmpty) {
     _events = player.stream.buffering.listen((buffering) {
+      if (_buffering && !buffering) _opening = false;
       _buffering = buffering;
       _follow();
     });
@@ -20,11 +22,12 @@ class SlowBuffering extends ValueNotifier<bool> {
   final ValueListenable<bool>? also;
 
   bool _buffering;
+  bool _opening;
   late final StreamSubscription<bool> _events;
   Timer? _timer;
 
   void _follow() {
-    if (_buffering || (also?.value ?? false)) {
+    if (_opening || _buffering || (also?.value ?? false)) {
       if (!value) _timer ??= Timer(wait, () => value = true);
     } else {
       _timer?.cancel();
