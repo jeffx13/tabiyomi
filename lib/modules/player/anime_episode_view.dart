@@ -6,6 +6,7 @@ import 'package:mangayomi/modules/player/widgets/other_sources.dart';
 import 'package:mangayomi/modules/player/widgets/picture_panel.dart';
 import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/modules/app_links/open_files.dart';
 import 'package:mangayomi/modules/browse/extension/widgets/update_extension.dart';
 import 'package:mangayomi/modules/player/anime_stream_page.dart';
 import 'package:mangayomi/modules/player/mixins/anime_player_background_mixin.dart';
@@ -36,6 +37,7 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/services/now_playing.dart';
+import 'package:mangayomi/services/opened_videos.dart';
 import 'package:mangayomi/services/source_failure.dart';
 import 'package:mangayomi/services/torrent_server.dart';
 import 'package:mangayomi/services/update_manga_detail_providers.dart';
@@ -432,6 +434,21 @@ class _AnimeEpisodeViewState extends riv.ConsumerState<AnimeEpisodeView> {
       error: (error, stackTrace) {
         if (serversData.isRefreshing || serversData.isReloading) {
           return _buildLoading();
+        }
+        if (error is OpenedVideoGone) {
+          return _stateScaffold(
+            ErrorState(
+              message: '$error',
+              secondaryLabel: context.l10n.open_video_files,
+              secondaryIcon: Symbols.folder_open_rounded,
+              onSecondary: () => pickAndOpenFiles(
+                context,
+                ref,
+                videosOnly: true,
+                replacing: true,
+              ),
+            ),
+          );
         }
         final openWebView = _openWebView;
         return _stateScaffold(

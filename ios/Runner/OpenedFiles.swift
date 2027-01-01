@@ -31,7 +31,6 @@ enum OpenedFiles {
   }
 
   private static var picker: Picker?
-  private static var held: [URL] = []
 
   private static let taken = folder("Opened"), played = folder("Played")
 
@@ -56,16 +55,16 @@ enum OpenedFiles {
         result([])
         return
       }
-      held.forEach { $0.stopAccessingSecurityScopedResource() }
-      held = []
       let described = urls.map { url -> (URL, Bool, Bool) in
         let video = inPlace.contains(url.pathExtension.lowercased())
         let scoped = url.startAccessingSecurityScopedResource()
-        if video && scoped && !copied { held.append(url) }
+        if video && !copied { LocalDirectories.shared.keep(file: url, accessed: scoped) }
         return (url, video, scoped)
       }
       DispatchQueue.global(qos: .userInitiated).async {
-        try? FileManager.default.removeItem(at: played)
+        if copied && described.contains(where: { $0.1 }) {
+          try? FileManager.default.removeItem(at: played)
+        }
         var results: [[String: String]] = []
         for (url, video, scoped) in described {
           let stays = video && !copied

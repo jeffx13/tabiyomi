@@ -69,7 +69,7 @@ Future<(List<Video>, bool, List<String>, Directory?)> getVideoList(
     final archivePath = episode.archivePath ?? '';
     final opened = isOpenedVideo(episode.manga.value);
     final resolvedArchivePath = opened
-        ? archivePath
+        ? await reachOpenedVideo(archivePath)
         : isLocalArchive
         ? await bringLocalFile(episode)
         : archivePath.isEmpty

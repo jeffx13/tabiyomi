@@ -30,6 +30,7 @@ Future<void> pickAndOpenFiles(
   WidgetRef ref, {
   bool videosOnly = false,
   bool videos = true,
+  bool replacing = false,
 }) async {
   final extensions = [
     if (!videosOnly) ...[
@@ -57,7 +58,7 @@ Future<void> pickAndOpenFiles(
     ];
   }
   if (files.isEmpty || !context.mounted) return;
-  await openFiles(ref, files, dialogContext: context);
+  await openFiles(ref, files, dialogContext: context, replacing: replacing);
 }
 
 List<OpenedFile> filesAmong(List<String> arguments) => [
@@ -77,9 +78,9 @@ List<OpenedFile> filesAmong(List<String> arguments) => [
 ];
 
 Future<void> _playVideos(
-  ProviderContainer container,
-  List<OpenedFile> videos,
-) async {
+  List<OpenedFile> videos, {
+  required bool replacing,
+}) async {
   final chapter = await keepOpenedVideos([
     for (final file in videos)
       (
@@ -90,7 +91,10 @@ Future<void> _playVideos(
   ]);
   final context = navigatorKey.currentContext;
   if (context == null || !context.mounted) return;
-  await pushMangaReaderView(context: context, chapter: chapter);
+  await (replacing ? pushReplacementMangaReaderView : pushMangaReaderView)(
+    context: context,
+    chapter: chapter,
+  );
 }
 
 final openedBackupProvider = StateProvider<String?>(() => null);
@@ -134,6 +138,7 @@ Future<void> openFiles(
   List<OpenedFile> files, {
   BuildContext? dialogContext,
   VoidCallback? beforeRestore,
+  bool replacing = false,
 }) async {
   final container = ProviderScope.containerOf(ref.context, listen: false);
   // Toasts need a first frame, files can arrive before it on cold start
@@ -210,7 +215,7 @@ Future<void> openFiles(
   }
   if (videos.isNotEmpty) {
     try {
-      await _playVideos(container, videos);
+      await _playVideos(videos, replacing: replacing);
     } catch (e, stack) {
       toastError(e, stack: stack, source: 'open in');
     }

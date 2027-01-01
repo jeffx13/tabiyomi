@@ -12,6 +12,7 @@ import 'package:mangayomi/modules/player/providers/anime_player_controller_provi
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/services/get_video_list.dart';
 import 'package:mangayomi/services/local_books/local_folder_edits.dart';
+import 'package:mangayomi/services/local_books/open_messages.dart';
 import 'package:mangayomi/services/opened_videos.dart';
 import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 
@@ -25,7 +26,7 @@ void main() {
   setUp(() async {
     database = await openTestDb();
     await database.writeTxn(() => database.settings.put(Settings()));
-    container = ProviderContainer();
+    container = ProviderContainer(retry: (_, _) => null);
     addTearDown(container.dispose);
   });
 
@@ -104,6 +105,25 @@ void main() {
     );
     expect(video.url, path);
     expect([for (final track in video.subtitles!) track.label], ['a', 'en']);
+  });
+
+  test('a file that is gone is told as such, and its place waits', () async {
+    final folder = useTestFolders();
+    final path = '${folder.path}/gone.mkv';
+    final chapter = await keepOpenedVideos([
+      (name: 'gone.mkv', path: path, size: 7),
+    ]);
+    await expectLater(played(chapter), throwsA(isA<OpenedVideoGone>()));
+    expect(await database.chapters.count(), 1);
+  });
+
+  test('a file iCloud holds back is not gone', () async {
+    final folder = useTestFolders();
+    File('${folder.path}/.far.mkv.icloud').createSync();
+    final chapter = await keepOpenedVideos([
+      (name: 'far.mkv', path: '${folder.path}/far.mkv', size: 7),
+    ]);
+    await expectLater(played(chapter), throwsA(isA<LocalFileUnavailable>()));
   });
 
   test(

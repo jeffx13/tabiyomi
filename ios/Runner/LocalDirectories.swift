@@ -66,7 +66,7 @@ final class LocalDirectories: NSObject, UIDocumentPickerDelegate, UIAdaptivePres
           result(nil)
           return
         }
-        self?.releaseLocalDirectory(path: path)
+        self?.releaseLocalDirectory(path: path, keeping: args["keeping"] as? [String] ?? [])
         result(nil)
       default:
         result(FlutterMethodNotImplemented)
@@ -156,6 +156,17 @@ final class LocalDirectories: NSObject, UIDocumentPickerDelegate, UIAdaptivePres
       nativeLog.error("[LocalDirectoryAccess] selected directory did not grant security scope path=\(url.path, privacy: .public)")
     }
 
+    if let failure = keep(url, accessed: accessed) {
+      return failure
+    }
+    return url.path
+  }
+
+  func keep(file url: URL, accessed: Bool) {
+    _ = keep(url, accessed: accessed)
+  }
+
+  private func keep(_ url: URL, accessed: Bool) -> FlutterError? {
     let key = Self.canonicalPath(url.path)
     do {
       let bookmark = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
@@ -178,7 +189,7 @@ final class LocalDirectories: NSObject, UIDocumentPickerDelegate, UIAdaptivePres
     } else {
       activeSecurityScopedUrls[key] = url
     }
-    return url.path
+    return nil
   }
 
   private func listLocalDirectory(path: String, result: @escaping FlutterResult) {
@@ -313,23 +324,28 @@ final class LocalDirectories: NSObject, UIDocumentPickerDelegate, UIAdaptivePres
     return access.bookmarkLost ? nil : access.url.standardizedFileURL.path
   }
 
-  private func releaseLocalDirectory(path: String) {
+  private func releaseLocalDirectory(path: String, keeping: [String]) {
     let normalized = Self.canonicalPath(path)
+    let kept = Set(keeping.map(Self.canonicalPath))
     func within(_ inner: String) -> Bool {
       return inner == normalized || inner.hasPrefix(normalized + "/")
     }
     var bookmarks = localDirectoryBookmarks()
     var keys = Set(activeSecurityScopedUrls.keys).union(bookmarks.keys).filter(within)
-    for (key, data) in bookmarks where !keys.contains(key) {
+    for (key, data) in bookmarks where !keys.contains(key) && !kept.contains(key) {
       if let url = resolveBookmark(data, key: key)?.url, within(Self.canonicalPath(url.path)) {
         keys.insert(key)
       }
     }
+    keys.subtract(kept)
+    // A renamed file is stored under its old and new path
+    let shared = Set(activeSecurityScopedUrls.filter { kept.contains($0.key) }.values.map { Self.canonicalPath($0.path) })
     var stopped = Set<String>()
     for key in keys {
       bookmarks[key] = nil
       guard let url = activeSecurityScopedUrls.removeValue(forKey: key) else { continue }
-      if stopped.insert(Self.canonicalPath(url.path)).inserted {
+      let file = Self.canonicalPath(url.path)
+      if !shared.contains(file), stopped.insert(file).inserted {
         url.stopAccessingSecurityScopedResource()
       }
     }

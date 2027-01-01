@@ -7,6 +7,12 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/video.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
+import 'package:mangayomi/services/local_books/local_directory_access.dart';
+import 'package:mangayomi/services/local_books/local_folders.dart';
+import 'package:mangayomi/services/local_books/local_identity.dart';
+import 'package:mangayomi/services/local_books/open_messages.dart';
+import 'package:mangayomi/services/local_books/opened_files.dart';
+import 'package:mangayomi/utils/localized_message.dart';
 import 'package:path/path.dart' as p;
 
 const _remembered = 50;
@@ -82,14 +88,47 @@ Future<Chapter> keepOpenedVideos(List<VideoFile> files) async {
 
   final opened = {for (final file in files) _identity(file)};
   var held = files.length;
-  await mangaRepository.forgetHere([
+  final gone = [
     for (final old in before)
       if (chapterRepository.getAllByMangaId(old.id) case final chapters
           when chapters.every((c) => opened.contains(c.url)) ||
               (held += chapters.length) > _remembered)
         old,
+  ];
+  final left = _pathsOf(gone);
+  await mangaRepository.forgetHere(gone);
+  final used = _pathsOf([
+    for (final manga in mangaRepository.getLocalArchive())
+      if (isOpenedVideo(manga)) manga,
   ]);
+  for (final path in left.difference(used)) {
+    await LocalDirectoryAccess.release(path, keeping: used);
+  }
   return first;
+}
+
+Set<String> _pathsOf(List<Manga> videos) => {
+  for (final video in videos)
+    for (final chapter in chapterRepository.getAllByMangaId(video.id))
+      if (chapter.archivePath case final path?) withoutPrivate(path),
+};
+
+class OpenedVideoGone implements Exception {
+  const OpenedVideoGone();
+
+  @override
+  String toString() => localizedMessage((l10n) => l10n.opened_video_gone);
+}
+
+Future<String> reachOpenedVideo(String path) async {
+  if (isLentFilm(path)) return path;
+  final now = await LocalDirectoryAccess.resolvedPath(path) ?? path;
+  final file = await openLocalFile(now);
+  return switch (file.problem) {
+    null => file.path,
+    .missing || .elsewhere => throw const OpenedVideoGone(),
+    final problem => throw LocalFileUnavailable(problem, file.folder),
+  };
 }
 
 const _subtitleEndings = {'.srt', '.ass', '.ssa', '.vtt'};

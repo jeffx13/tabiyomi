@@ -95,10 +95,16 @@ class LocalDirectoryAccess {
     }
   }
 
-  static Future<void> release(String path) async {
+  static Future<void> release(
+    String path, {
+    Set<String> keeping = const {},
+  }) async {
     if (!Platform.isIOS) return;
     try {
-      await _channel.invokeMethod<void>('releaseDirectory', {'path': path});
+      await _channel.invokeMethod<void>('releaseDirectory', {
+        'path': path,
+        'keeping': keeping.toList(),
+      });
     } catch (_) {}
   }
 
