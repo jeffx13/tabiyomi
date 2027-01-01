@@ -29,8 +29,8 @@ Features include:
 * A configurable reader with multiple viewers, reading directions and other settings, that can go panel by panel, sharpen soft pages, and look up or translate the text in the pictures.
 * A book reader with themes, highlights, notes, search, read aloud and vertical writing, and with dictionaries, translation and questions to an AI for the words you select. Linux has a simpler one.
 * A video player with skipped openings and endings, viewers' comments over the video from its source or from other sites, subtitles it finds online and whose words you can tap, and picture-in-picture and lock-screen controls on phones and tablets.
-* Audiobooks by chapter, with the book's text following the voice.
-* Tracker support for anime and manga: [MyAnimeList](https://myanimelist.net/), [AniList](https://anilist.co/), [SIMKL](https://simkl.com/), [Bangumi](https://bgm.tv/), [trakt](https://app.trakt.tv/) and [Kitsu](https://kitsu.io/) support.
+* Audiobooks by chapter, with the book's text following the voice: from a subtitle file, or on iOS 26 and macOS 26 from the EPUB.
+* Tracker support for anime and manga: [MyAnimeList](https://myanimelist.net/), [AniList](https://anilist.co/), [SIMKL](https://simkl.com/), [Bangumi](https://bgm.tv/), [trakt](https://app.trakt.tv/) and [Kitsu](https://kitsu.io/).
 * Categories to organize your library.
 * Light and dark themes, in the colors you like.
 * Backups, and sync between your devices without an account: from one to the other, through a server of yours, or through WebDAV.
@@ -71,7 +71,7 @@ flutter run
 | Android | Android Studio or its command-line tools | `flutter build apk --split-per-abi` |
 | iOS | a Mac with Xcode; with Xcode 26, Rust 1.99.1 (`export CARGOKIT_TOOLCHAIN=1.99.1`) | `flutter build ios --no-codesign` |
 | macOS | the same | `flutter build macos` |
-| Windows | Visual Studio with "Desktop development with C++", and Developer Mode | `flutter build windows` |
+| Windows | Visual Studio with "Desktop development with C++", Developer Mode, and [NuGet](https://www.nuget.org/downloads) on the PATH | `flutter build windows` |
 | Linux | the packages listed in [ci.yml](.github/workflows/ci.yml) | `flutter build linux` |
 
 `flutter test` runs the app's tests and `node test/reader/run.mjs` those of the book reader's page, in Chrome.

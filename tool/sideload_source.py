@@ -1,6 +1,6 @@
 """Writes what AltStore, SideStore and Feather read to offer the app:
 
-    python -I tool/sideload_source.py Tabiyomi-v0.9.99-ios.ipa v0.9.99 > source.json
+    python -I tool/sideload_source.py Tabiyomi-v1.0.0-ios.ipa v1.0.0 > source.json
 
 The release run attaches it to every release, so
 releases/latest/download/source.json always offers the newest one. By hand,
