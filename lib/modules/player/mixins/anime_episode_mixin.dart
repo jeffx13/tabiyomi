@@ -31,6 +31,7 @@ import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/modules/player/utils/server_choice.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/services/http/hls_proxy.dart';
+import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/services/opened_videos.dart';
 import 'package:mangayomi/services/background_work/background_work.dart';
 import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
@@ -124,6 +125,10 @@ mixin AnimeEpisodeMixin
       if (!mounted || opening != _openings) return;
       address = openedThrough ?? address;
       _looking = false;
+    }
+    if (isIOS && play && !cast.active) {
+      await NowPlaying.takeSound();
+      if (!mounted || opening != _openings) return;
     }
     resetAudioFallbackState(resetRequestedLanguage: true);
     clearPlaybackFailure(opening: prefs.videoTrack!.id);
@@ -236,7 +241,7 @@ mixin AnimeEpisodeMixin
     if (!completed) {
       if (_ended) rememberHeard();
       seriesOver.value = _ended = false;
-      if (!_offScreen && !cast.active && (!soundOnly || player.state.playing)) {
+      if (!offScreen && !cast.active && (!soundOnly || player.state.playing)) {
         record.watched.start();
       }
       return;
@@ -321,7 +326,12 @@ mixin AnimeEpisodeMixin
 
   bool _ended = false;
 
-  bool playOnFromEnd() {
+  bool playOnInstead() {
+    final failed = playbackFailure.value;
+    if (failed != null && !player.state.playing && !nextFailed) {
+      failed.retry();
+      return true;
+    }
     if (!player.state.completed) return false;
     if (fetchingFile.value || _asking > 0) return true;
     if (!_ended || !backgroundHasNext) return false;
@@ -339,12 +349,13 @@ mixin AnimeEpisodeMixin
     return true;
   }
 
-  bool get _offScreen =>
+  @override
+  bool get offScreen =>
       pip.active || kept || !WidgetsBinding.instance.framesEnabled;
 
   @override
   bool get stallExpected =>
-      _offScreen && !switchesServers ||
+      isTorrent && offScreen ||
       cast.active ||
       isLocal ||
       tempPosition.value != null;
@@ -357,7 +368,7 @@ mixin AnimeEpisodeMixin
   void playOn() => _goTo(streamController.getNextEpisode(), fromStart: true);
 
   void _goTo(Chapter next, {bool fromStart = false}) {
-    final away = _offScreen || cast.active;
+    final away = offScreen || cast.active;
     final book =
         soundOnly && !widget.isTorrent && next.mangaId == episode.mangaId;
     if (!away && !book) {
@@ -373,9 +384,9 @@ mixin AnimeEpisodeMixin
   void goToEpisode(Chapter next) => _goTo(next);
 
   bool get backgroundHasNext =>
-      hasNextEpisode && !(widget.isTorrent && _offScreen);
+      hasNextEpisode && !(widget.isTorrent && offScreen);
   bool get backgroundHasPrevious =>
-      streamController.hasPreviousEpisode && !(widget.isTorrent && _offScreen);
+      streamController.hasPreviousEpisode && !(widget.isTorrent && offScreen);
 
   void backgroundBackInSight() {
     final waiting = _episodeWhenBack;
@@ -420,7 +431,7 @@ mixin AnimeEpisodeMixin
   Future<void> _playHere(Chapter next, {required bool fromStart}) async {
     final wasInPip = pip.active;
     final ended = player.state.completed;
-    if (!_offScreen && !cast.active) unawaited(player.pause());
+    if (!offScreen && !cast.active) unawaited(player.pause());
     playbackFailure.value = null;
     endsIn.value = null;
     fetchingFile.value = true;
@@ -601,7 +612,7 @@ mixin AnimeEpisodeMixin
       _asking--;
     }
     if (!came || _leaving || !context.mounted) return;
-    if (!onItsPage && (_offScreen || cast.active)) {
+    if (!onItsPage && (offScreen || cast.active)) {
       _goTo(VideosAhead.handedTo(next.id!) ?? next, fromStart: fromStart);
       return VideosForPage.taken();
     }
@@ -698,7 +709,7 @@ mixin AnimeEpisodeMixin
   @override
   void castReturned(Duration at, {required bool play}) {
     super.castReturned(at, play: play);
-    (soundOnly ? play : !_offScreen)
+    (soundOnly ? play : !offScreen)
         ? record.watched.start()
         : record.watched.stop();
   }

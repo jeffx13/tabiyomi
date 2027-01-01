@@ -177,10 +177,6 @@ mixin AnimeKeptMixin
       return;
     }
     if (cast.active) return cast.toggle();
-    final failed = playbackFailure.value;
-    if (failed != null && !player.state.playing && !nextFailed) {
-      return failed.retry();
-    }
     unawaited(player.playOrPause());
   }
 

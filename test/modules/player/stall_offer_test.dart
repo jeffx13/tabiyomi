@@ -98,7 +98,7 @@ void main() {
     host.player.state = host.player.state.copyWith(playing: true);
     host.expected = true;
     await wait(tester, 30);
-    expect(host.stall.value, isNull, reason: 'off screen');
+    expect(host.stall.value, isNull, reason: 'expected');
 
     host.expected = false;
     online = false;
@@ -170,6 +170,10 @@ class _HostState extends ConsumerState<_Host>
 
   @override
   bool get stallExpected => expected;
+  @override
+  bool get soundOnly => false;
+  @override
+  bool offScreen = false;
   @override
   bool get isTorrent => widget.torrent;
   @override

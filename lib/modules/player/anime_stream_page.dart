@@ -293,7 +293,7 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     startSkips();
     chapterMarks.addListener(keepFileChapters);
     startStallWatch();
-    (player as PlaysOnPlayer).playOn = playOnFromEnd;
+    (player as PlaysOnPlayer).playOn = playOnInstead;
     _tracksSub = player.stream.tracks.listen((tracks) {
       if (isSoundOnly(tracks) case final said?) _tracksSaid(said);
       unawaited(fileChapters.read());

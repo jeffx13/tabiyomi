@@ -53,6 +53,13 @@ void _film() {
   reel.manga.saveSync();
 }
 
+Future<void> _seconds(PlayerPage page, int count) async {
+  for (var i = 0; i < count; i++) {
+    await page.tester.pump(const Duration(seconds: 1));
+  }
+  await page.settle();
+}
+
 Future<PlayerPage> _book(
   WidgetTester tester, {
   List<Video> Function(Chapter episode) videos = _mp3,
@@ -345,6 +352,88 @@ void main() {
       await page.close();
     },
   );
+
+  testWidgets('Play takes the sound back from iOS before it plays, and stays '
+      'paused where iOS keeps it', (tester) async {
+    final page = await _book(tester);
+    var given = false;
+    final playedBefore = <bool>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      _lockScreen,
+      (call) async {
+        if (call.method != 'take') return null;
+        playedBefore.add(page.mpv.state.playing);
+        return given;
+      },
+    );
+    await page.away();
+    final messenger = tester.binding.defaultBinaryMessenger;
+    await pressLockScreen(messenger, 'pause');
+    await page.settle();
+    await pressLockScreen(messenger, 'play');
+    await page.settle();
+    expect(page.mpv.state.playing, isFalse);
+
+    given = true;
+    await pressLockScreen(messenger, 'play');
+    await page.settle();
+    expect(page.mpv.state.playing, isTrue);
+    expect(playedBefore, [false, false]);
+    await page.close();
+  });
+
+  testWidgets('a book that stands still is asked for again by itself, and '
+      'after that by Play on the lock screen', (tester) async {
+    final page = await _book(tester);
+    await page.away();
+    await _seconds(page, 25);
+    expect(page.mpv.opened, hasLength(2));
+    expect(page.mpv.starts.last, const Duration(minutes: 5));
+    expect(page.mpv.state.playing, isTrue);
+    await _seconds(page, 150);
+    expect(page.mpv.opened, hasLength(2), reason: 'once, not over and over');
+
+    page.mpv.plays(const Duration(minutes: 5));
+    page.mpv.ends();
+    await page.settle();
+    expect(page.mpv.opened, hasLength(2));
+    await pressLockScreen(tester.binding.defaultBinaryMessenger, 'play');
+    await page.settle();
+    expect(page.mpv.opened, hasLength(3));
+    expect(page.mpv.state.playing, isTrue);
+    await page.close();
+  });
+
+  testWidgets('a pause while a book that stands still is asked for again '
+      'stays, and without an answer the book goes on waiting', (tester) async {
+    var answers = true;
+    final page = await _book(
+      tester,
+      videos: (episode) => answers ? _mp3(episode) : throw 'no answer',
+    );
+    await page.leave();
+    await page.away();
+    answers = false;
+    await _seconds(page, 25);
+    expect(page.asked, [1, 1]);
+    expect(page.mpv.opened, hasLength(1));
+    expect(playsOn.value!.notice, isNull);
+    page.mpv.plays(const Duration(minutes: 5, seconds: 1));
+
+    answers = true;
+    final answer = page.holdVideos();
+    await _seconds(page, 65);
+    expect(page.asked, [1, 1, 1]);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    await pressLockScreen(messenger, 'skipForward', 30);
+    await pressLockScreen(messenger, 'pause');
+    answer();
+    await _seconds(page, 2);
+    expect(page.mpv.opened, hasLength(2));
+    expect(page.mpv.starts.last, const Duration(minutes: 5, seconds: 31));
+    expect(page.mpv.state.playing, isFalse);
+    await page.close();
+  });
 
   testWidgets('its last file over with the phone locked, the lock screen '
       'starts it no more', (tester) async {

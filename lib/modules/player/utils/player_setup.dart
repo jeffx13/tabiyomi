@@ -14,6 +14,7 @@ import 'package:mangayomi/providers/player_audio_state_provider.dart';
 import 'package:mangayomi/providers/player_decoder_state_provider.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/now_playing.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:media_kit/generated/libmpv/bindings.dart' as generated;
 import 'package:media_kit/media_kit.dart';
@@ -146,16 +147,34 @@ class PlaysOnPlayer extends Player {
 
   bool Function()? playOn;
 
-  @override
-  Future<void> play() async {
+  int _asked = 0;
+
+  Future<void> _start(Future<void> Function() start) async {
     if (playOn?.call() ?? false) return;
-    await super.play();
+    if (isIOS) {
+      final ask = ++_asked;
+      if (!await NowPlaying.takeSound() || ask != _asked) return;
+    }
+    await start();
   }
 
   @override
-  Future<void> playOrPause() async {
-    if (playOn?.call() ?? false) return;
-    await super.playOrPause();
+  Future<void> play() => _start(super.play);
+
+  @override
+  Future<void> pause() {
+    _asked++;
+    return super.pause();
+  }
+
+  @override
+  Future<void> playOrPause() =>
+      state.playing ? super.playOrPause() : _start(super.playOrPause);
+
+  @override
+  Future<void> dispose() {
+    _asked++;
+    return super.dispose();
   }
 }
 

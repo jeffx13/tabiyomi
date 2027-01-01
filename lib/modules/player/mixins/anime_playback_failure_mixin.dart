@@ -262,6 +262,39 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
     _showFailure(failed, reason);
   }
 
+  bool reloadStalled({required VoidCallback orElse}) {
+    final stalled = selectedVideo.value;
+    if (stalled?.videoTrack == null || _reloading || _reloadedAt != null) {
+      return false;
+    }
+    AppLogger.log('Playback stands still', logLevel: LogLevel.warning);
+    unawaited(_reloadStalled(stalled!, orElse));
+    return true;
+  }
+
+  Future<void> _reloadStalled(VideoPrefs stalled, VoidCallback orElse) async {
+    _reloading = true;
+    _reloadedAt = player.state.position;
+    var paused = false;
+    final pauses = player.stream.playing.listen((plays) {
+      paused = !plays && !player.state.completed;
+    });
+    final (videos, error) = await _askAgain();
+    final at = player.state.position;
+    await Future<void>.delayed(const Duration(seconds: 1));
+    unawaited(pauses.cancel());
+    if (!mounted || !_reloading || selectedVideo.value != stalled) return;
+    _reloading = false;
+    final goesOn = player.state.position > at;
+    if (!goesOn && videos.isNotEmpty) {
+      return _openAgain(stalled, videos, play: !paused);
+    }
+    _reloadedAt = null;
+    if (goesOn) return;
+    if (player.state.playing || paused) return orElse();
+    _showFailure(stalled, '${error ?? context.l10n.video_list_empty}');
+  }
+
   Future<void> _goThrough(VideoPrefs failed, String reason) async {
     final (:way, :refused) = await wayTo(failed);
     if (!mounted || !_reloading || selectedVideo.value != failed) return;
@@ -337,22 +370,33 @@ mixin AnimePlaybackFailureMixin<T extends riv.ConsumerStatefulWidget>
   Future<void> _retry(VideoPrefs failed, {bool play = true}) async {
     if (isLocal) return _playInstead(failed);
     clearPlaybackFailure();
-    var videos = const <vid.Video>[];
-    Object? error;
-    try {
-      (videos, _, _, _) = await ref.refresh(
-        getVideoListProvider(episode: episode).future,
-      );
-    } catch (e) {
-      error = e;
-    }
+    final (videos, error) = await _askAgain();
     if (!mounted || selectedVideo.value != failed) return;
     if (videos.isEmpty) {
       _reloading = false;
       return _showFailure(failed, '${error ?? context.l10n.video_list_empty}');
     }
+    _openAgain(failed, videos, play: play);
+  }
+
+  Future<(List<vid.Video>, Object?)> _askAgain() async {
+    try {
+      final (videos, _, _, _) = await ref.refresh(
+        getVideoListProvider(episode: episode).future,
+      );
+      return (videos, null);
+    } catch (e) {
+      return (const <vid.Video>[], e);
+    }
+  }
+
+  void _openAgain(
+    VideoPrefs before,
+    List<vid.Video> videos, {
+    required bool play,
+  }) {
     this.videos = videos;
-    final video = videoOfQuality(videos, failed.videoTrack?.title);
+    final video = videoOfQuality(videos, before.videoTrack?.title);
     _playInstead(_prefsOf(video), video: video, play: play);
   }
 

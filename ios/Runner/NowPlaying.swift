@@ -31,6 +31,8 @@ final class NowPlaying {
       case "wait":
         OtherSound.shared.wait()
         result(nil)
+      case "take":
+        result(AudioSession.shared.takeBack())
       case "video":
         AudioSession.shared.videoOn = call.arguments as? Bool ?? false
         AudioSession.shared.apply()
@@ -157,6 +159,8 @@ final class NowPlaying {
             let raw = info[AVAudioSessionInterruptionTypeKey] as? UInt,
             let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
       if type == .began {
+        nativeLog.notice(
+          "sound: taken, reason \(info[AVAudioSessionInterruptionReasonKey] as? UInt ?? 0, privacy: .public)")
         if Self.isUnplugged(info) { return Self.unplugged() }
         other.began()
         other.tell("interrupted")

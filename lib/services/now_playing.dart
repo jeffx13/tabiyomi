@@ -142,6 +142,15 @@ abstract final class NowPlaying {
     _channel.invokeMethod<void>('wait').ignore();
   }
 
+  /// iOS ends a suspended app's audio session, mpv won't restart it
+  static Future<bool> takeSound() async {
+    try {
+      return await _channel.invokeMethod<bool>('take') ?? true;
+    } on Exception {
+      return true;
+    }
+  }
+
   static Future<void> spokenAudio(bool on) async {
     if (!supported) return;
     try {

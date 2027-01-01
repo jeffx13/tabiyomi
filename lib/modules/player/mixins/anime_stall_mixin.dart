@@ -35,6 +35,8 @@ final class StallTorrent extends Stall {
 mixin AnimeStallMixin<T extends riv.ConsumerStatefulWidget>
     on AnimeTrackSelectionMixin<T>, AnimePlaybackFailureMixin<T> {
   bool get stallExpected;
+  bool get soundOnly;
+  bool get offScreen;
 
   final stall = ValueNotifier<Stall?>(null);
   final _watch = StallWatch();
@@ -148,19 +150,28 @@ mixin AnimeStallMixin<T extends riv.ConsumerStatefulWidget>
       _watch.reset();
       return;
     }
-    stall.value = StallOffer(
-      other: other?.quality,
-      go: () {
-        stall.value = null;
-        if (other == null) {
-          unawaited(loadAgain());
-          return;
-        }
-        if (current != null) leftServers.add(serverOf(current));
-        playServer(other);
-      },
-      keepWaiting: () => stall.value = null,
-    );
+    void offer() {
+      if (offScreen || !_watch.stalled) return;
+      stall.value = StallOffer(
+        other: other?.quality,
+        go: () {
+          stall.value = null;
+          if (other == null) {
+            unawaited(loadAgain());
+            return;
+          }
+          if (current != null) leftServers.add(serverOf(current));
+          playServer(other);
+        },
+        keepWaiting: () => stall.value = null,
+      );
+    }
+
+    if (isTorrent ||
+        !(soundOnly || offScreen) ||
+        !reloadStalled(orElse: offer)) {
+      offer();
+    }
   }
 
   Future<void> _checkTorrent() async {
