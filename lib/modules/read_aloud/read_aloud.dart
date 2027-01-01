@@ -44,6 +44,8 @@ class ReadAloud extends _$ReadAloud {
 
   OpenReader? _reader;
   VoiceLeft? _left;
+  bool _leftAway = false;
+  (SectionText, int, int)? _keptAt;
 
   final _finished = <int>{};
 
@@ -198,6 +200,7 @@ class ReadAloud extends _$ReadAloud {
 
   void detach(OpenReader reader) {
     if (_reader != reader) return;
+    _leftAway = reader.away();
     _reader = null;
     _left = null;
     _count();
@@ -451,6 +454,11 @@ class ReadAloud extends _$ReadAloud {
     if (now == null || place == null) return;
     _remember();
     _sinceKept.reset();
+    final at = (now.text, _tts.currentIndex, _tts.position);
+    final silent = at == _keptAt;
+    _keptAt = at;
+    // Keep the later place if the user read past the paused voice
+    if (silent && (_reader?.away() ?? _leftAway)) return;
     if (_watched && _reader!.shown()?.id == now.row.id) return;
     if (now.book.incognito || _finished.contains(now.row.id)) return;
     final own = now.book.web || now.book.sectionIds[now.section] == now.row.url;

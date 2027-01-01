@@ -173,6 +173,7 @@ class Spoken {
 typedef OpenReader = ({
   void Function(Chapter finished) finish,
   Chapter? Function() shown,
+  bool Function() away,
 });
 
 typedef VoiceLeft = void Function(Chapter row, Map<String, dynamic> place);

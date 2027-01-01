@@ -43,6 +43,7 @@ class BookVoice {
   late final OpenReader _asReader = (
     finish: keeper.markRead,
     shown: () => keeper.visit == null ? keeper.row : null,
+    away: () => keeper.voiceAway,
   );
 
   int _asks = 0;

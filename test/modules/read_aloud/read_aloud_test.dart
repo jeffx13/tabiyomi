@@ -151,9 +151,11 @@ void main() {
   Spoken? now() => providers.read(readAloudProvider);
 
   Chapter? shown;
+  var away = false;
   final OpenReader reader = (
     finish: (c) => finished.add(c.name!),
     shown: () => shown ?? now()?.row,
+    away: () => away,
   );
 
   ProviderContainer container({
@@ -183,6 +185,7 @@ void main() {
     providers = container();
     finished = [];
     shown = null;
+    away = false;
   });
   tearDown(() async {
     await tts().stop();
@@ -454,7 +457,11 @@ void main() {
     });
 
     test('closing later does not take the voice from the one open', () async {
-      final OpenReader other = (finish: (_) {}, shown: () => now()?.row);
+      final OpenReader other = (
+        finish: (_) {},
+        shown: () => now()?.row,
+        away: () => false,
+      );
       await start(chapters, 0);
       voice().attach(chapters, other);
       voice().detach(reader);
@@ -839,6 +846,27 @@ void main() {
       await tester.tap(find.byTooltip('Stop'));
       await tester.pumpAndSettle();
       expect(find.byType(InkWell), findsNothing);
+    });
+
+    test('a paused voice that was read past leaves the later place', () async {
+      Future<String?> leaves({required bool readPast}) async {
+        db.writeTxnSync(
+          () => db.chapters.putSync(stored(1)..position = '{"cfi":"later"}'),
+        );
+        await start(book, 0);
+        engine.hear('text');
+        await tts().pause();
+        away = readPast;
+        voice().detach(reader);
+        await settle();
+        await tts().stop();
+        await pumpEventQueue();
+        await dbWriteQueue.run(() {});
+        return stored(1).position;
+      }
+
+      expect(await leaves(readPast: true), '{"cfi":"later"}');
+      expect(await leaves(readPast: false), contains('text of chapter 1.'));
     });
 
     test('the voice ends before a locked chapter', () async {
