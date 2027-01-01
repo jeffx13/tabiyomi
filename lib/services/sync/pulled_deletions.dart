@@ -11,23 +11,36 @@ import 'package:mangayomi/repositories/vocabulary_repository.dart';
 import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 
-Future<void> deleteDownloadsGoneWith(Map<String, dynamic> response) async {
+typedef MovedDownloads = ({Set<int> titles, int downloads});
+
+/// Delete files first, the transaction can't do file work
+Future<MovedDownloads> deleteDownloadsGoneWith(
+  Map<String, dynamic> response,
+) async {
   final tombstones = response['tombstones'] as Map<String, dynamic>? ?? {};
+  final moved = {
+    for (final row in (response['manga'] as List? ?? []))
+      ?_movedBy(row as Map<String, dynamic>)?.id,
+  };
   final titles = [
     for (final id in (tombstones['manga'] as List? ?? []))
-      ?mangaRepository.getByClientId(id as int),
-    for (final row in (response['manga'] as List? ?? []))
-      ?_movedBy(row as Map<String, dynamic>),
+      ?mangaRepository.getByClientId(id as int)?.id,
+    ...moved,
   ];
+  final lost = <int>[];
   final chapters = [
     for (final id in (tombstones['chapters'] as List? ?? []))
       if (chapterRepository.getByClientId(id as int) case final row?
           when !_isKept(row))
         row,
-    for (final title in titles) ...chapterRepository.getAllByMangaId(title.id),
+    for (final id in titles) ...chapterRepository.getAllByMangaId(id),
   ];
   for (final chapter in chapters) {
-    if (downloadRepository.getById(chapter.id!) == null) continue;
+    final download = downloadRepository.getById(chapter.id!);
+    if (download == null) continue;
+    if (download.isDownload == true && moved.contains(chapter.mangaId)) {
+      lost.add(chapter.mangaId!);
+    }
     chapter.manga.value = mangaRepository.findById(chapter.mangaId!);
     try {
       await chapter.deleteDownloadedFiles();
@@ -36,6 +49,7 @@ Future<void> deleteDownloadsGoneWith(Map<String, dynamic> response) async {
       await downloadRepository.delete(chapter.id!);
     }
   }
+  return (titles: {...lost}, downloads: lost.length);
 }
 
 Manga? _movedBy(Map<String, dynamic> row) {

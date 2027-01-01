@@ -23,6 +23,7 @@ import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/sync_preference_repository.dart';
 import 'package:mangayomi/services/crash_report.dart';
 import 'package:mangayomi/services/downloaded_chapter.dart';
+import 'package:mangayomi/services/sync/pulled_deletions.dart';
 import 'package:mangayomi/services/sync/sync_entity_applier.dart';
 import 'package:mangayomi/services/sync/untold_removals.dart';
 import 'package:mangayomi/utils/client_id.dart';
@@ -942,11 +943,14 @@ void main() {
     await applier.apply({'tombstones': chapters});
     expect(left(), [true, true, true, true, 4]);
 
+    final told = <MovedDownloads>[];
     await applier.apply({
       'manga': [
         {...title(2, 'Moved'), 'source': 'Other', 'updatedAt': 2},
       ],
-    });
+    }, onMoved: told.add);
+    expect(told.single.downloads, 2);
+    expect(told.single.titles, hasLength(1));
     await applier.apply({'tombstones': chapters});
     expect(left(), [false, false, true, true, 2]);
 
@@ -954,7 +958,8 @@ void main() {
       'tombstones': {
         'manga': [9],
       },
-    });
+    }, onMoved: told.add);
+    expect(told, hasLength(1));
     expect(left(), [false, false, false, true, 1]);
     expect(isar.downloads.countSync(), 1);
   });

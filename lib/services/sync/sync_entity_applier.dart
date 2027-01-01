@@ -37,6 +37,7 @@ class SyncEntityApplier {
     bool takeSettings = false,
     bool takeIds = false,
     UntoldRemovals? removals,
+    void Function(MovedDownloads gone)? onMoved,
   }) async {
     var settingsChanged = false;
     List<Map<String, dynamic>> rowsOf(String key) => [
@@ -53,7 +54,8 @@ class SyncEntityApplier {
 
     final picks = <int, TitleChoice>{};
     final places = PulledPlaces();
-    await deleteDownloadsGoneWith(response);
+    final moved = await deleteDownloadsGoneWith(response);
+    if (moved.downloads > 0) onMoved?.call(moved);
     // One synchronous transaction per page, so nothing runs in between
     await mangaRepository.writeTransaction(() {
       removals?.readAgain();

@@ -38,6 +38,9 @@ class SyncServer extends _$SyncServer {
 
   late SyncTransport _transport;
 
+  final _movedTitles = <int>{};
+  int _movedDownloads = 0;
+
   bool _again = false;
 
   bool _toldRefused = false;
@@ -244,6 +247,7 @@ class SyncServer extends _$SyncServer {
       }
       return false;
     } finally {
+      _tellMoved();
       KeepAwake.release(awake);
       progress.finish();
       over.complete();
@@ -390,6 +394,10 @@ class SyncServer extends _$SyncServer {
         takeSettings: isNew,
         takeIds: changed == null,
         removals: gone,
+        onMoved: (gone) {
+          _movedTitles.addAll(gone.titles);
+          _movedDownloads += gone.downloads;
+        },
       );
       if (settingsChanged && ref.mounted) {
         invalidateSettingsDerivedProviders(ref);
@@ -512,6 +520,17 @@ class SyncServer extends _$SyncServer {
         tone: ShioriToastTone.error,
       );
     }
+  }
+
+  void _tellMoved() {
+    final titles = _movedTitles.length, downloads = _movedDownloads;
+    _movedTitles.clear();
+    _movedDownloads = 0;
+    if (downloads == 0) return;
+    botToast(
+      localizedMessage((l10n) => l10n.sync_moved_downloads(titles, downloads)),
+      second: 6,
+    );
   }
 
   List<UnsentSyncRow> _unsent = const [];
