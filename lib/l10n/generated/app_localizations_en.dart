@@ -40,6 +40,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get open_video_files => 'Open video files';
 
   @override
+  String get opened_video_gone =>
+      'This video isn\'t where you opened it any more. Choose it again, and it goes on where you stopped.';
+
+  @override
   String get filter => 'Filter';
 
   @override
@@ -86,7 +90,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: 'This deletes all $count chapters',
       one: 'This deletes the title\'s only chapter',
     );
-    return '$_temp0 and removes the title from your library. The files stay.';
+    return '$_temp0 and removes the title from your library.';
   }
 
   @override
@@ -97,8 +101,14 @@ class AppLocalizationsEn extends AppLocalizations {
       other: 'This deletes all $count episodes',
       one: 'This deletes the title\'s only episode',
     );
-    return '$_temp0 and removes the title from your library. The files stay.';
+    return '$_temp0 and removes the title from your library.';
   }
+
+  @override
+  String get files_stay => 'The files stay.';
+
+  @override
+  String get also_delete_files => 'Also delete the files';
 
   @override
   String get chapter => 'chapter';
@@ -2467,6 +2477,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storage_cache => 'Cache';
 
   @override
+  String get storage_rest => 'Dictionaries, fonts, backups';
+
+  @override
   String get cache_cleared => 'Cache cleared';
 
   @override
@@ -3410,7 +3423,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'This removes the titles of local folders and archives from your library. Folder titles keep their history and reading progress and are not added back by the next scan. Imported titles are removed for good, along with their history and the app\'s copies of their files; files in your folders stay.';
+      'This removes the titles of local folders and archives from your library. Folder titles keep their history and reading progress and are not added back by the next scan. Imported titles are removed for good, along with their history; files in your folders stay.';
 
   @override
   String get custom => 'Custom';
@@ -10096,6 +10109,23 @@ class AppLocalizationsEn extends AppLocalizations {
       one: 'Download deleted',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: 'Source of $titles titles changed',
+      one: 'Source of 1 title changed',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      downloads,
+      locale: localeName,
+      other: '$downloads downloads deleted',
+      one: '1 download deleted',
+    );
+    return '$_temp0, $_temp1';
   }
 
   @override

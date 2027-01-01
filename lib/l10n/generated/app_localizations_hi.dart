@@ -40,6 +40,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get open_video_files => 'वीडियो फ़ाइलें खोलें';
 
   @override
+  String get opened_video_gone =>
+      'यह वीडियो अब वहाँ नहीं है जहाँ से आपने इसे खोला था। इसे फिर से चुनें, यह वहीं से चलेगा जहाँ आप रुके थे।';
+
+  @override
   String get filter => 'फ़िल्टर';
 
   @override
@@ -86,7 +90,7 @@ class AppLocalizationsHi extends AppLocalizations {
       other: 'इससे सभी $count अध्याय हट जाएँगे',
       one: 'इससे शीर्षक का इकलौता ($count) अध्याय हट जाएगा',
     );
-    return '$_temp0 और शीर्षक आपकी लाइब्रेरी से निकल जाएगा। फ़ाइलें बनी रहेंगी।';
+    return '$_temp0 और शीर्षक आपकी लाइब्रेरी से निकल जाएगा।';
   }
 
   @override
@@ -97,8 +101,14 @@ class AppLocalizationsHi extends AppLocalizations {
       other: 'इससे सभी $count एपिसोड हट जाएँगे',
       one: 'इससे शीर्षक का इकलौता ($count) एपिसोड हट जाएगा',
     );
-    return '$_temp0 और शीर्षक आपकी लाइब्रेरी से निकल जाएगा। फ़ाइलें बनी रहेंगी।';
+    return '$_temp0 और शीर्षक आपकी लाइब्रेरी से निकल जाएगा।';
   }
+
+  @override
+  String get files_stay => 'फ़ाइलें बनी रहेंगी।';
+
+  @override
+  String get also_delete_files => 'फ़ाइलें भी हटाएँ';
 
   @override
   String get chapter => 'अध्याय';
@@ -2456,6 +2466,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get storage_cache => 'कैश';
 
   @override
+  String get storage_rest => 'शब्दकोश, फ़ॉन्ट, बैकअप';
+
+  @override
   String get cache_cleared => 'कैश साफ़ हो गया';
 
   @override
@@ -3362,7 +3375,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'इससे लोकल फ़ोल्डरों और आर्काइव के शीर्षक आपकी लाइब्रेरी से हट जाते हैं। फ़ोल्डर वाले शीर्षकों का इतिहास और पढ़ने की प्रगति बनी रहती है और अगला स्कैन उन्हें वापस नहीं जोड़ता। इंपोर्ट किए गए शीर्षक अपने इतिहास और ऐप में रखी उनकी फ़ाइलों की कॉपी के साथ हमेशा के लिए हट जाते हैं; आपके फ़ोल्डरों की फ़ाइलें बनी रहती हैं।';
+      'इससे लोकल फ़ोल्डरों और आर्काइव के शीर्षक आपकी लाइब्रेरी से हट जाते हैं। फ़ोल्डर वाले शीर्षकों का इतिहास और पढ़ने की प्रगति बनी रहती है और अगला स्कैन उन्हें वापस नहीं जोड़ता। इंपोर्ट किए गए शीर्षक अपने इतिहास के साथ हमेशा के लिए हट जाते हैं; आपके फ़ोल्डरों की फ़ाइलें बनी रहती हैं।';
 
   @override
   String get custom => 'कस्टम';
@@ -10044,6 +10057,11 @@ class AppLocalizationsHi extends AppLocalizations {
       one: '$count डाउनलोड हटाया गया',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    return '$titles शीर्षकों का स्रोत बदला, $downloads डाउनलोड हटाए गए';
   }
 
   @override

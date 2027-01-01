@@ -40,6 +40,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get open_video_files => 'Apri file video';
 
   @override
+  String get opened_video_gone =>
+      'Questo video non è più dove l\'avevi aperto. Sceglilo di nuovo e riprenderà da dove l\'avevi lasciato.';
+
+  @override
   String get filter => 'Filtro';
 
   @override
@@ -86,7 +90,7 @@ class AppLocalizationsIt extends AppLocalizations {
       other: 'Vengono eliminati tutti i $count capitoli',
       one: 'Viene eliminato l\'unico capitolo del titolo',
     );
-    return '$_temp0 e il titolo viene rimosso dalla libreria. I file restano.';
+    return '$_temp0 e il titolo viene rimosso dalla libreria.';
   }
 
   @override
@@ -97,8 +101,14 @@ class AppLocalizationsIt extends AppLocalizations {
       other: 'Vengono eliminati tutti i $count episodi',
       one: 'Viene eliminato l\'unico episodio del titolo',
     );
-    return '$_temp0 e il titolo viene rimosso dalla libreria. I file restano.';
+    return '$_temp0 e il titolo viene rimosso dalla libreria.';
   }
+
+  @override
+  String get files_stay => 'I file restano.';
+
+  @override
+  String get also_delete_files => 'Elimina anche i file';
 
   @override
   String get chapter => 'capitolo';
@@ -2479,6 +2489,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get storage_cache => 'Cache';
 
   @override
+  String get storage_rest => 'Dizionari, caratteri, backup';
+
+  @override
   String get cache_cleared => 'Cache cancellata';
 
   @override
@@ -3436,7 +3449,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Vengono rimossi dalla libreria i titoli di cartelle e archivi locali. I titoli delle cartelle conservano la cronologia e i progressi di lettura e la scansione successiva non li aggiunge di nuovo. I titoli importati vengono eliminati definitivamente, insieme alla cronologia e alle copie dei file conservate dall\'app; i file nelle tue cartelle restano.';
+      'Vengono rimossi dalla libreria i titoli di cartelle e archivi locali. I titoli delle cartelle conservano la cronologia e i progressi di lettura e la scansione successiva non li aggiunge di nuovo. I titoli importati vengono eliminati definitivamente, insieme alla cronologia; i file nelle tue cartelle restano.';
 
   @override
   String get custom => 'Personalizzato';
@@ -10172,6 +10185,23 @@ class AppLocalizationsIt extends AppLocalizations {
       one: 'Download eliminato',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: 'Fonte di $titles titoli cambiata',
+      one: 'Fonte di 1 titolo cambiata',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      downloads,
+      locale: localeName,
+      other: '$downloads download eliminati',
+      one: '1 download eliminato',
+    );
+    return '$_temp0, $_temp1';
   }
 
   @override

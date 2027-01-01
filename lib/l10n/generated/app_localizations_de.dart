@@ -40,6 +40,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get open_video_files => 'Videodateien öffnen';
 
   @override
+  String get opened_video_gone =>
+      'Dieses Video ist nicht mehr dort, wo du es geöffnet hast. Wähle es noch einmal aus, dann geht es weiter, wo du aufgehört hast.';
+
+  @override
   String get filter => 'Filter';
 
   @override
@@ -86,7 +90,7 @@ class AppLocalizationsDe extends AppLocalizations {
       other: 'Damit werden alle $count Kapitel gelöscht',
       one: 'Damit wird das einzige Kapitel des Titels gelöscht',
     );
-    return '$_temp0 und der Titel wird aus deiner Bibliothek entfernt. Die Dateien bleiben erhalten.';
+    return '$_temp0 und der Titel wird aus deiner Bibliothek entfernt.';
   }
 
   @override
@@ -97,8 +101,14 @@ class AppLocalizationsDe extends AppLocalizations {
       other: 'Damit werden alle $count Episoden gelöscht',
       one: 'Damit wird die einzige Episode des Titels gelöscht',
     );
-    return '$_temp0 und der Titel wird aus deiner Bibliothek entfernt. Die Dateien bleiben erhalten.';
+    return '$_temp0 und der Titel wird aus deiner Bibliothek entfernt.';
   }
+
+  @override
+  String get files_stay => 'Die Dateien bleiben erhalten.';
+
+  @override
+  String get also_delete_files => 'Auch die Dateien löschen';
 
   @override
   String get chapter => 'Kapitel';
@@ -2479,6 +2489,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get storage_cache => 'Cache';
 
   @override
+  String get storage_rest => 'Wörterbücher, Schriften, Backups';
+
+  @override
   String get cache_cleared => 'Cache gelöscht';
 
   @override
@@ -3431,7 +3444,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Dadurch werden die Titel aus lokalen Ordnern und Archiven aus deiner Bibliothek entfernt. Titel aus Ordnern behalten ihren Verlauf und Lesefortschritt und kommen beim nächsten Scan nicht zurück. Importierte Titel werden endgültig gelöscht, mitsamt Verlauf und den Kopien ihrer Dateien in der App; Dateien in deinen Ordnern bleiben erhalten.';
+      'Dadurch werden die Titel aus lokalen Ordnern und Archiven aus deiner Bibliothek entfernt. Titel aus Ordnern behalten ihren Verlauf und Lesefortschritt und kommen beim nächsten Scan nicht zurück. Importierte Titel werden endgültig gelöscht, mitsamt Verlauf; Dateien in deinen Ordnern bleiben erhalten.';
 
   @override
   String get custom => 'Benutzerdefiniert';
@@ -10178,6 +10191,23 @@ class AppLocalizationsDe extends AppLocalizations {
       one: 'Download gelöscht',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: 'Quelle von $titles Titeln geändert',
+      one: 'Quelle von 1 Titel geändert',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      downloads,
+      locale: localeName,
+      other: '$downloads Downloads gelöscht',
+      one: '1 Download gelöscht',
+    );
+    return '$_temp0, $_temp1';
   }
 
   @override

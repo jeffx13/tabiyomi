@@ -40,6 +40,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get open_video_files => 'Открыть видеофайлы';
 
   @override
+  String get opened_video_gone =>
+      'Этого видео больше нет там, где вы его открыли. Выберите его снова, и оно продолжится с того же места.';
+
+  @override
   String get filter => 'Фильтр';
 
   @override
@@ -88,7 +92,7 @@ class AppLocalizationsRu extends AppLocalizations {
       few: 'Будут удалены все главы тайтла ($count)',
       one: 'Будут удалены все главы тайтла ($count)',
     );
-    return '$_temp0, а сам тайтл убран из библиотеки. Файлы останутся.';
+    return '$_temp0, а сам тайтл убран из библиотеки.';
   }
 
   @override
@@ -101,8 +105,14 @@ class AppLocalizationsRu extends AppLocalizations {
       few: 'Будут удалены все эпизоды тайтла ($count)',
       one: 'Будут удалены все эпизоды тайтла ($count)',
     );
-    return '$_temp0, а сам тайтл убран из библиотеки. Файлы останутся.';
+    return '$_temp0, а сам тайтл убран из библиотеки.';
   }
+
+  @override
+  String get files_stay => 'Файлы останутся.';
+
+  @override
+  String get also_delete_files => 'Удалить и файлы';
 
   @override
   String get chapter => 'глава';
@@ -2505,6 +2515,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get storage_cache => 'Кэш';
 
   @override
+  String get storage_rest => 'Словари, шрифты, резервные копии';
+
+  @override
   String get cache_cleared => 'Кэш очищен';
 
   @override
@@ -3473,7 +3486,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Тайтлы из локальных папок и архивов будут убраны из библиотеки. История и прогресс чтения тайтлов из папок сохраняются, и следующее сканирование не добавит их снова. Импортированные тайтлы удаляются навсегда вместе с историей и копиями их файлов, хранящимися в приложении; файлы в ваших папках останутся.';
+      'Тайтлы из локальных папок и архивов будут убраны из библиотеки. История и прогресс чтения тайтлов из папок сохраняются, и следующее сканирование не добавит их снова. Импортированные тайтлы удаляются навсегда вместе с историей; файлы в ваших папках останутся.';
 
   @override
   String get custom => 'Пользовательский';
@@ -10290,6 +10303,27 @@ class AppLocalizationsRu extends AppLocalizations {
       one: 'Удалена $count загрузка',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: '$titles тайтла',
+      many: '$titles тайтлов',
+      few: '$titles тайтла',
+      one: '$titles тайтл',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      downloads,
+      locale: localeName,
+      other: '$downloads загрузки',
+      many: '$downloads загрузок',
+      few: '$downloads загрузки',
+      one: '$downloads загрузка',
+    );
+    return 'Источник изменён: $_temp0. Удалено: $_temp1';
   }
 
   @override

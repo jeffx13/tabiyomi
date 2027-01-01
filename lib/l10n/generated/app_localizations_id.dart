@@ -40,6 +40,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get open_video_files => 'Buka berkas video';
 
   @override
+  String get opened_video_gone =>
+      'Video ini sudah tidak ada di tempat Anda membukanya. Pilih lagi, dan video berlanjut dari posisi terakhir.';
+
+  @override
   String get filter => 'Filter';
 
   @override
@@ -86,7 +90,7 @@ class AppLocalizationsId extends AppLocalizations {
       other: 'Ini menghapus semua $count bab',
       one: 'Ini menghapus satu-satunya bab judul ini',
     );
-    return '$_temp0 dan mengeluarkan judul ini dari perpustakaan Anda. File-nya tetap ada.';
+    return '$_temp0 dan mengeluarkan judul ini dari perpustakaan Anda.';
   }
 
   @override
@@ -97,8 +101,14 @@ class AppLocalizationsId extends AppLocalizations {
       other: 'Ini menghapus semua $count episode',
       one: 'Ini menghapus satu-satunya episode judul ini',
     );
-    return '$_temp0 dan mengeluarkan judul ini dari perpustakaan Anda. File-nya tetap ada.';
+    return '$_temp0 dan mengeluarkan judul ini dari perpustakaan Anda.';
   }
+
+  @override
+  String get files_stay => 'File-nya tetap ada.';
+
+  @override
+  String get also_delete_files => 'Hapus juga file-nya';
 
   @override
   String get chapter => 'bab';
@@ -2464,6 +2474,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get storage_cache => 'Cache';
 
   @override
+  String get storage_rest => 'Kamus, font, cadangan';
+
+  @override
   String get cache_cleared => 'Cache dihapus';
 
   @override
@@ -3378,7 +3391,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Ini mengeluarkan judul dari folder dan arsip lokal dari perpustakaan Anda. Judul folder tetap menyimpan riwayat dan progres membacanya dan tidak ditambahkan lagi oleh pemindaian berikutnya. Judul yang diimpor dihapus permanen beserta riwayatnya dan salinan file yang disimpan aplikasi; file di folder Anda tetap ada.';
+      'Ini mengeluarkan judul dari folder dan arsip lokal dari perpustakaan Anda. Judul folder tetap menyimpan riwayat dan progres membacanya dan tidak ditambahkan lagi oleh pemindaian berikutnya. Judul yang diimpor dihapus permanen beserta riwayatnya; file di folder Anda tetap ada.';
 
   @override
   String get custom => 'Kustom';
@@ -10063,6 +10076,11 @@ class AppLocalizationsId extends AppLocalizations {
       one: 'Unduhan dihapus',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    return 'Sumber $titles judul berubah, $downloads unduhan dihapus';
   }
 
   @override

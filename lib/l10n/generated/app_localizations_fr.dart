@@ -40,6 +40,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get open_video_files => 'Ouvrir des fichiers vidéo';
 
   @override
+  String get opened_video_gone =>
+      'Cette vidéo n\'est plus là où vous l\'avez ouverte. Choisissez-la de nouveau, elle reprendra là où vous vous êtes arrêté.';
+
+  @override
   String get filter => 'Filtre';
 
   @override
@@ -86,7 +90,7 @@ class AppLocalizationsFr extends AppLocalizations {
       other: 'Cela supprime les $count chapitres',
       one: 'Cela supprime le seul chapitre du titre',
     );
-    return '$_temp0 et retire le titre de votre bibliothèque. Les fichiers sont conservés.';
+    return '$_temp0 et retire le titre de votre bibliothèque.';
   }
 
   @override
@@ -97,8 +101,14 @@ class AppLocalizationsFr extends AppLocalizations {
       other: 'Cela supprime les $count épisodes',
       one: 'Cela supprime le seul épisode du titre',
     );
-    return '$_temp0 et retire le titre de votre bibliothèque. Les fichiers sont conservés.';
+    return '$_temp0 et retire le titre de votre bibliothèque.';
   }
+
+  @override
+  String get files_stay => 'Les fichiers sont conservés.';
+
+  @override
+  String get also_delete_files => 'Supprimer aussi les fichiers';
 
   @override
   String get chapter => 'chapitre';
@@ -2490,6 +2500,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get storage_cache => 'Cache';
 
   @override
+  String get storage_rest => 'Dictionnaires, polices, sauvegardes';
+
+  @override
   String get cache_cleared => 'Cache effacé';
 
   @override
@@ -3444,7 +3457,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Cela retire de votre bibliothèque les titres issus de dossiers et d’archives locaux. Les titres de dossiers gardent leur historique et leur progression de lecture et la prochaine analyse ne les rajoute pas. Les titres importés sont supprimés définitivement, avec leur historique et les copies de leurs fichiers conservées par l’application ; les fichiers de vos dossiers sont conservés.';
+      'Cela retire de votre bibliothèque les titres issus de dossiers et d’archives locaux. Les titres de dossiers gardent leur historique et leur progression de lecture et la prochaine analyse ne les rajoute pas. Les titres importés sont supprimés définitivement, avec leur historique ; les fichiers de vos dossiers sont conservés.';
 
   @override
   String get custom => 'Personnalisé';
@@ -10192,6 +10205,23 @@ class AppLocalizationsFr extends AppLocalizations {
       one: 'Téléchargement supprimé',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: 'Source de $titles titres changée',
+      one: 'Source de $titles titre changée',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      downloads,
+      locale: localeName,
+      other: '$downloads téléchargements supprimés',
+      one: '$downloads téléchargement supprimé',
+    );
+    return '$_temp0, $_temp1';
   }
 
   @override

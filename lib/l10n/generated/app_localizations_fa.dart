@@ -40,6 +40,10 @@ class AppLocalizationsFa extends AppLocalizations {
   String get open_video_files => 'باز کردن پرونده‌های ویدیویی';
 
   @override
+  String get opened_video_gone =>
+      'این ویدیو دیگر جایی که بازش کردید نیست. دوباره انتخابش کنید تا از همان‌جا که مانده بود ادامه یابد.';
+
+  @override
   String get filter => 'فیلتر';
 
   @override
@@ -86,7 +90,7 @@ class AppLocalizationsFa extends AppLocalizations {
       other: 'همهٔ فصل‌های عنوان ($count) حذف می‌شود',
       one: 'همهٔ فصل‌های عنوان ($count) حذف می‌شود',
     );
-    return '$_temp0 و عنوان از کتابخانهٔ شما برداشته می‌شود. فایل‌ها می‌مانند.';
+    return '$_temp0 و عنوان از کتابخانهٔ شما برداشته می‌شود.';
   }
 
   @override
@@ -97,8 +101,14 @@ class AppLocalizationsFa extends AppLocalizations {
       other: 'همهٔ قسمت‌های عنوان ($count) حذف می‌شود',
       one: 'همهٔ قسمت‌های عنوان ($count) حذف می‌شود',
     );
-    return '$_temp0 و عنوان از کتابخانهٔ شما برداشته می‌شود. فایل‌ها می‌مانند.';
+    return '$_temp0 و عنوان از کتابخانهٔ شما برداشته می‌شود.';
   }
+
+  @override
+  String get files_stay => 'فایل‌ها می‌مانند.';
+
+  @override
+  String get also_delete_files => 'فایل‌ها هم حذف شود';
 
   @override
   String get chapter => 'فصل';
@@ -2464,6 +2474,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get storage_cache => 'حافظهٔ نهان';
 
   @override
+  String get storage_rest => 'واژه‌نامه‌ها، فونت‌ها، پشتیبان‌ها';
+
+  @override
   String get cache_cleared => 'حافظه پنهان پاک شد';
 
   @override
@@ -3373,7 +3386,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'عنوان‌های پوشه‌ها و آرشیوهای محلی از کتابخانهٔ شما برداشته می‌شوند. عنوان‌های پوشه‌ها تاریخچه و پیشرفت خواندنشان را نگه می‌دارند و اسکن بعدی آن‌ها را برنمی‌گرداند. عنوان‌های واردشده برای همیشه حذف می‌شوند، همراه با تاریخچه و نسخه‌ای که برنامه از فایل‌هایشان نگه داشته است؛ فایل‌های داخل پوشه‌های شما می‌مانند.';
+      'عنوان‌های پوشه‌ها و آرشیوهای محلی از کتابخانهٔ شما برداشته می‌شوند. عنوان‌های پوشه‌ها تاریخچه و پیشرفت خواندنشان را نگه می‌دارند و اسکن بعدی آن‌ها را برنمی‌گرداند. عنوان‌های واردشده برای همیشه همراه با تاریخچه‌شان حذف می‌شوند؛ فایل‌های داخل پوشه‌های شما می‌مانند.';
 
   @override
   String get custom => 'سفارشی';
@@ -10047,6 +10060,11 @@ class AppLocalizationsFa extends AppLocalizations {
       one: '$count دانلود حذف شد',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    return 'منبع $titles عنوان عوض شد، $downloads دانلود حذف شد';
   }
 
   @override

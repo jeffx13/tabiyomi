@@ -40,6 +40,10 @@ class AppLocalizationsAs extends AppLocalizations {
   String get open_video_files => 'ভিডিঅ’ ফাইল খোলক';
 
   @override
+  String get opened_video_gone =>
+      'এই ভিডিঅ\'টো আপুনি খোলা ঠাইত এতিয়া নাই। আকৌ বাছক, আপুনি ৰখা ঠাইৰ পৰাই চলিব।';
+
+  @override
   String get filter => 'ফিল্টাৰ';
 
   @override
@@ -86,7 +90,7 @@ class AppLocalizationsAs extends AppLocalizations {
       other: 'ই আটাইকেইটা $countটা অধ্যায় মচিব',
       one: 'ই শিৰোনামটোৰ একমাত্ৰ ($countটা) অধ্যায় মচিব',
     );
-    return '$_temp0 আৰু শিৰোনামটো আপোনাৰ পুথিভঁৰালৰ পৰা আঁতৰাব। ফাইলবোৰ থাকিব।';
+    return '$_temp0 আৰু শিৰোনামটো আপোনাৰ পুথিভঁৰালৰ পৰা আঁতৰাব।';
   }
 
   @override
@@ -97,8 +101,14 @@ class AppLocalizationsAs extends AppLocalizations {
       other: 'ই আটাইকেইটা $countটা খণ্ড মচিব',
       one: 'ই শিৰোনামটোৰ একমাত্ৰ ($countটা) খণ্ড মচিব',
     );
-    return '$_temp0 আৰু শিৰোনামটো আপোনাৰ পুথিভঁৰালৰ পৰা আঁতৰাব। ফাইলবোৰ থাকিব।';
+    return '$_temp0 আৰু শিৰোনামটো আপোনাৰ পুথিভঁৰালৰ পৰা আঁতৰাব।';
   }
+
+  @override
+  String get files_stay => 'ফাইলবোৰ থাকিব।';
+
+  @override
+  String get also_delete_files => 'ফাইলবোৰো মচক';
 
   @override
   String get chapter => 'অধ্যায়';
@@ -2456,6 +2466,9 @@ class AppLocalizationsAs extends AppLocalizations {
   String get storage_cache => 'কেশ্ব';
 
   @override
+  String get storage_rest => 'অভিধান, ফণ্ট, বেকআপ';
+
+  @override
   String get cache_cleared => 'কেচ পৰিষ্কাৰ হ\'ল';
 
   @override
@@ -3363,7 +3376,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'ই স্থানীয় ফ\'ল্ডাৰ আৰু আৰ্কাইভৰ শিৰোনামবোৰ আপোনাৰ পুথিভঁৰালৰ পৰা আঁতৰায়। ফ\'ল্ডাৰৰ শিৰোনামবোৰে ইতিহাস আৰু পঢ়াৰ অগ্ৰগতি ৰাখে আৰু পৰৱৰ্তী স্কেনে সেইবোৰ পুনৰ যোগ নকৰে। ইমপৰ্ট কৰা শিৰোনামবোৰ ইতিহাস আৰু এপে ৰখা ফাইলৰ কপিৰ সৈতে চিৰদিনৰ বাবে আঁতৰে; আপোনাৰ ফ\'ল্ডাৰৰ ফাইলবোৰ থাকি যায়।';
+      'ই স্থানীয় ফ\'ল্ডাৰ আৰু আৰ্কাইভৰ শিৰোনামবোৰ আপোনাৰ পুথিভঁৰালৰ পৰা আঁতৰায়। ফ\'ল্ডাৰৰ শিৰোনামবোৰে ইতিহাস আৰু পঢ়াৰ অগ্ৰগতি ৰাখে আৰু পৰৱৰ্তী স্কেনে সেইবোৰ পুনৰ যোগ নকৰে। ইমপৰ্ট কৰা শিৰোনামবোৰ ইতিহাসৰ সৈতে চিৰদিনৰ বাবে আঁতৰে; আপোনাৰ ফ\'ল্ডাৰৰ ফাইলবোৰ থাকি যায়।';
 
   @override
   String get custom => 'স্বনিৰ্বাচিত';
@@ -10023,6 +10036,11 @@ class AppLocalizationsAs extends AppLocalizations {
       one: '$countটা ডাউনলোড মচা হ\'ল',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    return '$titlesটা শিৰোনামৰ উৎস সলনি হ’ল, $downloadsটা ডাউনলোড মচা হ’ল';
   }
 
   @override

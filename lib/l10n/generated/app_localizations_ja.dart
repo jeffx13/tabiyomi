@@ -40,6 +40,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get open_video_files => '動画ファイルを開く';
 
   @override
+  String get opened_video_gone => 'この動画は、開いた場所にもうありません。もう一度選ぶと、続きから再生します。';
+
+  @override
   String get filter => 'フィルター';
 
   @override
@@ -86,7 +89,7 @@ class AppLocalizationsJa extends AppLocalizations {
       other: '$countチャプターすべて',
       one: '唯一のチャプター',
     );
-    return '$_temp0を削除し、作品もライブラリから外します。ファイルは残ります。';
+    return '$_temp0を削除し、作品もライブラリから外します。';
   }
 
   @override
@@ -97,8 +100,14 @@ class AppLocalizationsJa extends AppLocalizations {
       other: '$countエピソードすべて',
       one: '唯一のエピソード',
     );
-    return '$_temp0を削除し、作品もライブラリから外します。ファイルは残ります。';
+    return '$_temp0を削除し、作品もライブラリから外します。';
   }
+
+  @override
+  String get files_stay => 'ファイルは残ります。';
+
+  @override
+  String get also_delete_files => 'ファイルも削除';
 
   @override
   String get chapter => 'チャプター';
@@ -2364,6 +2373,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get storage_cache => 'キャッシュ';
 
   @override
+  String get storage_rest => '辞書、フォント、バックアップ';
+
+  @override
   String get cache_cleared => 'キャッシュをクリアしました';
 
   @override
@@ -3229,7 +3241,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'ローカルフォルダとアーカイブの作品がライブラリから削除されます。フォルダの作品の履歴と読書の進み具合は保持され、次回のスキャンでも再追加されません。インポートした作品は、履歴とアプリが保存したファイルのコピーとともに完全に削除されます。フォルダ内のファイルは残ります。';
+      'ローカルフォルダとアーカイブの作品がライブラリから削除されます。フォルダの作品の履歴と読書の進み具合は保持され、次回のスキャンでも再追加されません。インポートした作品は、履歴とともに完全に削除されます。フォルダ内のファイルは残ります。';
 
   @override
   String get custom => 'カスタム';
@@ -9440,6 +9452,11 @@ class AppLocalizationsJa extends AppLocalizations {
       other: 'ダウンロードを$count件削除しました',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    return '$titles作品のソースが変わり、ダウンロード$downloads件を削除しました';
   }
 
   @override

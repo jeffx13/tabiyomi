@@ -40,6 +40,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get open_video_files => 'Abrir archivos de vídeo';
 
   @override
+  String get opened_video_gone =>
+      'Este vídeo ya no está donde lo abriste. Elígelo otra vez y seguirá donde lo dejaste.';
+
+  @override
   String get filter => 'Filtrar';
 
   @override
@@ -86,7 +90,7 @@ class AppLocalizationsEs extends AppLocalizations {
       other: 'Se eliminarán los $count capítulos',
       one: 'Se eliminará el único capítulo del título',
     );
-    return '$_temp0 y se quitará el título de tu biblioteca. Los archivos se conservan.';
+    return '$_temp0 y se quitará el título de tu biblioteca.';
   }
 
   @override
@@ -97,8 +101,14 @@ class AppLocalizationsEs extends AppLocalizations {
       other: 'Se eliminarán los $count episodios',
       one: 'Se eliminará el único episodio del título',
     );
-    return '$_temp0 y se quitará el título de tu biblioteca. Los archivos se conservan.';
+    return '$_temp0 y se quitará el título de tu biblioteca.';
   }
+
+  @override
+  String get files_stay => 'Los archivos se conservan.';
+
+  @override
+  String get also_delete_files => 'Eliminar también los archivos';
 
   @override
   String get chapter => 'capítulo';
@@ -2477,6 +2487,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get storage_cache => 'Caché';
 
   @override
+  String get storage_rest => 'Diccionarios, fuentes, copias de seguridad';
+
+  @override
   String get cache_cleared => 'Caché borrada';
 
   @override
@@ -3437,7 +3450,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Esto quita de tu biblioteca los títulos de carpetas y archivos locales. Los títulos de carpetas conservan su historial y su progreso de lectura y el siguiente análisis no los vuelve a añadir. Los títulos importados se borran para siempre, junto con su historial y las copias que la app guarda de sus archivos; los archivos de tus carpetas se conservan.';
+      'Esto quita de tu biblioteca los títulos de carpetas y archivos locales. Los títulos de carpetas conservan su historial y su progreso de lectura y el siguiente análisis no los vuelve a añadir. Los títulos importados se borran para siempre, junto con su historial; los archivos de tus carpetas se conservan.';
 
   @override
   String get custom => 'Personalizado';
@@ -10186,6 +10199,23 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String sync_moved_downloads(int titles, int downloads) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: 'Cambió la fuente de $titles títulos',
+      one: 'Cambió la fuente de 1 título',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      downloads,
+      locale: localeName,
+      other: '$downloads descargas eliminadas',
+      one: '1 descarga eliminada',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
   String get sort_largest_first => 'Más grandes primero';
 
   @override
@@ -12064,6 +12094,10 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get open_video_files => 'Abrir archivos de video';
 
   @override
+  String get opened_video_gone =>
+      'Este video ya no está donde lo abriste. Elígelo otra vez y seguirá donde lo dejaste.';
+
+  @override
   String get filter => 'Filtrar';
 
   @override
@@ -12110,7 +12144,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
       other: 'Se eliminarán los $count capítulos',
       one: 'Se eliminará el único capítulo del título',
     );
-    return '$_temp0 y se quitará el título de tu biblioteca. Los archivos se conservan.';
+    return '$_temp0 y se quitará el título de tu biblioteca.';
   }
 
   @override
@@ -12121,8 +12155,14 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
       other: 'Se eliminarán los $count episodios',
       one: 'Se eliminará el único episodio del título',
     );
-    return '$_temp0 y se quitará el título de tu biblioteca. Los archivos se conservan.';
+    return '$_temp0 y se quitará el título de tu biblioteca.';
   }
+
+  @override
+  String get files_stay => 'Los archivos se conservan.';
+
+  @override
+  String get also_delete_files => 'Eliminar también los archivos';
 
   @override
   String get chapter => 'capítulo';
@@ -14502,6 +14542,9 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get storage_cache => 'Caché';
 
   @override
+  String get storage_rest => 'Diccionarios, fuentes, copias de seguridad';
+
+  @override
   String get cache_cleared => 'Caché borrada';
 
   @override
@@ -15462,7 +15505,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get clear_local_library_msg =>
-      'Esto quita de tu biblioteca los títulos de carpetas y archivos locales. Los títulos de carpetas conservan su historial y su progreso de lectura y el siguiente análisis no los vuelve a agregar. Los títulos importados se borran para siempre, junto con su historial y las copias que la app guarda de sus archivos; los archivos de tus carpetas se conservan.';
+      'Esto quita de tu biblioteca los títulos de carpetas y archivos locales. Los títulos de carpetas conservan su historial y su progreso de lectura y el siguiente análisis no los vuelve a agregar. Los títulos importados se borran para siempre, junto con su historial; los archivos de tus carpetas se conservan.';
 
   @override
   String get custom => 'Personalizado';
@@ -22206,6 +22249,23 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
       one: 'Descarga eliminada',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: 'Cambió la fuente de $titles títulos',
+      one: 'Cambió la fuente de 1 título',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      downloads,
+      locale: localeName,
+      other: '$downloads descargas eliminadas',
+      one: '1 descarga eliminada',
+    );
+    return '$_temp0, $_temp1';
   }
 
   @override

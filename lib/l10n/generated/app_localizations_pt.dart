@@ -40,6 +40,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get open_video_files => 'Abrir ficheiros de vídeo';
 
   @override
+  String get opened_video_gone =>
+      'Este vídeo já não está onde o abriu. Escolha-o de novo e continuará onde parou.';
+
+  @override
   String get filter => 'Filtro';
 
   @override
@@ -86,7 +90,7 @@ class AppLocalizationsPt extends AppLocalizations {
       other: 'Isto elimina todos os $count capítulos',
       one: 'Isto elimina o único capítulo do título',
     );
-    return '$_temp0 e remove o título da biblioteca. Os ficheiros mantêm-se.';
+    return '$_temp0 e remove o título da biblioteca.';
   }
 
   @override
@@ -97,8 +101,14 @@ class AppLocalizationsPt extends AppLocalizations {
       other: 'Isto elimina todos os $count episódios',
       one: 'Isto elimina o único episódio do título',
     );
-    return '$_temp0 e remove o título da biblioteca. Os ficheiros mantêm-se.';
+    return '$_temp0 e remove o título da biblioteca.';
   }
+
+  @override
+  String get files_stay => 'Os ficheiros mantêm-se.';
+
+  @override
+  String get also_delete_files => 'Eliminar também os ficheiros';
 
   @override
   String get chapter => 'capítulo';
@@ -2474,6 +2484,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get storage_cache => 'Cache';
 
   @override
+  String get storage_rest => 'Dicionários, tipos de letra, cópias de segurança';
+
+  @override
   String get cache_cleared => 'Cache limpo';
 
   @override
@@ -3432,7 +3445,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Isto remove da biblioteca os títulos de pastas e arquivos comprimidos locais. Os títulos das pastas mantêm o histórico e o progresso de leitura e não voltam na próxima análise. Os títulos importados são eliminados definitivamente, juntamente com o histórico e as cópias dos ficheiros guardadas pela aplicação; os ficheiros das suas pastas mantêm-se.';
+      'Isto remove da biblioteca os títulos de pastas e arquivos comprimidos locais. Os títulos das pastas mantêm o histórico e o progresso de leitura e não voltam na próxima análise. Os títulos importados são eliminados definitivamente, juntamente com o histórico; os ficheiros das suas pastas mantêm-se.';
 
   @override
   String get custom => 'Personalizado';
@@ -10175,6 +10188,23 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String sync_moved_downloads(int titles, int downloads) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: 'Fonte de $titles títulos alterada',
+      one: 'Fonte de $titles título alterada',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      downloads,
+      locale: localeName,
+      other: '$downloads transferências eliminadas',
+      one: '$downloads transferência eliminada',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
   String get sort_largest_first => 'Maiores primeiro';
 
   @override
@@ -12050,6 +12080,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get open_video_files => 'Abrir arquivos de vídeo';
 
   @override
+  String get opened_video_gone =>
+      'Este vídeo não está mais onde você o abriu. Escolha-o de novo e ele continua de onde você parou.';
+
+  @override
   String get filter => 'Filtro';
 
   @override
@@ -12096,7 +12130,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       other: 'Isso exclui todos os $count capítulos',
       one: 'Isso exclui o único capítulo do título',
     );
-    return '$_temp0 e remove o título da sua biblioteca. Os arquivos permanecem.';
+    return '$_temp0 e remove o título da sua biblioteca.';
   }
 
   @override
@@ -12107,8 +12141,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       other: 'Isso exclui todos os $count episódios',
       one: 'Isso exclui o único episódio do título',
     );
-    return '$_temp0 e remove o título da sua biblioteca. Os arquivos permanecem.';
+    return '$_temp0 e remove o título da sua biblioteca.';
   }
+
+  @override
+  String get files_stay => 'Os arquivos permanecem.';
+
+  @override
+  String get also_delete_files => 'Excluir também os arquivos';
 
   @override
   String get chapter => 'capítulo';
@@ -14484,6 +14524,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get storage_cache => 'Cache';
 
   @override
+  String get storage_rest => 'Dicionários, fontes, backups';
+
+  @override
   String get cache_cleared => 'Cache limpo';
 
   @override
@@ -15453,7 +15496,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get clear_local_library_msg =>
-      'Isso remove da sua biblioteca os títulos de pastas e arquivos compactados locais. Os títulos das pastas mantêm o histórico e o progresso de leitura e não voltam na próxima varredura. Os títulos importados são excluídos definitivamente, junto com o histórico e as cópias dos arquivos guardadas pelo app; os arquivos das suas pastas permanecem.';
+      'Isso remove da sua biblioteca os títulos de pastas e arquivos compactados locais. Os títulos das pastas mantêm o histórico e o progresso de leitura e não voltam na próxima varredura. Os títulos importados são excluídos definitivamente, junto com o histórico; os arquivos das suas pastas permanecem.';
 
   @override
   String get custom => 'Personalizado';
@@ -22191,6 +22234,23 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       one: 'Download excluído',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: 'Fonte de $titles títulos alterada',
+      one: 'Fonte de $titles título alterada',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      downloads,
+      locale: localeName,
+      other: '$downloads downloads excluídos',
+      one: '$downloads download excluído',
+    );
+    return '$_temp0, $_temp1';
   }
 
   @override

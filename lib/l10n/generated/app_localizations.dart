@@ -190,6 +190,12 @@ abstract class AppLocalizations {
   /// **'Open video files'**
   String get open_video_files;
 
+  /// No description provided for @opened_video_gone.
+  ///
+  /// In en, this message translates to:
+  /// **'This video isn\'t where you opened it any more. Choose it again, and it goes on where you stopped.'**
+  String get opened_video_gone;
+
   /// No description provided for @filter.
   ///
   /// In en, this message translates to:
@@ -271,14 +277,26 @@ abstract class AppLocalizations {
   /// No description provided for @delete_all_chapters_warning.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{This deletes the title\'s only chapter} other{This deletes all {count} chapters}} and removes the title from your library. The files stay.'**
+  /// **'{count, plural, =1{This deletes the title\'s only chapter} other{This deletes all {count} chapters}} and removes the title from your library.'**
   String delete_all_chapters_warning(int count);
 
   /// No description provided for @delete_all_episodes_warning.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{This deletes the title\'s only episode} other{This deletes all {count} episodes}} and removes the title from your library. The files stay.'**
+  /// **'{count, plural, =1{This deletes the title\'s only episode} other{This deletes all {count} episodes}} and removes the title from your library.'**
   String delete_all_episodes_warning(int count);
+
+  /// No description provided for @files_stay.
+  ///
+  /// In en, this message translates to:
+  /// **'The files stay.'**
+  String get files_stay;
+
+  /// No description provided for @also_delete_files.
+  ///
+  /// In en, this message translates to:
+  /// **'Also delete the files'**
+  String get also_delete_files;
 
   /// No description provided for @chapter.
   ///
@@ -4300,6 +4318,12 @@ abstract class AppLocalizations {
   /// **'Cache'**
   String get storage_cache;
 
+  /// No description provided for @storage_rest.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionaries, fonts, backups'**
+  String get storage_rest;
+
   /// No description provided for @cache_cleared.
   ///
   /// In en, this message translates to:
@@ -5772,7 +5796,7 @@ abstract class AppLocalizations {
   /// No description provided for @clear_local_library_msg.
   ///
   /// In en, this message translates to:
-  /// **'This removes the titles of local folders and archives from your library. Folder titles keep their history and reading progress and are not added back by the next scan. Imported titles are removed for good, along with their history and the app\'s copies of their files; files in your folders stay.'**
+  /// **'This removes the titles of local folders and archives from your library. Folder titles keep their history and reading progress and are not added back by the next scan. Imported titles are removed for good, along with their history; files in your folders stay.'**
   String get clear_local_library_msg;
 
   /// No description provided for @custom.
@@ -16019,6 +16043,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Download deleted} other{{count} downloads deleted}}'**
   String n_downloads_deleted(int count);
+
+  /// No description provided for @sync_moved_downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'{titles, plural, =1{Source of 1 title changed} other{Source of {titles} titles changed}}, {downloads, plural, =1{1 download deleted} other{{downloads} downloads deleted}}'**
+  String sync_moved_downloads(int titles, int downloads);
 
   /// No description provided for @sort_largest_first.
   ///

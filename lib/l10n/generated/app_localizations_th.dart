@@ -40,6 +40,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get open_video_files => 'เปิดไฟล์วิดีโอ';
 
   @override
+  String get opened_video_gone =>
+      'วิดีโอนี้ไม่ได้อยู่ในที่ที่คุณเปิดไว้แล้ว เลือกอีกครั้ง แล้วจะเล่นต่อจากที่ค้างไว้';
+
+  @override
   String get filter => 'ตัวกรอง';
 
   @override
@@ -86,7 +90,7 @@ class AppLocalizationsTh extends AppLocalizations {
       other: 'การนี้จะลบทั้ง $count ตอน',
       one: 'การนี้จะลบตอนเดียวที่เรื่องนี้มี',
     );
-    return '$_temp0 และนำเรื่องนี้ออกจากชั้นหนังสือ ส่วนไฟล์จะยังอยู่';
+    return '$_temp0 และนำเรื่องนี้ออกจากชั้นหนังสือ';
   }
 
   @override
@@ -97,8 +101,14 @@ class AppLocalizationsTh extends AppLocalizations {
       other: 'การนี้จะลบทั้ง $count ตอน',
       one: 'การนี้จะลบตอนเดียวที่เรื่องนี้มี',
     );
-    return '$_temp0 และนำเรื่องนี้ออกจากชั้นหนังสือ ส่วนไฟล์จะยังอยู่';
+    return '$_temp0 และนำเรื่องนี้ออกจากชั้นหนังสือ';
   }
+
+  @override
+  String get files_stay => 'ไฟล์จะยังอยู่';
+
+  @override
+  String get also_delete_files => 'ลบไฟล์ด้วย';
 
   @override
   String get chapter => 'ตอน';
@@ -2447,6 +2457,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get storage_cache => 'แคช';
 
   @override
+  String get storage_rest => 'พจนานุกรม ฟอนต์ ข้อมูลสำรอง';
+
+  @override
   String get cache_cleared => 'ล้างแคชแล้ว';
 
   @override
@@ -3350,7 +3363,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'การนี้จะนำเรื่องจากโฟลเดอร์ในเครื่องและไฟล์บีบอัดออกจากชั้นหนังสือ เรื่องจากโฟลเดอร์จะยังเก็บประวัติและความคืบหน้าการอ่านไว้ และการสแกนครั้งต่อไปจะไม่เพิ่มกลับมา เรื่องที่นำเข้าจะถูกลบอย่างถาวรพร้อมประวัติและสำเนาไฟล์ที่แอปเก็บไว้ ส่วนไฟล์ในโฟลเดอร์ของคุณจะยังอยู่';
+      'การนี้จะนำเรื่องจากโฟลเดอร์ในเครื่องและไฟล์บีบอัดออกจากชั้นหนังสือ เรื่องจากโฟลเดอร์จะยังเก็บประวัติและความคืบหน้าการอ่านไว้ และการสแกนครั้งต่อไปจะไม่เพิ่มกลับมา เรื่องที่นำเข้าจะถูกลบอย่างถาวรพร้อมประวัติ ส่วนไฟล์ในโฟลเดอร์ของคุณจะยังอยู่';
 
   @override
   String get custom => 'กำหนดเอง';
@@ -9943,6 +9956,11 @@ class AppLocalizationsTh extends AppLocalizations {
       one: 'ลบไฟล์ดาวน์โหลดแล้ว',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    return 'แหล่งของ $titles เรื่องเปลี่ยนไป ลบรายการดาวน์โหลดแล้ว $downloads รายการ';
   }
 
   @override

@@ -40,6 +40,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get open_video_files => '打开视频文件';
 
   @override
+  String get opened_video_gone => '这个视频已不在打开时的位置。重新选择后，会从上次停下的地方继续。';
+
+  @override
   String get filter => '筛选';
 
   @override
@@ -86,7 +89,7 @@ class AppLocalizationsZh extends AppLocalizations {
       other: '这会删除全部 $count 章',
       one: '这会删除仅有的一章',
     );
-    return '$_temp0，并将这部作品移出书架。文件会保留。';
+    return '$_temp0，并将这部作品移出书架。';
   }
 
   @override
@@ -97,8 +100,14 @@ class AppLocalizationsZh extends AppLocalizations {
       other: '这会删除全部 $count 集',
       one: '这会删除仅有的一集',
     );
-    return '$_temp0，并将这部作品移出书架。文件会保留。';
+    return '$_temp0，并将这部作品移出书架。';
   }
+
+  @override
+  String get files_stay => '文件会保留。';
+
+  @override
+  String get also_delete_files => '同时删除文件';
 
   @override
   String get chapter => '章节';
@@ -2345,6 +2354,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get storage_cache => '缓存';
 
   @override
+  String get storage_rest => '词典、字体、备份';
+
+  @override
   String get cache_cleared => '缓存已清除';
 
   @override
@@ -3200,7 +3212,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      '这将从书架中移除本地文件夹和压缩包中的作品。文件夹中的作品会保留历史记录和阅读进度，下次扫描时不会重新添加。导入的作品会连同历史记录和应用保存的文件副本一起永久删除；你文件夹里的文件不会删除。';
+      '这将从书架中移除本地文件夹和压缩包中的作品。文件夹中的作品会保留历史记录和阅读进度，下次扫描时不会重新添加。导入的作品会连同历史记录一起永久删除；你文件夹里的文件不会删除。';
 
   @override
   String get custom => '自定义';
@@ -9367,6 +9379,11 @@ class AppLocalizationsZh extends AppLocalizations {
       other: '已删除 $count 个下载',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    return '$titles 部作品的来源已更改，已删除 $downloads 个下载';
   }
 
   @override

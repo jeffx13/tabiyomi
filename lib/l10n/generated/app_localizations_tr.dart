@@ -40,6 +40,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get open_video_files => 'Video dosyalarını aç';
 
   @override
+  String get opened_video_gone =>
+      'Bu video artık açtığınız yerde değil. Yeniden seçin, kaldığınız yerden devam eder.';
+
+  @override
   String get filter => 'Filtre';
 
   @override
@@ -86,7 +90,7 @@ class AppLocalizationsTr extends AppLocalizations {
       other: '$count bölümün tümünü siler',
       one: 'İçeriğin tek bölümünü siler',
     );
-    return '$_temp0 ve içeriği kütüphanenizden kaldırır. Dosyalar kalır.';
+    return '$_temp0 ve içeriği kütüphanenizden kaldırır.';
   }
 
   @override
@@ -97,8 +101,14 @@ class AppLocalizationsTr extends AppLocalizations {
       other: '$count bölümün tümünü siler',
       one: 'İçeriğin tek bölümünü siler',
     );
-    return '$_temp0 ve içeriği kütüphanenizden kaldırır. Dosyalar kalır.';
+    return '$_temp0 ve içeriği kütüphanenizden kaldırır.';
   }
+
+  @override
+  String get files_stay => 'Dosyalar kalır.';
+
+  @override
+  String get also_delete_files => 'Dosyaları da sil';
 
   @override
   String get chapter => 'bölüm';
@@ -2463,6 +2473,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get storage_cache => 'Önbellek';
 
   @override
+  String get storage_rest => 'Sözlükler, yazı tipleri, yedekler';
+
+  @override
   String get cache_cleared => 'Önbellek temizlendi';
 
   @override
@@ -3371,7 +3384,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'Yerel klasör ve arşivlerdeki içerikler kütüphanenizden kaldırılır. Klasör içeriklerinin geçmişi ve okuma ilerlemesi korunur ve sonraki tarama onları geri eklemez. İçe aktarılan içerikler, geçmişleri ve uygulamanın sakladığı dosya kopyalarıyla birlikte kalıcı olarak silinir; klasörlerinizdeki dosyalar kalır.';
+      'Yerel klasör ve arşivlerdeki içerikler kütüphanenizden kaldırılır. Klasör içeriklerinin geçmişi ve okuma ilerlemesi korunur ve sonraki tarama onları geri eklemez. İçe aktarılan içerikler, geçmişleriyle birlikte kalıcı olarak silinir; klasörlerinizdeki dosyalar kalır.';
 
   @override
   String get custom => 'Özel';
@@ -10041,6 +10054,23 @@ class AppLocalizationsTr extends AppLocalizations {
       one: 'İndirme silindi',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: '$titles içeriğin kaynağı değişti',
+      one: '1 içeriğin kaynağı değişti',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      downloads,
+      locale: localeName,
+      other: '$downloads indirme silindi',
+      one: '1 indirme silindi',
+    );
+    return '$_temp0, $_temp1';
   }
 
   @override

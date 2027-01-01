@@ -40,6 +40,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get open_video_files => 'فتح ملفات فيديو';
 
   @override
+  String get opened_video_gone =>
+      'لم يعد هذا الفيديو في المكان الذي فتحته منه. اختره مجددًا وسيتابع من حيث توقفت.';
+
+  @override
   String get filter => 'تصفية';
 
   @override
@@ -89,7 +93,7 @@ class AppLocalizationsAr extends AppLocalizations {
       two: 'يحذف هذا فصلي العنوان كليهما',
       one: 'يحذف هذا الفصل الوحيد في العنوان',
     );
-    return '$_temp0 ويزيل العنوان من مكتبتك. تبقى الملفات.';
+    return '$_temp0 ويزيل العنوان من مكتبتك.';
   }
 
   @override
@@ -103,8 +107,14 @@ class AppLocalizationsAr extends AppLocalizations {
       two: 'يحذف هذا حلقتي العنوان كلتيهما',
       one: 'يحذف هذا الحلقة الوحيدة في العنوان',
     );
-    return '$_temp0 ويزيل العنوان من مكتبتك. تبقى الملفات.';
+    return '$_temp0 ويزيل العنوان من مكتبتك.';
   }
+
+  @override
+  String get files_stay => 'تبقى الملفات.';
+
+  @override
+  String get also_delete_files => 'حذف الملفات أيضًا';
 
   @override
   String get chapter => 'فصل';
@@ -2495,6 +2505,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get storage_cache => 'ذاكرة التخزين المؤقت';
 
   @override
+  String get storage_rest => 'القواميس والخطوط والنسخ الاحتياطية';
+
+  @override
   String get cache_cleared => 'تم مسح ذاكرة التخزين المؤقت';
 
   @override
@@ -3459,7 +3472,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      'يزيل هذا عناوين المجلدات والأرشيفات المحلية من مكتبتك. تحتفظ عناوين المجلدات بسجلها وتقدم قراءتها ولا يعيدها الفحص التالي. تُحذف العناوين المستوردة نهائيًا مع سجلها ونسخ ملفاتها المحفوظة في التطبيق، أما الملفات الموجودة في مجلداتك فتبقى.';
+      'يزيل هذا عناوين المجلدات والأرشيفات المحلية من مكتبتك. تحتفظ عناوين المجلدات بسجلها وتقدم قراءتها ولا يعيدها الفحص التالي. تُحذف العناوين المستوردة نهائيًا مع سجلها، أما الملفات الموجودة في مجلداتك فتبقى.';
 
   @override
   String get custom => 'مخصص';
@@ -10363,6 +10376,29 @@ class AppLocalizationsAr extends AppLocalizations {
       one: 'حُذف التنزيل',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: '$titles عنوان',
+      many: '$titles عنوانًا',
+      few: '$titles عناوين',
+      two: 'عنوانين',
+      one: 'عنوان واحد',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      downloads,
+      locale: localeName,
+      other: '$downloads تنزيل',
+      many: '$downloads تنزيلًا',
+      few: '$downloads تنزيلات',
+      two: 'تنزيلان',
+      one: 'تنزيل واحد',
+    );
+    return 'تغيّر مصدر $_temp0، وحُذف $_temp1';
   }
 
   @override

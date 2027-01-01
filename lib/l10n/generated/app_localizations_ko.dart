@@ -40,6 +40,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get open_video_files => '동영상 파일 열기';
 
   @override
+  String get opened_video_gone =>
+      '이 동영상은 더 이상 열었던 위치에 없습니다. 다시 선택하면 멈춘 곳부터 이어집니다.';
+
+  @override
   String get filter => '필터';
 
   @override
@@ -86,7 +90,7 @@ class AppLocalizationsKo extends AppLocalizations {
       other: '화 $count개를 모두',
       one: '하나뿐인 화를',
     );
-    return '$_temp0 삭제하고 작품도 보관함에서 제거합니다. 파일은 남습니다.';
+    return '$_temp0 삭제하고 작품도 보관함에서 제거합니다.';
   }
 
   @override
@@ -97,8 +101,14 @@ class AppLocalizationsKo extends AppLocalizations {
       other: '에피소드 $count개를 모두',
       one: '하나뿐인 에피소드를',
     );
-    return '$_temp0 삭제하고 작품도 보관함에서 제거합니다. 파일은 남습니다.';
+    return '$_temp0 삭제하고 작품도 보관함에서 제거합니다.';
   }
+
+  @override
+  String get files_stay => '파일은 남습니다.';
+
+  @override
+  String get also_delete_files => '파일도 삭제';
 
   @override
   String get chapter => '화';
@@ -2366,6 +2376,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get storage_cache => '캐시';
 
   @override
+  String get storage_rest => '사전, 글꼴, 백업';
+
+  @override
   String get cache_cleared => '캐시 지워짐';
 
   @override
@@ -3233,7 +3246,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get clear_local_library_msg =>
-      '로컬 폴더와 압축 파일의 작품이 보관함에서 제거됩니다. 폴더의 작품은 기록과 읽기 진행 상황이 유지되며 다음 스캔에서 다시 추가되지 않습니다. 가져온 작품은 기록과 앱에 저장된 파일 사본과 함께 영구적으로 삭제됩니다. 폴더에 있는 파일은 그대로 남습니다.';
+      '로컬 폴더와 압축 파일의 작품이 보관함에서 제거됩니다. 폴더의 작품은 기록과 읽기 진행 상황이 유지되며 다음 스캔에서 다시 추가되지 않습니다. 가져온 작품은 기록과 함께 영구적으로 삭제됩니다. 폴더에 있는 파일은 그대로 남습니다.';
 
   @override
   String get custom => '사용자 정의';
@@ -9435,6 +9448,11 @@ class AppLocalizationsKo extends AppLocalizations {
       other: '다운로드 $count개를 삭제했습니다',
     );
     return '$_temp0';
+  }
+
+  @override
+  String sync_moved_downloads(int titles, int downloads) {
+    return '작품 $titles개의 소스가 바뀌어 다운로드 $downloads개를 삭제했습니다';
   }
 
   @override
