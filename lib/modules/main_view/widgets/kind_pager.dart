@@ -767,9 +767,12 @@ class _KeptState extends State<_Kept> {
         enabled: widget.shown,
         child: ExcludeFocus(
           excluding: !widget.shown,
-          child: PrimaryScrollController(
-            controller: (widget.shown ? primary : null) ?? _aside,
-            child: StillWhileHidden(child: widget.child),
+          // NestedScrollView accepts a list that has a size only during layout
+          child: LayoutBuilder(
+            builder: (_, _) => PrimaryScrollController(
+              controller: (widget.shown ? primary : null) ?? _aside,
+              child: StillWhileHidden(child: widget.child),
+            ),
           ),
         ),
       ),

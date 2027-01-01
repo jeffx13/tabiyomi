@@ -23,14 +23,10 @@ const _tabs = <ItemType, List<Object>>{
 };
 
 class _Host extends StatefulWidget {
-  const _Host({
-    super.key,
-    this.turning = KindTurning.round,
-    this.above = false,
-  });
+  const _Host({super.key, this.turning = KindTurning.round, this.above});
 
   final KindTurning turning;
-  final bool above;
+  final double? above;
 
   @override
   State<_Host> createState() => _HostState();
@@ -82,22 +78,24 @@ class _HostState extends State<_Host> {
           onTurned: (page) => open(page.kind, page.tab),
           turning: widget.turning,
           ahead: (_) => true,
-          above: widget.above
-              ? (kind) => SizedBox(
-                  height: 100,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(height: 50, child: Text('over $kind')),
-                      SingleChildScrollView(
-                        key: ValueKey('cards $kind'),
-                        scrollDirection: Axis.horizontal,
-                        child: const SizedBox(width: 600, height: 50),
-                      ),
-                    ],
+          above: switch (widget.above) {
+            null => null,
+            0 => (_) => const SizedBox.shrink(),
+            final height => (kind) => SizedBox(
+              height: height,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(height: 50, child: Text('over $kind')),
+                  SingleChildScrollView(
+                    key: ValueKey('cards $kind'),
+                    scrollDirection: Axis.horizontal,
+                    child: const SizedBox(width: 600, height: 50),
                   ),
-                )
-              : null,
+                ],
+              ),
+            ),
+          },
           words: (kind) => tabs[kind]!.length < 2
               ? null
               : [for (final tab in tabs[kind]!) Tab(text: 'tab $tab')],
@@ -159,7 +157,7 @@ void main() {
     KindTurning turning = KindTurning.round,
     Locale locale = const Locale('en'),
     bool reduceMotion = false,
-    bool above = false,
+    double? above,
   }) async {
     useScreen(tester, const Size(393, 600));
     await tester.pumpWidget(
@@ -233,7 +231,7 @@ void main() {
 
   testWidgets('what stands over the tabs scrolls away, they stay, and each '
       'page keeps its place', (tester) async {
-    await pump(tester, above: true);
+    await pump(tester, above: 100);
     await rest(tester);
     final over = find.text('over ItemType.manga').hitTestable();
     double tabs() => tester.getTopLeft(find.text('tab 1')).dy;
@@ -270,6 +268,21 @@ void main() {
     await scroll(900);
     expect(page(1), findsOneWidget);
     expect(over, findsOneWidget);
+  });
+
+  testWidgets('a kind with nothing over its tabs comes in sight and scrolls', (
+    tester,
+  ) async {
+    await pump(tester, above: 0);
+    await rest(tester);
+    for (final (kind, tab) in [(ItemType.anime, 4), (ItemType.manga, 1)]) {
+      host.currentState!.open(kind);
+      await tester.pumpAndSettle();
+      expect(page(tab), findsOneWidget);
+      await tester.dragFrom(const Offset(200, 500), const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(page(tab), findsNothing);
+    }
   });
 
   testWidgets('a dot tells of a kind that something waits in, not of the one '
@@ -310,7 +323,7 @@ void main() {
 
   testWidgets('above the row of tabs one finger turns a whole kind, and the '
       'cards there move first', (tester) async {
-    await pump(tester, above: true);
+    await pump(tester, above: 100);
     await rest(tester);
     final words = tester.getCenter(find.text('Anime')).dy;
     double yOf(Finder what) => tester.getCenter(what).dy;
