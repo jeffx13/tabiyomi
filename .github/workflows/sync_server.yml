@@ -135,5 +135,4 @@ jobs:
             https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/server/README.md
           # Not latest, the app's update check reads the latest release
           makeLatest: false
-          prerelease: true
           allowUpdates: true
