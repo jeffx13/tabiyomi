@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ffi' show Pointer;
 import 'dart:io';
 
@@ -30,7 +31,7 @@ class PlayerSetup {
 
   late final useLibass = _ref.read(useLibassStateProvider);
   late final useMpvConfig = _ref.read(useMpvConfigStateProvider);
-  late final audioLanguages = _ref.read(audioPreferredLangStateProvider);
+  late String audioLanguages = _ref.read(audioPreferredLangStateProvider);
   late final int audioDelayMs =
       _picks.audioDelayMs ?? _ref.read(audioDelayStateProvider);
   late final _hardwareAccel = _ref.read(enableHardwareAccelStateProvider);
@@ -47,8 +48,6 @@ class PlayerSetup {
   ) {
     final debanding = _ref.read(debandingStateProvider);
     final yuv420p = _ref.read(useYUV420PStateProvider);
-    final pitchCorrection = _ref.read(enableAudioPitchCorrectionStateProvider);
-    final channel = _ref.read(audioChannelStateProvider);
     final boostCap = _ref.read(volumeBoostCapStateProvider);
     final volume = rememberVolume
         ? settingsRepository.current.playerVolume
@@ -65,8 +64,8 @@ class PlayerSetup {
             yuv420p: yuv420p,
           ),
           if (debanding == DebandingType.gpu) "deband": "yes",
-          if (audioLanguages.isNotEmpty) "alang": audioLanguages,
-          "audio-pitch-correction": pitchCorrection ? "yes" : "no",
+          for (final MapEntry(:key, :value) in _sound().entries)
+            if (value.isNotEmpty) key: value,
           "volume-max": "${boostCap + 100}",
           if (audioDelayMs != 0) "audio-delay": "${audioDelayMs / 1000}",
           if ((_picks.subDelayMs ?? 0) != 0)
@@ -74,9 +73,6 @@ class PlayerSetup {
           if ((_picks.subSpeed ?? 1) != 1) "sub-speed": "${_picks.subSpeed}",
           ...videoFilterOptions(_ref.read(videoFiltersStateProvider)),
           if (isDesktop && volume != null) "volume": "${volume.round()}",
-          if (channel != AudioChannel.reverseStereo)
-            "audio-channels": channel.mpvName,
-          if (channel == AudioChannel.reverseStereo) "af": channel.mpvName,
           if (useLibass)
             ...mpvInitialSubtitleOptions(
               _ref.read(subtitleSettingsStateProvider),
@@ -91,6 +87,35 @@ class PlayerSetup {
         eventHandler: onEvent,
       ),
     );
+  }
+
+  Map<String, String> _sound() {
+    final channel = _ref.read(audioChannelStateProvider);
+    final reversed = channel == AudioChannel.reverseStereo;
+    return {
+      "alang": audioLanguages,
+      "audio-pitch-correction":
+          _ref.read(enableAudioPitchCorrectionStateProvider) ? "yes" : "no",
+      "audio-channels": (reversed ? AudioChannel.autoSafe : channel).mpvName,
+      "af": reversed ? channel.mpvName : "",
+    };
+  }
+
+  void followSound(Future<void> Function(String name, String value) set) {
+    var before = _sound();
+    void changed(Object? _, Object? _) {
+      audioLanguages = _ref.read(audioPreferredLangStateProvider);
+      final now = _sound();
+      for (final name in now.keys) {
+        if (now[name] != before[name]) unawaited(set(name, now[name]!));
+      }
+      before = now;
+    }
+
+    _ref
+      ..listenManual(audioPreferredLangStateProvider, changed)
+      ..listenManual(enableAudioPitchCorrectionStateProvider, changed)
+      ..listenManual(audioChannelStateProvider, changed);
   }
 
   VideoController createController(Player player) {

@@ -91,7 +91,6 @@ class _LoadingNoteState extends State<LoadingNote> {
     final style = context.shiori.text.meta.copyWith(
       color: Colors.white,
       fontWeight: FontWeight.w700,
-      shadows: const [Shadow(blurRadius: 4)],
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final fetching = widget.fetching?.value ?? false;
@@ -104,11 +103,24 @@ class _LoadingNoteState extends State<LoadingNote> {
       delegate: const _UnderRing(),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        spacing: ShioriSpace.s8,
         children: [
           IgnorePointer(
             child: Semantics(
               liveRegion: true,
-              child: Text(said, textAlign: TextAlign.center, style: style),
+              child: DecoratedBox(
+                decoration: const ShapeDecoration(
+                  color: ShioriScrim.underText,
+                  shape: StadiumBorder(),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: ShioriSpace.s12,
+                    vertical: ShioriSpace.s4,
+                  ),
+                  child: Text(said, textAlign: TextAlign.center, style: style),
+                ),
+              ),
             ),
           ),
           if (!fetching &&
@@ -116,7 +128,11 @@ class _LoadingNoteState extends State<LoadingNote> {
               widget.onServers != null)
             TextButton.icon(
               onPressed: widget.onServers,
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: ShioriScrim.underText,
+                shape: const StadiumBorder(),
+              ),
               icon: const Icon(Symbols.dns_rounded),
               label: Text(l10n.player_other_servers, style: style),
             ),

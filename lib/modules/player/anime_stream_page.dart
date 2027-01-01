@@ -267,6 +267,9 @@ class _AnimeStreamPageState extends riv.ConsumerState<AnimeStreamPage>
     });
     record.watched.start();
     videoController = setup.createController(player);
+    if (player.platform case final NativePlayer mpv) {
+      setup.followSound(mpv.setProperty);
+    }
     try {
       final defaultSkipIntroLength = ref.read(
         defaultSkipIntroLengthStateProvider,
