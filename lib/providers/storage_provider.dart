@@ -105,12 +105,6 @@ class StorageProvider {
     return path.join(defaultDirectory!.path, 'torrents');
   }
 
-  Future<Directory?> getTmpDirectory() async {
-    final tmpPath = await _tempDirectoryPath();
-    await createDirectorySafely(tmpPath);
-    return Directory(tmpPath);
-  }
-
   Future<Directory> getCacheDirectory(String? imageCacheFolderName) async {
     final cacheImagesDirectory = path.join(
       (await getApplicationCacheDirectory()).path,
@@ -123,11 +117,6 @@ class StorageProvider {
     final cachePath = await getCacheDirectory(imageCacheFolderName);
     await createDirectorySafely(cachePath.path);
     return cachePath;
-  }
-
-  Future<String> _tempDirectoryPath() async {
-    final defaultDirectory = await getDirectory();
-    return path.join(defaultDirectory!.path, 'tmp');
   }
 
   Future<Directory?> getIosBackupDirectory() async {

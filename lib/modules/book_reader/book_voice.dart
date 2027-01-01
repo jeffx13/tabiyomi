@@ -166,7 +166,7 @@ class BookVoice {
     final rows = book.rowOfSection;
     final chapters = book.webTexts;
     final pageTexts = _pageTexts;
-    final path = book.epubPath;
+    final path = book.epubPath, source = book.filePath;
     final hrefs = info.sectionHrefs;
     return SpokenBook(
       manga: book.manga,
@@ -179,9 +179,9 @@ class BookVoice {
       incognito: book.reading.incognitoMode,
       textOf: book.web
           ? (i) => chapters.of(rows[i])
-          : (i) => path == null || hrefs[i].isEmpty
+          : (i) => path == null || source == null || hrefs[i].isEmpty
                 ? pageTexts.of(i)
-                : epubText(path, hrefs[i]),
+                : epubText(path, hrefs[i], madeFrom: source),
     );
   }
 

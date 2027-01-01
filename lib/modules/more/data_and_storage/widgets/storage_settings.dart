@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mangayomi/modules/downloads/downloads_part.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/storage_usage.dart';
 import 'package:mangayomi/modules/more/data_and_storage/widgets/library_cleanup_rows.dart';
+import 'package:mangayomi/modules/read_aloud/read_aloud.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/file_size.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -40,7 +41,7 @@ class StorageSettings extends ConsumerWidget {
           value: usage?.cache.formattedFileSize(),
           arrow: false,
           onTap: () async {
-            await clearCache();
+            await clearCache(readingAloud: ref.read(readAloudProvider) != null);
             measure();
             botToast(l10n.cache_cleared);
           },
@@ -90,11 +91,12 @@ class _Usage extends StatelessWidget {
         (l10n.downloads, usage.downloads),
         (usage.ownAreBooks ? l10n.learning_books : l10n.own_files, usage.own),
         (l10n.storage_cache, usage.cache),
-        (l10n.library, usage.rest),
+        (l10n.library, usage.library),
+        (l10n.storage_rest, usage.rest),
       ],
     ];
     final total = parts.fold(0, (sum, part) => sum + part.$2);
-    Color shade(int part) => Color.lerp(c.accent, c.ink3, part / 4)!;
+    Color shade(int part) => Color.lerp(c.accent, c.ink3, part / 5)!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         ShioriSpace.s16,

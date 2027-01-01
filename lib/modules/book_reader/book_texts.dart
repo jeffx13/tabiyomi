@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/services/get_html_content.dart';
 import 'package:mangayomi/services/local_books/epub_structure.dart';
+import 'package:mangayomi/services/local_books/txt_book.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 
@@ -56,9 +59,15 @@ class PageTexts {
 }
 
 /// Must throw, or an unreadable file's chapters get marked read
-Future<String?> epubText(String path, String href) async {
+Future<String?> epubText(
+  String path,
+  String href, {
+  required String madeFrom,
+}) async {
   try {
-    return await readEpubEntryTextInIsolate(path, href);
+    // The cache may be cleared during read aloud
+    final epub = await File(path).exists() ? path : await asEpub(madeFrom);
+    return await readEpubEntryTextInIsolate(epub, href);
   } catch (e) {
     AppLogger.log('book reader: read aloud: $e', logLevel: LogLevel.warning);
     throw localizedMessage((l10n) => l10n.book_cannot_open_now);

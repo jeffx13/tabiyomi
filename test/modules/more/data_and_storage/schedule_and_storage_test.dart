@@ -79,7 +79,10 @@ void main() {
     write('Tabiyomi/downloads/Manga/MangaDex (EN)/A/1.cbz', 1000);
     write('Tabiyomi/local/A book/a.epub', 200);
     write('Tabiyomi/imports/7/b.epub', 50);
-    write('Tabiyomi/tmp/page.jpg', 1);
+    write('Tabiyomi/tmp/notes', 1);
+    write('cache/source_books/a.epub', 1);
+    write('cache/txt_books/a/a.epub', 7);
+    write('support/skip_times/1-1.json', 9);
     write('cache/cacheimagemanga/page', 10);
     write('cache/cacheimagecover/cover', 5);
     write('tmp/archive_pages/live/a/1.jpg', 4);
@@ -96,18 +99,26 @@ void main() {
       expect(before, (
         downloads: 1000,
         own: 250,
-        cache: 22,
-        rest: 17,
+        cache: 46,
+        library: 3,
+        rest: 7,
         ownAreBooks: true,
       ));
 
       write('Tabiyomi/local/A comic/1.cbz', 100);
-      await clearCache();
+      final spoken = File(
+        p.join(directory.path, 'cache', 'txt_books', 'a', 'a.epub'),
+      );
+      await clearCache(readingAloud: true);
+      expect(spoken.existsSync(), isTrue);
+      await clearCache(readingAloud: false);
+      expect(spoken.existsSync(), isFalse);
       expect(await measured(), (
         downloads: 1000,
         own: 350,
         cache: 0,
-        rest: 17,
+        library: 3,
+        rest: 7,
         ownAreBooks: false,
       ));
     }, getSystemTempDirectory: () => directory);

@@ -109,7 +109,11 @@ class BookLoad {
         final file = await asEpub(path);
         if (_closed) return;
         url = server.register(_id, File(file));
-        if (isEpubFile(file)) book.epubPath = file;
+        if (isEpubFile(file)) {
+          book
+            ..epubPath = file
+            ..filePath = path;
+        }
       }
       if (_closed) return;
       if (book.web) {

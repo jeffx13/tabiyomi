@@ -79,6 +79,7 @@ class OpenBook {
   List<Chapter> rows = const [];
 
   String? epubPath;
+  String? filePath;
 
   String? Function(String src)? pictureAt;
 

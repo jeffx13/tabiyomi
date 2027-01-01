@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangayomi/modules/book_reader/book_texts.dart';
 import 'package:mangayomi/services/local_books/epub_structure.dart';
 import 'package:mangayomi/services/local_books/txt_book.dart';
 
@@ -18,6 +19,37 @@ void main() {
     ]);
     expect(made.first, made.last);
     expect(File(made.first).existsSync(), isTrue);
+  });
+
+  test('only the copies of the last texts opened are kept', () async {
+    final dir = useTestFolders();
+    final texts = [
+      for (var i = 0; i < 7; i++)
+        File('${dir.path}/$i.txt')..writeAsStringSync('Chapter 1\n\nLine $i.'),
+    ];
+    final made = <String>[];
+    for (final (i, text) in texts.indexed) {
+      made.add(await asEpub(text.path));
+      File(made.last).setLastModifiedSync(DateTime(2026, 1, 1 + i));
+      if (i == 4) await asEpub(texts.first.path);
+    }
+    expect(
+      [for (final path in made) File(path).existsSync()],
+      [true, false, false, true, true, true, true],
+    );
+  });
+
+  test('the voice reads on when the copy it reads from was cleared', () async {
+    final dir = useTestFolders();
+    final file = File('${dir.path}/Tale.txt')
+      ..writeAsStringSync('Chapter 1\n\nHe left.\n\nChapter 2\n\nShe came.');
+    final copy = await asEpub(file.path);
+    final href = readEpubStructure(copy).spine.last.path;
+    File(copy).parent.deleteSync(recursive: true);
+    expect(
+      await epubText(copy, href, madeFrom: file.path),
+      contains('She came.'),
+    );
   });
 
   test('chapters, volumes, title and author are found', () {

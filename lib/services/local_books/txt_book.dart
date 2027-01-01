@@ -388,7 +388,7 @@ Future<String> asEpub(String path) async {
   final key = md5.convert(
     utf8.encode('$path:${stat.size}:${stat.modified.millisecondsSinceEpoch}'),
   );
-  final cache = await StorageProvider().createCacheDirectory('txt_books');
+  final cache = await StorageProvider().createCacheDirectory(txtBooksFolder);
   final made = File(
     p.join(cache.path, '$key', '${p.basenameWithoutExtension(path)}.epub'),
   );
@@ -397,8 +397,39 @@ Future<String> asEpub(String path) async {
       // Block body, or it awaits the future it removes, itself
       _making.remove(made.path);
     }));
+    await _keepLatest(cache, made.parent.path);
+  } else {
+    try {
+      await made.setLastModified(DateTime.now());
+    } on FileSystemException {
+      // Only used to delete the oldest copies
+    }
   }
   return made.path;
+}
+
+const txtBooksFolder = 'txt_books';
+const _keptTxtBooks = 5;
+
+Future<void> _keepLatest(Directory cache, String justMade) async {
+  final opened = <(DateTime, Directory)>[];
+  await for (final folder in cache.list()) {
+    if (folder is! Directory || p.equals(folder.path, justMade)) continue;
+    if (_making.keys.any((path) => p.isWithin(folder.path, path))) continue;
+    var at = DateTime(0);
+    await for (final book in folder.list()) {
+      at = (await book.stat()).modified;
+    }
+    opened.add((at, folder));
+  }
+  opened.sort((a, b) => b.$1.compareTo(a.$1));
+  for (final (_, folder) in opened.skip(_keptTxtBooks - 1)) {
+    try {
+      await folder.delete(recursive: true);
+    } on FileSystemException {
+      // Windows can't delete an open file
+    }
+  }
 }
 
 final _making = <String, Future<void>>{};

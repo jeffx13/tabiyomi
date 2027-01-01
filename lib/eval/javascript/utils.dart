@@ -1,13 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_qjs/flutter_qjs.dart';
 import 'package:mangayomi/eval/javascript/epub_cache.dart';
 import 'package:mangayomi/eval/javascript/js_common.dart';
 import 'package:mangayomi/eval/webview_scripts.dart';
 import 'package:mangayomi/src/rust/api/epub.dart';
-import 'package:path/path.dart' as p;
 import 'package:js_packer/js_packer.dart';
 import 'package:mangayomi/eval/http_response_extensions.dart';
 import 'package:mangayomi/eval/chapter_date.dart';
@@ -195,14 +193,9 @@ async function parseEpubChapter(bookName, url, headers, chapterTitle) {
   }
 
   Future<EpubNovel> _loadBook(String url, Map<String, String>? headers) async {
-    final tmpDirectory = (await StorageProvider().getTmpDirectory())!;
-    if (Platform.isAndroid) {
-      final nomedia = File(p.join(tmpDirectory.path, ".nomedia"));
-      if (!await nomedia.exists()) await nomedia.create();
-    }
     return readEpub(
       MClient.init(reqcopyWith: const {'timeout': 30 * 60}),
-      tmpDirectory,
+      await StorageProvider().createCacheDirectory('source_books'),
       url,
       headers,
       (bytes) => parseEpubFromBytes(epubBytes: bytes, fullData: true),
