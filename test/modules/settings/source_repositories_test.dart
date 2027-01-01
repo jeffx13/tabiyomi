@@ -15,6 +15,7 @@ void main() {
     WidgetTester tester, {
     Map<ItemType, ({int sources, int updates})> counts = const {},
     Set<String> unanswered = const {},
+    List<String>? asked,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -25,6 +26,11 @@ void main() {
                 .overrideWith((ref) => Stream.value({_url: ?counts[type]})),
           ],
           unansweredReposProvider.overrideWithBuild((_, _) => unanswered),
+          if (asked != null)
+            getRepoInfosProvider.overrideWith((_, address) async {
+              asked.add(address);
+              return null;
+            }),
         ],
         child: testApp(SourceRepositories()),
       ),
@@ -55,6 +61,25 @@ void main() {
       find.text('Anime 21 · Manga 3 · 1 update · not answering'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the return key adds the address', (tester) async {
+    final asked = <String>[];
+    await pump(tester, asked: asked);
+    await tester.tap(find.byTooltip('Add repository'));
+    await tester.pumpAndSettle();
+    Future<void> enter(String text) async {
+      await tester.enterText(find.byType(TextFormField), text);
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+
+    await enter('example');
+    await enter(_url);
+    expect(asked, isEmpty);
+    await enter('https://example.org/index.json');
+    expect(asked, ['https://example.org/index.json']);
   });
 
   testWidgets('Add takes a web address no library has yet', (tester) async {

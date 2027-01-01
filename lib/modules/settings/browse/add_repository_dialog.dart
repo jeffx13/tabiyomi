@@ -102,6 +102,9 @@ class _AddRepositoryDialogState extends ConsumerState<_AddRepositoryDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final address = repositoryAddress(_url);
+    final add = _adding || address == null || isRepositoryAdded(ref, address)
+        ? null
+        : () => _add(address);
     return ShioriDialog(
       title: l10n.add_repository,
       content: TextFormField(
@@ -110,6 +113,7 @@ class _AddRepositoryDialogState extends ConsumerState<_AddRepositoryDialog> {
         keyboardType: TextInputType.url,
         controller: _field,
         onChanged: _typed,
+        onFieldSubmitted: (_) => add?.call(),
         forceErrorText: _error,
         validator: (value) {
           if (value == null || value.trim().isEmpty) {
@@ -143,12 +147,7 @@ class _AddRepositoryDialogState extends ConsumerState<_AddRepositoryDialog> {
             child: ShioriLoading.inline(),
           )
         else
-          ShioriButton(
-            label: l10n.add,
-            onPressed: address == null || isRepositoryAdded(ref, address)
-                ? null
-                : () => _add(address),
-          ),
+          ShioriButton(label: l10n.add, onPressed: add),
       ],
     );
   }

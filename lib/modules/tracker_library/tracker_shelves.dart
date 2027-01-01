@@ -114,17 +114,21 @@ class TrackerShelvesState extends ConsumerState<TrackerShelves> {
     final shelves = widget.shelves;
     final head = widget.head;
     if (shelves.every((shelf) => _contents[shelf.key]?.isEmpty ?? false)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ?head,
-          Expanded(
-            child: ShioriEmptyState(
-              mood: ShioriMood.asleep,
-              title: context.l10n.tracker_lists_empty,
+      return RefreshIndicator(
+        onRefresh: refresh,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            if (head != null) SliverToBoxAdapter(child: head),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: ShioriEmptyState(
+                mood: ShioriMood.asleep,
+                title: context.l10n.tracker_lists_empty,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     }
     final before = head == null ? 0 : 1;

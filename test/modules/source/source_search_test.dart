@@ -20,6 +20,7 @@ import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/modules/browse/global_search/global_search_screen.dart';
 import 'package:mangayomi/modules/browse/global_search/no_sources_reason.dart';
 import 'package:mangayomi/modules/source/manga_home_screen.dart';
+import 'package:mangayomi/modules/source/widget/source_titles.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/providers/tracker_links.dart';
 import 'package:mangayomi/services/get_latest_updates.dart';
@@ -200,6 +201,74 @@ void main() {
     expect(mihon.filterList, isNotNull);
     expect(asked, ['search Unknown']);
     await closeThen(tester, () => db.sources.putSync(source));
+  });
+
+  testPage('Popular forgets the filters, and a tap on it goes to the top', (
+    tester,
+  ) async {
+    _Service.textFilters = ['Author'];
+    addTearDown(() => _Service.textFilters = []);
+    await show(
+      tester,
+      MangaHomeScreen(source: source, creator: (name: 'Kojima', artist: false)),
+      popular: {
+        1: () => page([for (var i = 0; i < 60; i++) 'Title $i']),
+      },
+    );
+    expect(asked, ['search  Author=Kojima']);
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(MangaHomeScreen)),
+    )!;
+    await tester.tap(find.text(l10n.popular));
+    await settle(tester);
+    final list = find.byType(SourceTitles);
+    await tester.drag(list, const Offset(0, -900));
+    await settle(tester);
+    expect(find.text('Title 0'), findsNothing);
+    await tester.tap(find.text(l10n.popular));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Title 0'), findsOneWidget);
+
+    final material = MaterialLocalizations.of(tester.element(list));
+    await tester.tap(find.byTooltip(material.searchFieldLabel));
+    await settle(tester);
+    await submit(tester, 'slime');
+    expect(asked, ['search  Author=Kojima', 'popular 1', 'search slime']);
+  });
+
+  testPage('a list pulled down is asked for again, old titles stay meanwhile', (
+    tester,
+  ) async {
+    var tries = 0;
+    await show(
+      tester,
+      MangaHomeScreen(source: source),
+      popular: {
+        1: () => switch (++tries) {
+          1 => page(['Old title']),
+          2 => throw Exception('HTTP 503'),
+          _ => page(['New title']),
+        },
+      },
+    );
+    Future<void> pull() async {
+      await tester.fling(find.byType(SourceTitles), const Offset(0, 400), 1000);
+      await tester.pump();
+      expect(find.text('Old title'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+    }
+
+    await pull();
+    expect(find.text('Old title'), findsOneWidget);
+    expect(find.textContaining('HTTP 503'), findsOneWidget);
+    await pull();
+    expect(find.text('Old title'), findsNothing);
+    expect(find.text('New title'), findsOneWidget);
+    BotToast.cleanAll();
+    await settle(tester);
   });
 
   testPage('a source without a Latest list opens on Popular', (tester) async {

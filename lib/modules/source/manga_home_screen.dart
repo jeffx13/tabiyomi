@@ -33,6 +33,8 @@ import 'package:mangayomi/modules/source/widget/mangas_card_selector.dart';
 import 'package:mangayomi/modules/widgets/search_in_bar.dart';
 import 'package:mangayomi/modules/source/widget/saved_searches_sheet.dart';
 import 'package:mangayomi/modules/widgets/cover_grid_skeleton.dart';
+import 'package:mangayomi/modules/widgets/refresh_action.dart';
+import 'package:mangayomi/utils/error_toast.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:mangayomi/models/track_search.dart';
 
@@ -342,16 +344,34 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
         ),
       );
     } else {
+      final lit = _shown == index;
       setState(() {
-        _pages.restart();
+        if (!lit) _pages.restart();
         _selectedIndex = index;
+        filters = getFilterList(source: source);
         _isFiltering = false;
         _isSearch = false;
         _query = "";
         _textEditingController.clear();
       });
+      if (lit && _scrollController.hasClients) {
+        await _scrollController.animateTo(
+          0,
+          duration: ShioriMotion.standard,
+          curve: ShioriMotion.standardCurve,
+        );
+      }
     }
   }
+
+  Future<void> _refresh() => _pages.refresh(
+    () => switch (_shown) {
+      1 => ref.refresh(
+        getLatestUpdatesProvider(source: source, page: 1).future,
+      ),
+      _ => ref.refresh(getPopularProvider(source: source, page: 1).future),
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -430,6 +450,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                     color: context.shiori.color.fgMuted,
                   ),
                 ),
+          if (!_isSearch && _shown != 2) RefreshAction(onRefresh: _refresh),
           SourceDisplayButton(
             focusNode: _postSearchFocus,
             onSaveSearch: _promptSaveSearch,
@@ -456,7 +477,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
           if (widget.creator case final creator? when _shown == 2)
             _creatorBar(creator.name),
           Expanded(
-            child: _getManga!.isLoading
+            child: _getManga!.isLoading && !_pages.isRefreshing
                 ? Consumer(
                     builder: (_, ref, _) => TitlesSkeleton(
                       display: displayType,
@@ -466,6 +487,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                     ),
                   )
                 : _getManga!.when(
+                    skipError: _pages.titles.isNotEmpty,
                     data: (data) {
                       _pages.seed(data!);
                       unawaited(_askFiltersAgain());
@@ -494,7 +516,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                               : _retry,
                         );
                       }
-                      return SourceTitles(
+                      final titles = SourceTitles(
                         source: source,
                         titles: _pages.titles,
                         count: _pages.count(fullData: source.isFullData!),
@@ -517,6 +539,18 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> {
                           onLoadMore: _loadNextPage,
                         ),
                       );
+                      return _shown == 2
+                          ? titles
+                          : RefreshIndicator(
+                              onRefresh: () async {
+                                try {
+                                  await _refresh();
+                                } catch (e, stack) {
+                                  toastError(e, stack: stack, source: 'source');
+                                }
+                              },
+                              child: titles,
+                            );
                     },
                     error: (error, stackTrace) => SourceListError(
                       source: source,

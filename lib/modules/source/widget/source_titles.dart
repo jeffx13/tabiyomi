@@ -55,6 +55,7 @@ class SourceTitles extends StatelessWidget {
             child: displayType == DisplayType.list
                 ? SuperListViewWidget(
                     controller: controller,
+                    physics: const AlwaysScrollableScrollPhysics(),
                     itemCount: count + 1,
                     itemBuilder: (context, index) {
                       if (index == count) {
@@ -78,6 +79,7 @@ class SourceTitles extends StatelessWidget {
                       return GridViewWidget(
                         gridSize: gridSize,
                         controller: controller,
+                        physics: const AlwaysScrollableScrollPhysics(),
                         itemCount: count,
                         named: isComfortableGrid,
                         itemBuilder: (context, index) => MangaImageCardWidget(

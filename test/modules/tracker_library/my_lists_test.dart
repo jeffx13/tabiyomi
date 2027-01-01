@@ -113,6 +113,35 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('empty lists are asked for again when pulled down', (
+    tester,
+  ) async {
+    var filled = false;
+    answerWeb(
+      (request) async => http.Response(
+        jsonEncode(
+          malAnswer(request, {
+            if (filled) 'watching': [entry(1, 'Orbit Nine', all: 12)],
+          }),
+        ),
+        200,
+      ),
+    );
+    db.writeTxnSync(() => signIn(db, 1, username: 'me'));
+    final l10n = await open(tester, ItemType.anime);
+    await appears(tester, find.text(l10n.tracker_lists_empty));
+    filled = true;
+    await tester.fling(
+      find.text(l10n.tracker_lists_empty),
+      const Offset(0, 500),
+      1000,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await appears(tester, find.text('Orbit Nine'));
+    await close(tester);
+  });
+
   testWidgets('a cover says how far one is and what is new; a title of the '
       'library opens at once', (tester) async {
     answerWeb(
