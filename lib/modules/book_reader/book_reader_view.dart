@@ -36,7 +36,7 @@ import 'package:mangayomi/providers/listening_memory.dart';
 import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/services/discord_rpc.dart';
 import 'package:mangayomi/services/download_manager/delete_after_reading.dart';
-import 'package:mangayomi/services/library_removal.dart';
+import 'package:mangayomi/modules/library/widgets/library_dialogs.dart';
 import 'package:mangayomi/services/reader/chapter_name.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -127,8 +127,8 @@ class BookReaderState extends ConsumerState<BookReaderView>
   }
 
   Future<void> _removeFromLibrary() async {
-    await removeTitles([_reading.book.manga]);
-    if (mounted) context.pop();
+    final gone = await removeTitle(context, _reading.book.manga);
+    if (gone && mounted) context.pop();
   }
 
   void _openDetails() => openTitlePage(context, _reading.book.manga.id!);
@@ -141,7 +141,12 @@ class BookReaderState extends ConsumerState<BookReaderView>
 
   @visibleForTesting
   Future<void> goToAnnotation(BookAnnotation a, int index) =>
-      _reading.moves.lookAt(a, index);
+      _reading.moves.lookAt((
+        note: a,
+        row: _reading.book.rows[index],
+        at: index,
+        index: index,
+      ));
 
   @override
   void didChangeDependencies() {
@@ -361,8 +366,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
                         chrome.bars && !locked && (!running || chrome.others),
                     actions: actions,
                     at: at,
-                    info: book.info,
-                    web: book.web,
+                    book: book,
                     onJump: moves.jump,
                     onHeld: (said) {
                       if (mounted) _scrubbed.value = said;

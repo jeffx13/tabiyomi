@@ -89,7 +89,8 @@ class BookPageFeed {
   Future<void> open() async {
     final place = keeper.opening();
     final annotations = [
-      for (final (a, i) in notes.all) {...a.toJson(), 'index': i},
+      for (final mark in notes.all)
+        if (mark.index case final i?) {...mark.note.toJson(), 'index': i},
     ];
     final options = _options();
     _sent = jsonEncode(options);

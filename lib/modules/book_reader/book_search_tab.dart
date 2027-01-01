@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/book_reader/book_finds.dart';
+import 'package:mangayomi/modules/book_reader/book_numbers.dart';
 import 'package:mangayomi/modules/book_reader/book_way_back.dart';
+import 'package:mangayomi/modules/book_reader/open_book.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
@@ -13,19 +15,18 @@ import 'package:mangayomi/providers/chapter_downloads_provider.dart';
 class BookSearchTab extends StatefulWidget {
   const BookSearchTab({
     super.key,
+    required this.book,
     required this.finds,
     required this.moves,
-    required this.chapters,
+    required this.at,
     required this.autofocus,
-    required this.pages,
   });
+  final OpenBook book;
   final BookFinds finds;
   final BookWayBack moves;
 
-  final int? chapters;
+  final Map<String, dynamic>? at;
   final bool autofocus;
-
-  final bool pages;
 
   @override
   State<BookSearchTab> createState() => _SearchState();
@@ -39,6 +40,20 @@ class _SearchState extends State<BookSearchTab> {
   final _list = ListController();
 
   Object? _placed;
+
+  late final _numbers = BookNumbers.of(
+    widget.book,
+    section: widget.at?['index'] as int? ?? 0,
+  );
+
+  int? _rowAsked(String typed) {
+    if (_numbers case final numbers?) {
+      final number = double.tryParse(typed.replaceAll(',', '.'));
+      return number == null ? null : numbers.rowOf(number);
+    }
+    final n = int.tryParse(typed);
+    return n != null && n >= 1 && n <= widget.book.rows.length ? n - 1 : null;
+  }
 
   @override
   void dispose() {
@@ -61,6 +76,8 @@ class _SearchState extends State<BookSearchTab> {
     final l10n = context.l10n;
     final finds = widget.finds;
     final scheme = Theme.of(context).colorScheme;
+    final book = widget.book;
+    final typed = _field.text.trim();
     return Column(
       children: [
         Padding(
@@ -78,30 +95,36 @@ class _SearchState extends State<BookSearchTab> {
             },
           ),
         ),
-        if (widget.chapters case final chapters?)
-          if (int.tryParse(_field.text.trim()) case final n?
-              when n >= 1 && n <= chapters)
+        if (book.web)
+          if (_rowAsked(typed) case final row?)
             ListTile(
               leading: const Icon(Symbols.find_in_page_rounded),
-              title: Text(l10n.book_go_to_chapter('$n')),
+              title: Text(l10n.book_go_to_chapter(typed)),
+              subtitle: book.rowName(row).isEmpty
+                  ? null
+                  : Text(
+                      book.rowName(row),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
               onTap: () {
                 Navigator.pop(context);
-                unawaited(widget.moves.jump('goTo', ['${n - 1}']));
+                unawaited(widget.moves.jump('goTo', ['$row']));
               },
             ),
-        if (widget.chapters == null &&
+        if (!book.web &&
             (RegExp(r'^\s*\d+\s*$').hasMatch(_field.text) ||
-                widget.pages &&
+                book.info?.lastPage != null &&
                     RegExp(
                       r'^\s*(?=[mdclxvi])m*(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})\s*$',
                       caseSensitive: false,
                     ).hasMatch(_field.text)))
           ListTile(
             leading: const Icon(Symbols.find_in_page_rounded),
-            title: Text(l10n.book_go_to_page(_field.text.trim())),
+            title: Text(l10n.book_go_to_page(typed)),
             onTap: () {
               Navigator.pop(context);
-              unawaited(widget.moves.jump('goToPage', [_field.text.trim()]));
+              unawaited(widget.moves.jump('goToPage', [typed]));
             },
           ),
         Expanded(
@@ -114,7 +137,7 @@ class _SearchState extends State<BookSearchTab> {
                 if (!search.done)
                   LinearProgressIndicator(value: search.progress),
                 if (search.done && search.missing.isNotEmpty)
-                  _NotDownloaded(finds: finds, search: search),
+                  _NotDownloaded(book: book, finds: finds, search: search),
                 if (search.done && !search.all)
                   ListTile(
                     leading: const Icon(Symbols.manage_search_rounded),
@@ -224,6 +247,7 @@ class _SearchState extends State<BookSearchTab> {
               return Column(
                 children: [
                   ChaptersNotLoaded(
+                    book,
                     search.failed,
                     onRetry: () => finds.search(
                       search.query,
@@ -243,7 +267,12 @@ class _SearchState extends State<BookSearchTab> {
 }
 
 class _NotDownloaded extends ConsumerWidget {
-  const _NotDownloaded({required this.finds, required this.search});
+  const _NotDownloaded({
+    required this.book,
+    required this.finds,
+    required this.search,
+  });
+  final OpenBook book;
   final BookFinds finds;
   final BookSearch search;
 
@@ -271,7 +300,7 @@ class _NotDownloaded extends ConsumerWidget {
             leading: const Icon(Symbols.cloud_off_rounded),
             title: Text(l10n.book_search_not_downloaded(left.length)),
             subtitle: Text(
-              chapterRanges(left),
+              chaptersNamed(book, left),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),
@@ -287,7 +316,13 @@ class _NotDownloaded extends ConsumerWidget {
 }
 
 class ChaptersNotLoaded extends StatelessWidget {
-  const ChaptersNotLoaded(this.chapters, {super.key, required this.onRetry});
+  const ChaptersNotLoaded(
+    this.book,
+    this.chapters, {
+    super.key,
+    required this.onRetry,
+  });
+  final OpenBook book;
   final List<int> chapters;
   final VoidCallback onRetry;
 
@@ -296,7 +331,7 @@ class ChaptersNotLoaded extends StatelessWidget {
     leading: const Icon(Symbols.cloud_off_rounded),
     title: Text(context.l10n.book_chapters_not_loaded(chapters.length)),
     subtitle: Text(
-      chapterRanges(chapters),
+      chaptersNamed(book, chapters),
       maxLines: 3,
       overflow: TextOverflow.ellipsis,
     ),
@@ -306,19 +341,4 @@ class ChaptersNotLoaded extends StatelessWidget {
       onPressed: onRetry,
     ),
   );
-}
-
-String chapterRanges(List<int> places) {
-  final runs = <(int, int)>[];
-  for (final i in places) {
-    if (runs.isNotEmpty && runs.last.$2 == i - 1) {
-      runs.last = (runs.last.$1, i);
-    } else {
-      runs.add((i, i));
-    }
-  }
-  return [
-    for (final (from, to) in runs)
-      from == to ? '${from + 1}' : '${from + 1}–${to + 1}',
-  ].join(', ');
 }

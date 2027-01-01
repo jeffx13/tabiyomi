@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/book_reader/book_search_tab.dart';
 import 'package:mangayomi/modules/book_reader/book_way_back.dart';
+import 'package:mangayomi/modules/book_reader/open_book.dart';
 import 'package:mangayomi/modules/book_reader/book_picture_view.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:shiori/shiori.dart';
@@ -19,7 +20,7 @@ class BookPicturesTab extends ConsumerStatefulWidget {
     required this.finds,
     required this.moves,
   });
-  final String book;
+  final OpenBook book;
   final BookFinds finds;
   final BookWayBack moves;
 
@@ -45,7 +46,7 @@ class _PicturesState extends ConsumerState<BookPicturesTab> {
     showBookImage(
       context,
       data,
-      ref.read(bookReaderOptionsProvider).forBook(widget.book).colors,
+      ref.read(bookReaderOptionsProvider).forBook(widget.book.lookKey).colors,
       onShowInBook: () {
         navigator
           ..pop()
@@ -83,6 +84,7 @@ class _PicturesState extends ConsumerState<BookPicturesTab> {
             if (done && found!.failed.isNotEmpty)
               SliverToBoxAdapter(
                 child: ChaptersNotLoaded(
+                  widget.book,
                   found.failed,
                   onRetry: () => widget.finds.findPictures(all: true),
                 ),

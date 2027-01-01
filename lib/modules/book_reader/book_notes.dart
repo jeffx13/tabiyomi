@@ -1,5 +1,6 @@
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/book_annotation.dart';
+import 'package:mangayomi/models/chapter.dart';
 
 import 'dart:async';
 
@@ -12,7 +13,17 @@ import 'package:mangayomi/modules/book_reader/book_themes.dart';
 import 'package:mangayomi/modules/book_reader/open_book.dart';
 import 'package:mangayomi/modules/widgets/note_sheet.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/extensions/manga_extensions.dart';
 import 'package:mangayomi/modules/reader_common/chapter_finished.dart';
+
+typedef BookMark = ({
+  BookAnnotation note,
+  Chapter row,
+  int at,
+
+  /// Null for chapters hidden by the filters
+  int? index,
+});
 
 class BookNotes {
   BookNotes(
@@ -31,14 +42,27 @@ class BookNotes {
 
   bool _toldIncognito = false;
 
-  final removedInList = <String, (BookAnnotation, int)>{};
+  final removedInList = <String, BookMark>{};
 
   VoidCallback? _closeUndo;
 
-  List<(BookAnnotation, int)> get all => [
-    for (final (i, row) in book.rows.indexed)
+  late final _index = {for (final (i, row) in book.rows.indexed) row.id: i};
+
+  late final List<Chapter> _rows = [
+    if (book.web)
+      for (final c in book.manga.chaptersInOrder())
+        switch (_index[c.id]) {
+          final i? => book.rows[i],
+          null => c,
+        }
+    else
+      ...book.rows,
+  ];
+
+  List<BookMark> get all => [
+    for (final (i, row) in _rows.indexed)
       for (final a in decodeAnnotations(row.annotations))
-        if (!a.deleted) (a, i),
+        if (!a.deleted) (note: a, row: row, at: i, index: _index[row.id]),
   ];
 
   void store(Map<String, dynamic> a) {
@@ -51,7 +75,7 @@ class BookNotes {
     }
     final note = BookAnnotation.fromJson(a);
     final row =
-        book.rows.firstWhereOrNull(
+        _rows.firstWhereOrNull(
           (r) => decodeAnnotations(r.annotations).any((x) => x.id == note.id),
         ) ??
         keeper.rowAt((a['index'] as num?)?.toInt());
@@ -74,7 +98,7 @@ class BookNotes {
     unawaited(page.call('addAnnotation', [back]));
   }
 
-  void remove(BookAnnotation a, int index) {
+  void remove(BookAnnotation a, int? index) {
     store({
       ...a.asDeleted(DateTime.now().millisecondsSinceEpoch).toJson(),
       'index': index,

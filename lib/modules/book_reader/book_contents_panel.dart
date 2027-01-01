@@ -75,19 +75,15 @@ void showBookContents(
                     moves: moves,
                     initial: marks,
                   ),
-                  BookPicturesTab(
-                    book: book.lookKey,
-                    finds: finds,
-                    moves: moves,
-                  ),
+                  BookPicturesTab(book: book, finds: finds, moves: moves),
                   BookSearchTab(
+                    book: book,
                     finds: finds,
                     moves: moves,
-                    chapters: book.webChapters,
+                    at: at,
                     autofocus:
                         tab == BookPanelTab.search &&
                         finds.searchResults.value.query.isEmpty,
-                    pages: book.info!.lastPage != null,
                   ),
                 ],
               ),

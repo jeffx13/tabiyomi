@@ -9,6 +9,7 @@ import 'package:mangayomi/modules/book_reader/book_place.dart';
 import 'package:mangayomi/modules/book_reader/book_themes.dart';
 import 'package:mangayomi/modules/book_reader/book_scrubber.dart';
 import 'package:mangayomi/modules/book_reader/book_top_bar.dart';
+import 'package:mangayomi/modules/book_reader/book_numbers.dart';
 import 'package:mangayomi/modules/book_reader/open_book.dart';
 import 'package:mangayomi/modules/reader_common/widgets/reader_app_bar.dart'
     show readerBarGap;
@@ -25,8 +26,7 @@ class BookBottomBar extends StatelessWidget {
     required this.shown,
     required this.actions,
     required this.at,
-    required this.info,
-    required this.web,
+    required this.book,
     required this.onJump,
     required this.onHeld,
     required this.onPlace,
@@ -38,8 +38,7 @@ class BookBottomBar extends StatelessWidget {
   final List<ShioriBarAction> actions;
 
   final Map<String, dynamic>? at;
-  final BookInfo? info;
-  final bool web;
+  final OpenBook book;
 
   final Future<void> Function(String name, List<Object?> args) onJump;
 
@@ -101,13 +100,13 @@ class BookBottomBar extends StatelessWidget {
     final page =
         at['printPage'] as String? ??
         (current == null ? null : '${current + 1}');
-    final index = (at['index'] as num?)?.toInt();
+    final chapter = BookNumbers.shownFor(book, (at['index'] as num?)?.toInt());
     final left = (at['pagesLeft'] as num?)?.toInt();
     return (
-      web
-          ? index == null
+      book.web
+          ? chapter.isEmpty
                 ? ''
-                : l10n.book_chapter_short('${index + 1}')
+                : l10n.book_chapter_short(chapter)
           : page == null
           ? ''
           : l10n.book_page(page),
@@ -119,6 +118,7 @@ class BookBottomBar extends StatelessWidget {
 
   Widget _sliderRow(BuildContext context) {
     final l10n = context.l10n;
+    final info = book.info;
     final target = context.shiori.density.minTarget;
     final rtl = info?.rtl ?? false;
     final ticks = info?.ticks ?? const <BookTick>[];

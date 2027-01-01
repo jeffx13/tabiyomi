@@ -25,7 +25,7 @@ class BookStatusLine extends ConsumerWidget {
     required this.at,
     required this.options,
     required this.book,
-    required this.chapters,
+    required this.webChapter,
     required this.lastPage,
     required this.locked,
     required this.style,
@@ -35,7 +35,7 @@ class BookStatusLine extends ConsumerWidget {
   final BookReaderOptions options;
   final String book;
 
-  final int? chapters;
+  final String? webChapter;
 
   final String? lastPage;
   final bool locked;
@@ -81,11 +81,8 @@ class BookStatusLine extends ConsumerWidget {
     final l10n = context.l10n;
     final location = at['location'] as Map?;
     final print = at['printPage'] as String?;
-    final index = (at['index'] as num?)?.toInt();
-    final page = chapters != null
-        ? index == null
-              ? ''
-              : l10n.book_chapter_of('${index + 1}', '$chapters')
+    final page = webChapter != null
+        ? webChapter!
         : print != null && lastPage != null
         ? l10n.book_page_of(print, lastPage!)
         : location == null

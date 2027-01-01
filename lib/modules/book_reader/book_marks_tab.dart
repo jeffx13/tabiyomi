@@ -55,18 +55,18 @@ class _MarksState extends ConsumerState<BookMarksTab> {
     final book = widget.book;
     final marks =
         [
-          for (final n in widget.notes.all)
-            if (_shown.holds(n.$1) && !_removed.containsKey(n.$1.id)) n,
-          for (final n in _removed.values)
-            if (_shown.holds(n.$1)) n,
+          for (final m in widget.notes.all)
+            if (_shown.holds(m.note) && !_removed.containsKey(m.note.id)) m,
+          for (final m in _removed.values)
+            if (_shown.holds(m.note)) m,
         ]..sort(
-          (a, b) => a.$2 != b.$2
-              ? a.$2.compareTo(b.$2)
-              : compareInBook(a.$1, b.$1, book.info!.sectionIds),
+          (a, b) => a.at != b.at
+              ? a.at.compareTo(b.at)
+              : compareInBook(a.note, b.note, book.info!.sectionIds),
         );
     final shared = [
-      for (final n in marks)
-        if (!n.$1.isBookmark && !_removed.containsKey(n.$1.id)) n,
+      for (final m in marks)
+        if (!m.note.isBookmark && !_removed.containsKey(m.note.id)) m,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -113,19 +113,20 @@ class _MarksState extends ConsumerState<BookMarksTab> {
                   ),
                   itemCount: marks.length,
                   itemBuilder: (context, i) {
-                    final (note, index) = marks[i];
+                    final mark = marks[i];
+                    final name = mark.row.name ?? '';
                     final export = i == 0 && shared.isNotEmpty;
                     final head =
                         export ||
-                        (i == 0 || marks[i - 1].$2 != index) &&
-                            book.rowName(index).isNotEmpty;
-                    final row = _row(context, note, index);
+                        (i == 0 || marks[i - 1].at != mark.at) &&
+                            name.isNotEmpty;
+                    final row = _row(context, mark);
                     return head
                         ? Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               ShioriSectionHeader(
-                                title: book.rowName(index),
+                                title: name,
                                 overline: true,
                                 trailing: !export
                                     ? null
@@ -151,7 +152,8 @@ class _MarksState extends ConsumerState<BookMarksTab> {
     );
   }
 
-  Widget _row(BuildContext context, BookAnnotation note, int index) {
+  Widget _row(BuildContext context, BookMark mark) {
+    final note = mark.note;
     final l10n = context.l10n;
     final colors = context.shiori.color;
     if (_removed.containsKey(note.id)) {
@@ -165,7 +167,7 @@ class _MarksState extends ConsumerState<BookMarksTab> {
         trailing: TextButton(
           onPressed: () => setState(() {
             _removed.remove(note.id);
-            widget.notes.restore({...note.toJson(), 'index': index});
+            widget.notes.restore({...note.toJson(), 'index': mark.index});
           }),
           child: Text(l10n.undo),
         ),
@@ -215,28 +217,25 @@ class _MarksState extends ConsumerState<BookMarksTab> {
         tooltip: l10n.delete,
         icon: const Icon(Symbols.delete_rounded, size: 20),
         onPressed: () => setState(() {
-          widget.notes.remove(note, index);
-          _removed[note.id] = (note, index);
+          widget.notes.remove(note, mark.index);
+          _removed[note.id] = mark;
         }),
       ),
       onTap: () {
         Navigator.pop(context);
-        unawaited(widget.moves.lookAt(note, index));
+        unawaited(widget.moves.lookAt(mark));
       },
     );
   }
 
-  Future<void> _export(
-    BuildContext context,
-    List<(BookAnnotation, int)> notes,
-  ) async {
+  Future<void> _export(BuildContext context, List<BookMark> marks) async {
     final book = widget.book;
     final title = book.title;
     final out = StringBuffer('# $title\n');
     int? last;
-    for (final (note, index) in notes) {
-      if (index != last) out.write('\n## ${book.rowName(index)}\n');
-      last = index;
+    for (final (:note, :row, :at, index: _) in marks) {
+      if (at != last) out.write('\n## ${row.name ?? ''}\n');
+      last = at;
       out.write('\n> ${note.text.replaceAll('\n', '\n> ')}\n');
       if (note.note.isNotEmpty) out.write('\n${note.note}\n');
     }

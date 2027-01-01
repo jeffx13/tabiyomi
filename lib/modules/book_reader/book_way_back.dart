@@ -3,14 +3,16 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mangayomi/models/book_annotation.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/book_reader/book_keeper.dart';
+import 'package:mangayomi/modules/book_reader/book_notes.dart';
 import 'package:mangayomi/modules/book_reader/book_page.dart';
 import 'package:mangayomi/modules/book_reader/book_place.dart';
 import 'package:mangayomi/modules/book_reader/open_book.dart';
 import 'package:mangayomi/providers/listening_memory.dart';
 import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
+import 'package:mangayomi/modules/reader_common/word_place.dart';
+import 'package:mangayomi/router/push_router.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
 typedef BookBack = ({String label, VoidCallback go, VoidCallback? gone});
@@ -119,8 +121,16 @@ class BookWayBack {
     await page.call(name, args);
   }
 
-  Future<void> lookAt(BookAnnotation a, int index) =>
-      look('goToStored', [a.cfi, index, a.id]);
+  Future<void> lookAt(BookMark mark) async {
+    if (mark.index case final index?) {
+      return look('goToStored', [mark.note.cfi, index, mark.note.id]);
+    }
+    pendingPlace = (chapterId: mark.row.id!, place: mark.note.cfi);
+    ReaderChapterNavigation.markNavigatingToChapter();
+    unawaited(
+      pushReplacementMangaReaderView(context: context, chapter: mark.row),
+    );
+  }
 
   String? get pageCfi => keeper.at?['cfi'] as String?;
 

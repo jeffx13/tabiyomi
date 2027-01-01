@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/book_reader/book_bottom_bar.dart';
+import 'package:mangayomi/modules/book_reader/book_numbers.dart';
 import 'package:mangayomi/modules/book_reader/book_page_options.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/book_reader/book_themes.dart';
@@ -87,7 +88,7 @@ List<Widget> bookOverPage(
                 at: at,
                 options: options,
                 book: book.lookKey,
-                chapters: book.webChapters,
+                webChapter: BookNumbers.lineFor(context.l10n, book, at),
                 lastPage: book.info?.lastPage,
                 locked: chrome.locked,
                 style: text,

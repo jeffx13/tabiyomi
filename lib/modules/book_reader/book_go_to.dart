@@ -1,13 +1,11 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:mangayomi/modules/book_reader/book_numbers.dart';
 import 'package:mangayomi/modules/book_reader/book_way_back.dart';
 import 'package:mangayomi/modules/book_reader/open_book.dart';
 import 'package:mangayomi/modules/widgets/go_to_field.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/utils/chapter_order.dart';
-import 'package:mangayomi/utils/chapter_recognition.dart';
 import 'package:shiori/shiori.dart';
 
 void showBookGoTo(
@@ -44,36 +42,10 @@ class BookGoTo extends StatefulWidget {
 class _GoToState extends State<BookGoTo> {
   var _percent = false;
 
-  late final _numbered = _numberedChapters();
-
-  ({double first, double last, int? season})? _numberedChapters() {
-    final book = widget.book;
-    if (!book.web) return null;
-    final title = book.manga.name ?? '';
-    final recognition = ChapterRecognition();
-    final section = widget.at?['index'] as int? ?? 0;
-    final season = seasonAmong(
-      seasonsOf(title, book.rows),
-      recognition
-          .seasonAndNumberOf(
-            title,
-            book.rows[section.clamp(0, book.rows.length - 1)],
-          )
-          .$1,
-    );
-    double? first, last;
-    for (final row in book.rows) {
-      final number = recognition.seasonAndNumberOf(title, row).$2;
-      if (number == null || number >= ChapterRecognition.largestChapterNumber) {
-        continue;
-      }
-      first = min(number, first ?? number);
-      last = max(number, last ?? number);
-    }
-    return first == null ? null : (first: first, last: last!, season: season);
-  }
-
-  static String _figure(double n) => '$n'.replaceFirst(RegExp(r'\.0$'), '');
+  late final _numbered = BookNumbers.of(
+    widget.book,
+    section: widget.at?['index'] as int? ?? 0,
+  );
 
   String get _last =>
       widget.book.webChapters?.toString() ??
@@ -89,19 +61,8 @@ class _GoToState extends State<BookGoTo> {
     }
     if (_numbered case final numbered?) {
       final number = double.tryParse(typed.replaceAll(',', '.'));
-      if (number == null || number < numbered.first || number > numbered.last) {
-        return null;
-      }
-      final book = widget.book;
-      final found = nearestChapter(
-        book.manga.name ?? '',
-        book.rows,
-        number,
-        season: numbered.season,
-      );
-      return found == null
-          ? null
-          : ('goTo', '${book.rows.indexOf(found.chapter)}');
+      final row = number == null ? null : numbered.rowOf(number);
+      return row == null ? null : ('goTo', '$row');
     }
     final n = int.tryParse(typed);
     final last = int.tryParse(_last);
@@ -121,7 +82,7 @@ class _GoToState extends State<BookGoTo> {
       label: _percent
           ? '0 – 100'
           : _numbered != null
-          ? '${_figure(_numbered.first)} – ${_figure(_numbered.last)}'
+          ? '${BookNumbers.figure(_numbered.first)} – ${BookNumbers.figure(_numbered.last)}'
           : _last.isEmpty
           ? null
           : '1 – $_last',

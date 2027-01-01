@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
@@ -452,6 +453,73 @@ void main() {
     await settle(tester);
     expect((cfiOf(1), history()), ('epubcfi(/4/1:50)', 1));
     expect(find.text('Back'), findsNothing);
+  });
+
+  journey('a chapter the filters leave out keeps its marks in the list, and '
+      'opens there', (tester) async {
+    await openAndShow(
+      tester,
+      2,
+      prepare: () => db.writeTxn(() async {
+        final settings = (await db.settings.get(227))!
+          ..chapterFilterUnreadList = [
+            ChapterFilterUnread(mangaId: 1, type: 1),
+          ];
+        await db.settings.put(settings);
+        final read = (await db.chapters.get(1))!
+          ..isRead = true
+          ..annotations = jsonEncode([
+            {'id': 'a', 'cfi': 'epubcfi(/4/1:40)', 'text': 'Kept words'},
+          ]);
+        await db.chapters.put(read);
+      }),
+    );
+    platform.page!.send('chrome');
+    await settle(tester);
+    await tester.tap(find.byTooltip('Contents'));
+    await settle(tester);
+    await tester.tap(find.text('Marks'));
+    await settle(tester);
+    expect(find.text('Kept words'), findsOneWidget);
+    platform.page = null;
+    await tester.tap(find.text('Kept words'));
+    await settle(tester);
+    platform.page!.send('ready');
+    await settle(tester);
+    final sent = platform.page!.calls.firstWhere((c) => c.$1 == 'open').$2;
+    expect((sent.single as Map)['position'], {
+      'cfi': 'epubcfi(/4/1:40)',
+      'index': 0,
+      'mark': true,
+    });
+  });
+
+  journey('a number typed in Search is the chapter called so, not the row', (
+    tester,
+  ) async {
+    await openAndShow(
+      tester,
+      2,
+      prepare: () => db.writeTxn(() async {
+        final names = {1: 'Prologue', 2: 'Chapter 1', 3: 'Chapter 2'};
+        for (final MapEntry(:key, :value) in names.entries) {
+          await db.chapters.put((await db.chapters.get(key))!..name = value);
+        }
+      }),
+    );
+    platform.page!.send('chrome');
+    await settle(tester);
+    expect(find.text('Ch. 1'), findsOneWidget);
+    await tester.tap(find.byTooltip('Contents'));
+    await settle(tester);
+    await tester.tap(find.text('Search'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), '2');
+    await settle(tester);
+    await tester.tap(find.text('Go to chapter 2'));
+    await settle(tester);
+    final jump = platform.page!.calls.lastWhere((c) => c.$1 == 'goTo');
+    expect(jump.$2, ['2']);
   });
 
   journey('Go to place marks the word and leaves the reading place', (
