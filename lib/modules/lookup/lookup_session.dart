@@ -178,6 +178,28 @@ class LookupTranslations {
       explainable = _explainable(now);
 }
 
+Future<String?> readingOf(
+  LookupSubject s,
+  Future<WordEntry?> shown,
+  Future<WordEntry?> first, {
+  required bool us,
+}) async {
+  String? reading(WordEntry? e) => e == null
+      ? null
+      : e.reading.isNotEmpty
+      ? e.reading
+      : switch (e.phonetic(us: us)) {
+          final ipa? => '/$ipa/',
+          null => null,
+        };
+  return reading(await shown) ??
+      reading(await first) ??
+      await lookupChannel<String>('readings', {
+        'text': s.term,
+        'lang': s.lang,
+      }).then((r) => r, onError: (Object _) => null);
+}
+
 typedef CardSettings = ({
   String dictionaries,
   String translation,
@@ -427,23 +449,12 @@ class LookupSession extends ChangeNotifier {
       sound = Future.value();
       return;
     }
-    final (shown, first, us) = (entryShown, entries.best, _o.accent == 'us');
-    String? reading(WordEntry? e) => e == null
-        ? null
-        : e.reading.isNotEmpty
-        ? e.reading
-        : switch (e.phonetic(us: us)) {
-            final ipa? => '/$ipa/',
-            null => null,
-          };
-    final heard = sound = () async {
-      return reading(await shown) ??
-          reading(await first) ??
-          await lookupChannel<String>('readings', {
-            'text': s.term,
-            'lang': s.lang,
-          }).then((r) => r, onError: (Object _) => null);
-    }();
+    final heard = sound = readingOf(
+      s,
+      entryShown,
+      entries.best,
+      us: _o.accent == 'us',
+    );
     heard.then((text) {
       if (_gone || !identical(heard, sound)) return;
       written = text;

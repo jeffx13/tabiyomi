@@ -17,8 +17,10 @@ import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
 import 'package:mangayomi/modules/app_links/deep_links.dart';
 import 'package:mangayomi/modules/app_links/open_files.dart';
+import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/book_reader/book_server.dart';
 import 'package:mangayomi/modules/book_reader/paragraph_translations.dart';
+import 'package:mangayomi/modules/lookup/late_meanings.dart';
 import 'package:mangayomi/modules/main_view/app_background_work.dart';
 import 'package:mangayomi/modules/main_view/app_frame.dart';
 import 'package:mangayomi/modules/main_view/app_scroll_behavior.dart';
@@ -136,6 +138,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   late final VoidCallback _leaveWindow;
   late final DeepLinks _deepLinks;
   late final AppBackgroundWork _work;
+  StreamSubscription<void>? _lateMeanings;
 
   @override
   void initState() {
@@ -201,6 +204,10 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
     add('reader leftovers', clearArchivePages);
     add('torrent leftovers', MTorrentServer().sweepLeftovers);
     add('backup exclusion', excludeDownloadsFromBackup);
+    add('late meanings', () {
+      _lateMeanings = LateMeanings(() => ref.read(bookReaderOptionsProvider))
+          .watch();
+    });
     add(
       'translations',
       () async => deleteStrayTranslations(
@@ -345,6 +352,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     _work.dispose();
+    unawaited(_lateMeanings?.cancel());
     WidgetsBinding.instance.removeObserver(this);
     _leaveWindow();
     if (!isMobile) unawaited(WindowGeometryStore.save());

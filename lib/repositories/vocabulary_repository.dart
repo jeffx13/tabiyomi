@@ -19,6 +19,12 @@ class VocabularyRepository {
       .updatedAtGreaterThan(since, include: true)
       .findAllSync();
 
+  List<VocabularyWord> neverLookedUp() => isar.vocabularyWords
+      .filter()
+      .meaningIsEmpty()
+      .dictionaryIsNull()
+      .findAllSync();
+
   VocabularyWord? byId(int id) => isar.vocabularyWords.getSync(id);
 
   VocabularyWord? getByClientId(int clientId) =>

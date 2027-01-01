@@ -152,6 +152,8 @@ Future<VocabularyWord?> editSavedWord(
   if (row == null || row.id != w.id) return null;
   // Empty string, not null, sync keeps the old note on null
   note ? row.note = text : row.meaning = text;
+  // A null dictionary counts as never looked up
+  if (!note) row.dictionary ??= '';
   await vocabularyRepository.save(row);
   return row;
 }

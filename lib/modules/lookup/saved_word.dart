@@ -68,7 +68,7 @@ class CardWord extends ChangeNotifier {
     _open = false;
     if (s.fromBook && saved == null) unawaited(_findKnown());
     if (saved case final word? when word.meaning.isEmpty) {
-      unawaited(_fillMeaning(word, _meaningOf(word)));
+      unawaited(fillMeaning(word, _meaningOf(word)));
     }
   }
 
@@ -94,56 +94,18 @@ class CardWord extends ChangeNotifier {
 
   Future<String?> _meaningOf(VocabularyWord draft) async {
     final session = _session;
-    final (s, t) = (session.subject, session.translations);
-    t.kept = true;
-    final (view, sound) = (session.entryShown, session.sound);
     final (d, picked) = (session.entries, session.picked);
-    final us = accent() == 'us';
-    Future<String?> meaning() async {
-      if (!s.short) return t.word.then((t) => t.text);
-      final entry = await view
-          .timeout(const Duration(seconds: 10))
-          .then<WordEntry?>((e) => e, onError: (Object _) => null);
-      if (entry == null) return t.word.then((t) => t.text);
-      draft.dictionary = entry.source;
-      if (entry.senses.isNotEmpty) {
-        draft
-          ..base = entry.base
-          ..reading = entry.phonetic(us: us) ?? await sound;
-        return vocabularyMeaning(
-          entry,
-          identical(d, session.entries) && picked == session.picked
-              ? session.match
-              : null,
-        );
-      }
-      if (entry.sections.isNotEmpty) return appleMeaning(entry);
-      return entry.blurb;
-    }
-
-    final text = await meaning()
-        .timeout(const Duration(seconds: 20))
-        .then<String?>((m) => m, onError: (Object _) => null);
-    return text == null || text.trim().isEmpty ? null : text.trim();
-  }
-
-  Future<bool> _fillMeaning(VocabularyWord word, Future<String?> answer) async {
-    final text = await answer;
-    final kept = vocabularyRepository.find(word.word, word.sentence);
-    if (kept == null || kept.id != word.id) return false;
-    if (text == null || kept.meaning.isNotEmpty) return true;
-    kept
-      ..base = word.base
-      ..reading = word.reading
-      ..dictionary = word.dictionary
-      ..meaning = text;
-    try {
-      await vocabularyRepository.save(kept);
-      word.meaning = text;
-    } catch (_) {
-      kept.meaning = '';
-    }
-    return true;
+    return lookUpMeaning(
+      draft,
+      session.subject,
+      session.translations,
+      shown: session.entryShown,
+      sound: session.sound,
+      us: accent() == 'us',
+      match: () => identical(d, session.entries) && picked == session.picked
+          ? session.match
+          : null,
+    );
   }
 
   Future<void> toggle(AppLocalizations l10n, {bool quiet = false}) =>
@@ -202,7 +164,7 @@ class CardWord extends ChangeNotifier {
       botToast(l10n.book_lookup_not_saved, second: 3);
       return;
     }
-    if (!await _fillMeaning(draft, meaning) || quiet) return;
+    if (!await fillMeaning(draft, meaning) || quiet) return;
     botToast(
       draft.meaning.isEmpty
           ? l10n.book_lookup_saved_empty
@@ -233,7 +195,7 @@ class CardWord extends ChangeNotifier {
       return;
     }
     if (!_gone && identical(saved, word) && word.meaning.isEmpty) {
-      await _fillMeaning(word, _meaningOf(word));
+      await fillMeaning(word, _meaningOf(word));
     }
   }
 
@@ -300,6 +262,59 @@ class EarlierEntry extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Also puts the word's base, reading and dictionary into [draft]
+Future<String?> lookUpMeaning(
+  VocabularyWord draft,
+  LookupSubject s,
+  LookupTranslations t, {
+  required Future<WordEntry?> shown,
+  required Future<String?> sound,
+  required bool us,
+  int? Function()? match,
+}) async {
+  t.kept = true;
+  Future<String?> meaning() async {
+    if (!s.short) return t.word.then((t) => t.text);
+    final entry = await shown
+        .timeout(const Duration(seconds: 10))
+        .then<WordEntry?>((e) => e, onError: (Object _) => null);
+    if (entry == null) return t.word.then((t) => t.text);
+    draft.dictionary = entry.source;
+    if (entry.senses.isNotEmpty) {
+      draft
+        ..base = entry.base
+        ..reading = entry.phonetic(us: us) ?? await sound;
+      return vocabularyMeaning(entry, match?.call());
+    }
+    if (entry.sections.isNotEmpty) return appleMeaning(entry);
+    return entry.blurb;
+  }
+
+  final text = await meaning()
+      .timeout(const Duration(seconds: 20))
+      .then<String?>((m) => m, onError: (Object _) => null);
+  return text == null || text.trim().isEmpty ? null : text.trim();
+}
+
+Future<bool> fillMeaning(VocabularyWord word, Future<String?> answer) async {
+  final text = await answer;
+  final kept = vocabularyRepository.find(word.word, word.sentence);
+  if (kept == null || kept.id != word.id) return false;
+  if (text == null || kept.meaning.isNotEmpty) return true;
+  kept
+    ..base = word.base
+    ..reading = word.reading
+    ..dictionary = word.dictionary
+    ..meaning = text;
+  try {
+    await vocabularyRepository.save(kept);
+    word.meaning = text;
+  } catch (_) {
+    kept.meaning = '';
+  }
+  return true;
 }
 
 String vocabularyMeaning(WordEntry entry, int? match) {
