@@ -73,10 +73,25 @@ class BookVoice {
     unawaited(page.call('ttsClear'));
   }
 
-  Future<void> readAloud() async {
+  Future<void> arrive() async {
+    if (keeper.arrival case (:final heard, :final play)?) {
+      await readAloudAt(heard, paused: !play);
+      keeper.arrival = null;
+    }
+  }
+
+  void callOff() {
+    cancel();
+    if (keeper.arrival case (:final heard, play: _)?) {
+      ref.read(listeningMemoryProvider.notifier).forget(heard.chapterId);
+      keeper.arrival = null;
+    }
+  }
+
+  Future<void> readAloud({bool paused = false}) async {
     if (keeper.stoppedAt case final stopped?
         when stopped.chapterId == keeper.row?.id) {
-      return readAloudAt(stopped);
+      return readAloudAt(stopped, paused: paused);
     }
     final at = await page.ask('textAt');
     final index = (at?['index'] as num?)?.toInt() ?? -1;
@@ -84,23 +99,25 @@ class BookVoice {
       index >= 0 ? index : (keeper.at?['index'] as num?)?.toInt(),
       '${at?['before'] ?? ''}',
       '${at?['after'] ?? ''}',
+      paused: paused,
     );
   }
 
-  Future<void> readAloudAt(HeardPlace heard) async {
+  Future<void> readAloudAt(HeardPlace heard, {bool paused = false}) async {
     final (:chapterId, :place) = heard;
     final index = book.web
         ? book.rows.indexWhere((r) => r.id == chapterId)
         : book.info!.sectionIds.indexOf('${place['section']}');
     if (index < 0) {
       keeper.stoppedAt = null;
-      return readAloud();
+      return readAloud(paused: paused);
     }
     await readFrom(
       index,
       '${place['before'] ?? ''}',
       '${place['after'] ?? ''}',
       sentence: true,
+      paused: paused,
     );
   }
 
@@ -109,6 +126,7 @@ class BookVoice {
     String before,
     String after, {
     bool sentence = false,
+    bool paused = false,
   }) async {
     if (index == null) return;
     auto.stop();
@@ -156,9 +174,10 @@ class BookVoice {
             offset: offset,
             reader: _asReader,
             left: keeper.voiceLeft,
+            paused: paused,
           ),
     );
-    await _keepPageTexts();
+    unawaited(_keepPageTexts());
   }
 
   SpokenBook _spokenBook() {

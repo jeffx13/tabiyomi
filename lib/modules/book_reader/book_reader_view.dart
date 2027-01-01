@@ -254,7 +254,7 @@ class BookReaderState extends ConsumerState<BookReaderView>
     final at = keeper.at;
     final ready = load.ready;
     final locked = chrome.locked;
-    final running = finds.hitShown != null || _reading.voice.spoken != null;
+    final running = _reading.running;
     if (!running) chrome.others = false;
     ModalRoute.isCurrentOf(context);
     WidgetsBinding.instance.addPostFrameCallback((_) => auto.send());
@@ -323,12 +323,14 @@ class BookReaderState extends ConsumerState<BookReaderView>
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: readerLock.showPadlock,
-                    child: BookLoadingView(
-                      colors: colors,
-                      download: load.downloading,
-                      fetched: load.fetched,
-                      onCancel: _cancelDownload,
-                    ),
+                    child: _reading.voiceComing && load.downloading == null
+                        ? const SizedBox.expand()
+                        : BookLoadingView(
+                            colors: colors,
+                            download: load.downloading,
+                            fetched: load.fetched,
+                            onCancel: _cancelDownload,
+                          ),
                   ),
                 if (failure != null)
                   BookFailureView(

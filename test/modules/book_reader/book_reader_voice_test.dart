@@ -56,8 +56,8 @@ void main() {
     expect(history(), 2);
   });
 
-  journey('opened by the bar it reads on, and Read aloud starts at the '
-      'sentence until the page is turned', (tester) async {
+  journey('opened by the bar it reads on, after a Retry too, and Read aloud '
+      'starts at the sentence until the page is turned', (tester) async {
     final engine = voice(tester);
     await openAndShow(tester, 1);
     await close(tester);
@@ -72,11 +72,28 @@ void main() {
     );
     pendingReadAloud = (heard: heard, play: true);
     platform.page = null;
+    refuses[2] = 'SocketException: Connection refused';
     unawaited(router.push('/novelReaderView', extra: 2));
+    await pumpUntil(tester, () => platform.page != null);
+    final refused = platform.page!;
+    await settle(tester);
+    expect(find.byTooltip('Loading'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    refused.send('ready');
+    await settle(tester);
+    expect(await refused.send('section', {'index': 1}), isNull);
+    refused.send('failed', {'message': 'refused'});
+    await settle(tester);
+    expect(find.text("Couldn't connect"), findsOneWidget);
+    expect(find.byTooltip('Loading'), findsNothing);
+    refuses.clear();
+    platform.page = null;
+    await tester.tap(find.text('Retry'));
     await pumpUntil(tester, () => platform.page != null);
     final page = platform.page!;
     page.send('ready');
     await settle(tester);
+    expect(find.byTooltip('Loading'), findsOneWidget);
     expect(
       ((page.calls.single.$2.single as Map)['position'] as Map)['after'],
       'Second paragraph.',
@@ -86,6 +103,8 @@ void main() {
       ..show(1, 0.5, 'navigation');
     await settle(tester);
     expect(engine.spoken.last.text, 'Second paragraph.');
+    expect(find.byTooltip('Loading'), findsNothing);
+    expect(find.byTooltip('Pause'), findsOneWidget);
     unawaited(NovelTtsService.instance.stop());
     await settle(tester);
     Map kept() => jsonDecode(stored(2).position!) as Map;
@@ -102,6 +121,57 @@ void main() {
     page.show(1, 0.6, 'page');
     await settle(tester);
     expect(kept()['spoken'], isNull);
+  });
+
+  journey('opened by the bar without playing it waits at the sentence, and the '
+      'cross calls it off', (tester) async {
+    final engine = voice(tester);
+    await openAndShow(tester, 1);
+    final memory = ProviderScope.containerOf(
+      tester.element(find.byType(BookReaderView)),
+    ).read(listeningMemoryProvider.notifier);
+    await close(tester);
+    final heard = (
+      chapterId: 2,
+      place: <String, dynamic>{'section': '', 'after': 'Second paragraph.'},
+    );
+    Future<FakePage> opens() async {
+      memory.keepLast(heard);
+      pendingReadAloud = (heard: heard, play: false);
+      platform.page = null;
+      unawaited(router.push('/novelReaderView', extra: 2));
+      await pumpUntil(tester, () => platform.page != null);
+      await settle(tester);
+      expect(find.byTooltip('Loading'), findsOneWidget);
+      return platform.page!;
+    }
+
+    Future<void> comes(FakePage page) async {
+      page.send('ready');
+      await settle(tester);
+      page
+        ..send('opened', opened)
+        ..show(1, 0.5, 'navigation');
+      await settle(tester);
+      expect(find.byTooltip('Loading'), findsNothing);
+      expect(engine.spoken, isEmpty);
+    }
+
+    final called = await opens();
+    await tester.tap(find.byTooltip('Stop'));
+    await settle(tester);
+    expect(find.byTooltip('Loading'), findsNothing);
+    await comes(called);
+    expect(find.byTooltip('Play'), findsNothing);
+    expect(memory.state.last, isNull);
+    await close(tester);
+
+    await comes(await opens());
+    await tester.tap(find.byTooltip('Play'));
+    await settle(tester);
+    expect(engine.spoken.last.text, 'Second paragraph.');
+    unawaited(NovelTtsService.instance.stop());
+    await settle(tester);
   });
 
   journey('after a sleep timer ran out, a way back to where it was set', (

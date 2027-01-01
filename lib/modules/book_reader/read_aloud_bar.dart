@@ -26,6 +26,7 @@ class ReadAloudBar extends ConsumerStatefulWidget {
     required this.language,
     this.compact = false,
     this.leading,
+    this.onCallOff,
   });
 
   final BookTheme colors;
@@ -37,6 +38,8 @@ class ReadAloudBar extends ConsumerStatefulWidget {
   final VoidCallback onFollow;
 
   final String language;
+
+  final VoidCallback? onCallOff;
 
   @override
   ConsumerState<ReadAloudBar> createState() => _ReadAloudBarState();
@@ -116,12 +119,14 @@ class _ReadAloudBarState extends ConsumerState<ReadAloudBar> {
       :language,
       :compact,
       :leading,
+      :onCallOff,
     ) = widget;
+    final loading = onCallOff != null;
     final l10n = context.l10n;
     final tts = NovelTtsService.instance;
     final sleeper = ref.read(readAloudProvider.notifier).sleeper;
     final small = context.shiori.text.meta.copyWith(color: colors.faint);
-    Widget button(String tooltip, Widget icon, VoidCallback onPressed) =>
+    Widget button(String tooltip, Widget icon, VoidCallback? onPressed) =>
         Expanded(
           child: IconButton(
             tooltip: tooltip,
@@ -153,28 +158,49 @@ class _ReadAloudBarState extends ConsumerState<ReadAloudBar> {
       button(
         l10n.tts_previous,
         const Icon(Symbols.skip_previous_rounded, fill: 1),
-        () {
-          onFollow();
-          unawaited(tts.skipPrevious());
-        },
+        loading
+            ? null
+            : () {
+                onFollow();
+                unawaited(tts.skipPrevious());
+              },
       ),
+      loading
+          ? button(
+              l10n.loading,
+              SizedBox.square(
+                dimension: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  strokeCap: StrokeCap.round,
+                  color: colors.link,
+                ),
+              ),
+              null,
+            )
+          : button(
+              playing ? l10n.tts_pause : l10n.tts_play,
+              Icon(
+                playing ? Symbols.pause_rounded : Symbols.play_arrow_rounded,
+                fill: 1,
+                size: 32,
+                color: colors.link,
+              ),
+              () {
+                if (!playing) onFollow();
+                unawaited(tts.toggle());
+              },
+            ),
       button(
-        playing ? l10n.tts_pause : l10n.tts_play,
-        Icon(
-          playing ? Symbols.pause_rounded : Symbols.play_arrow_rounded,
-          fill: 1,
-          size: 32,
-          color: colors.link,
-        ),
-        () {
-          if (!playing) onFollow();
-          unawaited(tts.toggle());
-        },
+        l10n.tts_next,
+        const Icon(Symbols.skip_next_rounded, fill: 1),
+        loading
+            ? null
+            : () {
+                onFollow();
+                unawaited(tts.skipNext());
+              },
       ),
-      button(l10n.tts_next, const Icon(Symbols.skip_next_rounded, fill: 1), () {
-        onFollow();
-        unawaited(tts.skipNext());
-      }),
     ];
     final sleep = ValueListenableBuilder(
       valueListenable: sleeper.said,
@@ -187,13 +213,13 @@ class _ReadAloudBarState extends ConsumerState<ReadAloudBar> {
           _ => l10n.book_sleep_timer,
         },
         SleepGlyph(sleeper),
-        _openSleep,
+        loading ? null : _openSleep,
       ),
     );
     final close = button(
       l10n.tts_stop,
       const Icon(Symbols.close_rounded),
-      () => unawaited(tts.stop()),
+      onCallOff ?? () => unawaited(tts.stop()),
     );
     Widget whole(bool playing) {
       final total = tts.paragraphs.length;

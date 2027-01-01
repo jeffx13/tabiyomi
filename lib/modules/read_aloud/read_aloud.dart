@@ -113,6 +113,7 @@ class ReadAloud extends _$ReadAloud {
     required int offset,
     required OpenReader reader,
     VoiceLeft? left,
+    bool paused = false,
   }) {
     keepPlace();
     final was = state;
@@ -161,6 +162,7 @@ class ReadAloud extends _$ReadAloud {
         paragraph: paragraph,
         offset: wordStartAt(text.paragraphs[paragraph], offset),
       ),
+      paused: paused,
     );
     _remember();
     return started;

@@ -15,6 +15,7 @@ import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
+import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/book_reader/section_text.dart';
 import 'package:mangayomi/modules/main_view/widgets/listening_bar.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
@@ -783,9 +784,8 @@ void main() {
       expect(await asked(), {1, 2, 3});
     });
 
-    testWidgets('after the app was closed, its bar plays it from there', (
-      tester,
-    ) async {
+    testWidgets('after the app was closed, its bar opens it at once and plays '
+        'it from there', (tester) async {
       final opened = <Object?>[];
       final router = GoRouter(
         routes: [
@@ -810,7 +810,15 @@ void main() {
         ),
       );
       db.writeTxnSync(
-        () => db.mangas.putSync(db.mangas.getSync(1)!..isLocalArchive = true),
+        () => db.sources.putSync(
+          Source(
+            id: 1,
+            name: 'Demo',
+            lang: 'en',
+            itemType: ItemType.novel,
+            isAdded: true,
+          ),
+        ),
       );
       final memory = providers.read(listeningMemoryProvider.notifier);
       memory.keepLast((chapterId: 2, place: {'after': 'text of chapter 2.'}));
@@ -823,6 +831,11 @@ void main() {
       router.pop();
       await tester.pumpAndSettle();
       expect(pendingReadAloud, isNull);
+      await tester.tap(find.text('Chapter 2'));
+      await tester.pumpAndSettle();
+      expect(opened.last, (2, false));
+      router.pop();
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Stop'));
       await tester.pumpAndSettle();
       expect(find.byType(InkWell), findsNothing);

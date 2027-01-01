@@ -31,7 +31,13 @@ class LookedPlace {
 
 class BookKeeper {
   BookKeeper(this.book, this.ref)
-    : _voice = ref.read(readAloudProvider.notifier);
+    : _voice = ref.read(readAloudProvider.notifier) {
+    if (pendingReadAloud case final coming?
+        when coming.heard.chapterId == book.opened.id) {
+      pendingReadAloud = null;
+      arrival = coming;
+    }
+  }
 
   final OpenBook book;
   final WidgetRef ref;
@@ -92,11 +98,6 @@ class BookKeeper {
         : null;
     if (at == null) {
       voiceAway = pending != null || voice == null && voiceStopped == null;
-    }
-    if (pendingReadAloud case final coming?
-        when coming.heard.chapterId == row.id) {
-      pendingReadAloud = null;
-      arrival = coming;
     }
     final saved =
         voiceStopped ?? voice ?? arrival?.heard.place ?? positionOf(row);

@@ -240,14 +240,15 @@ class NovelTtsService extends ChangeNotifier {
     ),
   );
 
-  Future<void> start(SpeechPart part) async {
+  Future<void> start(SpeechPart part, {bool paused = false}) async {
     if (!isSupported || part.paragraphs.isEmpty) return;
     final run = ++_run;
     _loading = false;
     _load(part);
-    _setState(TtsState.playing);
+    _setState(paused ? TtsState.paused : TtsState.playing);
     _emitPosition();
     await getVoices();
+    if (run != _run) return;
     await _engine.stop();
     if (run == _run && _state == TtsState.playing) unawaited(_play(run));
   }
@@ -292,6 +293,7 @@ class NovelTtsService extends ChangeNotifier {
     SpeechPart? keptFor;
     try {
       await _audio.claim();
+      await _voices.load();
       if (run != _run) return;
       paragraph:
       while (run == _run && _state == TtsState.playing) {

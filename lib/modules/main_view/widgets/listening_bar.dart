@@ -78,7 +78,11 @@ class ListeningBar extends ConsumerWidget {
   }) async {
     final last = ref.read(listeningMemoryProvider).last;
     if (last != null) pendingReadAloud = (heard: last, play: play);
-    await pushMangaReaderView(context: context, chapter: chapter);
+    await pushMangaReaderView(
+      context: context,
+      chapter: chapter,
+      loadsOnPage: true,
+    );
   }
 
   @override

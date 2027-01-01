@@ -204,6 +204,16 @@ class BookReading {
         lifecycle != null && lifecycle != AppLifecycleState.resumed;
   }
 
+  bool get voiceComing => keeper.arrival != null && load.failure == null;
+
+  bool get running =>
+      finds.hitShown != null || voice.spoken != null || voiceComing;
+
+  void callOffVoice() {
+    voice.callOff();
+    changed();
+  }
+
   void startAuto() {
     voice.cancel();
     if (ref.read(readAloudProvider) != null) {
@@ -280,10 +290,7 @@ class BookReading {
     voice.meet();
     moves.offerTimerStart();
     unawaited(story.opened());
-    if (keeper.arrival case (:final heard, play: true)) {
-      keeper.arrival = null;
-      unawaited(voice.readAloudAt(heard));
-    }
+    unawaited(voice.arrive().whenComplete(changed));
     feed.send();
     // CI's iOS simulator run looks for this log line
     if (kDebugMode) {

@@ -234,6 +234,28 @@ void main() {
       expect(engine.spoken.single.text, 'Three.');
     });
 
+    test('started paused it is silent, and a play before the voices are known '
+        'goes on', () async {
+      final known = Completer<Object?>();
+      plugin(
+        (call) => call.method == 'getVoices' ? known.future : Future.value(),
+      );
+      addTearDown(() => plugin((_) async => null));
+      final started = tts.start(
+        const SpeechPart(['One.', 'Two.'], index: 1),
+        paused: true,
+      );
+      await settle();
+      expect((tts.state, tts.currentIndex), (TtsState.paused, 1));
+      unawaited(tts.resume());
+      await settle();
+      known.complete(const <Object?>[]);
+      await started;
+      await settle();
+      expect((tts.state, engine.speaking), (TtsState.playing, true));
+      expect(engine.spoken.map((s) => s.text), ['Two.']);
+    });
+
     test('what a stop overtakes cannot bring the voice back', () async {
       final next = Completer<SpeechPart?>();
       tts.onEnd = (_) => next.future;

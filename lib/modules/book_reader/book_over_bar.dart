@@ -41,12 +41,13 @@ class BookOverBar extends ConsumerWidget {
         reading;
     final pad = MediaQuery.viewPaddingOf(context);
     final up = chrome.bars && reading.load.ready;
-    final running = finds.hitShown != null || voice.spoken != null;
-    final alone = running && !chrome.others;
+    final now = voice.spoken;
+    final coming = now == null && reading.voiceComing;
+    final alone = reading.running && !chrome.others;
     Widget dots() => BookBarDots(
       colors: colors,
       on: chrome.others,
-      onPressed: chrome.toggleOthers,
+      onPressed: coming ? null : chrome.toggleOthers,
     );
     return AnimatedPositioned(
       duration: ShioriMotion.of(context, ShioriMotion.enter),
@@ -110,18 +111,19 @@ class BookOverBar extends ConsumerWidget {
                     BookSearchBar(
                       finds: finds,
                       colors: colors,
-                      leading: voice.spoken == null ? dots() : null,
+                      leading: now == null && !coming ? dots() : null,
                       onResults: () =>
                           reading.openContents(BookPanelTab.search),
                     ),
-                  if (voice.spoken case final now?)
+                  if (now != null || coming)
                     ReadAloudBar(
                       colors: colors,
-                      away: keeper.voiceAway,
+                      away: !coming && keeper.voiceAway,
                       onFollow: () => unawaited(reading.page.call('ttsFollow')),
-                      language: now.language,
-                      compact: alone,
+                      language: now?.language ?? '',
+                      compact: coming || alone,
                       leading: dots(),
+                      onCallOff: coming ? reading.callOffVoice : null,
                     ),
                 ],
               ),
@@ -145,7 +147,7 @@ class BookBarDots extends StatelessWidget {
 
   final BookTheme colors;
   final bool on;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -155,7 +157,8 @@ class BookBarDots extends StatelessWidget {
         toggled: on,
         child: IconButton(
           tooltip: context.l10n.book_other_buttons,
-          icon: Icon(Symbols.apps_rounded, color: colors.fg),
+          color: colors.fg,
+          icon: const Icon(Symbols.apps_rounded),
           onPressed: onPressed,
         ),
       ),
