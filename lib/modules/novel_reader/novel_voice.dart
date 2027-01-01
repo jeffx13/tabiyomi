@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/modules/downloads/download_ahead.dart';
 import 'package:mangayomi/modules/reader_common/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
 import 'package:mangayomi/modules/read_aloud/speech_html.dart';
@@ -151,6 +152,7 @@ class NovelVoice {
           continue;
         }
         _spoken = next;
+        unawaited(downloadAhead(_ref, next));
         unawaited(_readerController.setHistoryUpdate(of: next));
         unawaited(_tts.speak(html));
         AppLogger.log('[read aloud] on to ${next.name} while away');

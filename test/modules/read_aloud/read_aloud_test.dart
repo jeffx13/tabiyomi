@@ -11,8 +11,10 @@ import 'package:isar_community/isar.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/chapter_lock.dart';
+import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/book_reader/section_text.dart';
 import 'package:mangayomi/modules/main_view/widgets/listening_bar.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
@@ -101,6 +103,16 @@ SpokenBook _book(
 
 Future<void> settle() => Future<void>.delayed(Duration.zero);
 
+class _CountedMemory extends ListeningMemoryNotifier {
+  int kept = 0;
+
+  @override
+  void keepLast(HeardPlace? last) {
+    kept++;
+    super.keepLast(last);
+  }
+}
+
 class _OtherBook extends ChangeNotifier implements PlaysOn {
   _OtherBook(this.episode);
 
@@ -143,8 +155,12 @@ void main() {
     shown: () => shown ?? now()?.row,
   );
 
-  ProviderContainer container({bool readOn = true}) => ProviderContainer(
+  ProviderContainer container({
+    bool readOn = true,
+    ListeningMemoryNotifier? memory,
+  }) => ProviderContainer(
     overrides: [
+      if (memory != null) listeningMemoryProvider.overrideWith(() => memory),
       getMangaDetailStreamProvider.overrideWith((_, _) => title.stream),
       ...readAloudSettings(readOn: readOn),
       tabBarStyleProvider.overrideWithValue(TabBarStyle.glass),
@@ -540,6 +556,25 @@ void main() {
     });
   }
 
+  test('with the book open its place is kept now and then, not at each '
+      'word', () async {
+    providers.dispose();
+    final memory = _CountedMemory();
+    providers = container(memory: memory);
+    await start(
+      _book(const [(1, 'One two three four five.')], incognito: false),
+      0,
+    );
+    memory.kept = 0;
+    voice().keepEvery = const Duration(milliseconds: 100);
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    for (final word in ['two', 'three', 'four', 'five']) {
+      engine.hear(word);
+      await settle();
+    }
+    expect(memory.kept, 1);
+  });
+
   testWidgets('a damaged memory of the listening is written anew', (
     tester,
   ) async {
@@ -715,6 +750,38 @@ void main() {
     });
 
     Chapter stored(int id) => db.chapters.getSync(id)!;
+
+    test('the chapters after the one heard are downloaded', () async {
+      await db.writeTxn(() async {
+        await db.settings.put(
+          (await db.settings.get(227))!..downloadAheadWhileReading = 1,
+        );
+        await db.mangas.put(book.manga..favorite = true);
+        for (final id in [1, 2]) {
+          await db.downloads.put(
+            Download(
+              id: id,
+              succeeded: 1,
+              failed: 0,
+              total: 1,
+              isDownload: true,
+              isStartDownload: false,
+            )..chapter.value = book.rows[id - 1],
+          );
+        }
+      });
+      Future<Set<int?>> asked() async {
+        await pumpEventQueue();
+        await dbWriteQueue.run(() {});
+        return {for (final d in db.downloads.where().findAllSync()) d.id};
+      }
+
+      await start(book, 0);
+      expect(await asked(), {1, 2});
+      await end();
+      expect(now()?.section, 1);
+      expect(await asked(), {1, 2, 3});
+    });
 
     testWidgets('after the app was closed, its bar plays it from there', (
       tester,

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/book_reader/book_reader_options.dart';
 import 'package:mangayomi/modules/book_reader/section_text.dart';
+import 'package:mangayomi/modules/downloads/download_ahead.dart';
 import 'package:mangayomi/modules/reader_common/novel_reader_controller_provider.dart';
 import 'package:mangayomi/modules/reader_common/chapter_finished.dart';
 import 'package:mangayomi/modules/read_aloud/novel_tts_service.dart';
@@ -59,6 +60,8 @@ class ReadAloud extends _$ReadAloud {
   bool _fellBack = false;
   final _listened = Stopwatch();
   final _sinceKept = Stopwatch()..start();
+  @visibleForTesting
+  Duration keepEvery = const Duration(seconds: 10);
 
   @override
   Spoken? build() {
@@ -296,8 +299,9 @@ class ReadAloud extends _$ReadAloud {
           : 0,
       at,
     );
-    if (!_watched && next.row.id != was?.row.id) {
-      _record(next.row, always: true);
+    if (next.row.id != was?.row.id) {
+      if (!_watched) _record(next.row, always: true);
+      unawaited(downloadAheadIn(ref.container, next.row));
     }
     _describe(next);
     unawaited(_readyNext(next));
@@ -436,7 +440,7 @@ class ReadAloud extends _$ReadAloud {
 
   void _moved() {
     _followSleep();
-    if (_sinceKept.elapsed > const Duration(seconds: 10)) keepPlace();
+    if (_sinceKept.elapsed > keepEvery) keepPlace();
   }
 
   void keepPlace() {
@@ -444,9 +448,9 @@ class ReadAloud extends _$ReadAloud {
     final place = this.place;
     if (now == null || place == null) return;
     _remember();
+    _sinceKept.reset();
     if (_watched && _reader!.shown()?.id == now.row.id) return;
     if (now.book.incognito || _finished.contains(now.row.id)) return;
-    _sinceKept.reset();
     final own = now.book.web || now.book.sectionIds[now.section] == now.row.url;
     final later = own
         ? null
