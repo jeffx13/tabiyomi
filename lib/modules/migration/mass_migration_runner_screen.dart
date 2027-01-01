@@ -340,16 +340,19 @@ class _MassMigrationRunnerScreenState
             },
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.all(ShioriSpace.s16),
-          child: SizedBox(
-            width: double.infinity,
-            child: ShioriButton(
-              expand: true,
-              onPressed: _retrying ? null : _startMigration,
-              label: selectedCount == 0
-                  ? l10n.mass_migration_finish_review
-                  : l10n.mass_migration_migrate_selected(selectedCount),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(ShioriSpace.s16),
+            child: SizedBox(
+              width: double.infinity,
+              child: ShioriButton(
+                expand: true,
+                onPressed: _retrying ? null : _startMigration,
+                label: selectedCount == 0
+                    ? l10n.mass_migration_finish_review
+                    : l10n.mass_migration_migrate_selected(selectedCount),
+              ),
             ),
           ),
         ),

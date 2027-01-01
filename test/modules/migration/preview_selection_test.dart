@@ -108,6 +108,30 @@ void main() {
     },
   );
 
+  testWidgets('its button stands above the floating tabs', (tester) async {
+    useScreen(tester, const Size(400, 800));
+    tester.view.padding = const FakeViewPadding(bottom: 100);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: testApp(
+          MassMigrationPreviewScreen(
+            groups: [
+              MassMigrationSourceGroup(
+                sourceName: 'Old',
+                itemType: ItemType.manga,
+                items: [testManga(id: 1)],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.getBottomLeft(find.byType(ShioriButton)).dy,
+      lessThanOrEqualTo(700),
+    );
+  });
+
   testWidgets('long names do not cut off the chapter count', (tester) async {
     final title = testManga(
       id: 1,

@@ -86,6 +86,8 @@ void main() {
 
   testPage('two titles are matched at once, the screen stays on, and '
       'leaving goes back where the migration began', (tester) async {
+    useScreen(tester, const Size(400, 800));
+    tester.view.padding = const FakeViewPadding(bottom: 100);
     final titles = [title('One'), title('Two'), title('Three')];
     db.writeTxnSync(() => db.mangas.putAllSync(titles));
     final held = <bool>[];
@@ -164,6 +166,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Retry failed'), findsNothing);
 
+    expect(
+      tester
+          .getBottomLeft(find.widgetWithText(ShioriButton, 'Finish review'))
+          .dy,
+      lessThanOrEqualTo(700),
+      reason: 'the floating tabs cover what is below',
+    );
     await tester.tap(find.text('Finish review'));
     await tester.pumpAndSettle();
     unawaited(navigator.currentState!.maybePop());

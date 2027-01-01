@@ -114,14 +114,17 @@ class _MassMigrationPreviewScreenState
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(ShioriSpace.s16),
-            child: SizedBox(
-              width: double.infinity,
-              child: ShioriButton(
-                expand: true,
-                label: l10n.mass_migration_select_destination_source,
-                onPressed: _selected.isEmpty ? null : _chooseDestination,
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(ShioriSpace.s16),
+              child: SizedBox(
+                width: double.infinity,
+                child: ShioriButton(
+                  expand: true,
+                  label: l10n.mass_migration_select_destination_source,
+                  onPressed: _selected.isEmpty ? null : _chooseDestination,
+                ),
               ),
             ),
           ),
