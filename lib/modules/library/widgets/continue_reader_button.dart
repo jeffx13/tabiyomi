@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/widgets/continue_shelf.dart';
+import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
 import 'package:mangayomi/modules/title/providers/state_providers.dart';
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -76,11 +78,20 @@ class ContinueReaderButton extends ConsumerWidget {
   }
 
   void _resume(BuildContext context, WidgetRef ref) {
+    final incognito = ref.read(incognitoModeStateProvider);
+    if (lockedNextOf(entry, incognito: incognito) != null) {
+      unawaited(
+        onTapEntry(
+          isLongPressed: false,
+          ref: ref,
+          context: context,
+          entry: entry,
+        ),
+      );
+      return;
+    }
     final chapter =
-        resumeTargetFor(
-          entry,
-          incognito: ref.read(incognitoModeStateProvider),
-        ) ??
+        resumeTargetFor(entry, incognito: incognito) ??
         firstUnreadChapterFor(entry);
     pushMangaReaderView(
       context: context,

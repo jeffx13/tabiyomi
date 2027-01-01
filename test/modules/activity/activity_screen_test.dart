@@ -440,6 +440,45 @@ void main() {
     await unmountAndClose(tester, db);
   });
 
+  testWidgets('what is selected beyond the lines in sight is marked too', (
+    tester,
+  ) async {
+    db.writeTxnSync(() {
+      for (var i = 1; i <= historyPageSize + 5; i++) {
+        final manga = testManga(id: i, name: 'Series $i');
+        db.mangas.putSync(manga);
+        _chapters(db, manga, 1, 1, unread: 1);
+        _read(db, manga, 1, i);
+      }
+    });
+    final state = GlobalKey<HistoryTabState>();
+    await tester.pumpWidget(
+      ProviderScope(
+        child: testApp(
+          navigatorKey: navigatorKey,
+          Scaffold(
+            body: HistoryTab(
+              key: state,
+              kinds: const [ItemType.manga],
+              query: '',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final tab = state.currentState!..selectAll();
+    final first = db.historys.where().findFirstSync()!;
+    tab.toggle([first.id!]);
+    expect(tab.selected, hasLength(historyPageSize + 4));
+    tab.selectionActions(state.currentContext!).first.onPressed!();
+    int unread() => db.chapters.filter().isReadEqualTo(false).countSync();
+    await pumpUntil(tester, () => unread() == 1, what: 'all but one read');
+    expect(db.chapters.getSync(first.chapterId!)!.isRead, isFalse);
+    await tester.pump(const Duration(seconds: 12));
+    await unmountAndClose(tester, db);
+  });
+
   testWidgets('a swipe shows Delete, a tap on it removes the line', (
     tester,
   ) async {

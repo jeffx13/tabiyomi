@@ -56,6 +56,9 @@ class HistoryRepository {
       .limit(limit)
       .findAllSync();
 
+  List<History> getAllByIds(Iterable<int> ids) =>
+      isar.historys.getAllSync(ids.toList()).nonNulls.toList();
+
   Set<int> mangaIdsByItemType(ItemType itemType) => isar.historys
       .filter()
       .listed()

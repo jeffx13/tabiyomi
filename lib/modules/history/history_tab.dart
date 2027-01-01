@@ -179,10 +179,14 @@ class HistoryTabState extends ConsumerState<HistoryTab> with ActivitySelection {
     return widget.kinds.contains(kind) ? kind : widget.kinds.first;
   }
 
-  List<HistoryLine> _picked() => [
-    for (final line in _read(_readFilters, count: 1 << 30).lines)
-      if (selected.contains(line.history.id)) line,
-  ];
+  List<HistoryLine> _picked() {
+    final shown = [
+      for (final line in _feed?.lines ?? const <HistoryLine>[])
+        if (selected.contains(line.history.id)) line,
+    ];
+    final found = {for (final line in shown) line.history.id};
+    return [...shown, ...historyLines(selected.difference(found))];
+  }
 
   @override
   void selectAll() => setSelection([

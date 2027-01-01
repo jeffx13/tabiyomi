@@ -299,9 +299,9 @@ void main() {
       );
     }
     expect(run(sortType: 3, reverse: true).take(4), [
-      'Book',
       'Untouched',
       'Begun',
+      'Book',
       'Kept place',
     ]);
     expect(run(sortType: 4), [

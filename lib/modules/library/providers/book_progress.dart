@@ -15,6 +15,11 @@ int unreadAmount(Manga manga, Settings settings) {
   return read == null ? 0 : 100 - read;
 }
 
+int chaptersLeft(Manga book) => switch (bookPercentRead(book.chapters)) {
+  null => 0,
+  final read => (book.chapters.length * (100 - read) / 100).ceil(),
+};
+
 bool isBookFinished(Iterable<Chapter> sections) =>
     sections.isNotEmpty &&
     sections.every((s) => (s.isRead ?? false) && (s.position ?? '').isEmpty);

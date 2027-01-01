@@ -178,7 +178,7 @@ List<Manga> filteredLibraryManga(
     return sortedBy[(sortType, manga.id)] = switch (sortType) {
       1 => manga.lastRead ?? 0,
       2 => manga.lastUpdate ?? 0,
-      3 => unreadOf(manga),
+      3 => isBookTitle(manga) ? chaptersLeft(manga) : unreadOf(manga),
       4 when isBookTitle(manga) =>
         manga.chapters.map((c) => c.archivePath ?? '').toSet().length,
       4 => counts.all[manga.id] ?? 0,
