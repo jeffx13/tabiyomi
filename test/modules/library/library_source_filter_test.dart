@@ -169,8 +169,7 @@ void main() {
     await settingsRepository.update((s) => s.autoLibraryUpdateCursor = 5);
     await written.moveNext();
     await settingsRepository.update((s) => s.libraryFilterMangasUnreadType = 1);
-    await written.moveNext();
-    await pumpEventQueue();
+    await waitUntil(() => seen.contains(1));
 
     expect(seen, [0, 1]);
   });
