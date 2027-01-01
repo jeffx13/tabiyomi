@@ -255,7 +255,15 @@ void main() {
       final categories = categoryRepository.getAll();
       expect(categories.map((c) => c.name), ['Reading']);
       final mangas = {for (final m in mangaRepository.getAll()) m.name: m};
-      expect(mangas.keys, unorderedEquals(['Kotatsu Alpha', 'Old Anime']));
+      expect(
+        mangas.keys,
+        unorderedEquals(['Kotatsu Alpha', 'Old Anime', 'Old Manga']),
+      );
+      expect(
+        mangas['Old Manga']!.favorite,
+        isFalse,
+        reason: 'only its download keeps it',
+      );
       expect(mangas['Kotatsu Alpha']!.categories, [categories.single.id]);
       expect(mangas['Kotatsu Alpha']!.status, Status.completed);
       expect(
@@ -265,8 +273,8 @@ void main() {
       expect(mangas['Kotatsu Alpha']!.dateAdded, 1700000000000);
       expect(mangas['Kotatsu Alpha']!.lastRead, 1710000000000);
 
-      expect(chapterRepository.getAll().map((c) => c.id), [21]);
-      expect(downloadRepository.getAll(), isEmpty);
+      expect(chapterRepository.getAll().map((c) => c.id), [20, 21]);
+      expect(downloadRepository.getAll().map((d) => d.id), [20]);
       expect(historyRepository.getAll(), isEmpty);
       expect(updateRepository.getAll(), isEmpty);
       expect(trackRepository.getAll(), isEmpty);

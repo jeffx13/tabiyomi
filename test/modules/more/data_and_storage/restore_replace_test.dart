@@ -30,11 +30,16 @@ import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/modules/settings/general/providers/doh_provider_notifier.dart';
 import 'package:mangayomi/providers/downloads_state_provider.dart';
 import 'package:mangayomi/repositories/db.dart';
+import 'package:mangayomi/repositories/chapter_repository.dart';
+import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
+import 'package:mangayomi/services/downloaded_chapter.dart';
+import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../support/restore_shell.dart';
 import '../../../support/test_db.dart';
@@ -565,6 +570,55 @@ void main() {
     expect(day.updatedAt, greaterThan(5));
   });
 
+  testWidgets('a backup that holds titles but no chapters leaves the downloads '
+      'of a title it lacks', (tester) async {
+    final (ctx, ref) = await pumpRestoreShell(tester, onScan: () => _scans++);
+
+    await tester.runAsync(() async {
+      useTestFolders();
+      final path = _only(
+        await writeMangayomiBackupZip(
+          directory: directory.path,
+          encrypt: false,
+        ),
+        ['manga'],
+      );
+      final id = mangaRepository.getAll().single.id!;
+      late Chapter chapter;
+      isar.writeTxnSync(() {
+        final manga = _manga('Since')..id = id;
+        isar.mangas.putSync(manga);
+        chapter = Chapter(mangaId: id, name: 'Chapter 1', url: '/since/1')
+          ..manga.value = manga;
+        isar.chapters.putSync(chapter);
+        chapter.manga.saveSync();
+        isar.downloads.putSync(
+          Download(
+            id: chapter.id,
+            succeeded: 1,
+            failed: 0,
+            total: 1,
+            isDownload: true,
+            isStartDownload: true,
+          )..chapter.value = chapter,
+        );
+      });
+      final folder = (await downloadDirectories(chapter)).first.path;
+      File('$folder/${downloadName(chapter)}.cbz').createSync(recursive: true);
+
+      await ref.read(
+        doRestoreProvider(path: path, context: ctx, merge: false).future,
+      );
+    });
+
+    final titles = {for (final m in mangaRepository.getAll()) m.name: m};
+    expect(titles.keys, unorderedEquals(['Old', 'Since']));
+    expect([titles['Old']!.favorite, titles['Since']!.favorite], [true, false]);
+    final download = isar.downloads.where().findAllSync().single;
+    expect(download.chapter.value!.url, '/since/1');
+    expect(download.chapter.value!.mangaId, titles['Since']!.id);
+  });
+
   testWidgets('a backup made without the library leaves it in place', (
     tester,
   ) async {
@@ -1029,53 +1083,181 @@ void main() {
     expect(isar.trackPreferences.countSync(), 1);
   });
 
-  test('a replace keeps the downloads made since its backup, but none in a '
-      'folder named by the id of before', () async {
-    void put(
-      int titleId,
-      int chapterId, {
-      bool downloaded = false,
-      bool namedById = false,
-    }) {
-      final manga = _manga('Old')..id = titleId;
-      final chapter = Chapter(
-        id: chapterId,
-        mangaId: titleId,
-        name: 'Chapter 1',
-        url: namedById ? '/old/2' : '/old/1',
-      )..manga.value = manga;
+  test('a replace keeps the downloads made since its backup under the names '
+      'of their files, and ids in those follow', () async {
+    useTestFolders();
+    void put(int titleId, String name, Map<int, String> chapters) {
+      final manga = _manga('Old')
+        ..id = titleId
+        ..name = name;
       isar.mangas.putSync(manga);
-      isar.chapters.putSync(chapter);
-      if (!downloaded) return;
-      isar.downloads.putSync(
-        Download(
-            id: chapterId,
+      for (final MapEntry(key: id, value: url) in chapters.entries) {
+        final chapter = Chapter(
+          id: id,
+          mangaId: titleId,
+          name: name == 'Old' ? 'Chapter 1' : 'Chapter 1 before',
+          url: url,
+        )..manga.value = manga;
+        isar.chapters.putSync(chapter);
+        chapter.manga.saveSync();
+      }
+    }
+
+    Download download(int id, {bool done = true}) => Download(
+      id: id,
+      succeeded: done ? 9 : 0,
+      failed: 0,
+      total: 9,
+      isDownload: done,
+      isStartDownload: true,
+    );
+
+    isar.writeTxnSync(() {
+      isar.mangas.clearSync();
+      put(1, 'Old', {1: '/old/1', 2: '/old/2', 3: '/old/3'});
+      isar.downloads.putAllSync([
+        for (final id in [1, 2, 3]) download(id)..namedById = id > 1,
+      ]);
+    });
+    final folder = (await downloadDirectories(
+      chapterRepository.findByIdSync(1)!,
+    )).first..createSync(recursive: true);
+    void page(String chapter, String name) =>
+        File('${folder.path}/$chapter/$name').createSync(recursive: true);
+    page('Chapter 1', 'first');
+    page('Chapter 1 [2]', 'second');
+    page('Chapter 1 [3]', 'third');
+
+    final kept = DownloadsHere();
+    isar.writeTxnSync(() {
+      isar
+        ..mangas.clearSync()
+        ..chapters.clearSync()
+        ..downloads.clearSync();
+      put(40, 'Old before', {70: '/old/1', 3: '/old/2', 4: '/old/3'});
+      final queued = download(70, done: false)
+        ..chapter.value = isar.chapters.getSync(70);
+      isar.downloads.putSync(queued);
+      kept.putBack();
+    });
+    await kept.renameFiles();
+
+    final downloads = isar.downloads.where().findAllSync();
+    expect(
+      [for (final d in downloads) (d.id, d.succeeded)],
+      [(3, 9), (4, 9), (70, 9)],
+    );
+    expect(downloads.first.chapter.value!.mangaId, 40);
+    expect(await downloads.last.chapter.value!.hasDownloadedFiles(), isTrue);
+    expect(
+      {
+        for (final file in folder.listSync(recursive: true).whereType<File>())
+          p.relative(file.path, from: folder.path).replaceAll(r'\', '/'),
+      },
+      {'Chapter 1/first', 'Chapter 1 [3]/second', 'Chapter 1 [4]/third'},
+    );
+  });
+
+  test('two titles of one address keep their own downloads', () async {
+    useTestFolders();
+    isar.writeTxnSync(() {
+      isar.mangas.clearSync();
+      for (final id in [1, 2]) {
+        final manga = _manga('Old')..id = id;
+        isar.mangas.putSync(manga);
+        final chapter = Chapter(
+          id: id,
+          mangaId: id,
+          name: 'Chapter 1',
+          url: '/1',
+        )..manga.value = manga;
+        isar.chapters.putSync(chapter);
+        chapter.manga.saveSync();
+        isar.downloads.putSync(
+          Download(
+            id: id,
             succeeded: 9,
             failed: 0,
             total: 9,
             isDownload: true,
             isStartDownload: true,
-          )
-          ..namedById = namedById
-          ..chapter.value = chapter,
-      );
+          )..namedById = id == 2,
+        );
+      }
+    });
+    Future<bool> has(int id) =>
+        chapterRepository.findByIdSync(id)!.hasDownloadedFiles();
+    final folder = (await downloadDirectories(
+      chapterRepository.findByIdSync(1)!,
+    )).first.path;
+    for (final name in ['Chapter 1', 'Chapter 1 [2]']) {
+      File('$folder/$name.cbz').createSync(recursive: true);
+    }
+    expect([await has(1), await has(2)], [true, true]);
+
+    final kept = DownloadsHere();
+    isar.writeTxnSync(kept.putBack);
+    await kept.renameFiles();
+
+    expect(isar.downloads.where().idProperty().findAllSync(), [1, 2]);
+    expect([await has(1), await has(2)], [true, true]);
+  });
+
+  test('a replace lists what is downloaded of a title and a chapter its backup '
+      'lacks', () async {
+    void put(int titleId, String link, Map<int, String> chapters) {
+      final manga = _manga(link)
+        ..id = titleId
+        ..link = link
+        ..categories = [3];
+      isar.mangas.putSync(manga);
+      for (final MapEntry(key: id, value: url) in chapters.entries) {
+        final chapter = Chapter(id: id, mangaId: titleId, name: url, url: url)
+          ..manga.value = manga;
+        isar.chapters.putSync(chapter);
+        chapter.manga.saveSync();
+      }
     }
 
     isar.writeTxnSync(() {
       isar.mangas.clearSync();
-      put(1, 1, downloaded: true);
-      put(1, 2, downloaded: true, namedById: true);
+      put(1, '/both', {1: '/both/1', 2: '/both/2', 3: '/both/3'});
+      put(2, '/gone', {4: '/gone/1', 5: '/gone/2'});
+      put(3, '/unread', {6: '/unread/1'});
+      isar.downloads.putAllSync([
+        for (final id in [1, 2, 4])
+          Download(
+            id: id,
+            succeeded: 9,
+            failed: 0,
+            total: 9,
+            isDownload: true,
+            isStartDownload: true,
+          ),
+      ]);
       final kept = DownloadsHere();
       isar
         ..mangas.clearSync()
         ..chapters.clearSync()
         ..downloads.clearSync();
-      put(40, 70);
-      put(40, 71, namedById: true);
+      put(2, '/both', {4: '/both/1'});
       kept.putBack();
     });
-    final download = isar.downloads.where().findAllSync().single;
-    expect((download.id, download.succeeded), (70, 9));
-    expect(download.chapter.value!.mangaId, 40);
+
+    final titles = {for (final m in mangaRepository.getAll()) m.link: m};
+    expect(titles.keys, unorderedEquals(['/both', '/gone']));
+    final gone = titles['/gone']!;
+    expect(gone.favorite, isFalse);
+    expect(gone.categories, isEmpty);
+    expect(titles['/both']!.favorite, isTrue);
+    List<String?> chapters(Manga title) => [
+      for (final c in chapterRepository.getAllByMangaId(title.id)) c.url,
+    ];
+    expect(chapters(gone), unorderedEquals(['/gone/1', '/gone/2']));
+    expect(chapters(titles['/both']!), unorderedEquals(['/both/1', '/both/2']));
+    expect([
+      for (final d in downloadRepository.getCompleted())
+        (d.chapter..loadSync()).value!.url,
+    ], unorderedEquals(['/both/1', '/both/2', '/gone/1']));
   });
 }

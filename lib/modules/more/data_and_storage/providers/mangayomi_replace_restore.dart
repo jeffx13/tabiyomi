@@ -29,6 +29,7 @@ import 'package:mangayomi/utils/platform_utils.dart';
 
 void replaceWithBackupRows(
   BackupRows rows, {
+  required DownloadsHere downloadsHere,
   required Map<String, int> sourceDecisions,
   required Settings? currentSettings,
 }) {
@@ -55,7 +56,6 @@ void replaceWithBackupRows(
   // Only replace what the file holds, or a partial backup wipes the rest
   final previous = mangaRepository.getAll();
   final previousTitles = {for (final m in previous) m.id!: _titleKey(m)};
-  final downloadsHere = DownloadsHere();
   final previousEpisodes = {
     for (final id in SeriesPicks.addedEpisodes)
       id: chapterRepository.findByIdSync(id)?.url,
@@ -120,8 +120,6 @@ void replaceWithBackupRows(
       download.chapter.saveSync();
     }
   }
-
-  if (manga != null) downloadsHere.putBack();
 
   if (ownHistory != null) {
     historyRepository.clearSync();
@@ -225,6 +223,7 @@ void replaceWithBackupRows(
         if (chapter == null) updateRepository.deleteSync(u.id!);
       }
     }
+    downloadsHere.putBack();
   }
 
   if (trackPreferences != null) {

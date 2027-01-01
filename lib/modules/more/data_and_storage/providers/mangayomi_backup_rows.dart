@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:collection/collection.dart';
 import 'package:mangayomi/eval/model/source_preference.dart';
 import 'package:mangayomi/models/category.dart';
@@ -20,9 +22,12 @@ import 'package:mangayomi/repositories/chapter_repository.dart';
 import 'package:mangayomi/repositories/download_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/sync_preference_repository.dart';
+import 'package:mangayomi/services/downloaded_chapter.dart';
 import 'package:mangayomi/utils/client_id.dart';
 import 'package:mangayomi/utils/extensions/chapter_extensions.dart';
+import 'package:mangayomi/utils/log/logger.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:path/path.dart' as p;
 
 class BackupRows {
   BackupRows.of(Map<String, dynamic> backup)
@@ -145,6 +150,12 @@ Future<void> forgetDownloadsWithoutFiles(Iterable<Download> downloads) async {
   if (missing.isNotEmpty) await downloadRepository.deleteAll(missing);
 }
 
+typedef _Downloaded = ({
+  Manga title,
+  Map<String?, Chapter> chapters,
+  Map<String, Download> downloads,
+});
+
 /// Keeps downloaded titles the backup lacks, outside the library
 class DownloadsHere {
   DownloadsHere() {
@@ -158,29 +169,72 @@ class DownloadsHere {
         final title?,
         final url?,
       )) {
-        _byTitle.putIfAbsent(title, () => {})[url] = download;
+        final kept = (_byTitle[title] ??= {})[manga.id!] ??= (
+          title: manga,
+          chapters: {
+            for (final c in chapterRepository.getAllByMangaId(manga.id))
+              c.url: c,
+          },
+          downloads: {},
+        );
+        kept.chapters[url] = chapter;
+        kept.downloads[url] = download;
       }
     }
   }
 
-  final _byTitle = <String, Map<String, Download>>{};
+  /// Two sources of the same name can each have the title
+  final _byTitle = <String, Map<int, _Downloaded>>{};
+  final _renumbered = <(Download, Chapter)>[];
 
   List<Download> putBack() {
     if (_byTitle.isEmpty) return const [];
-    final there = {for (final row in downloadRepository.getAll()) row.id};
+    final titles = mangaRepository.getAll().groupListsBy(mangaIdentity);
     final back = <Download>[];
-    for (final manga in mangaRepository.getAll()) {
-      final downloads = _byTitle[mangaIdentity(manga)];
-      if (downloads == null) continue;
-      for (final chapter in chapterRepository.getAllByMangaId(manga.id)) {
-        final download = downloads[chapter.url];
-        if (download == null || there.contains(chapter.id)) continue;
-        if (download.namedById == true && download.id != chapter.id) continue;
-        back.add(
-          Download.fromJson(download.toJson())
-            ..id = chapter.id
-            ..chapter.value = chapter,
-        );
+    for (final MapEntry(key: identity, value: mine) in _byTitle.entries) {
+      final restored = titles[identity] ?? const <Manga>[];
+      final others = [
+        for (final title in restored)
+          if (!mine.containsKey(title.id)) title,
+      ];
+      for (final MapEntry(key: id, value: kept) in mine.entries) {
+        final found =
+            restored.firstWhereOrNull((title) => title.id == id) ??
+            (others.isEmpty ? null : others.removeAt(0));
+        final title = found ?? _outsideLibrary(kept.title);
+        final rows = chapterRepository.getAllByMangaId(title.id);
+        final chapters = {for (final chapter in rows) chapter.url: chapter};
+        for (final url
+            in (found == null ? kept.chapters : kept.downloads).keys) {
+          chapters[url] ??= _chapterOf(title, kept.chapters[url]!);
+        }
+        // The downloaded files use the old name
+        if (title.name != kept.title.name) {
+          mangaRepository.putSync(title..name = kept.title.name);
+        }
+        for (final MapEntry(key: url, value: download)
+            in kept.downloads.entries) {
+          final named = kept.chapters[url]!;
+          final chapter =
+              rows.firstWhereOrNull(
+                (row) => row.id == download.id && row.url == url,
+              ) ??
+              chapters[url]!;
+          if ((chapter.name, chapter.scanlator) !=
+              (named.name, named.scanlator)) {
+            chapterRepository.putSync(
+              chapter
+                ..name = named.name
+                ..scanlator = named.scanlator,
+            );
+          }
+          if (download.id != chapter.id) _renumbered.add((download, chapter));
+          back.add(
+            Download.fromJson(download.toJson())
+              ..id = chapter.id
+              ..chapter.value = chapter,
+          );
+        }
       }
     }
     downloadRepository.putAllSync(back);
@@ -188,5 +242,63 @@ class DownloadsHere {
       row.chapter.saveSync();
     }
     return back;
+  }
+
+  /// Files of unnamed or same-named chapters carry the chapter id
+  Future<void> renameFiles() async {
+    final aside = <(FileSystemEntity, String)>[];
+    void move(FileSystemEntity file, String to, {bool waits = false}) {
+      try {
+        final moved = file.renameSync(waits ? '$to.moved' : to);
+        if (waits) aside.add((moved, to));
+      } on FileSystemException catch (error) {
+        AppLogger.log('restore: $to: $error', logLevel: LogLevel.warning);
+      }
+    }
+
+    for (final (Download(:id, :namedById), chapter) in _renumbered) {
+      final was = downloadNames(
+        Chapter.fromJson(chapter.toJson())..id = id,
+        namedById: namedById ?? false,
+      );
+      final now = downloadNames(chapter, namedById: namedById ?? false);
+      if (was.folders.last == now.folders.last) continue;
+      for (final folder in await downloadDirectories(chapter)) {
+        String at(String name) => p.join(folder.path, name);
+        for (final (i, name) in was.files.indexed) {
+          final file = File(at(name));
+          if (file.existsSync()) move(file, at(now.files[i]), waits: true);
+        }
+        for (final (i, name) in was.folders.indexed) {
+          final pages = Directory(at(name));
+          if (pages.existsSync()) move(pages, at(now.folders[i]), waits: true);
+        }
+      }
+    }
+    for (final (file, to) in aside) {
+      move(file, to);
+    }
+  }
+
+  Manga _outsideLibrary(Manga title) {
+    if (mangaRepository.findById(title.id!) != null) title.id = null;
+    title
+      ..clientId = freeClientId(title.clientId, mangaRepository.getByClientId)
+      ..favorite = false
+      ..categories = []
+      ..standsFor = null;
+    mangaRepository.putSync(title);
+    return title;
+  }
+
+  Chapter _chapterOf(Manga title, Chapter was) {
+    final chapter = Chapter.fromJson(was.toJson())
+      ..clientId = freeClientId(was.clientId, chapterRepository.getByClientId)
+      ..mangaId = title.id
+      ..manga.value = title;
+    if (chapterRepository.findByIdSync(was.id!) != null) chapter.id = null;
+    chapterRepository.putSync(chapter);
+    chapter.manga.saveSync();
+    return chapter;
   }
 }

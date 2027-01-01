@@ -61,7 +61,7 @@ class _Kept {
       isar.downloads.getSync(chapterId) != null;
 
   bool get gone =>
-      isar.chapters.getSync(chapterId) == null &&
+      isar.mangas.getSync(mangaId)?.favorite != true &&
       isar.historys.where().mangaIdEqualTo(mangaId).countSync() == 0 &&
       isar.updates.where().mangaIdEqualTo(mangaId).countSync() == 0 &&
       isar.tracks.where().mangaIdEqualToAnyItemType(mangaId).countSync() == 0 &&
@@ -110,11 +110,13 @@ BackupManga _backupManga(String name) => BackupManga(
 
 Set<String?> _names(ItemType type, {bool local = false}) => {
   for (final m in mangaRepository.getByItemType(type))
-    if ((m.isLocalArchive ?? false) == local) m.name,
+    if ((local || m.favorite == true) && (m.isLocalArchive ?? false) == local)
+      m.name,
 };
 
 void main() {
   setUp(() async {
+    useTestFolders();
     await openTestDb();
     await isar.writeTxn(() async {
       await isar.settings.put(Settings());

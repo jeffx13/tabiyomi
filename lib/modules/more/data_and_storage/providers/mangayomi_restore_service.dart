@@ -50,6 +50,7 @@ class MangayomiRestoreService {
     final rows = BackupRows.of(backup);
     final currentSettings = settingsRepository.currentOrNull;
     Map<int, int>? titleIds;
+    final downloadsHere = DownloadsHere();
     await restoreRepository.run(() {
       if (rows.words case final words?) _mergeWords(words);
       if (rows.readingDays case final days?) _mergeDays(days);
@@ -62,6 +63,7 @@ class MangayomiRestoreService {
       } else {
         replaceWithBackupRows(
           rows,
+          downloadsHere: downloadsHere,
           sourceDecisions: sourceDecisions,
           currentSettings: currentSettings,
         );
@@ -69,6 +71,7 @@ class MangayomiRestoreService {
     });
     _takePicks(rows, titleIds);
     if (!merge && rows.manga != null) {
+      await downloadsHere.renameFiles();
       await forgetDownloadsWithoutFiles(downloadRepository.getAll());
     }
     invalidateCommonRestoreState(

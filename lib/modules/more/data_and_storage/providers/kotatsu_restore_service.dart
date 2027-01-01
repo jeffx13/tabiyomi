@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/more/data_and_storage/providers/kotatsu_backup.dart';
+import 'package:mangayomi/modules/more/data_and_storage/providers/mangayomi_backup_rows.dart'
+    show DownloadsHere;
 import 'package:mangayomi/modules/more/data_and_storage/providers/restore_invalidation.dart';
 import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
@@ -14,6 +16,7 @@ class KotatsuRestoreService {
   static Future<void> restore(Ref ref, Archive archive) async {
     final backup = parseKotatsuBackup(archive);
     final now = DateTime.now().millisecondsSinceEpoch;
+    final downloadsHere = DownloadsHere();
     await restoreRepository.run(() {
       restoreRepository.clearKindsSync({
         if (backup.mangas.isNotEmpty) ItemType.manga,
@@ -61,7 +64,9 @@ class KotatsuRestoreService {
         );
         mangaRepository.putSync(manga);
       }
+      downloadsHere.putBack();
     });
+    await downloadsHere.renameFiles();
     invalidateCommonRestoreState(ref, clearPendingChanges: false);
   }
 

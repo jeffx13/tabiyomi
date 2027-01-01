@@ -70,8 +70,8 @@ class TachiyomiRestoreService {
 
     final dated = restoredAt(syncs: syncPreferenceRepository.isConnected);
     var putBack = const <Download>[];
+    final downloadsHere = merge ? null : DownloadsHere();
     await restoreRepository.run(() {
-      final downloadsHere = merge ? null : DownloadsHere();
       if (!merge) {
         restoreRepository.clearKindsSync({
           if (backup.backupManga.isNotEmpty) ItemType.manga,
@@ -110,6 +110,7 @@ class TachiyomiRestoreService {
       }
       putBack = downloadsHere?.putBack() ?? const [];
     });
+    await downloadsHere?.renameFiles();
     await forgetDownloadsWithoutFiles(putBack);
 
     invalidateCommonRestoreState(ref, clearPendingChanges: false);
